@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { VoteCollector, extractAnswer } from '../src/game/subathon-chat';
+import { VoteCollector, collectorFor, extractAnswer } from '../src/game/subathon-chat';
 import { cleanVote, MAX_VOTE_INPUT } from '../src/game/tally';
 import { cleanChannel, fmtAgo, fmtMinutes, parseSubathonOverlayParams, subathonOverlayUrl, subathonWsUrl, type FeederView } from '../src/online/subathon';
 import { subathonOverlayHtml } from '../src/ui/subathon-overlay';
@@ -78,6 +78,31 @@ describe('subathon: votos no overlay', () => {
     expect(t.top.map((x) => [x.key, x.n])).toEqual([['jett', 2]]);
   });
 
+  it('pausa com pergunta aberta → retoma (mesmo n, id e janela novos): coletor novo e votos da janela nova aceitos', () => {
+    const opts = { prefix: '!r', ignored: ['nightbot'], max: 5_000 };
+    const first = { id: 1, start: T0, end: T0 + 30_000 };
+    const c1 = collectorFor(null, first, opts);
+    expect(c1.offer(msg('1', '!r jett', T0 + 1_000), T0)).toBe('ok');
+    // O mesmo estado de novo (sync/broadcast): mantém o coletor e os votos.
+    expect(collectorFor(c1, { ...first }, opts)).toBe(c1);
+    // Pausou com a pergunta aberta e retomou 1 min depois: id novo, janela nova.
+    const again = { id: 2, start: T0 + 95_000, end: T0 + 125_000 };
+    const c2 = collectorFor(c1, again, opts);
+    expect(c2).not.toBe(c1);
+    expect(c2.o).toEqual(expect.objectContaining({ round: 2, start: again.start, end: again.end }));
+    expect(c2.size).toBe(0);
+    // O coletor velho jogaria esses votos fora ("outside"); o novo aceita.
+    expect(c1.offer(msg('2', '!r sage', again.start + 2_000), again.start)).toBe('outside');
+    expect(c2.offer(msg('2', '!r sage', again.start + 2_000), again.start)).toBe('ok');
+    expect(c2.offer(msg('1', '!r jett', again.start + 3_000), again.start)).toBe('ok');
+    expect(c2.batch()).toEqual([
+      ['2', 'user2', 'sage', again.start + 2_000],
+      ['1', 'user1', 'jett', again.start + 3_000],
+    ]);
+    // Mesmo id com janela diferente (defensivo) também recria.
+    expect(collectorFor(c2, { ...again, end: again.end + 1 }, opts)).not.toBe(c2);
+  });
+
   it('cleanVote compartilhado: mesmas regras do servidor', () => {
     expect(cleanVote(' Jett ')).toEqual({ text: 'Jett', key: 'jett' });
     expect(cleanVote('p0rr4')).toBeNull();
@@ -131,6 +156,7 @@ describe('subathon: overlay (sem gabarito antes do fechamento)', () => {
       paused: null,
       questions: 4,
       round: {
+        id: 5,
         n: 4,
         closed,
         board: closed,

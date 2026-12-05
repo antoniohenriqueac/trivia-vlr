@@ -333,14 +333,18 @@ export class SubathonHost {
     if (msg.t === 'hb') return;
     if (msg.t === 'sync') return safeSend(ws, JSON.stringify(feederView(s, now, s.round?.closed ? await this.getBoard() : null)));
     if (msg.t !== 'batch') return ws.close(4403, 'mensagem não permitida');
-    const w = batchWindow(s, msg.n, now);
+    // O lote vem com o `round.id` (único): lote de rodada antiga/cancelada pela pausa só
+    // recebe "ok: false" (sem strike). Strike só para lote cedo demais DA rodada aberta.
+    const round = msg.round;
+    const w = batchWindow(s, round, now);
     if (w === 'early') return this.strike(ws);
-    if (w === 'stale') return safeSend(ws, JSON.stringify({ t: 'ack', id, n: msg.n, ok: false }));
-    const votes = cleanBatch(msg.votes, s.settings.ignored);
+    if (w === 'stale') return safeSend(ws, JSON.stringify({ t: 'ack', id, round, ok: false }));
+    const r = s.round!;
+    const votes = cleanBatch(msg.votes, s.settings.ignored, { start: r.start, end: r.end });
     closeQuestion(s, now, votes, await this.getBoard());
     s.lastBatchAt = now;
     await this.p.saveBoard(this.board!);
-    safeSend(ws, JSON.stringify({ t: 'ack', id, n: msg.n, ok: true }));
+    safeSend(ws, JSON.stringify({ t: 'ack', id, round, ok: true }));
     await this.commit(s);
   }
 

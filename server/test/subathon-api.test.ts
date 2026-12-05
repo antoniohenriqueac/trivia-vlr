@@ -121,7 +121,7 @@ describe('rotas do modo subathon', () => {
       const r = room.stored!.round!;
       const p = serverPromptById.get(r.promptId)!;
       clock = r.end + 500;
-      await room.send(feeder, { t: 'batch', n: r.n, votes: [['1', 'Ana', p.answers[0].name, r.start + 10], ['2', 'Beto', 'chute', r.start + 20]] });
+      await room.send(feeder, { t: 'batch', round: r.id, votes: [['1', 'Ana', p.answers[0].name, r.start + 10], ['2', 'Beto', 'chute', r.start + 20]] });
       room.ping(feeder);
       clock = room.stored!.round!.revealUntil!;
       await room.runAlarm();

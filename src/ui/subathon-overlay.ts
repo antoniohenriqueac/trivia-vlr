@@ -1,5 +1,5 @@
 import { formatPoints } from '../game/scoring';
-import { VoteCollector } from '../game/subathon-chat';
+import { collectorFor, type VoteCollector } from '../game/subathon-chat';
 import type { ConnStatus, RoomSocket } from '../online/live';
 import {
   BATCH_DELAY_MS,
@@ -100,7 +100,7 @@ export function mountSubathonOverlay(main: HTMLElement, rawCode: string, query =
   let chatStatus: ChatStatus = 'conectando';
   let v: FeederView | null = null;
   let collector: VoteCollector | null = null;
-  /** Lotes já confirmados pela sala (nº da pergunta). */
+  /** Último lote já respondido pela sala (`round.id`, único e crescente). */
   let acked = -1;
   let batchTimer: number | undefined;
   let timer: number | undefined;
@@ -112,7 +112,7 @@ export function mountSubathonOverlay(main: HTMLElement, rawCode: string, query =
   const tallyMsg = (): TallyMsg | null => {
     if (!collector || !v?.round) return null;
     const t = collector.tally(2);
-    return { t: 'tally', round: v.round.n, viewers: 0, total: t.total, top: t.top };
+    return { t: 'tally', round: v.round.id, viewers: 0, total: t.total, top: t.top };
   };
   const draw = () => {
     root.innerHTML = subathonOverlayHtml(v, { tally: tallyMsg(), chat: chatStatus, now: now() });
@@ -134,12 +134,12 @@ export function mountSubathonOverlay(main: HTMLElement, rawCode: string, query =
   const sendBatch = () => {
     window.clearTimeout(batchTimer);
     if (!alive || !collector || !v?.round || v.phase !== 'open' || v.round.closed || acked === collector.o.round) return;
-    if (v.round.n !== collector.o.round) return;
+    if (v.round.id !== collector.o.round || v.round.end !== collector.o.end) return;
     if (now() < collector.o.end + BATCH_DELAY_MS) {
       batchTimer = window.setTimeout(sendBatch, collector.o.end + BATCH_DELAY_MS - now());
       return;
     }
-    conn?.send({ t: 'batch', n: collector.o.round, votes: collector.batch() });
+    conn?.send({ t: 'batch', round: collector.o.round, votes: collector.batch() });
     batchTimer = window.setTimeout(sendBatch, 2_000);
   };
 
@@ -165,8 +165,15 @@ export function mountSubathonOverlay(main: HTMLElement, rawCode: string, query =
     v = m;
     startChat(m.channel);
     const r = m.round;
-    if (m.phase === 'open' && r && !r.closed && collector?.o.round !== r.n) {
-      collector = new VoteCollector({ round: r.n, start: r.start, end: r.end, prefix: m.prefix, ignored: m.ignored, max: m.maxVoters });
+    if (m.phase === 'open' && r && !r.closed) {
+      // Rodada nova (ou a mesma pergunta reaberta depois de uma pausa): coletor novo com a janela nova.
+      const next = collectorFor(collector, r, { prefix: m.prefix, ignored: m.ignored, max: m.maxVoters });
+      if (next !== collector) window.clearTimeout(batchTimer);
+      collector = next;
+    } else if (m.phase === 'paused') {
+      // Pausou com a pergunta aberta: ela foi cancelada; nada de lote da janela velha.
+      window.clearTimeout(batchTimer);
+      collector = null;
     }
     if (m.phase === 'open') sendBatch();
     if (m.phase === 'paused' && m.paused === 'feeder' && Date.now() - lastHb > 5_000) {
@@ -189,7 +196,7 @@ export function mountSubathonOverlay(main: HTMLElement, rawCode: string, query =
       (m) => {
         if (m.t === 'state' && m.role === 'feeder') onState(m);
         else if (m.t === 'ack') {
-          acked = Math.max(acked, m.n);
+          acked = Math.max(acked, m.round);
           window.clearTimeout(batchTimer);
         }
       },

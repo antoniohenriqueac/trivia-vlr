@@ -139,12 +139,16 @@ export interface SubathonStats {
   topText: string | null;
   topVotes: number;
   topValid: boolean | null;
+  /** Primeiros a acertar com 100% (cópias de 50% não entram). */
   firstRight: string[];
   leaders: { name: string; points: number }[];
   distinct: number;
 }
 
 export interface SubathonRoundView {
+  /** Identificador único e crescente da rodada (o lote volta com ele; nunca se repete). */
+  id: number;
+  /** Nº da pergunta (só exibição): repete se a pergunta foi cancelada pela pausa. */
   n: number;
   closed: boolean;
   board: boolean;
@@ -198,7 +202,7 @@ export interface HostView extends Omit<FeederView, 'role'> {
 export type SubathonMessage =
   | FeederView
   | HostView
-  | { t: 'ack'; id?: number; n: number; ok: boolean }
+  | { t: 'ack'; id?: number; round: number; ok: boolean }
   | { t: 'feederKey'; id?: number; key: string }
   | { t: 'ok'; id?: number }
   | { t: 'error'; id?: number; error: string };

@@ -14,6 +14,8 @@ import {
   MAX_VOTERS,
   RECENT_AVOID,
   REVEAL_MS,
+  START_DELAY_MS,
+  VOTE_TS_SLACK_MS,
   addToBoard,
   batchWindow,
   blockedIds,
@@ -182,8 +184,44 @@ describe('subathon: votos do chat (regras)', () => {
     expect(g.points.get('3')!.points).toBe(scoreAnswer(b.rarity, false));
     expect(g.points.has('4')).toBe(false);
     expect(g.stats).toEqual(
-      expect.objectContaining({ voters: 4, correctVoters: 3, distinct: 2, firstRight: ['primeiro', 'copiao', 'outro'] }),
+      expect.objectContaining({ voters: 4, correctVoters: 3, distinct: 2, firstRight: ['primeiro', 'outro'] }),
     );
+  });
+
+  it('firstRight: só quem acertou com 100% (quem copiou não entra), até 3, pelo relógio', () => {
+    const P4 = serverPrompts.find((p) => p.answers.length >= 4)!;
+    const [a, b, c, d] = P4.answers;
+    const g = gradeChat(P4.id, [
+      vote('1', a.name, T0 + 1, 'A1'),
+      vote('2', a.name, T0 + 2, 'copia1'),
+      vote('3', a.name, T0 + 3, 'copia2'),
+      vote('4', b.name, T0 + 4, 'B1'),
+      vote('5', b.name, T0 + 5, 'copia3'),
+      vote('6', c.name, T0 + 6, 'C1'),
+      vote('7', d.name, T0 + 7, 'D1'),
+    ]);
+    expect(g.stats.firstRight).toEqual(['A1', 'B1', 'C1']);
+    const full = (uid: string) => g.points.get(uid)!.points;
+    expect(full('1')).toBe(scoreAnswer(a.rarity, false));
+    expect(full('4')).toBe(scoreAnswer(b.rarity, false));
+    expect(full('6')).toBe(scoreAnswer(c.rarity, false));
+    const onlyCopies = gradeChat(P4.id, [vote('1', 'zzzz nada', T0 + 1, 'errou'), vote('2', a.name, T0 + 2, 'certo'), vote('3', a.name, T0 + 3, 'copia')]);
+    expect(onlyCopies.stats.firstRight).toEqual(['certo']);
+  });
+
+  it('cleanBatch com a janela da rodada: descarta ts antes do início ou depois do fim + folga', () => {
+    const win = { start: T0, end: T0 + 30_000 };
+    const raw = [
+      ['1', 'Cedo', 'jett', T0 - 1],
+      ['2', 'Inicio', 'jett', T0],
+      ['3', 'Fim', 'jett', T0 + 30_000],
+      ['4', 'Folga', 'jett', T0 + 30_000 + VOTE_TS_SLACK_MS],
+      ['5', 'Tarde', 'jett', T0 + 30_000 + VOTE_TS_SLACK_MS + 1],
+      ['6', 'Futuro', 'jett', T0 + 10 * 60_000],
+    ];
+    expect(cleanBatch(raw, [], win).map((v) => v.uid)).toEqual(['2', '3', '4']);
+    // Voto fora da janela não "ocupa" a pessoa: o voto dela dentro da janela vale.
+    expect(cleanBatch([['1', 'Ana', 'sage', T0 - 500], ['1', 'Ana', 'jett', T0 + 10]], [], win).map((v) => v.text)).toEqual(['jett']);
   });
 
   it('o eco é pela resposta do gabarito, não pelo texto (apelido/typo da mesma resposta conta como cópia)', () => {
@@ -220,17 +258,49 @@ describe('subathon: loop (idle → open → reveal → open, paused)', () => {
       expect(s.phase).toBe('open');
       const r = s.round!;
       expect(r.n).toBe(q);
-      expect(batchWindow(s, q, r.end - 5_000)).toBe('early');
-      expect(batchWindow(s, q + 1, r.end)).toBe('stale');
-      expect(batchWindow(s, q, r.end)).toBe('ok');
+      expect(r.id).toBe(q + 1);
+      expect(batchWindow(s, r.id, r.end - 5_000)).toBe('early');
+      expect(batchWindow(s, r.id + 1, r.end)).toBe('stale');
+      expect(batchWindow(s, r.n, r.end)).toBe('stale');
+      expect(batchWindow(s, r.id, r.end)).toBe('ok');
       closeQuestion(s, r.end, [], {});
       expect(s.phase).toBe('reveal');
-      expect(batchWindow(s, q, r.end)).toBe('stale');
+      expect(batchWindow(s, r.id, r.end)).toBe('stale');
       expect(r.board).toBe(q === BOARD_EVERY - 1);
       expect(r.revealUntil).toBe(r.end + REVEAL_MS + (r.board ? BOARD_EXTRA_MS : 0));
       expect(nextWake(s)).toBe(r.revealUntil);
     }
     expect(s.questions).toBe(BOARD_EVERY);
+  });
+
+  it('pausar com a pergunta aberta e retomar: mesma pergunta e mesmo n, mas id novo (o lote antigo fica stale, nunca early)', () => {
+    const s = room();
+    const rand = seeded(3);
+    openNext(s, T0, null, rand);
+    const old = { ...s.round! };
+    pause(s, 'host', T0 + 5_000);
+    expect(s.questions).toBe(0);
+    openNext(s, T0 + 60_000, null, rand, START_DELAY_MS);
+    const r = s.round!;
+    expect(r.promptId).toBe(old.promptId);
+    expect(r.n).toBe(old.n);
+    expect(r.id).toBeGreaterThan(old.id);
+    expect(feederView(s, T0 + 60_000, null).round!.id).toBe(r.id);
+    expect(batchWindow(s, old.id, r.start)).toBe('stale');
+    expect(batchWindow(s, old.id, r.end)).toBe('stale');
+    expect(batchWindow(s, r.id, r.end)).toBe('ok');
+    // Pausa do overlay (alarme) também gera id novo ao retomar.
+    pause(s, 'feeder', r.end + BATCH_GRACE_MS);
+    openNext(s, r.end + 70_000, null, rand, START_DELAY_MS);
+    expect(s.round!.id).toBeGreaterThan(r.id);
+  });
+
+  it('id da rodada: sala salva sem `seq` continua crescente a partir do nº de perguntas', () => {
+    const s = room();
+    s.questions = 7;
+    delete (s as Partial<typeof s>).seq;
+    openNext(s, T0, null, seeded(1));
+    expect(s.round!.id).toBe(8);
   });
 
   it('alarme: lote não veio — overlay vivo fecha sem votos, overlay sumido pausa e devolve a pergunta para a fila', () => {

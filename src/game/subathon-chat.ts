@@ -43,7 +43,7 @@ export interface CollectedVote {
 }
 
 export interface CollectorOptions {
-  /** Nº da pergunta (o lote vai com ele). */
+  /** Identificador único da rodada (`round.id`; o lote vai com ele). */
   round: number;
   start: number;
   end: number;
@@ -107,4 +107,25 @@ export class VoteCollector {
       { hidden: [], minVotes, forHost: false },
     );
   }
+}
+
+/** O que o overlay precisa da rodada aberta para coletar votos. */
+export interface OpenRoundLike {
+  id: number;
+  start: number;
+  end: number;
+}
+
+/**
+ * Coletor da rodada aberta: reaproveita o atual só se for a MESMA rodada (mesmo `id`,
+ * `start` e `end`); qualquer diferença — rodada nova, ou a mesma pergunta reaberta
+ * depois de uma pausa — cria um coletor novo com a janela nova.
+ */
+export function collectorFor(
+  prev: VoteCollector | null,
+  r: OpenRoundLike,
+  o: Omit<CollectorOptions, 'round' | 'start' | 'end'>,
+): VoteCollector {
+  if (prev && prev.o.round === r.id && prev.o.start === r.start && prev.o.end === r.end) return prev;
+  return new VoteCollector({ ...o, round: r.id, start: r.start, end: r.end });
 }

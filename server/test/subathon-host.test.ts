@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { serverPromptById } from '../src/catalog';
-import { BATCH_GRACE_MS, BOARD_EVERY, FEEDER_STALE_MS, START_DELAY_MS } from '../src/subathon/engine';
-import { MAX_KEY_FAILS } from '../src/subathon/host';
+import { BATCH_GRACE_MS, BOARD_EVERY, FEEDER_STALE_MS, START_DELAY_MS, VOTE_TS_SLACK_MS } from '../src/subathon/engine';
+import { MAX_KEY_FAILS, MAX_STRIKES } from '../src/subathon/host';
 import { FakeSubathon, type SubSocket } from './subathon-fakes';
 
 let clock = Date.parse('2026-12-05T18:00:00Z');
@@ -50,7 +50,7 @@ async function advance(room: FakeSubathon, ms: number, feeder?: SubSocket | null
 async function answerRound(room: FakeSubathon, feeder: SubSocket, votes: unknown[][]) {
   const r = room.stored!.round!;
   clock = Math.max(clock, r.end + 800);
-  await room.send(feeder, { t: 'batch', n: r.n, votes });
+  await room.send(feeder, { t: 'batch', round: r.id, votes });
   return r;
 }
 
@@ -125,8 +125,8 @@ describe('SubathonHost: loop por alarmes', () => {
       const p = serverPromptById.get(room.stored!.round!.promptId)!;
       // O overlay pinga (sem acordar a sala) e manda o lote no fim.
       room.ping(feeder);
-      await answerRound(room, feeder, [['10', 'Ana', p.answers[0].name, room.stored!.round!.start + 1000]]);
-      expect(feeder.last('ack')).toEqual(expect.objectContaining({ ok: true, n: q }));
+      const r = await answerRound(room, feeder, [['10', 'Ana', p.answers[0].name, room.stored!.round!.start + 1000]]);
+      expect(feeder.last('ack')).toEqual(expect.objectContaining({ ok: true, round: r.id }));
       expect(room.stored!.phase).toBe('reveal');
       room.ping(feeder);
       await advance(room, room.stored!.round!.revealUntil! - clock, feeder);
@@ -161,7 +161,7 @@ describe('SubathonHost: loop por alarmes', () => {
     expect(room.stored!.phase).toBe('reveal');
     expect(room.stored!.round!.stats!.voters).toBe(0);
     // Lote atrasado depois de fechar: ignorado (não corrige duas vezes).
-    await room.send(feeder, { t: 'batch', n: r.n, votes: [['1', 'Ana', 'x', r.end]] });
+    await room.send(feeder, { t: 'batch', round: r.id, votes: [['1', 'Ana', 'x', r.end]] });
     expect(feeder.last('ack').ok).toBe(false);
     expect(room.stored!.votes).toBe(0);
   });
@@ -169,9 +169,70 @@ describe('SubathonHost: loop por alarmes', () => {
   it('lote cedo demais é recusado (strike), sem fechar a pergunta', async () => {
     const { room, host, feeder } = await setup();
     await room.send(host, { t: 'start' });
-    await room.send(feeder, { t: 'batch', n: 0, votes: [] });
+    await room.send(feeder, { t: 'batch', round: room.stored!.round!.id, votes: [] });
     expect(room.stored!.phase).toBe('open');
   });
+
+  it('o servidor descarta votos com ts fora da janela da rodada (antes do início ou depois do fim + folga)', async () => {
+    const { room, host, feeder } = await setup();
+    await room.send(host, { t: 'start' });
+    const r = room.stored!.round!;
+    const p = serverPromptById.get(r.promptId)!;
+    const a = p.answers[0].name;
+    await answerRound(room, feeder, [
+      ['1', 'Cedo', a, r.start - 1],
+      ['2', 'Dentro', a, r.start + 10],
+      ['3', 'Folga', a, r.end + VOTE_TS_SLACK_MS],
+      ['4', 'Tarde', a, r.end + VOTE_TS_SLACK_MS + 1],
+    ]);
+    expect(room.stored!.round!.stats!.voters).toBe(2);
+    expect(Object.keys(room.board!).sort()).toEqual(['2', '3']);
+  });
+
+  for (const how of ['streamer', 'overlay'] as const) {
+    it(`pausa (${how}) com a pergunta aberta → retoma: a rodada nova tem id novo, o lote da janela nova é aceito e pontuado, sem strike`, async () => {
+      const { room, host, feeder } = await setup();
+      // O último sinal do overlay foi há 30 s: no alarme do fim da pergunta ele já está "sumido" (> 60 s).
+      clock += 30_000;
+      await room.send(host, { t: 'start' });
+      const old = { ...room.stored!.round! };
+      clock = old.start + 5_000;
+      if (how === 'streamer') {
+        await room.send(host, { t: 'pause' });
+      } else {
+        // Overlay sem sinal até o alarme do fim da pergunta: pausa por 'feeder' (o socket segue aberto).
+        await advance(room, old.end + BATCH_GRACE_MS - clock, null);
+        expect(room.stored!).toEqual(expect.objectContaining({ phase: 'paused', paused: 'feeder' }));
+      }
+      expect(room.stored!.questions).toBe(0);
+      clock += 60_000;
+      room.ping(feeder);
+      if (how === 'streamer') await room.send(host, { t: 'resume' });
+      else await room.send(feeder, { t: 'hb' });
+      const cur = room.stored!.round!;
+      expect(room.stored!.phase).toBe('open');
+      expect(cur.promptId).toBe(old.promptId);
+      expect(cur.n).toBe(old.n);
+      expect(cur.id).toBeGreaterThan(old.id);
+      expect(cur.start).toBeGreaterThan(old.end);
+      expect(feeder.state.round.id).toBe(cur.id);
+      // Overlay "velho" mandando o lote da rodada cancelada: só ack falso, sem strike nem fechar.
+      for (let i = 0; i < MAX_STRIKES + 5; i++) await room.send(feeder, { t: 'batch', round: old.id, votes: [] });
+      expect(feeder.open).toBe(true);
+      expect(feeder.last('ack')).toEqual(expect.objectContaining({ ok: false, round: old.id }));
+      expect(room.stored!.phase).toBe('open');
+      // Lote da janela nova: aceito e pontuado.
+      const p = serverPromptById.get(cur.promptId)!;
+      clock = cur.end + 800;
+      await room.send(feeder, { t: 'batch', round: cur.id, votes: [['10', 'Ana', p.answers[0].name, cur.start + 2_000]] });
+      expect(feeder.open).toBe(true);
+      expect(feeder.last('ack')).toEqual(expect.objectContaining({ ok: true, round: cur.id }));
+      expect(room.stored!.phase).toBe('reveal');
+      expect(room.stored!.round!.stats!.voters).toBe(1);
+      expect(room.board!['10'].p).toBeGreaterThan(0);
+      expect(room.stored!.questions).toBe(1);
+    });
+  }
 
   it('pausar (streamer) devolve a pergunta aberta para a fila; retomar abre a mesma', async () => {
     const { room, host, feeder } = await setup();
@@ -238,12 +299,12 @@ describe('SubathonHost: loop por alarmes', () => {
     const { room, host, feeder } = await setup();
     await room.send(host, { t: 'start' });
     let p = serverPromptById.get(room.stored!.round!.promptId)!;
-    await answerRound(room, feeder, [['10', 'Ana', p.answers[0].name, clock]]);
+    await answerRound(room, feeder, [['10', 'Ana', p.answers[0].name, room.stored!.round!.start + 1_000]]);
     room.ping(feeder);
     await advance(room, room.stored!.round!.revealUntil! - clock, feeder);
     room.hibernate();
     p = serverPromptById.get(room.stored!.round!.promptId)!;
-    await answerRound(room, feeder, [['10', 'Ana', p.answers[0].name, clock]]);
+    await answerRound(room, feeder, [['10', 'Ana', p.answers[0].name, room.stored!.round!.start + 1_000]]);
     expect(room.board!['10'].h).toBe(2);
   });
 

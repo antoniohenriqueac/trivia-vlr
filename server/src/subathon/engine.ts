@@ -53,6 +53,12 @@ export const BOARD_TOP = 10;
 export const BATCH_GRACE_MS = 6_000;
 /** Lote que chega antes disso do fim é recusado (relógio do overlay muito adiantado ou trapaça). */
 export const BATCH_EARLY_MS = 2_000;
+/**
+ * Folga do `ts` (relógio da Twitch) de um voto depois do fim da pergunta: o servidor
+ * descarta votos com `ts` fora de [start, end + VOTE_TS_SLACK_MS] (o overlay já filtra
+ * por [start, end]; a folga cobre só a diferença entre o relógio da Twitch e o do servidor).
+ */
+export const VOTE_TS_SLACK_MS = 1_500;
 /** Overlay sem sinal (ping/mensagem) por mais que isso: a sala pausa sozinha. */
 export const FEEDER_STALE_MS = 60_000;
 /** Ao começar/retomar, a pergunta aparece depois disso ("prepare-se"). */
@@ -97,7 +103,7 @@ export interface SubathonStats {
   topText: string | null;
   topVotes: number;
   topValid: boolean | null;
-  /** Primeiros a acertar (100%, pelo relógio da Twitch). */
+  /** Primeiros a acertar com 100% (quem achou cada resposta primeiro; cópias de 50% NÃO entram), pelo relógio da Twitch. */
   firstRight: string[];
   /** Quem mais pontuou na pergunta. */
   leaders: { name: string; points: number }[];
@@ -106,7 +112,12 @@ export interface SubathonStats {
 }
 
 export interface SubathonRound {
-  /** Nº da pergunta na sessão (0-based). */
+  /**
+   * Identificador ÚNICO e crescente da rodada (nunca se repete na sala, nem quando uma
+   * pergunta é cancelada pela pausa e volta para a fila). É ele que o lote do overlay carrega.
+   */
+  id: number;
+  /** Nº da pergunta na sessão (0-based), só para exibir: repete se a pergunta foi cancelada pela pausa. */
   n: number;
   promptId: string;
   start: number;
@@ -141,6 +152,8 @@ export interface SubathonState {
   round: SubathonRound | null;
   /** Perguntas já fechadas na sessão. */
   questions: number;
+  /** Rodadas já abertas (inclusive as canceladas pela pausa): gera o `round.id`. */
+  seq: number;
   votes: number;
   /** Último voto que o overlay viu (relógio da Twitch), para o painel. */
   lastVoteAt: number | null;
@@ -305,6 +318,7 @@ export function newSubathon(
     recent: [],
     round: null,
     questions: 0,
+    seq: 0,
     votes: 0,
     lastVoteAt: null,
     lastBatchAt: null,
@@ -323,7 +337,10 @@ export function openNext(s: SubathonState, now: number, cal: Calendar | null | u
   }
   remember(s, id);
   const start = now + delay;
+  // Salas salvas antes do `seq` existir continuam do nº de perguntas (sempre crescente).
+  s.seq = Math.max(s.seq ?? 0, s.questions) + 1;
   s.round = {
+    id: s.seq,
     n: s.questions,
     promptId: id,
     start,
@@ -371,8 +388,9 @@ export function pause(s: SubathonState, reason: PauseReason, now: number): OpRes
  * Limpa o lote do overlay: `[userId, nome, texto, ts][]`. Um voto por pessoa (o de
  * menor `ts`), sem bots/ignorados, só textos válidos (`cleanVote`: tamanho, palavrão)
  * e no máximo MAX_VOTERS. Ordenado pelo relógio da Twitch.
+ * Com `win` (a janela da rodada), descarta `ts` fora de [start, end + VOTE_TS_SLACK_MS].
  */
-export function cleanBatch(raw: unknown, ignored: readonly string[]): ChatVote[] {
+export function cleanBatch(raw: unknown, ignored: readonly string[], win?: { start: number; end: number }): ChatVote[] {
   if (!Array.isArray(raw)) return [];
   const skip = new Set(ignored.map((x) => x.toLowerCase()));
   const byUser = new Map<string, ChatVote & { i: number }>();
@@ -383,6 +401,7 @@ export function cleanBatch(raw: unknown, ignored: readonly string[]): ChatVote[]
     const [uid, name, text, ts] = row as unknown[];
     if (typeof uid !== 'string' || !/^[A-Za-z0-9_]{1,32}$/.test(uid)) continue;
     if (typeof name !== 'string' || typeof ts !== 'number' || !Number.isFinite(ts)) continue;
+    if (win && (ts < win.start || ts > win.end + VOTE_TS_SLACK_MS)) continue;
     const nm = name.normalize('NFC').replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 25);
     if (!nm || skip.has(nm.toLowerCase())) continue;
     const v = cleanVote(text);
@@ -423,7 +442,7 @@ export function gradeChat(promptId: string, votes: ChatVote[]): Graded {
     seen.add(a.id);
     const pts = first ? base : Math.round((base * ECHO_FACTOR) / 10) * 10;
     points.set(v.uid, { name: v.name, points: pts });
-    if (firstRight.length < 3) firstRight.push(v.name);
+    if (first && firstRight.length < 3) firstRight.push(v.name);
   }
   const t = buildTally(
     votes.map((v): Vote => ({ vid: v.uid, text: v.text, key: v.key })),
@@ -487,10 +506,13 @@ export function closeQuestion(s: SubathonState, now: number, votes: ChatVote[], 
   return g;
 }
 
-/** O lote do overlay pode ser aceito agora? (pergunta aberta, perto do fim, ainda não corrigida) */
-export function batchWindow(s: SubathonState, n: unknown, now: number): 'ok' | 'early' | 'stale' {
+/**
+ * O lote do overlay pode ser aceito agora? (pergunta aberta, perto do fim, ainda não corrigida)
+ * `roundId` é o `round.id` (único): lote de uma rodada antiga/cancelada é 'stale', nunca 'early'.
+ */
+export function batchWindow(s: SubathonState, roundId: unknown, now: number): 'ok' | 'early' | 'stale' {
   const r = s.round;
-  if (s.phase !== 'open' || !r || r.closed || r.n !== n) return 'stale';
+  if (s.phase !== 'open' || !r || r.closed || r.id !== roundId) return 'stale';
   if (now < r.end - BATCH_EARLY_MS) return 'early';
   return 'ok';
 }
@@ -527,6 +549,8 @@ export function nextWake(s: SubathonState): number {
 // ------------------------------------------------------------------ o que cada papel vê
 
 export interface RoundView {
+  /** Identificador único da rodada (o lote volta com ele). */
+  id: number;
   n: number;
   closed: boolean;
   board: boolean;
@@ -543,6 +567,7 @@ export interface RoundView {
 function roundView(r: SubathonRound): RoundView {
   const p = serverPromptById.get(r.promptId)!;
   const base: RoundView = {
+    id: r.id,
     n: r.n,
     closed: r.closed,
     board: r.board,
