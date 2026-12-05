@@ -1,0 +1,244 @@
+import { formatPoints } from '../game/scoring';
+import { VoteCollector } from '../game/subathon-chat';
+import type { ConnStatus, RoomSocket } from '../online/live';
+import {
+  BATCH_DELAY_MS,
+  RELOAD_AFTER_MS,
+  connectSubathon,
+  feederTicket,
+  isRoomCode,
+  normalizeCode,
+  parseSubathonOverlayParams,
+  subathonEnabled,
+  type BoardRow,
+  type FeederView,
+  type SubathonMessage,
+  type SubathonOverlayParams,
+} from '../online/subathon';
+import type { TallyMsg } from '../online/stream';
+import { TwitchChat, type ChatStatus } from '../online/twitch-irc';
+import { esc, tierBadge } from './html';
+import { tallyBarsHtml, tickTimer, timerRowHtml } from './stream-viewer';
+
+/**
+ * Overlay do modo subathon (#/subathon/overlay/<CÓDIGO>?k=<chave>&pos=bottom|top&tema=escuro|claro).
+ *
+ * É a fonte de navegador do OBS E quem lê o chat: conecta no IRC anônimo da Twitch, junta
+ * os votos da pergunta aberta (1 por pessoa, só com o comando) e, quando o tempo acaba,
+ * manda UM lote para a sala. A parcial ao vivo é montada aqui mesmo, sem gabarito
+ * (o overlay nunca recebe as respostas antes do fechamento — e a revelação só traz as 3 mais raras).
+ *
+ * - Heartbeat: o "ping" do WebSocket a cada 20 s. Se a sala pausar achando que o overlay
+ *   sumiu, ele avisa que está vivo ("hb") e o loop retoma.
+ * - Depois de ~2 h, recarrega a página na próxima revelação (memória do navegador do OBS).
+ */
+
+const PHASE: Record<string, string> = { idle: 'começa já já', open: 'valendo', reveal: 'resultado', paused: 'pausado' };
+
+export interface OverlayLocal {
+  tally: TallyMsg | null;
+  chat: ChatStatus;
+  now: number;
+}
+
+const boardHtml = (rows: BoardRow[]) =>
+  `<div class="sub-board"><p class="reveal-label">Placar da sessão</p><ol>${rows
+    .map((r) => `<li><span class="sub-board-name">${esc(r.name)}</span><span class="sub-board-pts">${formatPoints(r.points)} <small>pts</small></span></li>`)
+    .join('')}</ol></div>`;
+
+/** Overlay inteiro (puro). Respostas só aparecem com a pergunta fechada (`round.closed`). */
+export function subathonOverlayHtml(v: FeederView | null, l: OverlayLocal): string {
+  if (!v) return `<div class="ov-panel"><p class="ov-status">conectando…</p></div>`;
+  const r = v.round;
+  const cmd = v.prefix ? `${v.prefix} <resposta>` : '<resposta>';
+  const chatOff = l.chat !== 'online' ? `<span class="ov-off">chat ${l.chat === 'parado' ? 'parado' : 'reconectando…'}</span>` : '';
+  const head = `<div class="ov-head">
+    <span class="ov-status ov-${v.phase === 'reveal' ? 'reveal' : v.phase === 'open' ? 'open' : 'lobby'}">${esc(PHASE[v.phase] ?? v.phase)}</span>
+    ${r && v.phase !== 'paused' ? `<span class="ov-step">Pergunta <b>${r.n + 1}</b></span>` : ''}
+    <span class="ov-score">⏱️ Subathon</span>
+    ${chatOff}
+  </div>`;
+  let body = '';
+  if (v.phase === 'idle') {
+    body = `<p class="ov-question">Trivia VLR com o chat</p><p class="ov-sub">Responda no chat: <b>${esc(cmd)}</b></p>`;
+  } else if (v.phase === 'paused') {
+    body = `<p class="ov-question small">${v.paused === 'feeder' ? 'Reconectando o overlay…' : 'Pausado — já voltamos'}</p>`;
+  } else if (v.phase === 'open' && r && !r.closed) {
+    const waiting = l.now < r.start;
+    body = waiting
+      ? `<p class="ov-question">Prepare-se… <span data-cd>3</span></p>`
+      : `<p class="ov-cat">${esc(r.prompt.categoryEmoji)} ${esc(r.prompt.categoryName)}</p>
+      <p class="ov-question">${esc(r.prompt.question)}</p>
+      ${timerRowHtml()}
+      <p class="ov-sub">Responda no chat: <b>${esc(cmd)}</b> · ${r.answerCount} respostas valem</p>
+      <div class="ov-tally">${tallyBarsHtml(l.tally, { limit: 3 })}</div>`;
+  } else if (v.phase === 'reveal' && r && r.closed) {
+    const st = r.stats;
+    const facts: string[] = [];
+    if (st) {
+      facts.push(st.voters ? `<b>${st.correctVoters}</b> de ${st.voters} acertaram` : 'Ninguém respondeu esta.');
+      if (st.firstRight.length) facts.push(`Primeiro a acertar: <b>${esc(st.firstRight[0])}</b>`);
+      if (st.leaders.length) facts.push(`Mais pontos: ${st.leaders.map((x) => `${esc(x.name)} (+${formatPoints(x.points)})`).join(', ')}`);
+    }
+    const rare = r.rarest?.length
+      ? `<div class="stream-rare"><p class="reveal-label">Mais raras</p>${r.rarest.map((x) => `<span class="stream-rare-item">${esc(x.name)} ${tierBadge(x.rarity)}</span>`).join('')}</div>`
+      : '';
+    body = `<p class="ov-question small">${esc(r.prompt.question)}</p>${rare}
+      ${facts.length ? `<ul class="stream-facts">${facts.map((f) => `<li>${f}</li>`).join('')}</ul>` : ''}
+      ${v.board?.length ? boardHtml(v.board) : ''}`;
+  }
+  return `<div class="ov-panel">${head}<div class="ov-body">${body}</div><p class="ov-link">Copiar a resposta de alguém vale metade dos pontos</p></div>`;
+}
+
+export function mountSubathonOverlay(main: HTMLElement, rawCode: string, query = ''): () => void {
+  const code = normalizeCode(rawCode);
+  const params: SubathonOverlayParams = parseSubathonOverlayParams(query);
+  const bootedAt = Date.now();
+  let alive = true;
+  let conn: RoomSocket<SubathonMessage> | null = null;
+  let chat: TwitchChat | null = null;
+  let chatStatus: ChatStatus = 'conectando';
+  let v: FeederView | null = null;
+  let collector: VoteCollector | null = null;
+  /** Lotes já confirmados pela sala (nº da pergunta). */
+  let acked = -1;
+  let batchTimer: number | undefined;
+  let timer: number | undefined;
+  let lastTally = 0;
+  let lastHb = 0;
+  main.innerHTML = `<section class="ov ov-${params.pos} ov-${params.tema}" aria-hidden="true"></section>`;
+  const root = main.querySelector<HTMLElement>('.ov')!;
+  const now = () => (conn ? conn.serverNow() : Date.now());
+  const tallyMsg = (): TallyMsg | null => {
+    if (!collector || !v?.round) return null;
+    const t = collector.tally(2);
+    return { t: 'tally', round: v.round.n, viewers: 0, total: t.total, top: t.top };
+  };
+  const draw = () => {
+    root.innerHTML = subathonOverlayHtml(v, { tally: tallyMsg(), chat: chatStatus, now: now() });
+    tick();
+  };
+  const fail = (msg: string) => {
+    root.innerHTML = `<div class="ov-panel"><p class="ov-question small">${esc(msg)}</p></div>`;
+  };
+  if (!subathonEnabled()) {
+    fail('Modo subathon indisponível nesta versão do site.');
+    return () => {};
+  }
+  if (!isRoomCode(code) || !params.key) {
+    fail('Link do overlay incompleto — copie de novo no painel do subathon.');
+    return () => {};
+  }
+
+  /** Manda o lote da pergunta (tenta de novo até a sala confirmar ou a pergunta fechar). */
+  const sendBatch = () => {
+    window.clearTimeout(batchTimer);
+    if (!alive || !collector || !v?.round || v.phase !== 'open' || v.round.closed || acked === collector.o.round) return;
+    if (v.round.n !== collector.o.round) return;
+    if (now() < collector.o.end + BATCH_DELAY_MS) {
+      batchTimer = window.setTimeout(sendBatch, collector.o.end + BATCH_DELAY_MS - now());
+      return;
+    }
+    conn?.send({ t: 'batch', n: collector.o.round, votes: collector.batch() });
+    batchTimer = window.setTimeout(sendBatch, 2_000);
+  };
+
+  const startChat = (channel: string) => {
+    if (chat) return;
+    chat = new TwitchChat(channel, {
+      onStatus: (s) => {
+        chatStatus = s;
+        if (alive) draw();
+      },
+      onEvent: (e) => {
+        if (!collector) return;
+        if (e.kind === 'message') {
+          if (e.channel && e.channel !== channel) return;
+          collector.offer(e, now());
+        } else if (e.kind === 'clearchat' && e.userId) collector.removeUser(e.userId);
+        else if (e.kind === 'clearmsg') collector.removeMessage(e.msgId);
+      },
+    });
+  };
+
+  const onState = (m: FeederView) => {
+    v = m;
+    startChat(m.channel);
+    const r = m.round;
+    if (m.phase === 'open' && r && !r.closed && collector?.o.round !== r.n) {
+      collector = new VoteCollector({ round: r.n, start: r.start, end: r.end, prefix: m.prefix, ignored: m.ignored, max: m.maxVoters });
+    }
+    if (m.phase === 'open') sendBatch();
+    if (m.phase === 'paused' && m.paused === 'feeder' && Date.now() - lastHb > 5_000) {
+      // A sala acha que o overlay sumiu: avisa que está vivo.
+      lastHb = Date.now();
+      conn?.send({ t: 'hb' });
+    }
+    // Memória do navegador do OBS: recarrega de tempos em tempos, entre perguntas.
+    if ((m.phase === 'reveal' || m.phase === 'paused') && Date.now() - bootedAt > RELOAD_AFTER_MS) {
+      window.setTimeout(() => location.reload(), 1_500);
+    }
+    draw();
+  };
+
+  const connect = (ticket: string) => {
+    conn = connectSubathon(
+      code,
+      ticket,
+      'feeder',
+      (m) => {
+        if (m.t === 'state' && m.role === 'feeder') onState(m);
+        else if (m.t === 'ack') {
+          acked = Math.max(acked, m.n);
+          window.clearTimeout(batchTimer);
+        }
+      },
+      (s: ConnStatus, detail?: string) => {
+        if (s === 'encerrada') {
+          chat?.close();
+          fail(detail ?? 'Subathon encerrado.');
+        }
+      },
+      async () => {
+        const r = await feederTicket(code, params.key);
+        return r.ok ? r.data.ticket : r.status === 404 || r.status === 403 ? null : ticket;
+      },
+    );
+    timer = window.setInterval(tick, 250);
+  };
+
+  function tick() {
+    const r = v?.round;
+    if (!v || !r || v.phase !== 'open' || r.closed) return;
+    const t = now();
+    // Virou de "prepare-se" para a pergunta: redesenha.
+    if (t >= r.start && root.querySelector('[data-cd]')) return draw();
+    tickTimer(root, { phase: t < r.start ? 'countdown' : 'open', roundStart: r.start, roundEnd: r.end, countdownUntil: r.start }, t);
+    if (Date.now() - lastTally >= 1_000) {
+      lastTally = Date.now();
+      const box = root.querySelector<HTMLElement>('.ov-tally');
+      if (box) box.innerHTML = tallyBarsHtml(tallyMsg(), { limit: 3 });
+    }
+  }
+
+  draw();
+  void feederTicket(code, params.key).then((r) => {
+    if (!alive) return;
+    if (r.ok) connect(r.data.ticket);
+    else
+      fail(
+        r.status === 404
+          ? 'Subathon não encontrado — confira o link do overlay.'
+          : r.status === 403
+            ? 'Chave do overlay inválida — copie o link de novo no painel do subathon.'
+            : 'Sem conexão com o servidor. Atualize a fonte no OBS.',
+      );
+  });
+  return () => {
+    alive = false;
+    window.clearInterval(timer);
+    window.clearTimeout(batchTimer);
+    chat?.close();
+    conn?.close();
+  };
+}

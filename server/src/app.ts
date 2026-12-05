@@ -13,6 +13,8 @@ import { buildPublicStats, statsRanges, type PublicStats } from './core/stats';
 import { LIVE_MODE_NAMES, LIVE_RESULT_MODE, isLiveMode, isRoomKind, type LiveMode } from './live/engine';
 import { isRoomCode } from './live/host';
 import { cleanTitle } from './stream/engine';
+import { DEFAULT_ROUND_MS, ROUND_CHOICES, cleanSettings, cycleMs, poolMinutes, subathonPool } from './subathon/engine';
+import { serverCategories } from './catalog';
 import {
   MIN_SAMPLE,
   gradeTrivia,
@@ -56,6 +58,8 @@ export interface Env {
   ROOMS?: DurableObjectNamespace;
   /** Durable Objects das salas do modo streamer (classe StreamRoom, separada do 1x1). */
   STREAMS?: DurableObjectNamespace;
+  /** Durable Objects das salas do modo subathon (classe SubathonRoom). */
+  SUBATHONS?: DurableObjectNamespace;
   /** Origens extras permitidas no CORS, separadas por vírgula (opcional, em [vars]). */
   EXTRA_ORIGINS?: string;
 }
@@ -508,6 +512,91 @@ export function createApp(opts: AppOptions = {}) {
       if (!v.ok) return err(c, 400, v.error);
     }
     return streamRelay(c, await streamCall(c, code, 'viewer', { nick, as: body?.as === 'overlay' ? 'overlay' : 'viewer', ip: await ipKey(c) }));
+  });
+
+  // ---------------------------------------------------------------- modo subathon (MVP)
+  // Trivia em loop com o chat da Twitch. NADA daqui escreve no D1 (nem ranking, nem
+  // results/live_results/trivia_answers/stream_*): o placar da sessão vive só no Durable Object.
+
+  const subCall = async (c: C, code: string, path: string, body?: unknown) => {
+    const stub = c.env.SUBATHONS!.get(c.env.SUBATHONS!.idFromName(code));
+    const res = await stub.fetch(`https://subathon/${path}`, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return { status: res.status, data: (await res.json().catch(() => ({}))) as Record<string, unknown> };
+  };
+
+  app.use('/api/subathon/*', async (c, next) => {
+    if (!c.env.SUBATHONS) return err(c, 503, 'modo subathon indisponível agora');
+    return next();
+  });
+
+  /**
+   * Quantas perguntas cada categoria tem liberadas para o subathon (fora as diárias de
+   * ontem até daqui a 14 dias) e quantos minutos isso dura — para a tela de configuração.
+   */
+  app.get('/api/subathon/pool', async (c) => {
+    const t = now().getTime();
+    const cal = await loadCalendar(c.env.DB, new Date(t)).catch(() => null);
+    const roundMs = Number(c.req.query('roundMs') ?? DEFAULT_ROUND_MS);
+    const ms = (ROUND_CHOICES as readonly number[]).includes(roundMs) ? roundMs : DEFAULT_ROUND_MS;
+    const categories = serverCategories.map((x) => ({
+      id: x.id,
+      name: x.name,
+      emoji: x.emoji,
+      available: subathonPool(t, cal, [x.id]).length,
+    }));
+    const total = categories.reduce((n, x) => n + x.available, 0);
+    c.header('Cache-Control', 'public, max-age=300');
+    return c.json({ roundMs: ms, roundChoices: ROUND_CHOICES, cycleMs: cycleMs(ms), categories, total, minutes: poolMinutes(total, ms) });
+  });
+
+  /** Cria o subathon (só conta com apelido). Devolve o ingresso do host e a chave do overlay (nunca vão em link). */
+  app.post('/api/subathon/rooms', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'crie um apelido antes de criar o subathon');
+    if (!(await writeLimit(c, 'subathon', 5, 3600))) return err(c, 429, 'muitos subathons criados deste IP, tente mais tarde');
+    const settings = cleanSettings(await c.req.json().catch(() => null));
+    if (!settings.ok) return err(c, 400, settings.error);
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const code = newRoomCode();
+      const r = await subCall(c, code, 'init', { code, settings: settings.settings, player: { playerId: player.id, nickname: player.nickname } });
+      if (r.status !== 409) return streamRelay(c, r);
+    }
+    return err(c, 409, 'não deu para criar a sala, tente de novo');
+  });
+
+  /** Ingresso novo de host (outro aparelho, recarregou) — só para a conta que criou. */
+  app.post('/api/subathon/rooms/:code/host', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'token ausente ou inválido');
+    const code = c.req.param('code').toUpperCase();
+    if (!isRoomCode(code)) return err(c, 404, 'sala não encontrada');
+    return streamRelay(c, await subCall(c, code, 'host', { player: { playerId: player.id, nickname: player.nickname } }));
+  });
+
+  app.get('/api/subathon/rooms/:code', async (c) => {
+    const code = c.req.param('code').toUpperCase();
+    if (!isRoomCode(code)) return err(c, 404, 'sala não encontrada');
+    c.header('Cache-Control', 'no-store');
+    try {
+      return streamRelay(c, await subCall(c, code, 'info'));
+    } catch (e) {
+      console.error('falha ao consultar subathon', e);
+      return err(c, 503, 'sala indisponível agora, tente em instantes');
+    }
+  });
+
+  /** Ingresso do overlay (quem lê o chat): exige a chave do overlay, no CORPO (nunca na URL). */
+  app.post('/api/subathon/rooms/:code/feeder', async (c) => {
+    const code = c.req.param('code').toUpperCase();
+    if (!isRoomCode(code)) return err(c, 404, 'sala não encontrada');
+    const body = (await c.req.json().catch(() => null)) as { key?: unknown } | null;
+    const key = typeof body?.key === 'string' ? body.key : '';
+    if (!key) return err(c, 403, 'chave do overlay ausente');
+    return streamRelay(c, await subCall(c, code, 'feeder', { key, ip: await ipKey(c) }));
   });
 
   /** Ranking do 1x1: vitórias e taxa de vitória. `mode` = all | trivia | jogador | top5. */

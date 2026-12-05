@@ -4,9 +4,11 @@ import { isRoomCode } from './live/host';
 
 export { LiveRoom } from './live/room';
 export { StreamRoom } from './stream/room';
+export { SubathonRoom } from './subathon/room';
 
 const app = createApp();
-const WS_ROUTE = /^\/api\/(live|stream)\/rooms\/([A-Za-z0-9]{6})\/ws$/;
+const WS_ROUTE = /^\/api\/(live|stream|subathon)\/rooms\/([A-Za-z0-9]{6})\/ws$/;
+const UNAVAILABLE = { live: '1x1 ao vivo indisponível', stream: 'modo streamer indisponível', subathon: 'modo subathon indisponível' } as const;
 
 /**
  * WebSocket das salas (1x1 em /api/live, modo streamer em /api/stream): vai direto para o Durable Object (fora do Hono, cujo
@@ -14,13 +16,16 @@ const WS_ROUTE = /^\/api\/(live|stream)\/rooms\/([A-Za-z0-9]{6})\/ws$/;
  * Authorization em WebSocket: a autenticação é o ingresso da sala (?ticket=),
  * emitido pelo POST /api/live/rooms[/:code/join] — que exige o token da conta — ou,
  * no modo streamer, pelo POST /api/stream/rooms[/:code/host] (host, com conta) e
- * /api/stream/rooms/:code/viewer (viewer/overlay anônimos, assinados pela sala).
+ * /api/stream/rooms/:code/viewer (viewer/overlay anônimos, assinados pela sala); no modo
+ * subathon (/api/subathon), pelo POST .../host (streamer, com conta) e .../feeder (overlay,
+ * com a chave do overlay — que viaja no corpo, nunca na URL).
  */
 export async function routeWebSocket(request: Request, env: Env): Promise<Response | null> {
   const m = WS_ROUTE.exec(new URL(request.url).pathname);
   if (!m) return null;
-  const ns = m[1] === 'stream' ? env.STREAMS : env.ROOMS;
-  if (!ns) return new Response(m[1] === 'stream' ? 'modo streamer indisponível' : '1x1 ao vivo indisponível', { status: 503 });
+  const kind = m[1] as keyof typeof UNAVAILABLE;
+  const ns = kind === 'stream' ? env.STREAMS : kind === 'subathon' ? env.SUBATHONS : env.ROOMS;
+  if (!ns) return new Response(UNAVAILABLE[kind], { status: 503 });
   const origin = request.headers.get('Origin');
   if (origin && !originAllowed(origin, env.EXTRA_ORIGINS)) return new Response('origem não permitida', { status: 403 });
   if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return new Response('esperado WebSocket', { status: 426 });

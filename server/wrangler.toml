@@ -26,6 +26,11 @@ class_name = "LiveRoom"
 name = "STREAMS"
 class_name = "StreamRoom"
 
+# Modo subathon: Trivia em loop com o chat da Twitch (classe SubathonRoom).
+[[durable_objects.bindings]]
+name = "SUBATHONS"
+class_name = "SubathonRoom"
+
 [[migrations]]
 tag = "v1-salas-1x1"
 new_sqlite_classes = ["LiveRoom"]
@@ -35,6 +40,11 @@ new_sqlite_classes = ["LiveRoom"]
 [[migrations]]
 tag = "v2-salas-streamer"
 new_sqlite_classes = ["StreamRoom"]
+
+# Modo subathon (também aplicada pelo `wrangler deploy`). As anteriores ficam intactas.
+[[migrations]]
+tag = "v3-salas-subathon"
+new_sqlite_classes = ["SubathonRoom"]
 
 [vars]
 # Origens extras no CORS (separadas por vírgula). As de produção e localhost já são liberadas no código.
