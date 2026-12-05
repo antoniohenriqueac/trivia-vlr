@@ -42,6 +42,8 @@ import { LINK_DAYS } from './online/live';
 import { mountStreamHost, mountStreamLobby } from './ui/stream-host';
 import { mountStreamViewer } from './ui/stream-viewer';
 import { mountStreamOverlay } from './ui/stream-overlay';
+import { mountSubathonPanel, mountSubathonSetup } from './ui/subathon';
+import { mountSubathonOverlay } from './ui/subathon-overlay';
 import { ACCOUNT_EVENT, flushQueue, getAccount, onlineEnabled, queueResult } from './online/api';
 import { triviaPayload } from './online/payload';
 import {
@@ -1000,13 +1002,15 @@ function route() {
   cleanup?.();
   cleanup = null;
   store = loadStore();
-  // Parâmetros depois de "?" no hash (só o overlay usa: #/overlay/CODIGO?pos=top&tema=claro&qr=0).
+  // Parâmetros depois de "?" no hash (só os overlays usam: #/overlay/CODIGO?pos=top&tema=claro&qr=0 e
+  // #/subathon/overlay/CODIGO?k=CHAVE — tudo no fragmento, que o navegador nunca manda ao servidor).
   const [path, query = ''] = location.hash.replace(/^#\/?/, '').split('?');
   const parts = path.split('/').filter(Boolean).map(decodeURIComponent);
   const [a, b, c, d] = parts;
   // Overlay do OBS: sem topo/rodapé e com fundo transparente.
-  document.body.classList.toggle('overlay', a === 'overlay');
-  document.documentElement.classList.toggle('overlay', a === 'overlay');
+  const isOverlay = a === 'overlay' || (a === 'subathon' && b === 'overlay');
+  document.body.classList.toggle('overlay', isOverlay);
+  document.documentElement.classList.toggle('overlay', isOverlay);
   const nav = document.querySelector<HTMLElement>('.nav')!;
   nav.innerHTML = navHtml(a, b);
   nav.setAttribute('aria-label', gameName(a));
@@ -1039,6 +1043,15 @@ function route() {
   } else if (a === 'stream' && b && !c) {
     setTitle(`Live ${b.toUpperCase()}`);
     cleanup = mountStreamHost(main, b);
+  } else if (a === 'subathon' && !b) {
+    setTitle('Modo subathon');
+    cleanup = mountSubathonSetup(main);
+  } else if (a === 'subathon' && b === 'overlay' && c && !d) {
+    setTitle(`Overlay subathon ${c.toUpperCase()}`);
+    cleanup = mountSubathonOverlay(main, c, query);
+  } else if (a === 'subathon' && b && !c) {
+    setTitle(`Subathon ${b.toUpperCase()}`);
+    cleanup = mountSubathonPanel(main, b);
   } else if (a === 'palpite' && b && !c) {
     setTitle(`Palpite · ${b.toUpperCase()}`);
     cleanup = mountStreamViewer(main, b);

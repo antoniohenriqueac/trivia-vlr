@@ -85,6 +85,9 @@ export function mountStreamLobby(main: HTMLElement): () => void {
       <li>Não conta para nenhum ranking e é de graça.</li>
     </ul>
     <div data-create></div>
+    <a class="live-mine sub-entry" href="#/subathon"><span class="live-mine-emoji" aria-hidden="true">⏱️</span>
+      <span class="live-mine-body"><b>Modo subathon (beta)</b><span class="live-mine-kind">Perguntas em loop por horas, o chat da Twitch responde com <code>!r</code> e o overlay mostra o placar.</span></span>
+      <span class="live-mine-st">configurar →</span></a>
     <div data-mine></div>
     <form class="guess live-code-form" autocomplete="off" data-join>
       <label class="sr-only" for="stream-code">Código da live</label>

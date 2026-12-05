@@ -5,6 +5,7 @@ import { loadCalendar } from '../core/calendar';
 import { todayBRT } from '../core/dates';
 import { validateNickname } from '../core/nickname';
 import { insertStreamSession } from '../db';
+import { Signer, b64url, fromB64url, randomId, sha256 } from '../core/tickets';
 import { isRoomCode, type HostSocket } from '../live/host';
 import {
   MAX_OVERLAYS,
@@ -91,20 +92,6 @@ export const MAX_MESSAGE_VIEWER = 256;
 export const COUNT_MS = 3_000;
 
 const enc = new TextEncoder();
-const b64url = (bytes: Uint8Array) => {
-  let bin = '';
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-};
-const fromB64url = (s: string) => {
-  const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
-  return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
-};
-async function sha256(text: string): Promise<string> {
-  const buf = await crypto.subtle.digest('SHA-256', enc.encode(text));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-const randomId = (n: number) => b64url(crypto.getRandomValues(new Uint8Array(n)));
 
 /** Limites por socket: último voto, último sync e "strikes" (abusos recentes). */
 interface Limit {
@@ -135,7 +122,7 @@ export class StreamHost {
   /** Ingressos emitidos por hash de IP (em memória; o D1 não gasta escrita por viewer). */
   private ipTickets = new Map<string, number>();
   private burst = { sec: 0, n: 0 };
-  private hmacKey: { secret: string; key: CryptoKey } | null = null;
+  private signer = new Signer();
 
   constructor(private p: StreamPlatform) {}
 
@@ -363,13 +350,8 @@ export class StreamHost {
     return json({ code: s.code, role, ticket: `${payload}.${await this.sign(s.secret, payload)}` }, 201);
   }
 
-  private async sign(secret: string, data: string): Promise<string> {
-    if (this.hmacKey?.secret !== secret) {
-      const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-      this.hmacKey = { secret, key };
-    }
-    const sig = await crypto.subtle.sign('HMAC', this.hmacKey.key, enc.encode(data));
-    return b64url(new Uint8Array(sig)).slice(0, 32);
+  private sign(secret: string, data: string): Promise<string> {
+    return this.signer.sign(secret, data);
   }
 
   /** Papel do dono do ingresso (para aceitar o WebSocket), ou null. Viewer banido = null. */
