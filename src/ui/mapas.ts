@@ -108,13 +108,19 @@ export function pistaHtml(r: RodadaPublica, regras: RegrasDificuldade = REGRAS_D
   const rec = recorteDaRodada(r.foto, regras.zoom, sal);
   const zoom = rec.zoom > 1;
   const e = estiloRecorte(rec);
-  const estilo = [zoom ? `width:${e.width};height:${e.height};left:${e.left};top:${e.top}` : '', regras.blur ? `--blur:${regras.blur}px;--nitidez:${regras.nitidezMs}ms` : '']
-    .filter(Boolean)
-    .join(';');
-  return `<figure class="mp-foto${regras.blur ? ' mp-desfoque' : ''}${zoom ? ' mp-foto-zoom' : ''}"><img src="${esc(urlAsset(r.foto))}" width="1280" height="720" draggable="false"
+  const estilo = zoom ? `width:${e.width};height:${e.height};left:${e.left};top:${e.top}` : '';
+  const varsDesfoque = regras.blur ? ` style="--blur:${regras.blur}px;--nitidez:${regras.nitidezMs}ms"` : '';
+  // Avisos: o desfoque é de propósito (não é a internet) e o zoom mostra só um detalhe da foto.
+  const avisoDesfoque = regras.blur
+    ? `<span class="mp-foto-aviso" data-aviso-desfoque>⏳ Desfocada de propósito · fica nítida em ${Math.round(regras.nitidezMs / 1000)} s</span>`
+    : '';
+  const dicaZoom = zoom
+    ? `<p class="mp-foto-dica" data-dica-zoom>🔍 Você vê só um detalhe da foto (zoom ${fmtX(rec.zoom)}). Marque no mapa <b>onde a foto foi tirada</b>.</p>`
+    : '';
+  return `<figure class="mp-foto${regras.blur ? ' mp-desfoque' : ''}${zoom ? ' mp-foto-zoom' : ''}"${varsDesfoque}><img src="${esc(urlAsset(r.foto))}" width="1280" height="720" draggable="false"
       alt="Foto${zoom ? ` (recorte com zoom ${fmtX(rec.zoom)})` : ''} de um lugar do mapa ${esc(mapa.nome)} — onde ela foi tirada?" decoding="async"${estilo ? ` style="${estilo}"` : ''} data-foto />${
         zoom ? `<figcaption class="mp-foto-zoom-tag">${esc(regras.nome)} · zoom ${fmtX(rec.zoom)}</figcaption>` : ''
-      }</figure>`;
+      }${avisoDesfoque}</figure>${dicaZoom}`;
 }
 
 /** Depois de montar a pista: dispara o "desfoque que some" e, ao revelar, mostra a foto inteira. */

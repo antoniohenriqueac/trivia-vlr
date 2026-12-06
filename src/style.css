@@ -1242,6 +1242,17 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
   background: hsl(0 0% 0% / 0.6); color: #fff; pointer-events: none;
 }
 .mp-inteira .mp-foto-zoom-tag { display: none; }
+/* "Desfocada de propósito": some junto com o desfoque (mesmo tempo, --nitidez). */
+.mp-foto-aviso {
+  position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); padding: 4px 10px; border-radius: 999px;
+  font-size: 0.78rem; font-weight: 700; background: hsl(0 0% 0% / 0.7); color: #fff; pointer-events: none;
+  transition: opacity 0.4s ease var(--nitidez, 0s);
+}
+.mp-nitido .mp-foto-aviso { opacity: 0; }
+.mp-inteira .mp-foto-aviso { display: none; }
+.mp-foto-dica { margin: 8px 2px 0; color: var(--muted); font-size: 0.9rem; line-height: 1.4; }
+.mp-foto-dica b { color: var(--text); }
+.mp-pista:has(.mp-inteira) .mp-foto-dica { display: none; }
 .mp-dif-res { margin: -4px 0 8px; color: var(--muted); }
 .mp-dif-res b { color: var(--text); }
 .mp-nome-card {
