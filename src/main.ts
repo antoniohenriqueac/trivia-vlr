@@ -495,7 +495,7 @@ function viewChallengeHome() {
     <h1>⚔️ Desafio 1x1</h1>
     ${
       onlineEnabled()
-        ? `<div class="live-cta" style="--hue:352"><p class="live-cta-title">1x1 na Trivia, no Jogador do dia e no Top 5</p>
+        ? `<div class="live-cta" style="--hue:352"><p class="live-cta-title">1x1 na Trivia, no Jogador do dia, no Top 5 e nos Mapas</p>
             <p class="muted"><b>Ao vivo</b>: vocês largam juntos e veem o placar um do outro. <b>Por link</b>: cada um joga
               quando puder (até ${LINK_DAYS} dias) e o resultado aparece para os dois. Os dois contam no ranking do 1x1.</p>
             <a class="btn primary" href="#/1x1">Abrir o 1x1 <span aria-hidden="true">→</span></a></div>
@@ -724,6 +724,22 @@ function startMapas(modo: 'solo' | 'diario') {
     .then(({ mountMapas }) => {
       if (!stillOn(seq)) return;
       cleanup = mountMapas(main, store, { modo, today: t });
+    })
+    .catch(() => {
+      if (!stillOn(seq)) return;
+      showFailure(main, { offline: true, error: '' }, () => route());
+    });
+}
+
+/** Mapas no chat da live (`#/mapas/chat`), também em chunk separado. */
+function startMapasChat() {
+  setTitle('Mapas no chat');
+  const seq = viewSeq;
+  main.innerHTML = loadingHtml('Abrindo os mapas…');
+  import('./ui/mapas-chat')
+    .then(({ mountMapasChat }) => {
+      if (!stillOn(seq)) return;
+      cleanup = mountMapasChat(main);
     })
     .catch(() => {
       if (!stillOn(seq)) return;
@@ -973,12 +989,19 @@ function viewHelp() {
       <li>Cada partida tem <b>${RODADAS_MAPAS} rodadas</b>, de mapas diferentes. Até <b>15 px</b> do lugar certo (no
         minimapa de 1024 px) vale <b>1.000</b>; depois os pontos caem até 0 a <b>350 px</b>.</li>
       <li><b>Só o nome:</b> em vez da foto, aparece o nome oficial do callout (ex.: “A Main”, “Mid Top”).</li>
-      <li><b>Diário de mapas:</b> as mesmas ${RODADAS_MAPAS} fotos para todo mundo, viram à meia-noite de Brasília
-        junto com as outras diárias. Uma tentativa por dia, salva só neste navegador (não entra no ranking).</li>
+      <li><b>Dificuldades</b> (solo): <b>Fácil</b> = foto inteira, sem tempo; <b>Normal</b> = 60 s por rodada;
+        <b>Difícil</b> = só um recorte da foto, que começa desfocado, e 30 s. No minimapa dá para dar zoom (+/−, roda do
+        mouse ou pinça) e arrastar.</li>
+      <li><b>Diário de mapas:</b> as mesmas ${RODADAS_MAPAS} fotos para todo mundo (dificuldade Normal), viram à
+        meia-noite de Brasília junto com as outras diárias. Uma tentativa por dia; com apelido, entra no
+        <b>ranking</b> (aba Mapas e Geral).</li>
+      <li><b>1x1:</b> desafie alguém ao vivo ou por link: as mesmas fotos para os dois, 60 s por rodada.</li>
+      <li><b>Chat da live</b> (<a href="#/mapas/chat">#/mapas/chat</a>): o streamer mostra a foto e o chat da Twitch responde
+        <code>!r &lt;callout&gt;</code> (ex.: <code>!r a main</code>); cada callout citado vale pela distância até o lugar certo.</li>
     </ul>
     <a class="btn" href="#/mapas">Jogar Mapas</a>
     <h2>Ranking global</h2>
-    <p>Escolha um apelido (sem cadastro nem e-mail) e suas <b>diárias</b> de Trivia, Jogador do dia e Top 5 entram no
+    <p>Escolha um apelido (sem cadastro nem e-mail) e suas <b>diárias</b> de Trivia, Jogador do dia, Top 5 e Mapas entram no
       ranking. O servidor confere cada partida — só vale o que ele recalcula. Modo livre, ilimitado, arquivo e categoria
       não contam.</p>
     <ul>
@@ -987,8 +1010,8 @@ function viewHelp() {
         raridade estimada. A pontuação muda ao longo do dia e fecha à meia-noite de Brasília (com 2h de tolerância
         para quem terminou em cima da hora).</li>
       <li><b>Cada jogo vale de 0 a 1.000 por dia</b>: Trivia = pontos ÷ 7; Jogador do dia = 1.000 − 100 por palpite a
-        mais; Top 5 = 1.000/800/600/400 conforme a tentativa (ou 50 por posição certa, se errar). O ranking
-        <b>Geral</b> soma os três.</li>
+        mais; Top 5 = 1.000/800/600/400 conforme a tentativa (ou 50 por posição certa, se errar); Mapas = pontos do
+        diário ÷ 5. O ranking <b>Geral</b> soma os quatro.</li>
       <li>Se o envio para o ranking falhar no fim da partida, ele fica guardado e é enviado depois.</li>
     </ul>
     <h2>Precisa de internet</h2>
@@ -1061,6 +1084,7 @@ function route() {
   else if (a === 'top5' && b === 'livre' && !c) startTop5('livre');
   else if (a === 'mapas' && !b) startMapas('solo');
   else if (a === 'mapas' && b === 'diario' && !c) startMapas('diario');
+  else if (a === 'mapas' && b === 'chat' && !c) startMapasChat();
   else if (a === 'jogador' && !b) startJogador('diaria');
   else if (a === 'jogador' && b === 'livre' && !c) startJogador('livre');
   else if (a === '1x1' && !b) {
