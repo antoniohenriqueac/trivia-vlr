@@ -134,12 +134,10 @@ describe('VsHost: partida inteira', () => {
     clock = room.stored!.round!.revealUntil!;
     room.ping(feeder);
     await room.runAlarm();
-    // Próxima pergunta abriu sem o streamer; ele não respondeu: fecha sem lote (overlay vivo) com 0 x 0.
+    // Próxima pergunta abriu sem o streamer; ele não respondeu e o chat também não: 0 x 0.
     const r2 = room.stored!.round!;
     expect(r2.n).toBe(1);
-    clock = r2.end + BATCH_GRACE_MS;
-    room.ping(feeder);
-    await room.runAlarm();
+    await batch(room, feeder, []);
     expect(room.stored!.history.map((h) => h.winner)).toEqual(['chat', null]);
     room.hibernate();
     const back = (await room.connect(hostTicket))!;
@@ -193,20 +191,79 @@ describe('VsHost: corridas, replay e janela', () => {
     expect(feeder.closeCode).toBe(4429);
   });
 
-  it('alarme fecha antes do lote atrasado: o lote chega e é ignorado; resposta do streamer depois do fechamento também', async () => {
+  it('lote não chega até o fim da folga com o overlay "vivo": cancela e pausa por feeder; lote atrasado não pontua', async () => {
     const { room, host, feeder } = await setup();
+    await begin(room, host, feeder);
+    const r = room.stored!.round!;
+    const [rare] = sorted(room);
+    // O streamer acerta a mais rara: antes da correção, ele levaria o round contra o chat zerado.
+    await room.send(host, { t: 'answer', round: r.id, text: rare.name });
+    clock = r.end + BATCH_GRACE_MS;
+    room.ping(feeder); // heartbeat recente: o overlay ainda parece vivo
+    expect(host.state.feederOnline).toBe(true);
+    await room.runAlarm();
+    expect(room.stored!.phase).toBe('paused');
+    expect(room.stored!.paused).toBe('feeder');
+    expect(room.stored!.round).toBeNull();
+    expect(room.stored!.history).toHaveLength(0);
+    expect(room.stored!.score).toEqual({ streamer: 0, chat: 0, streamerPts: 0, chatPts: 0 });
+    expect(host.state.phase).toBe('paused');
+    // Lote atrasado da pergunta cancelada: stale, sem pontuar (nem retomar a sala sozinho).
+    await room.send(feeder, { t: 'batch', round: r.id, votes: [['1', 'ana', rare.name, r.start + 1]] });
+    expect(feeder.last('ack')).toEqual(expect.objectContaining({ ok: false, round: r.id }));
+    expect(feeder.last('ack').retry).toBeFalsy();
+    expect(room.stored!.phase).toBe('paused');
+    expect(room.stored!.history).toHaveLength(0);
+    // Resposta do streamer depois do cancelamento: ignorada.
+    await room.send(host, { t: 'answer', round: r.id, text: rare.name });
+    expect(host.last('error')).toBeTruthy();
+    expect(room.stored!.score).toEqual({ streamer: 0, chat: 0, streamerPts: 0, chatPts: 0 });
+  });
+
+  it('depois da pausa por lote ausente, o overlay volta (hb) e a partida retoma com OUTRA pergunta e round.id novo', async () => {
+    const { room, host, feeder } = await setup();
+    await begin(room, host, feeder);
+    const r = room.stored!.round!;
+    await room.send(host, { t: 'answer', round: r.id, text: 'jett' });
+    clock = r.end + BATCH_GRACE_MS;
+    room.ping(feeder);
+    await room.runAlarm();
+    expect(room.stored!.paused).toBe('feeder');
+    clock += 1_000;
+    await room.send(feeder, { t: 'hb' });
+    const r2 = room.stored!.round!;
+    expect(room.stored!.phase).toBe('open');
+    expect(room.stored!.paused).toBeNull();
+    expect(r2.id).toBe(r.id + 1);
+    expect(r2.n).toBe(0);
+    expect(r2.promptId).not.toBe(r.promptId);
+    expect(r2.streamer).toBeNull();
+    expect(r2.start).toBe(clock + START_DELAY_MS);
+    // Lote da cancelada continua stale; o da nova pergunta fecha e pontua normalmente.
+    clock = r2.start;
+    const [rare] = sorted(room);
+    await room.send(host, { t: 'answer', round: r2.id, text: rare.name });
+    await batch(room, feeder, [], r.id);
+    expect(feeder.last('ack')).toEqual(expect.objectContaining({ ok: false, round: r.id }));
+    expect(room.stored!.round!.closed).toBe(false);
+    await batch(room, feeder, []);
+    expect(feeder.last('ack')).toEqual(expect.objectContaining({ ok: true, round: r2.id }));
+    expect(room.stored!.history).toHaveLength(1);
+    expect(room.stored!.score).toEqual(expect.objectContaining({ streamer: 1, chat: 0, streamerPts: pointsForRarity(rare.rarity) }));
+  });
+
+  it('overlay reconecta (socket novo) depois da pausa por lote ausente: retoma', async () => {
+    const { room, host, feeder, key } = await setup();
     await begin(room, host, feeder);
     const r = room.stored!.round!;
     clock = r.end + BATCH_GRACE_MS;
     room.ping(feeder);
     await room.runAlarm();
-    expect(room.stored!.round!.closed).toBe(true);
-    await room.send(feeder, { t: 'batch', round: r.id, votes: [['1', 'ana', 'x', r.start + 1]] });
-    expect(feeder.last('ack').ok).toBe(false);
-    await room.send(host, { t: 'answer', round: r.id, text: 'jett' });
-    expect(host.last('error').error).toMatch(/fechou/);
-    expect(room.stored!.history).toHaveLength(1);
-    expect(room.stored!.history[0]).toEqual(expect.objectContaining({ streamerPts: 0, chatPts: 0, winner: null }));
+    expect(room.stored!.paused).toBe('feeder');
+    await feederSocket(room, key);
+    expect(feeder.closeCode).toBe(4001);
+    expect(room.stored!.phase).toBe('open');
+    expect(room.stored!.round!.id).toBe(r.id + 1);
   });
 
   it('votos fora da janela, de bots e do próprio canal não contam; sala sem votos fecha 0 x 0', async () => {

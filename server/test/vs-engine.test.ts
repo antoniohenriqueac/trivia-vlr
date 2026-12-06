@@ -273,17 +273,33 @@ describe('x1 vs chat: janela do lote e relógio', () => {
     expect(votes.map((v) => v.uid)).toEqual(['4']);
   });
 
-  it('alarme: fecha sem lote (overlay vivo) ou pausa (overlay sumido); revelação → próxima', () => {
+  it('alarme: lote ausente até o fim da folga = pausa por feeder MESMO com overlay vivo; revelação → próxima', () => {
     const s = openWith();
     const r = s.round!;
     expect(nextWake(s)).toBe(r.end + BATCH_GRACE_MS);
     expect(tickAction(s, r.end + BATCH_GRACE_MS - 1, true)).toBe('none');
-    expect(tickAction(s, r.end + BATCH_GRACE_MS, true)).toBe('close-empty');
+    expect(tickAction(s, r.end + BATCH_GRACE_MS, true)).toBe('pause-feeder');
     expect(tickAction(s, r.end + BATCH_GRACE_MS, false)).toBe('pause-feeder');
-    closeRound(s, r.end + BATCH_GRACE_MS, []);
+    closeRound(s, r.end + 1_200, []);
     expect(nextWake(s)).toBe(r.revealUntil);
     expect(tickAction(s, r.revealUntil!, true)).toBe('open-next');
     expect(tickAction(s, r.revealUntil!, false)).toBe('pause-feeder');
+  });
+
+  it('lote ausente: a pausa por feeder cancela a pergunta (ninguém pontua) e o lote atrasado é stale', () => {
+    const s = openWith();
+    const r = s.round!;
+    expect(streamerAnswer(s, r.id, RARE.name, r.start + 10).ok).toBe(true);
+    const at = r.end + BATCH_GRACE_MS;
+    expect(tickAction(s, at, true)).toBe('pause-feeder');
+    expect(pause(s, 'feeder', at)).toEqual({ ok: true, changed: true });
+    expect(s.phase).toBe('paused');
+    expect(s.paused).toBe('feeder');
+    expect(s.round).toBeNull();
+    expect(s.history).toHaveLength(0);
+    expect(s.score).toEqual({ streamer: 0, chat: 0, streamerPts: 0, chatPts: 0 });
+    expect(batchWindow(s, r.id, at + 1)).toBe('stale');
+    expect(streamerAnswer(s, r.id, RARE.name, at + 1).ok).toBe(false);
   });
 
   it('expira parada (idle/pausa/terminada) depois de VS_ROOM_IDLE_MS', () => {

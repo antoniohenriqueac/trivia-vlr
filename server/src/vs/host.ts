@@ -333,7 +333,7 @@ export class VsHost {
     if (att.role === 'feeder') this.broadcast(s, 'host');
   }
 
-  /** Alarme: fim da pergunta (lote não veio), fim da revelação e expiração. */
+  /** Alarme: fim da pergunta (lote não veio = cancela e pausa), fim da revelação e expiração. */
   async alarm() {
     const s = await this.room();
     this.alarmAt = null;
@@ -346,8 +346,9 @@ export class VsHost {
       return;
     }
     const action = tickAction(s, now, this.feederAlive(now));
-    if (action === 'close-empty') closeRound(s, now, []);
-    else if (action === 'pause-feeder') pause(s, 'feeder', now);
+    // Lote ausente/atrasado ou revelação com o overlay sumido: pausa por 'feeder'
+    // (pergunta aberta é cancelada; lote que chegar depois é 'stale').
+    if (action === 'pause-feeder') pause(s, 'feeder', now);
     else if (action === 'open-next') await this.open(s);
     if (action !== 'none') await this.commit(s);
     else await this.schedule(s);

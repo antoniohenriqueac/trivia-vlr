@@ -9,7 +9,8 @@
  *   reveal   → corrigida: resposta do streamer, a que valeu do chat, quem levou o round,
  *              as 3 mais raras do gabarito. Depois abre a próxima (alarme)
  *   finished → partida decidida (melhor de N rodadas): vencedor e "Revanche"
- *   paused   → pausada pelo streamer ('host') ou porque o overlay sumiu ('feeder').
+ *   paused   → pausada pelo streamer ('host') ou porque o overlay sumiu / o lote do chat
+ *              não chegou a tempo ('feeder').
  *              A pergunta aberta é CANCELADA (ninguém pontua) e NÃO volta para a fila:
  *              os dois lados já viram o enunciado.
  *
@@ -417,7 +418,7 @@ export function gradeVs(promptId: string, streamer: StreamerAnswer | null, votes
 }
 
 /**
- * Fecha a pergunta aberta com os votos do lote (ou sem lote): corrige, soma no placar
+ * Fecha a pergunta aberta com os votos do lote do overlay: corrige, soma no placar
  * e vai para a revelação — ou para `finished` se a partida ficou decidida.
  * Idempotente por construção: só fecha uma pergunta aberta e não fechada.
  */
@@ -461,17 +462,20 @@ export function batchWindow(s: VsState, roundId: unknown, now: number): 'ok' | '
 
 // ------------------------------------------------------------------ relógio
 
-export type TickAction = 'none' | 'close-empty' | 'pause-feeder' | 'open-next';
+export type TickAction = 'none' | 'pause-feeder' | 'open-next';
 
 /**
  * O que o alarme precisa fazer agora (puro; quem executa é o host):
- * - pergunta aberta, passou do fim + folga e o lote não veio: overlay vivo = fecha sem
- *   votos do chat (o streamer pode ganhar o round); overlay sumido = pausa (cancela);
+ * - pergunta aberta, passou do fim + folga e o lote desta `round.id` não veio: SEMPRE
+ *   pausa por 'feeder' (a pergunta é cancelada, ninguém pontua), MESMO com o overlay
+ *   parecendo vivo (heartbeat de até FEEDER_STALE_MS atrás). Sem o lote não dá para
+ *   saber o que o chat respondeu: fechar com o chat zerado daria o round de graça ao
+ *   streamer. Quando o overlay der sinal (hb/sync/reconexão), abre outra pergunta;
  * - revelação acabou: overlay vivo = próxima pergunta; sumido = pausa.
  */
 export function tickAction(s: VsState, now: number, feederAlive: boolean): TickAction {
   const r = s.round;
-  if (s.phase === 'open' && r && !r.closed && now >= r.end + BATCH_GRACE_MS) return feederAlive ? 'close-empty' : 'pause-feeder';
+  if (s.phase === 'open' && r && !r.closed && now >= r.end + BATCH_GRACE_MS) return 'pause-feeder';
   if (s.phase === 'reveal' && r && r.revealUntil !== null && now >= r.revealUntil) return feederAlive ? 'open-next' : 'pause-feeder';
   return 'none';
 }
