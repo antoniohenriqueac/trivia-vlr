@@ -1,0 +1,6764 @@
+[
+ {
+  "id": "abyss-defender-spawn",
+  "map": "Abyss",
+  "title": "Defender Side Spawn",
+  "category": "callout",
+  "photo": "mapas/fotos/abyss/defender-spawn.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    80,
+    552
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Abyss Defender Spawn.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  },
+  "nx": 0.07812,
+  "ny": 0.46094
+ },
+ {
+  "id": "abyss-a-secret",
+  "map": "Abyss",
+  "title": "A Secret",
+  "category": "callout",
+  "photo": "mapas/fotos/abyss/a-secret.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    193.75,
+    815
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Abyss A Secret.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  },
+  "nx": 0.18921,
+  "ny": 0.2041
+ },
+ {
+  "id": "abyss-a-link",
+  "map": "Abyss",
+  "title": "A Link",
+  "category": "callout",
+  "photo": "mapas/fotos/abyss/a-link.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    306,
+    734
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Abyss A Link.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  },
+  "nx": 0.29883,
+  "ny": 0.2832
+ },
+ {
+  "id": "abyss-security",
+  "map": "Abyss",
+  "title": "A Security",
+  "category": "callout",
+  "photo": "mapas/fotos/abyss/security.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    270,
+    904
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Abyss Security.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  },
+  "nx": 0.26367,
+  "ny": 0.11719
+ },
+ {
+  "id": "abyss-bridge",
+  "map": "Abyss",
+  "title": "A Bridge",
+  "category": "callout",
+  "photo": "mapas/fotos/abyss/bridge.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    479.0648442538859,
+    980.5803288104447
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Abyss Bridge.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  },
+  "nx": 0.46784,
+  "ny": 0.0424
+ },
+ {
+  "id": "abyss-a-site",
+  "map": "Abyss",
+  "title": "A Site",
+  "category": "site",
+  "photo": "mapas/fotos/abyss/a-site.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    413.6574669941303,
+    977.2215715998086
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Abyss A Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  },
+  "nx": 0.40396,
+  "ny": 0.04568
+ },
+ {
+  "id": "abyss-a-tower",
+  "map": "Abyss",
+  "title": "A Tower",
+  "category": "callout",
+  "photo": "mapas/fotos/abyss/a-tower.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    504,
+    757
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Abyss A Tower.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  },
+  "nx": 0.49219,
+  "ny": 0.26074
+ },
+ {
+  "id": "abyss-vent",
+  "map": "Abyss",
+  "title": "A Vent",
+  "category": "callout",
+  "photo": "mapas/fotos/abyss/vent.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    482.24682476922544,
+    642.0529573173852
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Abyss Vent.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  },
+  "nx": 0.47094,
+  "ny": 0.373
+ },
+ {
+  "id": "abyss-a-main",
+  "map": "Abyss",
+  "title": "A Main",
+  "category": "callout",
+  "photo": "mapas/fotos/abyss/a-main.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    647,
+    900
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Abyss A Main.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  },
+  "nx": 0.63184,
+  "ny": 0.12109
+ },
+ {
+  "id": "abyss-a-lobby",
+  "map": "Abyss",
+  "title": "A Lobby",
+  "category": "callout",
+  "photo": "mapas/fotos/abyss/a-lobby.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    817.4154390516488,
+    764.3824304626578
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Abyss A Lobby.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  },
+  "nx": 0.79826,
+  "ny": 0.25353
+ },
+ {
+  "id": "abyss-attacker-spawn",
+  "map": "Abyss",
+  "title": "Attacker Side Spawn",
+  "category": "callout",
+  "photo": "mapas/fotos/abyss/attacker-spawn.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    859.8418459228417,
+    546.5935418572012
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Abyss Attacker Spawn.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  },
+  "nx": 0.83969,
+  "ny": 0.46622
+ },
+ {
+  "id": "abyss-mid-catwalk",
+  "map": "Abyss",
+  "title": "Mid Catwalk",
+  "category": "callout",
+  "photo": "mapas/fotos/abyss/mid-catwalk.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    564,
+    558.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Abyss Mid Catwalk.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  },
+  "nx": 0.55078,
+  "ny": 0.45459
+ },
+ {
+  "id": "abyss-mid-top",
+  "map": "Abyss",
+  "title": "Mid Top",
+  "category": "callout",
+  "photo": "mapas/fotos/abyss/mid-top.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    317,
+    564.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Abyss Mid Top.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  },
+  "nx": 0.30957,
+  "ny": 0.44873
+ },
+ {
+  "id": "abyss-library",
+  "map": "Abyss",
+  "title": "Mid Library",
+  "category": "callout",
+  "photo": "mapas/fotos/abyss/library.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    461.7407281148155,
+    477.29707730091957
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Abyss Library.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  },
+  "nx": 0.45092,
+  "ny": 0.53389
+ },
+ {
+  "id": "abyss-mid-bottom",
+  "map": "Abyss",
+  "title": "Mid Bottom",
+  "category": "callout",
+  "photo": "mapas/fotos/abyss/mid-bottom.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    674.5798692519663,
+    492.146319705837
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Abyss Mid Bottom.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  },
+  "nx": 0.65877,
+  "ny": 0.51939
+ },
+ {
+  "id": "abyss-b-link",
+  "map": "Abyss",
+  "title": "B Link",
+  "category": "callout",
+  "photo": "mapas/fotos/abyss/b-link.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    319,
+    340
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Abyss B Link.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  },
+  "nx": 0.31152,
+  "ny": 0.66797
+ },
+ {
+  "id": "abyss-mid-bend",
+  "map": "Abyss",
+  "title": "Mid Bend",
+  "category": "callout",
+  "photo": "mapas/fotos/abyss/mid-bend.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    660.4377336282354,
+    366.63486604522484
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Abyss Mid Bend.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  },
+  "nx": 0.64496,
+  "ny": 0.64196
+ },
+ {
+  "id": "abyss-b-lobby",
+  "map": "Abyss",
+  "title": "B Lobby",
+  "category": "callout",
+  "photo": "mapas/fotos/abyss/b-lobby.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    844,
+    219.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Abyss B Lobby.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  },
+  "nx": 0.82422,
+  "ny": 0.78564
+ },
+ {
+  "id": "abyss-b-main",
+  "map": "Abyss",
+  "title": "B Main",
+  "category": "callout",
+  "photo": "mapas/fotos/abyss/b-main.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    638.5174234114523,
+    243.95183950935888
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Abyss B Main.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  },
+  "nx": 0.62355,
+  "ny": 0.76177
+ },
+ {
+  "id": "abyss-b-nest",
+  "map": "Abyss",
+  "title": "B Nest",
+  "category": "callout",
+  "photo": "mapas/fotos/abyss/b-nest.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    693.5,
+    95.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Abyss B Nest.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  },
+  "nx": 0.67725,
+  "ny": 0.90674
+ },
+ {
+  "id": "abyss-danger",
+  "map": "Abyss",
+  "title": "B Danger",
+  "category": "callout",
+  "photo": "mapas/fotos/abyss/danger.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    569.2209588551707,
+    25.809397513308983
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Abyss Danger.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  },
+  "nx": 0.55588,
+  "ny": 0.9748
+ },
+ {
+  "id": "abyss-b-tower",
+  "map": "Abyss",
+  "title": "B Tower",
+  "category": "callout",
+  "photo": "mapas/fotos/abyss/b-tower.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    289.91378028648444,
+    182.43354954612926
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Abyss B Tower.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  },
+  "nx": 0.28312,
+  "ny": 0.82184
+ },
+ {
+  "id": "abyss-b-site",
+  "map": "Abyss",
+  "title": "B Site",
+  "category": "site",
+  "photo": "mapas/fotos/abyss/b-site.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    406,
+    139
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Abyss B Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  },
+  "nx": 0.39648,
+  "ny": 0.86426
+ },
+ {
+  "id": "ascent-b-site",
+  "map": "Ascent",
+  "title": "B Site",
+  "category": "site",
+  "photo": "mapas/fotos/ascent/b-site.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    248.19448019647817,
+    178.89801564019652
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Ascent B Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  },
+  "nx": 0.24238,
+  "ny": 0.82529
+ },
+ {
+  "id": "ascent-boat-house",
+  "map": "Ascent",
+  "title": "B Boat House",
+  "category": "callout",
+  "photo": "mapas/fotos/ascent/boat-house.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    275.7716446627535,
+    113.1370849898476
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Ascent Boat House.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  },
+  "nx": 0.26931,
+  "ny": 0.88951
+ },
+ {
+  "id": "ascent-b-main",
+  "map": "Ascent",
+  "title": "B Main",
+  "category": "callout",
+  "photo": "mapas/fotos/ascent/b-main.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    408.0006127446379,
+    289.20667350529794
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Ascent B Main.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  },
+  "nx": 0.39844,
+  "ny": 0.71757
+ },
+ {
+  "id": "ascent-b-lobby",
+  "map": "Ascent",
+  "title": "B Lobby",
+  "category": "callout",
+  "photo": "mapas/fotos/ascent/b-lobby.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    581.241774135342,
+    292.74220741123065
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Ascent B Lobby.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  },
+  "nx": 0.56762,
+  "ny": 0.71412
+ },
+ {
+  "id": "ascent-mid-link",
+  "map": "Ascent",
+  "title": "Mid Link",
+  "category": "callout",
+  "photo": "mapas/fotos/ascent/mid-link.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    526.0874452027913,
+    397.3940110268397
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Ascent Mid Link.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  },
+  "nx": 0.51376,
+  "ny": 0.61192
+ },
+ {
+  "id": "ascent-market",
+  "map": "Ascent",
+  "title": "Mid Market",
+  "category": "callout",
+  "photo": "mapas/fotos/ascent/market.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    302.64170234784234,
+    466.6904755831213
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Ascent Market.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  },
+  "nx": 0.29555,
+  "ny": 0.54425
+ },
+ {
+  "id": "ascent-defender-spawn",
+  "map": "Ascent",
+  "title": "Defender Side Spawn",
+  "category": "callout",
+  "photo": "mapas/fotos/ascent/defender-spawn.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    140.0071426749364,
+    580.5346673541554
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Ascent Defender Spawn.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  },
+  "nx": 0.13673,
+  "ny": 0.43307
+ },
+ {
+  "id": "ascent-attacker-spawn",
+  "map": "Ascent",
+  "title": "Attacker Side Spawn",
+  "category": "callout",
+  "photo": "mapas/fotos/ascent/attacker-spawn.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    840.0428560496184,
+    439.113311116846
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Ascent Attacker Spawn.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  },
+  "nx": 0.82035,
+  "ny": 0.57118
+ },
+ {
+  "id": "ascent-pizza",
+  "map": "Ascent",
+  "title": "Mid Pizza",
+  "category": "callout",
+  "photo": "mapas/fotos/ascent/pizza.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    314.66251762801363,
+    562.8569978244918
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Ascent Pizza.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  },
+  "nx": 0.30729,
+  "ny": 0.45033
+ },
+ {
+  "id": "ascent-courtyard",
+  "map": "Ascent",
+  "title": "Mid Courtyard",
+  "category": "callout",
+  "photo": "mapas/fotos/ascent/courtyard.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    503.4600282048218,
+    499.92449429888904
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Ascent Courtyard.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  },
+  "nx": 0.49166,
+  "ny": 0.51179
+ },
+ {
+  "id": "ascent-catwalk",
+  "map": "Ascent",
+  "title": "Mid Catwalk",
+  "category": "callout",
+  "photo": "mapas/fotos/ascent/catwalk.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    553.6646096690666,
+    601.0407640085654
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Ascent Catwalk.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  },
+  "nx": 0.54069,
+  "ny": 0.41305
+ },
+ {
+  "id": "ascent-mid-top",
+  "map": "Ascent",
+  "title": "Mid Top",
+  "category": "callout",
+  "photo": "mapas/fotos/ascent/mid-top.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    679.5296167202721,
+    630.0321420372138
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Ascent Mid Top.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  },
+  "nx": 0.6636,
+  "ny": 0.38473
+ },
+ {
+  "id": "ascent-a-lobby",
+  "map": "Ascent",
+  "title": "A Lobby",
+  "category": "callout",
+  "photo": "mapas/fotos/ascent/a-lobby.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    615.1828996322963,
+    750.2402948389268
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Ascent A Lobby.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  },
+  "nx": 0.60076,
+  "ny": 0.26734
+ },
+ {
+  "id": "ascent-mid-cubby",
+  "map": "Ascent",
+  "title": "Mid Cubby",
+  "category": "callout",
+  "photo": "mapas/fotos/ascent/mid-cubby.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    473.05443661380025,
+    680.2367235014586
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Ascent Mid Cubby.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  },
+  "nx": 0.46197,
+  "ny": 0.33571
+ },
+ {
+  "id": "ascent-mid-bottom",
+  "map": "Ascent",
+  "title": "Mid Bottom",
+  "category": "callout",
+  "photo": "mapas/fotos/ascent/mid-bottom.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    410.8290398693841,
+    511.9453095790604
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Ascent Mid Bottom.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  },
+  "nx": 0.4012,
+  "ny": 0.50005
+ },
+ {
+  "id": "ascent-garden",
+  "map": "Ascent",
+  "title": "A Garden",
+  "category": "callout",
+  "photo": "mapas/fotos/ascent/garden.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    282.13560569343247,
+    660.4377336282354
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Ascent Garden.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  },
+  "nx": 0.27552,
+  "ny": 0.35504
+ },
+ {
+  "id": "ascent-window",
+  "map": "Ascent",
+  "title": "A Window",
+  "category": "callout",
+  "photo": "mapas/fotos/ascent/window.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    254.5584412271571,
+    729.734198184517
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Ascent Window.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  },
+  "nx": 0.24859,
+  "ny": 0.28737
+ },
+ {
+  "id": "ascent-tree",
+  "map": "Ascent",
+  "title": "A Tree",
+  "category": "callout",
+  "photo": "mapas/fotos/ascent/tree.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    403.7579720575186,
+    719.1275964667187
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Ascent Tree.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  },
+  "nx": 0.39429,
+  "ny": 0.29773
+ },
+ {
+  "id": "ascent-a-main",
+  "map": "Ascent",
+  "title": "A Main",
+  "category": "callout",
+  "photo": "mapas/fotos/ascent/a-main.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    497.80317395532944,
+    812.4656915833431
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Ascent A Main.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  },
+  "nx": 0.48614,
+  "ny": 0.20658
+ },
+ {
+  "id": "ascent-wine",
+  "map": "Ascent",
+  "title": "A Wine",
+  "category": "callout",
+  "photo": "mapas/fotos/ascent/wine.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    498.510280736516,
+    954.5941546018391
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Ascent Wine.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  },
+  "nx": 0.48683,
+  "ny": 0.06778
+ },
+ {
+  "id": "ascent-rafters",
+  "map": "Ascent",
+  "title": "A Rafters",
+  "category": "callout",
+  "photo": "mapas/fotos/ascent/rafters.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    253.85133444597054,
+    867.6200205158938
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Ascent Rafters.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  },
+  "nx": 0.2479,
+  "ny": 0.15271
+ },
+ {
+  "id": "ascent-a-site",
+  "map": "Ascent",
+  "title": "A Site",
+  "category": "site",
+  "photo": "mapas/fotos/ascent/a-site.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    328.09754647055803,
+    851.3565645486032
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Ascent A Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  },
+  "nx": 0.32041,
+  "ny": 0.1686
+ },
+ {
+  "id": "bind-defender-spawn",
+  "map": "Bind",
+  "title": "Defender Side Spawn",
+  "category": "callout",
+  "photo": "mapas/fotos/bind/defender-spawn.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    532.4514062334703,
+    912.1677477306463
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Bind Defender Spawn.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  },
+  "nx": 0.51997,
+  "ny": 0.10921
+ },
+ {
+  "id": "bind-attacker-spawn",
+  "map": "Bind",
+  "title": "Attacker Side Spawn",
+  "category": "callout",
+  "photo": "mapas/fotos/bind/attacker-spawn.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    609,
+    101
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Bind Attacker Spawn.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  },
+  "nx": 0.59473,
+  "ny": 0.90137
+ },
+ {
+  "id": "bind-b-site",
+  "map": "Bind",
+  "title": "B Site",
+  "category": "site",
+  "photo": "mapas/fotos/bind/b-site.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    275.064537881567,
+    755.1900423072327
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Bind B Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  },
+  "nx": 0.26862,
+  "ny": 0.26251
+ },
+ {
+  "id": "bind-a-site",
+  "map": "Bind",
+  "title": "A Site",
+  "category": "site",
+  "photo": "mapas/fotos/bind/a-site.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    728.3199846221439,
+    709.2281015301071
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Bind A Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  },
+  "nx": 0.71125,
+  "ny": 0.30739
+ },
+ {
+  "id": "bind-b-hall",
+  "map": "Bind",
+  "title": "B Hall",
+  "category": "callout",
+  "photo": "mapas/fotos/bind/b-hall.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    292.0351006300441,
+    815.2941187080893
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Bind B Hall.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  },
+  "nx": 0.28519,
+  "ny": 0.20381
+ },
+ {
+  "id": "bind-tower",
+  "map": "Bind",
+  "title": "A Tower",
+  "category": "callout",
+  "photo": "mapas/fotos/bind/tower.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    744.9369939800278,
+    812.4656915833431
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Bind Tower.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  },
+  "nx": 0.72748,
+  "ny": 0.20658
+ },
+ {
+  "id": "bind-lamps",
+  "map": "Bind",
+  "title": "A Lamps",
+  "category": "callout",
+  "photo": "mapas/fotos/bind/lamps.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    640,
+    683.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Bind Lamps.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  },
+  "nx": 0.625,
+  "ny": 0.33252
+ },
+ {
+  "id": "bind-bath",
+  "map": "Bind",
+  "title": "A Bath",
+  "category": "callout",
+  "photo": "mapas/fotos/bind/bath.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    860.5,
+    587.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Bind Bath.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  },
+  "nx": 0.84033,
+  "ny": 0.42627
+ },
+ {
+  "id": "bind-a-lobby",
+  "map": "Bind",
+  "title": "A Lobby",
+  "category": "callout",
+  "photo": "mapas/fotos/bind/a-lobby.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    781,
+    398
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Bind A Lobby.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  },
+  "nx": 0.7627,
+  "ny": 0.61133
+ },
+ {
+  "id": "bind-a-short",
+  "map": "Bind",
+  "title": "A Short",
+  "category": "callout",
+  "photo": "mapas/fotos/bind/a-short.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    642,
+    483
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Bind A Short.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  },
+  "nx": 0.62695,
+  "ny": 0.52832
+ },
+ {
+  "id": "bind-a-cubby",
+  "map": "Bind",
+  "title": "A Cubby",
+  "category": "callout",
+  "photo": "mapas/fotos/bind/a-cubby.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    616.5,
+    539.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Bind A Cubby.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  },
+  "nx": 0.60205,
+  "ny": 0.47314
+ },
+ {
+  "id": "bind-a-link",
+  "map": "Bind",
+  "title": "A Link",
+  "category": "callout",
+  "photo": "mapas/fotos/bind/a-link.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    530.5,
+    419.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Bind A Link.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  },
+  "nx": 0.51807,
+  "ny": 0.59033
+ },
+ {
+  "id": "bind-b-link",
+  "map": "Bind",
+  "title": "B Link",
+  "category": "callout",
+  "photo": "mapas/fotos/bind/b-link.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    430.5,
+    415.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Bind B Link.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  },
+  "nx": 0.42041,
+  "ny": 0.59424
+ },
+ {
+  "id": "bind-cave",
+  "map": "Bind",
+  "title": "Attacker Side Cave",
+  "category": "callout",
+  "photo": "mapas/fotos/bind/cave.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    640,
+    273
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Bind Cave.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  },
+  "nx": 0.625,
+  "ny": 0.7334
+ },
+ {
+  "id": "bind-fountain",
+  "map": "Bind",
+  "title": "B Fountain",
+  "category": "callout",
+  "photo": "mapas/fotos/bind/fountain.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    252,
+    392.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Bind Fountain.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  },
+  "nx": 0.24609,
+  "ny": 0.6167
+ },
+ {
+  "id": "bind-b-short",
+  "map": "Bind",
+  "title": "B Short",
+  "category": "callout",
+  "photo": "mapas/fotos/bind/b-short.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    406,
+    502
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Bind B Short.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  },
+  "nx": 0.39648,
+  "ny": 0.50977
+ },
+ {
+  "id": "bind-b-window",
+  "map": "Bind",
+  "title": "B Window",
+  "category": "callout",
+  "photo": "mapas/fotos/bind/b-window.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    324.5,
+    557
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Bind B Window.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  },
+  "nx": 0.31689,
+  "ny": 0.45605
+ },
+ {
+  "id": "bind-b-long",
+  "map": "Bind",
+  "title": "B Long",
+  "category": "callout",
+  "photo": "mapas/fotos/bind/b-long.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    197,
+    493
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Bind B Long.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  },
+  "nx": 0.19238,
+  "ny": 0.51855
+ },
+ {
+  "id": "bind-garden",
+  "map": "Bind",
+  "title": "B Garden",
+  "category": "callout",
+  "photo": "mapas/fotos/bind/garden.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    250,
+    591.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Bind Garden.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  },
+  "nx": 0.24414,
+  "ny": 0.42236
+ },
+ {
+  "id": "bind-b-elbow",
+  "map": "Bind",
+  "title": "B Elbow",
+  "category": "callout",
+  "photo": "mapas/fotos/bind/b-elbow.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    168,
+    699
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Bind B Elbow.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  },
+  "nx": 0.16406,
+  "ny": 0.31738
+ },
+ {
+  "id": "breeze-a-site",
+  "map": "Breeze",
+  "title": "A Site",
+  "category": "site",
+  "photo": "mapas/fotos/breeze/a-site.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    935,
+    591.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Breeze A Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  },
+  "nx": 0.91309,
+  "ny": 0.42236
+ },
+ {
+  "id": "breeze-b-site",
+  "map": "Breeze",
+  "title": "B Site",
+  "category": "site",
+  "photo": "mapas/fotos/breeze/b-site.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    187,
+    722
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Breeze B Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  },
+  "nx": 0.18262,
+  "ny": 0.29492
+ },
+ {
+  "id": "breeze-defender-spawn",
+  "map": "Breeze",
+  "title": "Defender Side Spawn",
+  "category": "callout",
+  "photo": "mapas/fotos/breeze/defender-spawn.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    595.3839097590729,
+    854.1849916733494
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Breeze Defender Spawn.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  },
+  "nx": 0.58143,
+  "ny": 0.16583
+ },
+ {
+  "id": "breeze-arches",
+  "map": "Breeze",
+  "title": "Defender Side Arches",
+  "category": "callout",
+  "photo": "mapas/fotos/breeze/arches.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    378.3021279348029,
+    896.6113985445422
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Breeze Arches.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  },
+  "nx": 0.36944,
+  "ny": 0.1244
+ },
+ {
+  "id": "breeze-b-wall",
+  "map": "Breeze",
+  "title": "B Wall",
+  "category": "callout",
+  "photo": "mapas/fotos/breeze/b-wall.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    255.26554800834364,
+    778.5245660863887
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Breeze B Wall.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  },
+  "nx": 0.24928,
+  "ny": 0.23972
+ },
+ {
+  "id": "breeze-b-back",
+  "map": "Breeze",
+  "title": "B Back",
+  "category": "callout",
+  "photo": "mapas/fotos/breeze/b-back.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    50.20458146424487,
+    707.813887967734
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Breeze B Back.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  },
+  "nx": 0.04903,
+  "ny": 0.30878
+ },
+ {
+  "id": "breeze-tunnel",
+  "map": "Breeze",
+  "title": "B Tunnel",
+  "category": "callout",
+  "photo": "mapas/fotos/breeze/tunnel.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    340.8254685319159,
+    713.4707422172264
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Breeze Tunnel.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  },
+  "nx": 0.33284,
+  "ny": 0.30325
+ },
+ {
+  "id": "breeze-nest",
+  "map": "Breeze",
+  "title": "Mid Nest",
+  "category": "callout",
+  "photo": "mapas/fotos/breeze/nest.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    431.33513652379395,
+    791.2524881477466
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Breeze Nest.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  },
+  "nx": 0.42123,
+  "ny": 0.22729
+ },
+ {
+  "id": "breeze-mid-top",
+  "map": "Breeze",
+  "title": "Mid Top",
+  "category": "callout",
+  "photo": "mapas/fotos/breeze/mid-top.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    461.03362133362896,
+    661.1448404094219
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Breeze Mid Top.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  },
+  "nx": 0.45023,
+  "ny": 0.35435
+ },
+ {
+  "id": "breeze-b-elbow",
+  "map": "Breeze",
+  "title": "B Elbow",
+  "category": "callout",
+  "photo": "mapas/fotos/breeze/b-elbow.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    280.72139213105936,
+    603.8691911333116
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Breeze B Elbow.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  },
+  "nx": 0.27414,
+  "ny": 0.41028
+ },
+ {
+  "id": "breeze-b-main",
+  "map": "Breeze",
+  "title": "B Main",
+  "category": "callout",
+  "photo": "mapas/fotos/breeze/b-main.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    144.95689014324222,
+    509.1168824543142
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Breeze B Main.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  },
+  "nx": 0.14156,
+  "ny": 0.50282
+ },
+ {
+  "id": "breeze-b-window",
+  "map": "Breeze",
+  "title": "B Window",
+  "category": "callout",
+  "photo": "mapas/fotos/breeze/b-window.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    152.0279579551077,
+    353.5533905932737
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Breeze B Window.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  },
+  "nx": 0.14846,
+  "ny": 0.65473
+ },
+ {
+  "id": "breeze-cannon",
+  "map": "Breeze",
+  "title": "Mid Cannon",
+  "category": "callout",
+  "photo": "mapas/fotos/breeze/cannon.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    325.2691193458118,
+    391.7371567773473
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Breeze Cannon.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  },
+  "nx": 0.31765,
+  "ny": 0.61744
+ },
+ {
+  "id": "breeze-attacker-spawn",
+  "map": "Breeze",
+  "title": "Attacker Side Spawn",
+  "category": "callout",
+  "photo": "mapas/fotos/breeze/attacker-spawn.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    461.03362133362896,
+    159.80613254815972
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Breeze Attacker Spawn.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  },
+  "nx": 0.45023,
+  "ny": 0.84394
+ },
+ {
+  "id": "breeze-mid-bottom",
+  "map": "Breeze",
+  "title": "Mid Bottom",
+  "category": "callout",
+  "photo": "mapas/fotos/breeze/mid-bottom.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    489.31789258109086,
+    369.1097397793778
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Breeze Mid Bottom.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  },
+  "nx": 0.47785,
+  "ny": 0.63954
+ },
+ {
+  "id": "breeze-pillar",
+  "map": "Breeze",
+  "title": "Mid Pillar",
+  "category": "callout",
+  "photo": "mapas/fotos/breeze/pillar.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    490.73210614346397,
+    501.33870786126215
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Breeze Pillar.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  },
+  "nx": 0.47923,
+  "ny": 0.51041
+ },
+ {
+  "id": "breeze-a-lobby",
+  "map": "Breeze",
+  "title": "A Lobby",
+  "category": "callout",
+  "photo": "mapas/fotos/breeze/a-lobby.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    678.115403157899,
+    207.18228688765842
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Breeze A Lobby.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  },
+  "nx": 0.66222,
+  "ny": 0.79767
+ },
+ {
+  "id": "breeze-pyramids",
+  "map": "Breeze",
+  "title": "A Pyramids",
+  "category": "callout",
+  "photo": "mapas/fotos/breeze/pyramids.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    859.1347391416551,
+    511.23820279787384
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Breeze Pyramids.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  },
+  "nx": 0.839,
+  "ny": 0.50074
+ },
+ {
+  "id": "breeze-wood-doors",
+  "map": "Breeze",
+  "title": "Mid Wood Doors",
+  "category": "callout",
+  "photo": "mapas/fotos/breeze/wood-doors.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    653.3626983722081,
+    542.5710678118655
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Breeze Wood Doors.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  },
+  "nx": 0.63805,
+  "ny": 0.47015
+ },
+ {
+  "id": "breeze-a-ramp",
+  "map": "Breeze",
+  "title": "A Ramp",
+  "category": "callout",
+  "photo": "mapas/fotos/breeze/a-ramp.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    655.8415395505227,
+    668.5694616118807
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Breeze A Ramp.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  },
+  "nx": 0.64047,
+  "ny": 0.3471
+ },
+ {
+  "id": "breeze-bridge",
+  "map": "Breeze",
+  "title": "A Bridge",
+  "category": "callout",
+  "photo": "mapas/fotos/breeze/bridge.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    730.0877515751102,
+    779.2316728675753
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Breeze Bridge.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  },
+  "nx": 0.71298,
+  "ny": 0.23903
+ },
+ {
+  "id": "breeze-a-shop",
+  "map": "Breeze",
+  "title": "A Shop",
+  "category": "callout",
+  "photo": "mapas/fotos/breeze/a-shop.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    782.0600999923215,
+    340.8254685319159
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Breeze A Shop.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  },
+  "nx": 0.76373,
+  "ny": 0.66716
+ },
+ {
+  "id": "breeze-hall",
+  "map": "Breeze",
+  "title": "Mid Hall",
+  "category": "callout",
+  "photo": "mapas/fotos/breeze/hall.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    648.4169183480641,
+    434.87067042972666
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Breeze Hall.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  },
+  "nx": 0.63322,
+  "ny": 0.57532
+ },
+ {
+  "id": "corrode-attacker-side-spawn",
+  "map": "Corrode",
+  "title": "Attacker Side Spawn",
+  "category": "callout",
+  "photo": "mapas/fotos/corrode/attacker-side-spawn.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    1809.25,
+    1018.5
+   ],
+   "mapBounds": 2048,
+   "origin": "bottom-left",
+   "file": "File:Corrode Attacker Side Spawn.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Corrode"
+  },
+  "nx": 0.88342,
+  "ny": 0.50269
+ },
+ {
+  "id": "corrode-a-site",
+  "map": "Corrode",
+  "title": "A Site",
+  "category": "site",
+  "photo": "mapas/fotos/corrode/a-site.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    804,
+    1638
+   ],
+   "mapBounds": 2048,
+   "origin": "bottom-left",
+   "file": "File:Corrode A Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Corrode"
+  },
+  "nx": 0.39258,
+  "ny": 0.2002
+ },
+ {
+  "id": "corrode-b-site",
+  "map": "Corrode",
+  "title": "B Site",
+  "category": "site",
+  "photo": "mapas/fotos/corrode/b-site.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    820,
+    458
+   ],
+   "mapBounds": 2048,
+   "origin": "bottom-left",
+   "file": "File:Corrode B Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Corrode"
+  },
+  "nx": 0.40039,
+  "ny": 0.77637
+ },
+ {
+  "id": "corrode-a-lobby",
+  "map": "Corrode",
+  "title": "A Lobby",
+  "category": "callout",
+  "photo": "mapas/fotos/corrode/a-lobby.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    1470,
+    1368
+   ],
+   "mapBounds": 2048,
+   "origin": "bottom-left",
+   "file": "File:Corrode A Lobby.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Corrode"
+  },
+  "nx": 0.71777,
+  "ny": 0.33203
+ },
+ {
+  "id": "corrode-mid-bottom",
+  "map": "Corrode",
+  "title": "Mid Bottom",
+  "category": "callout",
+  "photo": "mapas/fotos/corrode/mid-bottom.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    1466,
+    1036
+   ],
+   "mapBounds": 2048,
+   "origin": "bottom-left",
+   "file": "File:Corrode Mid Bottom.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Corrode"
+  },
+  "nx": 0.71582,
+  "ny": 0.49414
+ },
+ {
+  "id": "corrode-b-lobby",
+  "map": "Corrode",
+  "title": "B Lobby",
+  "category": "callout",
+  "photo": "mapas/fotos/corrode/b-lobby.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    1416,
+    698
+   ],
+   "mapBounds": 2048,
+   "origin": "bottom-left",
+   "file": "File:Corrode B Lobby.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Corrode"
+  },
+  "nx": 0.69141,
+  "ny": 0.65918
+ },
+ {
+  "id": "corrode-a-main",
+  "map": "Corrode",
+  "title": "A Main",
+  "category": "callout",
+  "photo": "mapas/fotos/corrode/a-main.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    1248.750575575443,
+    1565.5344135470164
+   ],
+   "mapBounds": 2048,
+   "origin": "bottom-left",
+   "file": "File:Corrode A Main.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Corrode"
+  },
+  "nx": 0.60974,
+  "ny": 0.23558
+ },
+ {
+  "id": "corrode-mid-stairs",
+  "map": "Corrode",
+  "title": "Mid Stairs",
+  "category": "callout",
+  "photo": "mapas/fotos/corrode/mid-stairs.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    1112.986073587626,
+    1038.032754781852
+   ],
+   "mapBounds": 2048,
+   "origin": "bottom-left",
+   "file": "File:Corrode Mid Stairs.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Corrode"
+  },
+  "nx": 0.54345,
+  "ny": 0.49315
+ },
+ {
+  "id": "corrode-b-main",
+  "map": "Corrode",
+  "title": "B Main",
+  "category": "callout",
+  "photo": "mapas/fotos/corrode/b-main.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    1080.4591616530447,
+    444.0630585851519
+   ],
+   "mapBounds": 2048,
+   "origin": "bottom-left",
+   "file": "File:Corrode B Main.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Corrode"
+  },
+  "nx": 0.52757,
+  "ny": 0.78317
+ },
+ {
+  "id": "corrode-a-pocket",
+  "map": "Corrode",
+  "title": "A Pocket",
+  "category": "callout",
+  "photo": "mapas/fotos/corrode/a-pocket.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    956.0083681642124,
+    1798.879651338577
+   ],
+   "mapBounds": 2048,
+   "origin": "bottom-left",
+   "file": "File:Corrode A Pocket.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Corrode"
+  },
+  "nx": 0.4668,
+  "ny": 0.12164
+ },
+ {
+  "id": "corrode-a-yard",
+  "map": "Corrode",
+  "title": "A Yard",
+  "category": "callout",
+  "photo": "mapas/fotos/corrode/a-yard.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    982.8784258493012,
+    1574.019694921255
+   ],
+   "mapBounds": 2048,
+   "origin": "bottom-left",
+   "file": "File:Corrode A Yard.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Corrode"
+  },
+  "nx": 0.47992,
+  "ny": 0.23144
+ },
+ {
+  "id": "corrode-a-link",
+  "map": "Corrode",
+  "title": "A Link",
+  "category": "callout",
+  "photo": "mapas/fotos/corrode/a-link.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    910.7535341682733,
+    1227.5373721398466
+   ],
+   "mapBounds": 2048,
+   "origin": "bottom-left",
+   "file": "File:Corrode A Link.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Corrode"
+  },
+  "nx": 0.4447,
+  "ny": 0.40062
+ },
+ {
+  "id": "corrode-mid-top",
+  "map": "Corrode",
+  "title": "Mid Top",
+  "category": "callout",
+  "photo": "mapas/fotos/corrode/mid-top.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    791.9595949289333,
+    1019.6479784710016
+   ],
+   "mapBounds": 2048,
+   "origin": "bottom-left",
+   "file": "File:Corrode Mid Top.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Corrode"
+  },
+  "nx": 0.3867,
+  "ny": 0.50213
+ },
+ {
+  "id": "corrode-b-link",
+  "map": "Corrode",
+  "title": "B Link",
+  "category": "callout",
+  "photo": "mapas/fotos/corrode/b-link.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    820.2438661763952,
+    799.0306627407988
+   ],
+   "mapBounds": 2048,
+   "origin": "bottom-left",
+   "file": "File:Corrode B Link.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Corrode"
+  },
+  "nx": 0.40051,
+  "ny": 0.60985
+ },
+ {
+  "id": "corrode-a-elbow",
+  "map": "Corrode",
+  "title": "A Elbow",
+  "category": "callout",
+  "photo": "mapas/fotos/corrode/a-elbow.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    760.8468965567253,
+    1821.5070683365466
+   ],
+   "mapBounds": 2048,
+   "origin": "bottom-left",
+   "file": "File:Corrode A Elbow.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Corrode"
+  },
+  "nx": 0.37151,
+  "ny": 0.11059
+ },
+ {
+  "id": "corrode-a-crane",
+  "map": "Corrode",
+  "title": "A Crane",
+  "category": "callout",
+  "photo": "mapas/fotos/corrode/a-crane.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    394.5655839020936,
+    1549.9780643609124
+   ],
+   "mapBounds": 2048,
+   "origin": "bottom-left",
+   "file": "File:Corrode A Crane.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Corrode"
+  },
+  "nx": 0.19266,
+  "ny": 0.24317
+ },
+ {
+  "id": "corrode-mid-window",
+  "map": "Corrode",
+  "title": "Mid Window",
+  "category": "callout",
+  "photo": "mapas/fotos/corrode/mid-window.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    647.7098115668775,
+    1015.4053377838824
+   ],
+   "mapBounds": 2048,
+   "origin": "bottom-left",
+   "file": "File:Corrode Mid Window.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Corrode"
+  },
+  "nx": 0.31626,
+  "ny": 0.5042
+ },
+ {
+  "id": "corrode-defender-side-spawn",
+  "map": "Corrode",
+  "title": "Defender Side Spawn",
+  "category": "callout",
+  "photo": "mapas/fotos/corrode/defender-side-spawn.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    250.31580054003786,
+    1018.2337649086285
+   ],
+   "mapBounds": 2048,
+   "origin": "bottom-left",
+   "file": "File:Corrode Defender Side Spawn.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Corrode"
+  },
+  "nx": 0.12222,
+  "ny": 0.50282
+ },
+ {
+  "id": "corrode-b-arch",
+  "map": "Corrode",
+  "title": "B Arch",
+  "category": "callout",
+  "photo": "mapas/fotos/corrode/b-arch.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    367.6955262170047,
+    386.080302527855
+   ],
+   "mapBounds": 2048,
+   "origin": "bottom-left",
+   "file": "File:Corrode B Arch.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Corrode"
+  },
+  "nx": 0.17954,
+  "ny": 0.81148
+ },
+ {
+  "id": "corrode-b-tower",
+  "map": "Corrode",
+  "title": "B Tower",
+  "category": "callout",
+  "photo": "mapas/fotos/corrode/b-tower.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    596.7981233214462,
+    534.5727265770299
+   ],
+   "mapBounds": 2048,
+   "origin": "bottom-left",
+   "file": "File:Corrode B Tower.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Corrode"
+  },
+  "nx": 0.29141,
+  "ny": 0.73898
+ },
+ {
+  "id": "corrode-b-elbow",
+  "map": "Corrode",
+  "title": "B Elbow",
+  "category": "callout",
+  "photo": "mapas/fotos/corrode/b-elbow.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    650.5382386916237,
+    243.24473272817238
+   ],
+   "mapBounds": 2048,
+   "origin": "bottom-left",
+   "file": "File:Corrode B Elbow.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Corrode"
+  },
+  "nx": 0.31765,
+  "ny": 0.88123
+ },
+ {
+  "id": "fracture-b-link",
+  "map": "Fracture",
+  "title": "B Link",
+  "category": "callout",
+  "photo": "mapas/fotos/fracture/b-link.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    360.62445840513925,
+    592.5554826343268
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Fracture B Link.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  },
+  "nx": 0.35217,
+  "ny": 0.42133
+ },
+ {
+  "id": "fracture-tree",
+  "map": "Fracture",
+  "title": "B Tree",
+  "category": "callout",
+  "photo": "mapas/fotos/fracture/tree.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    289.9137802864845,
+    197.9898987322333
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Fracture Tree.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  },
+  "nx": 0.28312,
+  "ny": 0.80665
+ },
+ {
+  "id": "fracture-attacker-spawn",
+  "map": "Fracture",
+  "title": "Attacker Side Spawn",
+  "category": "callout",
+  "photo": "mapas/fotos/fracture/attacker-spawn.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    478.0041840821062,
+    193.74725804511405
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Fracture Attacker Spawn.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  },
+  "nx": 0.4668,
+  "ny": 0.81079
+ },
+ {
+  "id": "fracture-bridge",
+  "map": "Fracture",
+  "title": "Attacker Side Bridge",
+  "category": "callout",
+  "photo": "mapas/fotos/fracture/bridge.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    509.11688245431424,
+    878.2266222336921
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Fracture Bridge.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  },
+  "nx": 0.49718,
+  "ny": 0.14236
+ },
+ {
+  "id": "fracture-a-hall",
+  "map": "Fracture",
+  "title": "A Hall",
+  "category": "callout",
+  "photo": "mapas/fotos/fracture/a-hall.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    735.3910524340095,
+    237.58787847867998
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Fracture A Hall.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  },
+  "nx": 0.71816,
+  "ny": 0.76798
+ },
+ {
+  "id": "fracture-a-door",
+  "map": "Fracture",
+  "title": "A Door",
+  "category": "callout",
+  "photo": "mapas/fotos/fracture/a-door.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    716.5,
+    296
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Fracture A Door.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  },
+  "nx": 0.69971,
+  "ny": 0.71094
+ },
+ {
+  "id": "fracture-a-rope",
+  "map": "Fracture",
+  "title": "A Rope",
+  "category": "callout",
+  "photo": "mapas/fotos/fracture/a-rope.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    653.36666581637,
+    353.5533905932738
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Fracture A Rope.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  },
+  "nx": 0.63805,
+  "ny": 0.65473
+ },
+ {
+  "id": "fracture-a-main",
+  "map": "Fracture",
+  "title": "A Main",
+  "category": "callout",
+  "photo": "mapas/fotos/fracture/a-main.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    852.7707781109764,
+    356.38181771802
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Fracture A Main.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  },
+  "nx": 0.83278,
+  "ny": 0.65197
+ },
+ {
+  "id": "fracture-a-site",
+  "map": "Fracture",
+  "title": "A Site",
+  "category": "site",
+  "photo": "mapas/fotos/fracture/a-site.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    910,
+    488
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Fracture A Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  },
+  "nx": 0.88867,
+  "ny": 0.52344
+ },
+ {
+  "id": "fracture-drop",
+  "map": "Fracture",
+  "title": "A Drop",
+  "category": "callout",
+  "photo": "mapas/fotos/fracture/drop.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    803.2733034279181,
+    581.2417741353421
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Fracture Drop.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  },
+  "nx": 0.78445,
+  "ny": 0.43238
+ },
+ {
+  "id": "fracture-dish",
+  "map": "Fracture",
+  "title": "A Dish",
+  "category": "callout",
+  "photo": "mapas/fotos/fracture/dish.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    702.8641404994283,
+    745.2905473706212
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Fracture Dish.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  },
+  "nx": 0.68639,
+  "ny": 0.27218
+ },
+ {
+  "id": "fracture-gate",
+  "map": "Fracture",
+  "title": "A Gate",
+  "category": "callout",
+  "photo": "mapas/fotos/fracture/gate.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    690.1362184380705,
+    876.812408671319
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Fracture Gate.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  },
+  "nx": 0.67396,
+  "ny": 0.14374
+ },
+ {
+  "id": "fracture-a-link",
+  "map": "Fracture",
+  "title": "A Link",
+  "category": "callout",
+  "photo": "mapas/fotos/fracture/a-link.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    680.2367235014588,
+    552.9575028878802
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Fracture A Link.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  },
+  "nx": 0.66429,
+  "ny": 0.46
+ },
+ {
+  "id": "fracture-defender-spawn",
+  "map": "Fracture",
+  "title": "Defender Side Spawn",
+  "category": "callout",
+  "photo": "mapas/fotos/fracture/defender-spawn.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    521.1376977344855,
+    581.241774135342
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Fracture Defender Spawn.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  },
+  "nx": 0.50892,
+  "ny": 0.43238
+ },
+ {
+  "id": "fracture-canteen",
+  "map": "Fracture",
+  "title": "B Canteen",
+  "category": "callout",
+  "photo": "mapas/fotos/fracture/canteen.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    376.1808075912433,
+    442.6488450227788
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Fracture Canteen.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  },
+  "nx": 0.36736,
+  "ny": 0.56773
+ },
+ {
+  "id": "fracture-generator",
+  "map": "Fracture",
+  "title": "B Generator",
+  "category": "callout",
+  "photo": "mapas/fotos/fracture/generator.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    304.05591591021545,
+    483.66103833159855
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Fracture Generator.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  },
+  "nx": 0.29693,
+  "ny": 0.52767
+ },
+ {
+  "id": "fracture-b-main",
+  "map": "Fracture",
+  "title": "B Main",
+  "category": "callout",
+  "photo": "mapas/fotos/fracture/b-main.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    144.2497833620557,
+    308.29855659733477
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Fracture B Main.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  },
+  "nx": 0.14087,
+  "ny": 0.69893
+ },
+ {
+  "id": "fracture-tunnel",
+  "map": "Fracture",
+  "title": "B Tunnel",
+  "category": "callout",
+  "photo": "mapas/fotos/fracture/tunnel.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    247.48737341529164,
+    330.9259735953043
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Fracture Tunnel.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  },
+  "nx": 0.24169,
+  "ny": 0.67683
+ },
+ {
+  "id": "fracture-b-site",
+  "map": "Fracture",
+  "title": "B Site",
+  "category": "site",
+  "photo": "mapas/fotos/fracture/b-site.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    115.9655121145938,
+    499.2173875177026
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Fracture B Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  },
+  "nx": 0.11325,
+  "ny": 0.51248
+ },
+ {
+  "id": "fracture-b-tower",
+  "map": "Fracture",
+  "title": "B Tower",
+  "category": "callout",
+  "photo": "mapas/fotos/fracture/b-tower.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    120.20815280171308,
+    565.685424949238
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Fracture B Tower.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  },
+  "nx": 0.11739,
+  "ny": 0.44757
+ },
+ {
+  "id": "fracture-arcade",
+  "map": "Fracture",
+  "title": "B Arcade",
+  "category": "callout",
+  "photo": "mapas/fotos/fracture/arcade.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    239.0020920410531,
+    668.923015002474
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Fracture Arcade.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  },
+  "nx": 0.2334,
+  "ny": 0.34675
+ },
+ {
+  "id": "fracture-bench",
+  "map": "Fracture",
+  "title": "B Bench",
+  "category": "callout",
+  "photo": "mapas/fotos/fracture/bench.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    367.6955262170047,
+    729.7341981845171
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Fracture Bench.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  },
+  "nx": 0.35908,
+  "ny": 0.28737
+ },
+ {
+  "id": "haven-a-site",
+  "map": "Haven",
+  "title": "A Site",
+  "category": "site",
+  "photo": "mapas/fotos/haven/a-site.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    367.69552621700467,
+    897.3185053257288
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Haven A Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Haven"
+  },
+  "nx": 0.35908,
+  "ny": 0.12371
+ },
+ {
+  "id": "haven-b-site",
+  "map": "Haven",
+  "title": "B Site",
+  "category": "site",
+  "photo": "mapas/fotos/haven/b-site.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    368.4026329981912,
+    504.8742417671949
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Haven B Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Haven"
+  },
+  "nx": 0.35977,
+  "ny": 0.50696
+ },
+ {
+  "id": "haven-c-site",
+  "map": "Haven",
+  "title": "C Site",
+  "category": "site",
+  "photo": "mapas/fotos/haven/c-site.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    363.4528855298854,
+    183.1406563273158
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Haven C Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Haven"
+  },
+  "nx": 0.35493,
+  "ny": 0.82115
+ },
+ {
+  "id": "haven-a-tower",
+  "map": "Haven",
+  "title": "A Tower",
+  "category": "callout",
+  "photo": "mapas/fotos/haven/a-tower.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    316.7838379715733,
+    883.1763697019978
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Haven A Tower.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Haven"
+  },
+  "nx": 0.30936,
+  "ny": 0.13752
+ },
+ {
+  "id": "haven-a-long",
+  "map": "Haven",
+  "title": "A Long",
+  "category": "callout",
+  "photo": "mapas/fotos/haven/a-long.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    586,
+    840
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Haven A Long.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Haven"
+  },
+  "nx": 0.57227,
+  "ny": 0.17969
+ },
+ {
+  "id": "haven-a-link",
+  "map": "Haven",
+  "title": "A Link",
+  "category": "callout",
+  "photo": "mapas/fotos/haven/a-link.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    391.5,
+    676
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Haven A Link.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Haven"
+  },
+  "nx": 0.38232,
+  "ny": 0.33984
+ },
+ {
+  "id": "haven-sewer",
+  "map": "Haven",
+  "title": "A Sewer",
+  "category": "callout",
+  "photo": "mapas/fotos/haven/sewer.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    492,
+    630.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Haven Sewer.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Haven"
+  },
+  "nx": 0.48047,
+  "ny": 0.38428
+ },
+ {
+  "id": "haven-a-lobby",
+  "map": "Haven",
+  "title": "A Lobby",
+  "category": "callout",
+  "photo": "mapas/fotos/haven/a-lobby.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    630.5,
+    655
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Haven A Lobby.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Haven"
+  },
+  "nx": 0.61572,
+  "ny": 0.36035
+ },
+ {
+  "id": "haven-garden",
+  "map": "Haven",
+  "title": "A Garden",
+  "category": "callout",
+  "photo": "mapas/fotos/haven/garden.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    766.5,
+    626
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Haven Garden.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Haven"
+  },
+  "nx": 0.74854,
+  "ny": 0.38867
+ },
+ {
+  "id": "haven-attacker-spawn",
+  "map": "Haven",
+  "title": "Attacker Side Spawn",
+  "category": "callout",
+  "photo": "mapas/fotos/haven/attacker-spawn.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    929.5,
+    488
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Haven Attacker Spawn.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Haven"
+  },
+  "nx": 0.90771,
+  "ny": 0.52344
+ },
+ {
+  "id": "haven-mid-window",
+  "map": "Haven",
+  "title": "Mid Window",
+  "category": "callout",
+  "photo": "mapas/fotos/haven/mid-window.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    687.5,
+    504.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Haven Mid Window.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Haven"
+  },
+  "nx": 0.67139,
+  "ny": 0.50732
+ },
+ {
+  "id": "haven-courtyard",
+  "map": "Haven",
+  "title": "Mid Courtyard",
+  "category": "callout",
+  "photo": "mapas/fotos/haven/courtyard.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    597,
+    509
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Haven Courtyard.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Haven"
+  },
+  "nx": 0.58301,
+  "ny": 0.50293
+ },
+ {
+  "id": "haven-mid-doors",
+  "map": "Haven",
+  "title": "Mid Doors",
+  "category": "callout",
+  "photo": "mapas/fotos/haven/mid-doors.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    638.5,
+    376
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Haven Mid Doors.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Haven"
+  },
+  "nx": 0.62354,
+  "ny": 0.63281
+ },
+ {
+  "id": "haven-garage",
+  "map": "Haven",
+  "title": "C Garage",
+  "category": "callout",
+  "photo": "mapas/fotos/haven/garage.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    522,
+    377.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Haven Garage.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Haven"
+  },
+  "nx": 0.50977,
+  "ny": 0.63135
+ },
+ {
+  "id": "haven-c-window",
+  "map": "Haven",
+  "title": "C Window",
+  "category": "callout",
+  "photo": "mapas/fotos/haven/c-window.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    425.5,
+    375.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Haven C Window.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Haven"
+  },
+  "nx": 0.41553,
+  "ny": 0.6333
+ },
+ {
+  "id": "haven-b-back",
+  "map": "Haven",
+  "title": "B Back",
+  "category": "callout",
+  "photo": "mapas/fotos/haven/b-back.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    308,
+    509
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Haven B Back.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Haven"
+  },
+  "nx": 0.30078,
+  "ny": 0.50293
+ },
+ {
+  "id": "haven-defender-spawn",
+  "map": "Haven",
+  "title": "Defender Side Spawn",
+  "category": "callout",
+  "photo": "mapas/fotos/haven/defender-spawn.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    136,
+    581.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Haven Defender Spawn.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Haven"
+  },
+  "nx": 0.13281,
+  "ny": 0.43213
+ },
+ {
+  "id": "haven-c-lobby",
+  "map": "Haven",
+  "title": "C Lobby",
+  "category": "callout",
+  "photo": "mapas/fotos/haven/c-lobby.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    755.8971490884193,
+    275.7716446627535
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Haven C Lobby.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Haven"
+  },
+  "nx": 0.73818,
+  "ny": 0.73069
+ },
+ {
+  "id": "haven-c-long",
+  "map": "Haven",
+  "title": "C Long",
+  "category": "callout",
+  "photo": "mapas/fotos/haven/c-long.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    700.035713374682,
+    159.09902576697317
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Haven C Long.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Haven"
+  },
+  "nx": 0.68363,
+  "ny": 0.84463
+ },
+ {
+  "id": "haven-c-cubby",
+  "map": "Haven",
+  "title": "C Cubby",
+  "category": "callout",
+  "photo": "mapas/fotos/haven/c-cubby.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    614.4757928511098,
+    198.69700551341984
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Haven C Cubby.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Haven"
+  },
+  "nx": 0.60007,
+  "ny": 0.80596
+ },
+ {
+  "id": "haven-c-link",
+  "map": "Haven",
+  "title": "C Link",
+  "category": "callout",
+  "photo": "mapas/fotos/haven/c-link.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    327.3904396893715,
+    350.017856687341
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Haven C Link.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Haven"
+  },
+  "nx": 0.31972,
+  "ny": 0.65819
+ },
+ {
+  "id": "icebox-b-site",
+  "map": "Icebox",
+  "title": "B Site",
+  "category": "site",
+  "photo": "mapas/fotos/icebox/b-site.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    618.1881034523391,
+    849.5887975956368
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Icebox B Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  },
+  "nx": 0.6037,
+  "ny": 0.17032
+ },
+ {
+  "id": "icebox-a-site",
+  "map": "Icebox",
+  "title": "A Site",
+  "category": "site",
+  "photo": "mapas/fotos/icebox/a-site.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    740,
+    116.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Icebox A Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  },
+  "nx": 0.72266,
+  "ny": 0.88623
+ },
+ {
+  "id": "icebox-attacker-spawn",
+  "map": "Icebox",
+  "title": "Attacker Side Spawn",
+  "category": "callout",
+  "photo": "mapas/fotos/icebox/attacker-spawn.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    274,
+    377.75
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Icebox Attacker Spawn.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  },
+  "nx": 0.26758,
+  "ny": 0.6311
+ },
+ {
+  "id": "icebox-blue",
+  "map": "Icebox",
+  "title": "Mid Blue",
+  "category": "callout",
+  "photo": "mapas/fotos/icebox/blue.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    432.0422433049805,
+    482.60037815981866
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Icebox Blue.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  },
+  "nx": 0.42192,
+  "ny": 0.52871
+ },
+ {
+  "id": "icebox-garage",
+  "map": "Icebox",
+  "title": "B Garage",
+  "category": "callout",
+  "photo": "mapas/fotos/icebox/garage.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    348.9571965155612,
+    616.5971131946694
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Icebox Garage.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  },
+  "nx": 0.34078,
+  "ny": 0.39785
+ },
+ {
+  "id": "icebox-green",
+  "map": "Icebox",
+  "title": "B Green",
+  "category": "callout",
+  "photo": "mapas/fotos/icebox/green.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    458.9123009900693,
+    665.3874810965411
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Icebox Green.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  },
+  "nx": 0.44816,
+  "ny": 0.35021
+ },
+ {
+  "id": "icebox-b-cubby",
+  "map": "Icebox",
+  "title": "B Cubby",
+  "category": "callout",
+  "photo": "mapas/fotos/icebox/b-cubby.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    404.46507883870515,
+    787.7169542418139
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Icebox B Cubby.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  },
+  "nx": 0.39499,
+  "ny": 0.23075
+ },
+ {
+  "id": "icebox-yellow",
+  "map": "Icebox",
+  "title": "B Yellow",
+  "category": "callout",
+  "photo": "mapas/fotos/icebox/yellow.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    471.28666966083387,
+    861.2560594852148
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Icebox Yellow.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  },
+  "nx": 0.46024,
+  "ny": 0.15893
+ },
+ {
+  "id": "icebox-orange",
+  "map": "Icebox",
+  "title": "B Orange",
+  "category": "callout",
+  "photo": "mapas/fotos/icebox/orange.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    583,
+    626.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Icebox Orange.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  },
+  "nx": 0.56934,
+  "ny": 0.38818
+ },
+ {
+  "id": "icebox-tube",
+  "map": "Icebox",
+  "title": "B Tube",
+  "category": "callout",
+  "photo": "mapas/fotos/icebox/tube.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    557.5,
+    535.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Icebox Tube.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  },
+  "nx": 0.54443,
+  "ny": 0.47705
+ },
+ {
+  "id": "icebox-snow-pile",
+  "map": "Icebox",
+  "title": "B Snow Pile",
+  "category": "callout",
+  "photo": "mapas/fotos/icebox/snow-pile.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    654,
+    581.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Icebox Snow Pile.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  },
+  "nx": 0.63867,
+  "ny": 0.43213
+ },
+ {
+  "id": "icebox-pallet",
+  "map": "Icebox",
+  "title": "Mid Pallet",
+  "category": "callout",
+  "photo": "mapas/fotos/icebox/pallet.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    616,
+    394.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Icebox Pallet.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  },
+  "nx": 0.60156,
+  "ny": 0.61475
+ },
+ {
+  "id": "icebox-boiler",
+  "map": "Icebox",
+  "title": "Mid Boiler",
+  "category": "callout",
+  "photo": "mapas/fotos/icebox/boiler.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    692.5,
+    453.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Icebox Boiler.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  },
+  "nx": 0.67627,
+  "ny": 0.55713
+ },
+ {
+  "id": "icebox-kitchen",
+  "map": "Icebox",
+  "title": "B Kitchen",
+  "category": "callout",
+  "photo": "mapas/fotos/icebox/kitchen.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    727,
+    546
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Icebox Kitchen.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  },
+  "nx": 0.70996,
+  "ny": 0.4668
+ },
+ {
+  "id": "icebox-b-hall",
+  "map": "Icebox",
+  "title": "B Hall",
+  "category": "callout",
+  "photo": "mapas/fotos/icebox/b-hall.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    701,
+    674.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Icebox B Hall.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  },
+  "nx": 0.68457,
+  "ny": 0.34131
+ },
+ {
+  "id": "icebox-snowman",
+  "map": "Icebox",
+  "title": "B Snowman",
+  "category": "callout",
+  "photo": "mapas/fotos/icebox/snowman.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    799.5,
+    866.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Icebox Snowman.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  },
+  "nx": 0.78076,
+  "ny": 0.15381
+ },
+ {
+  "id": "icebox-fence",
+  "map": "Icebox",
+  "title": "B Fence",
+  "category": "callout",
+  "photo": "mapas/fotos/icebox/fence.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    735.25,
+    736.25
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Icebox Fence.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  },
+  "nx": 0.71802,
+  "ny": 0.28101
+ },
+ {
+  "id": "icebox-b-back",
+  "map": "Icebox",
+  "title": "B Back",
+  "category": "callout",
+  "photo": "mapas/fotos/icebox/b-back.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    832.2646814565663,
+    776.4032457428291
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Icebox B Back.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  },
+  "nx": 0.81276,
+  "ny": 0.24179
+ },
+ {
+  "id": "icebox-hut",
+  "map": "Icebox",
+  "title": "B Hut",
+  "category": "callout",
+  "photo": "mapas/fotos/icebox/hut.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    800.0913229125784,
+    581.5953275259353
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Icebox Hut.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  },
+  "nx": 0.78134,
+  "ny": 0.43204
+ },
+ {
+  "id": "icebox-defender-spawn",
+  "map": "Icebox",
+  "title": "Defender Side Spawn",
+  "category": "callout",
+  "photo": "mapas/fotos/icebox/defender-spawn.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    877.5,
+    465
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Icebox Defender Spawn.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  },
+  "nx": 0.85693,
+  "ny": 0.5459
+ },
+ {
+  "id": "icebox-screen",
+  "map": "Icebox",
+  "title": "A Screen",
+  "category": "callout",
+  "photo": "mapas/fotos/icebox/screen.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    705.5,
+    318.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Icebox Screen.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  },
+  "nx": 0.68896,
+  "ny": 0.68896
+ },
+ {
+  "id": "icebox-belt",
+  "map": "Icebox",
+  "title": "A Belt",
+  "category": "callout",
+  "photo": "mapas/fotos/icebox/belt.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    440.7043013745157,
+    161.22034611053283
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Icebox Belt.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  },
+  "nx": 0.43038,
+  "ny": 0.84256
+ },
+ {
+  "id": "icebox-a-nest",
+  "map": "Icebox",
+  "title": "A Nest",
+  "category": "callout",
+  "photo": "mapas/fotos/icebox/a-nest.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    535.75,
+    190
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Icebox A Nest.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  },
+  "nx": 0.52319,
+  "ny": 0.81445
+ },
+ {
+  "id": "icebox-pipes",
+  "map": "Icebox",
+  "title": "A Pipes",
+  "category": "callout",
+  "photo": "mapas/fotos/icebox/pipes.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    601,
+    227.75
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Icebox Pipes.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  },
+  "nx": 0.58691,
+  "ny": 0.77759
+ },
+ {
+  "id": "icebox-rafters",
+  "map": "Icebox",
+  "title": "A Rafters",
+  "category": "callout",
+  "photo": "mapas/fotos/icebox/rafters.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    785.5956338982543,
+    180.3122292025696
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Icebox Rafters.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  },
+  "nx": 0.76718,
+  "ny": 0.82391
+ },
+ {
+  "id": "lotus-defender-spawn",
+  "map": "Lotus",
+  "title": "Defender Side Spawn",
+  "category": "callout",
+  "photo": "mapas/fotos/lotus/defender-spawn.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    622.5,
+    854.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Lotus Defender Spawn.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  },
+  "nx": 0.60791,
+  "ny": 0.16553
+ },
+ {
+  "id": "lotus-a-top",
+  "map": "Lotus",
+  "title": "A Top",
+  "category": "callout",
+  "photo": "mapas/fotos/lotus/a-top.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    818,
+    786
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Lotus A Top.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  },
+  "nx": 0.79883,
+  "ny": 0.23242
+ },
+ {
+  "id": "lotus-silent-drop",
+  "map": "Lotus",
+  "title": "A Drop",
+  "category": "callout",
+  "photo": "mapas/fotos/lotus/silent-drop.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    931,
+    786.125
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Lotus Silent Drop.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  },
+  "nx": 0.90918,
+  "ny": 0.2323
+ },
+ {
+  "id": "lotus-a-site",
+  "map": "Lotus",
+  "title": "A Site",
+  "category": "site",
+  "photo": "mapas/fotos/lotus/a-site.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    879,
+    711
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Lotus A Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  },
+  "nx": 0.8584,
+  "ny": 0.30566
+ },
+ {
+  "id": "lotus-b-site",
+  "map": "Lotus",
+  "title": "B Site",
+  "category": "site",
+  "photo": "mapas/fotos/lotus/b-site.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    464,
+    575
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Lotus B Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  },
+  "nx": 0.45312,
+  "ny": 0.43848
+ },
+ {
+  "id": "lotus-c-site",
+  "map": "Lotus",
+  "title": "C Site",
+  "category": "site",
+  "photo": "mapas/fotos/lotus/c-site.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    141,
+    589
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Lotus C Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  },
+  "nx": 0.1377,
+  "ny": 0.4248
+ },
+ {
+  "id": "lotus-hut",
+  "map": "Lotus",
+  "title": "A Hut",
+  "category": "callout",
+  "photo": "mapas/fotos/lotus/hut.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    879,
+    669
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Lotus Hut.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  },
+  "nx": 0.8584,
+  "ny": 0.34668
+ },
+ {
+  "id": "lotus-tree",
+  "map": "Lotus",
+  "title": "A Tree",
+  "category": "callout",
+  "photo": "mapas/fotos/lotus/tree.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    880,
+    538
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Lotus Tree.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  },
+  "nx": 0.85938,
+  "ny": 0.47461
+ },
+ {
+  "id": "lotus-rubble",
+  "map": "Lotus",
+  "title": "A Rubble",
+  "category": "callout",
+  "photo": "mapas/fotos/lotus/rubble.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    819,
+    401
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Lotus Rubble.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  },
+  "nx": 0.7998,
+  "ny": 0.6084
+ },
+ {
+  "id": "lotus-stairs",
+  "map": "Lotus",
+  "title": "A Stairs",
+  "category": "callout",
+  "photo": "mapas/fotos/lotus/stairs.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    762,
+    705
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Lotus Stairs.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  },
+  "nx": 0.74414,
+  "ny": 0.31152
+ },
+ {
+  "id": "lotus-root",
+  "map": "Lotus",
+  "title": "A Root",
+  "category": "callout",
+  "photo": "mapas/fotos/lotus/root.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    696,
+    387
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Lotus Root.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  },
+  "nx": 0.67969,
+  "ny": 0.62207
+ },
+ {
+  "id": "lotus-a-link",
+  "map": "Lotus",
+  "title": "A Link",
+  "category": "callout",
+  "photo": "mapas/fotos/lotus/a-link.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    631,
+    523
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Lotus A Link.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  },
+  "nx": 0.61621,
+  "ny": 0.48926
+ },
+ {
+  "id": "lotus-b-upper",
+  "map": "Lotus",
+  "title": "B Upper",
+  "category": "callout",
+  "photo": "mapas/fotos/lotus/b-upper.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    566,
+    639
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Lotus B Upper.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  },
+  "nx": 0.55273,
+  "ny": 0.37598
+ },
+ {
+  "id": "lotus-a-main",
+  "map": "Lotus",
+  "title": "A Main",
+  "category": "callout",
+  "photo": "mapas/fotos/lotus/a-main.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    762,
+    520
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Lotus A Main.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  },
+  "nx": 0.74414,
+  "ny": 0.49219
+ },
+ {
+  "id": "lotus-a-lobby",
+  "map": "Lotus",
+  "title": "A Lobby",
+  "category": "callout",
+  "photo": "mapas/fotos/lotus/a-lobby.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    684,
+    280
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Lotus A Lobby.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  },
+  "nx": 0.66797,
+  "ny": 0.72656
+ },
+ {
+  "id": "lotus-pillars",
+  "map": "Lotus",
+  "title": "B Pillars",
+  "category": "callout",
+  "photo": "mapas/fotos/lotus/pillars.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    517,
+    338
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Lotus Pillars.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  },
+  "nx": 0.50488,
+  "ny": 0.66992
+ },
+ {
+  "id": "lotus-attacker-spawn",
+  "map": "Lotus",
+  "title": "Attacker Side Spawn",
+  "category": "callout",
+  "photo": "mapas/fotos/lotus/attacker-spawn.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    527,
+    178
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Lotus Attacker Spawn.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  },
+  "nx": 0.51465,
+  "ny": 0.82617
+ },
+ {
+  "id": "lotus-c-lobby",
+  "map": "Lotus",
+  "title": "C Lobby",
+  "category": "callout",
+  "photo": "mapas/fotos/lotus/c-lobby.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    318,
+    228
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Lotus C Lobby.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  },
+  "nx": 0.31055,
+  "ny": 0.77734
+ },
+ {
+  "id": "lotus-b-main",
+  "map": "Lotus",
+  "title": "B Main",
+  "category": "callout",
+  "photo": "mapas/fotos/lotus/b-main.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    449.01280605345767,
+    441.9417382415922
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Lotus B Main.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  },
+  "nx": 0.43849,
+  "ny": 0.56842
+ },
+ {
+  "id": "lotus-mound",
+  "map": "Lotus",
+  "title": "C Mound",
+  "category": "callout",
+  "photo": "mapas/fotos/lotus/mound.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    281.4284989122459,
+    371.938166904124
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Lotus Mound.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  },
+  "nx": 0.27483,
+  "ny": 0.63678
+ },
+ {
+  "id": "lotus-c-main",
+  "map": "Lotus",
+  "title": "C Main",
+  "category": "callout",
+  "photo": "mapas/fotos/lotus/c-main.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    230.5,
+    465
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Lotus C Main.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  },
+  "nx": 0.2251,
+  "ny": 0.5459
+ },
+ {
+  "id": "lotus-bend",
+  "map": "Lotus",
+  "title": "C Bend",
+  "category": "callout",
+  "photo": "mapas/fotos/lotus/bend.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    76.01397897755385,
+    506.28845532956797
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Lotus Bend.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  },
+  "nx": 0.07423,
+  "ny": 0.50558
+ },
+ {
+  "id": "lotus-waterfalll",
+  "map": "Lotus",
+  "title": "C Waterfall",
+  "category": "callout",
+  "photo": "mapas/fotos/lotus/waterfalll.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    290.97444045826427,
+    551.1897359349138
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Lotus Waterfalll.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  },
+  "nx": 0.28415,
+  "ny": 0.46173
+ },
+ {
+  "id": "lotus-c-hall",
+  "map": "Lotus",
+  "title": "C Hall",
+  "category": "callout",
+  "photo": "mapas/fotos/lotus/c-hall.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    191.97949109214764,
+    685.1864709697645
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Lotus C Hall.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  },
+  "nx": 0.18748,
+  "ny": 0.33087
+ },
+ {
+  "id": "lotus-c-link",
+  "map": "Lotus",
+  "title": "C Link",
+  "category": "callout",
+  "photo": "mapas/fotos/lotus/c-link.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    350.7249634685276,
+    623.668181006535
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Lotus C Link.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  },
+  "nx": 0.3425,
+  "ny": 0.39095
+ },
+ {
+  "id": "lotus-gravel",
+  "map": "Lotus",
+  "title": "C Gravel",
+  "category": "callout",
+  "photo": "mapas/fotos/lotus/gravel.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    410,
+    750
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Lotus Gravel.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  },
+  "nx": 0.40039,
+  "ny": 0.26758
+ },
+ {
+  "id": "pearl-b-site",
+  "map": "Pearl",
+  "title": "B Site",
+  "category": "site",
+  "photo": "mapas/fotos/pearl/b-site.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    176.31242430673694,
+    607.9848489702406
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Pearl B Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  },
+  "nx": 0.17218,
+  "ny": 0.40626
+ },
+ {
+  "id": "pearl-a-site",
+  "map": "Pearl",
+  "title": "A Site",
+  "category": "site",
+  "photo": "mapas/fotos/pearl/a-site.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    884.007212620272,
+    659.6205475580853
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Pearl A Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  },
+  "nx": 0.86329,
+  "ny": 0.35584
+ },
+ {
+  "id": "pearl-defender-spawn",
+  "map": "Pearl",
+  "title": "Defender Side Spawn",
+  "category": "callout",
+  "photo": "mapas/fotos/pearl/defender-spawn.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    583.5088539097097,
+    916.3753444493688
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Pearl Defender Spawn.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  },
+  "nx": 0.56983,
+  "ny": 0.1051
+ },
+ {
+  "id": "pearl-flowers",
+  "map": "Pearl",
+  "title": "A Flowers",
+  "category": "callout",
+  "photo": "mapas/fotos/pearl/flowers.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    772.7813978058994,
+    790.8938698944464
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Pearl Flowers.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  },
+  "nx": 0.75467,
+  "ny": 0.22764
+ },
+ {
+  "id": "pearl-secret",
+  "map": "Pearl",
+  "title": "A Secret",
+  "category": "callout",
+  "photo": "mapas/fotos/pearl/secret.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    848.7589216011386,
+    848.7412220314166
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Pearl Secret.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  },
+  "nx": 0.82887,
+  "ny": 0.17115
+ },
+ {
+  "id": "pearl-dugout",
+  "map": "Pearl",
+  "title": "A Dugout",
+  "category": "callout",
+  "photo": "mapas/fotos/pearl/dugout.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    937.5158446001184,
+    715.2097912406821
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Pearl Dugout.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  },
+  "nx": 0.91554,
+  "ny": 0.30155
+ },
+ {
+  "id": "pearl-a-link",
+  "map": "Pearl",
+  "title": "A Link",
+  "category": "callout",
+  "photo": "mapas/fotos/pearl/a-link.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    702.0428408418366,
+    643.4652279179983
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Pearl A Link.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  },
+  "nx": 0.68559,
+  "ny": 0.37162
+ },
+ {
+  "id": "pearl-a-main",
+  "map": "Pearl",
+  "title": "A Main",
+  "category": "callout",
+  "photo": "mapas/fotos/pearl/a-main.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    931.7543561639735,
+    509.4417256150167
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Pearl A Main.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  },
+  "nx": 0.90992,
+  "ny": 0.5025
+ },
+ {
+  "id": "pearl-art",
+  "map": "Pearl",
+  "title": "A Art",
+  "category": "callout",
+  "photo": "mapas/fotos/pearl/art.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    712.1324621799394,
+    492.75171241463323
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Pearl Art.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  },
+  "nx": 0.69544,
+  "ny": 0.5188
+ },
+ {
+  "id": "pearl-water",
+  "map": "Pearl",
+  "title": "Defender Side Water",
+  "category": "callout",
+  "photo": "mapas/fotos/pearl/water.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    586.2799447577918,
+    714.1051274411449
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Pearl Water.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  },
+  "nx": 0.57254,
+  "ny": 0.30263
+ },
+ {
+  "id": "pearl-connector",
+  "map": "Pearl",
+  "title": "Mid Connector",
+  "category": "callout",
+  "photo": "mapas/fotos/pearl/connector.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    531.8408726186094,
+    632.0120237572764
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Pearl Connector.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  },
+  "nx": 0.51938,
+  "ny": 0.3828
+ },
+ {
+  "id": "pearl-attacker-spawn",
+  "map": "Pearl",
+  "title": "Attacker Side Spawn",
+  "category": "callout",
+  "photo": "mapas/fotos/pearl/attacker-spawn.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    553.7392730623841,
+    137.04176195665673
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Pearl Attacker Spawn.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  },
+  "nx": 0.54076,
+  "ny": 0.86617
+ },
+ {
+  "id": "pearl-mid-top",
+  "map": "Pearl",
+  "title": "Mid Top",
+  "category": "callout",
+  "photo": "mapas/fotos/pearl/mid-top.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    611.6954621968547,
+    270.7293133616263
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Pearl Mid Top.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  },
+  "nx": 0.59736,
+  "ny": 0.73562
+ },
+ {
+  "id": "pearl-restaurant",
+  "map": "Pearl",
+  "title": "A Restaurant",
+  "category": "callout",
+  "photo": "mapas/fotos/pearl/restaurant.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    762.6263808823502,
+    311.7774669999761
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Pearl Restaurant.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  },
+  "nx": 0.74475,
+  "ny": 0.69553
+ },
+ {
+  "id": "pearl-plaza",
+  "map": "Pearl",
+  "title": "Mid Plaza",
+  "category": "callout",
+  "photo": "mapas/fotos/pearl/plaza.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    557.5826140392844,
+    375.8000236615849
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Pearl Plaza.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  },
+  "nx": 0.54451,
+  "ny": 0.63301
+ },
+ {
+  "id": "pearl-shops",
+  "map": "Pearl",
+  "title": "Mid Shops",
+  "category": "callout",
+  "photo": "mapas/fotos/pearl/shops.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    408.4054163591874,
+    313.8799662356525
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Pearl Shops.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  },
+  "nx": 0.39883,
+  "ny": 0.69348
+ },
+ {
+  "id": "pearl-doors",
+  "map": "Pearl",
+  "title": "Mid Doors",
+  "category": "callout",
+  "photo": "mapas/fotos/pearl/doors.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    526.0989508868221,
+    482.9307855922066
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Pearl Doors.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  },
+  "nx": 0.51377,
+  "ny": 0.52839
+ },
+ {
+  "id": "pearl-club",
+  "map": "Pearl",
+  "title": "B Club",
+  "category": "callout",
+  "photo": "mapas/fotos/pearl/club.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    289.5019244425906,
+    233.9646866500267
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Pearl Club.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  },
+  "nx": 0.28272,
+  "ny": 0.77152
+ },
+ {
+  "id": "pearl-ramp",
+  "map": "Pearl",
+  "title": "B Ramp",
+  "category": "callout",
+  "photo": "mapas/fotos/pearl/ramp.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    91.25837135945247,
+    305.49340236554855
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Pearl Ramp.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  },
+  "nx": 0.08912,
+  "ny": 0.70167
+ },
+ {
+  "id": "pearl-b-main",
+  "map": "Pearl",
+  "title": "B Main",
+  "category": "callout",
+  "photo": "mapas/fotos/pearl/b-main.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    93.2652084326445,
+    478.25719227103286
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Pearl B Main.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  },
+  "nx": 0.09108,
+  "ny": 0.53295
+ },
+ {
+  "id": "pearl-screen",
+  "map": "Pearl",
+  "title": "B Screen",
+  "category": "callout",
+  "photo": "mapas/fotos/pearl/screen.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    70.52041003728345,
+    643.4939970021301
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Pearl Screen.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  },
+  "nx": 0.06887,
+  "ny": 0.37159
+ },
+ {
+  "id": "pearl-b-hall",
+  "map": "Pearl",
+  "title": "B Hall",
+  "category": "callout",
+  "photo": "mapas/fotos/pearl/b-hall.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    181.75282187771302,
+    725.7251951597447
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Pearl B Hall.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  },
+  "nx": 0.17749,
+  "ny": 0.29128
+ },
+ {
+  "id": "pearl-b-tower",
+  "map": "Pearl",
+  "title": "B Tower",
+  "category": "callout",
+  "photo": "mapas/fotos/pearl/b-tower.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    291.5150961677962,
+    616.2202115388715
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Pearl B Tower.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  },
+  "nx": 0.28468,
+  "ny": 0.39822
+ },
+ {
+  "id": "pearl-tunnel",
+  "map": "Pearl",
+  "title": "B Tunnel",
+  "category": "callout",
+  "photo": "mapas/fotos/pearl/tunnel.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    346.77085909667676,
+    657.2349358732696
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Pearl Tunnel.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  },
+  "nx": 0.33864,
+  "ny": 0.35817
+ },
+ {
+  "id": "pearl-records",
+  "map": "Pearl",
+  "title": "Defender Side Records",
+  "category": "callout",
+  "photo": "mapas/fotos/pearl/records.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    466.0030089857936,
+    794.9877674760385
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Pearl Records.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  },
+  "nx": 0.45508,
+  "ny": 0.22364
+ },
+ {
+  "id": "pearl-b-link",
+  "map": "Pearl",
+  "title": "B Link",
+  "category": "callout",
+  "photo": "mapas/fotos/pearl/b-link.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    322.4842158100963,
+    486.4732072227262
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Pearl B Link.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  },
+  "nx": 0.31493,
+  "ny": 0.52493
+ },
+ {
+  "id": "split-a-site",
+  "map": "Split",
+  "title": "A Site",
+  "category": "site",
+  "photo": "mapas/fotos/split/a-site.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    284.5088744089778,
+    931.7541874816338
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Split A Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  },
+  "nx": 0.27784,
+  "ny": 0.09008
+ },
+ {
+  "id": "split-b-site",
+  "map": "Split",
+  "title": "B Site",
+  "category": "site",
+  "photo": "mapas/fotos/split/b-site.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    328.46138990573274,
+    183.76766035676937
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Split B Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  },
+  "nx": 0.32076,
+  "ny": 0.82054
+ },
+ {
+  "id": "split-b-back",
+  "map": "Split",
+  "title": "B Back",
+  "category": "callout",
+  "photo": "mapas/fotos/split/b-back.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    269.7774078794955,
+    54.98233079872226
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Split B Back.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  },
+  "nx": 0.26345,
+  "ny": 0.94631
+ },
+ {
+  "id": "split-alley",
+  "map": "Split",
+  "title": "B Alley",
+  "category": "callout",
+  "photo": "mapas/fotos/split/alley.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    212.03605227281628,
+    215.7429776251332
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Split Alley.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  },
+  "nx": 0.20707,
+  "ny": 0.78931
+ },
+ {
+  "id": "split-b-rafters",
+  "map": "Split",
+  "title": "B Rafters",
+  "category": "callout",
+  "photo": "mapas/fotos/split/b-rafters.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    376.0040567910446,
+    255.46556771033053
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Split B Rafters.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  },
+  "nx": 0.36719,
+  "ny": 0.75052
+ },
+ {
+  "id": "split-garage",
+  "map": "Split",
+  "title": "B Garage",
+  "category": "callout",
+  "photo": "mapas/fotos/split/garage.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    557.0141980490097,
+    129.2232130378065
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Split Garage.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  },
+  "nx": 0.54396,
+  "ny": 0.87381
+ },
+ {
+  "id": "split-b-lobby",
+  "map": "Split",
+  "title": "B Lobby",
+  "category": "callout",
+  "photo": "mapas/fotos/split/b-lobby.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    703.9921941387387,
+    210.975081895634
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Split B Lobby.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  },
+  "nx": 0.68749,
+  "ny": 0.79397
+ },
+ {
+  "id": "split-b-link",
+  "map": "Split",
+  "title": "B Link",
+  "category": "callout",
+  "photo": "mapas/fotos/split/b-link.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    672.015358119109,
+    305.7280267625136
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Split B Link.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  },
+  "nx": 0.65626,
+  "ny": 0.70144
+ },
+ {
+  "id": "split-b-tower",
+  "map": "Split",
+  "title": "B Tower",
+  "category": "callout",
+  "photo": "mapas/fotos/split/b-tower.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    447.5489627303732,
+    319.959791240682
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Split B Tower.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  },
+  "nx": 0.43706,
+  "ny": 0.68754
+ },
+ {
+  "id": "split-stairs",
+  "map": "Split",
+  "title": "B Stairs",
+  "category": "callout",
+  "photo": "mapas/fotos/split/stairs.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    321.04218941785786,
+    394.72349619808335
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Split Stairs.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  },
+  "nx": 0.31352,
+  "ny": 0.61453
+ },
+ {
+  "id": "split-defnder-spawn",
+  "map": "Split",
+  "title": "Defender Side Spawn",
+  "category": "callout",
+  "photo": "mapas/fotos/split/defnder-spawn.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    128.3014699786524,
+    484.2268374893506
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Split Defnder Spawn.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  },
+  "nx": 0.12529,
+  "ny": 0.52712
+ },
+ {
+  "id": "split-mail",
+  "map": "Split",
+  "title": "Mid Mail",
+  "category": "callout",
+  "photo": "mapas/fotos/split/mail.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    476.26956797539356,
+    396.993685180911
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Split Mail.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  },
+  "nx": 0.46511,
+  "ny": 0.61231
+ },
+ {
+  "id": "split-mid-top",
+  "map": "Split",
+  "title": "Mid Top",
+  "category": "callout",
+  "photo": "mapas/fotos/split/mid-top.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    494.30518343468356,
+    467.70572482651903
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Split Mid Top.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  },
+  "nx": 0.48272,
+  "ny": 0.54326
+ },
+ {
+  "id": "split-mid-bottom",
+  "map": "Split",
+  "title": "Mid Bottom",
+  "category": "callout",
+  "photo": "mapas/fotos/split/mid-bottom.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    641.3613783041632,
+    461.32430421491006
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Split Mid Bottom.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  },
+  "nx": 0.62633,
+  "ny": 0.54949
+ },
+ {
+  "id": "split-attacker-spawn",
+  "map": "Split",
+  "title": "Attacker Side Spawn",
+  "category": "callout",
+  "photo": "mapas/fotos/split/attacker-spawn.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    871.5167501789878,
+    466.63737603194437
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Split Attacker Spawn.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  },
+  "nx": 0.85109,
+  "ny": 0.5443
+ },
+ {
+  "id": "split-sewer",
+  "map": "Split",
+  "title": "A Sewer",
+  "category": "callout",
+  "photo": "mapas/fotos/split/sewer.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    668.6236754766303,
+    702.5025781267569
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Split Sewer.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  },
+  "nx": 0.65295,
+  "ny": 0.31396
+ },
+ {
+  "id": "split-a-lobby",
+  "map": "Split",
+  "title": "A Lobby",
+  "category": "callout",
+  "photo": "mapas/fotos/split/a-lobby.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    670.0164555654084,
+    854.5115547943398
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Split A Lobby.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  },
+  "nx": 0.65431,
+  "ny": 0.16552
+ },
+ {
+  "id": "split-vent",
+  "map": "Split",
+  "title": "Mid Vent",
+  "category": "callout",
+  "photo": "mapas/fotos/split/vent.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    432.0118328589424,
+    567.2301094622392
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Split Vent.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  },
+  "nx": 0.42189,
+  "ny": 0.44606
+ },
+ {
+  "id": "split-a-tower",
+  "map": "Split",
+  "title": "A Tower",
+  "category": "callout",
+  "photo": "mapas/fotos/split/a-tower.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    319.56866175695063,
+    676.9969418690096
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Split A Tower.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  },
+  "nx": 0.31208,
+  "ny": 0.33887
+ },
+ {
+  "id": "split-ramps",
+  "map": "Split",
+  "title": "A Ramps",
+  "category": "callout",
+  "photo": "mapas/fotos/split/ramps.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    487.0336351242743,
+    657.9088223908425
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Split Ramps.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  },
+  "nx": 0.47562,
+  "ny": 0.35751
+ },
+ {
+  "id": "split-a-main",
+  "map": "Split",
+  "title": "A Main",
+  "category": "callout",
+  "photo": "mapas/fotos/split/a-main.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    503.6477705746007,
+    810.6798243308805
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Split A Main.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  },
+  "nx": 0.49184,
+  "ny": 0.20832
+ },
+ {
+  "id": "split-screens",
+  "map": "Split",
+  "title": "A Screens",
+  "category": "callout",
+  "photo": "mapas/fotos/split/screens.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    162.67183844740765,
+    752.6934642316486
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Split Screens.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  },
+  "nx": 0.15886,
+  "ny": 0.26495
+ },
+ {
+  "id": "split-a-back",
+  "map": "Split",
+  "title": "A Back",
+  "category": "callout",
+  "photo": "mapas/fotos/split/a-back.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    236.1906901777685,
+    896.947131950012
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Split A Back.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  },
+  "nx": 0.23065,
+  "ny": 0.12408
+ },
+ {
+  "id": "split-a-rafters",
+  "map": "Split",
+  "title": "A Rafters",
+  "category": "callout",
+  "photo": "mapas/fotos/split/a-rafters.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    357.0140033126766,
+    748.2407406589458
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Split A Rafters.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  },
+  "nx": 0.34865,
+  "ny": 0.2693
+ },
+ {
+  "id": "summit-a-art",
+  "map": "Summit",
+  "title": "A Art",
+  "category": "callout",
+  "photo": "mapas/fotos/summit/a-art.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    814,
+    757
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Summit A Art.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  },
+  "nx": 0.79492,
+  "ny": 0.26074
+ },
+ {
+  "id": "summit-a-cave",
+  "map": "Summit",
+  "title": "A Cave",
+  "category": "callout",
+  "photo": "mapas/fotos/summit/a-cave.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    980,
+    756
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Summit A Cave.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  },
+  "nx": 0.95703,
+  "ny": 0.26172
+ },
+ {
+  "id": "summit-a-garden",
+  "map": "Summit",
+  "title": "A Garden",
+  "category": "callout",
+  "photo": "mapas/fotos/summit/a-garden.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    800,
+    651
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Summit A Garden.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  },
+  "nx": 0.78125,
+  "ny": 0.36426
+ },
+ {
+  "id": "summit-a-hall",
+  "map": "Summit",
+  "title": "A Hall",
+  "category": "callout",
+  "photo": "mapas/fotos/summit/a-hall.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    652,
+    790
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Summit A Hall.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  },
+  "nx": 0.63672,
+  "ny": 0.22852
+ },
+ {
+  "id": "summit-a-link",
+  "map": "Summit",
+  "title": "A Link",
+  "category": "callout",
+  "photo": "mapas/fotos/summit/a-link.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    663,
+    650
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Summit A Link.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  },
+  "nx": 0.64746,
+  "ny": 0.36523
+ },
+ {
+  "id": "summit-a-lobby",
+  "map": "Summit",
+  "title": "A Lobby",
+  "category": "callout",
+  "photo": "mapas/fotos/summit/a-lobby.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    700,
+    224
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Summit A Lobby.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  },
+  "nx": 0.68359,
+  "ny": 0.78125
+ },
+ {
+  "id": "summit-a-main",
+  "map": "Summit",
+  "title": "A Main",
+  "category": "callout",
+  "photo": "mapas/fotos/summit/a-main.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    763,
+    441
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Summit A Main.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  },
+  "nx": 0.74512,
+  "ny": 0.56934
+ },
+ {
+  "id": "summit-attacker-side-spawn",
+  "map": "Summit",
+  "title": "Attacker Side Spawn",
+  "category": "callout",
+  "photo": "mapas/fotos/summit/attacker-side-spawn.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    500,
+    100
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Summit Attacker Side Spawn.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  },
+  "nx": 0.48828,
+  "ny": 0.90234
+ },
+ {
+  "id": "summit-a-site",
+  "map": "Summit",
+  "title": "A Site",
+  "category": "site",
+  "photo": "mapas/fotos/summit/a-site.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    913,
+    553
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Summit A Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  },
+  "nx": 0.8916,
+  "ny": 0.45996
+ },
+ {
+  "id": "summit-b-drop",
+  "map": "Summit",
+  "title": "B Drop",
+  "category": "callout",
+  "photo": "mapas/fotos/summit/b-drop.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    57,
+    778
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Summit B Drop.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  },
+  "nx": 0.05566,
+  "ny": 0.24023
+ },
+ {
+  "id": "summit-b-gym",
+  "map": "Summit",
+  "title": "B Gym",
+  "category": "callout",
+  "photo": "mapas/fotos/summit/b-gym.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    267,
+    849
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Summit B Gym.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  },
+  "nx": 0.26074,
+  "ny": 0.1709
+ },
+ {
+  "id": "summit-b-link",
+  "map": "Summit",
+  "title": "B Link",
+  "category": "callout",
+  "photo": "mapas/fotos/summit/b-link.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    333,
+    602
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Summit B Link.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  },
+  "nx": 0.3252,
+  "ny": 0.41211
+ },
+ {
+  "id": "summit-b-lobby",
+  "map": "Summit",
+  "title": "B Lobby",
+  "category": "callout",
+  "photo": "mapas/fotos/summit/b-lobby.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    267,
+    328
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Summit B Lobby.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  },
+  "nx": 0.26074,
+  "ny": 0.67969
+ },
+ {
+  "id": "summit-b-main",
+  "map": "Summit",
+  "title": "B Main",
+  "category": "callout",
+  "photo": "mapas/fotos/summit/b-main.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    125,
+    521
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Summit B Main.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  },
+  "nx": 0.12207,
+  "ny": 0.49121
+ },
+ {
+  "id": "summit-b-tower",
+  "map": "Summit",
+  "title": "B Tower",
+  "category": "callout",
+  "photo": "mapas/fotos/summit/b-tower.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    149,
+    802
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Summit B Tower.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  },
+  "nx": 0.14551,
+  "ny": 0.2168
+ },
+ {
+  "id": "summit-b-trophy",
+  "map": "Summit",
+  "title": "B Trophy",
+  "category": "callout",
+  "photo": "mapas/fotos/summit/b-trophy.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    347,
+    746
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Summit B Trophy.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  },
+  "nx": 0.33887,
+  "ny": 0.27148
+ },
+ {
+  "id": "summit-defender-side-spawn",
+  "map": "Summit",
+  "title": "Defender Side Spawn",
+  "category": "callout",
+  "photo": "mapas/fotos/summit/defender-side-spawn.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    523,
+    959
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Summit Defender Side Spawn.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  },
+  "nx": 0.51074,
+  "ny": 0.06348
+ },
+ {
+  "id": "summit-b-site",
+  "map": "Summit",
+  "title": "B Site",
+  "category": "site",
+  "photo": "mapas/fotos/summit/b-site.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    125,
+    715
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Summit B Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  },
+  "nx": 0.12207,
+  "ny": 0.30176
+ },
+ {
+  "id": "summit-mid-bend",
+  "map": "Summit",
+  "title": "Mid Bend",
+  "category": "callout",
+  "photo": "mapas/fotos/summit/mid-bend.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    622,
+    521
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Summit Mid Bend.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  },
+  "nx": 0.60742,
+  "ny": 0.49121
+ },
+ {
+  "id": "summit-mid-bottom",
+  "map": "Summit",
+  "title": "Mid Bottom",
+  "category": "callout",
+  "photo": "mapas/fotos/summit/mid-bottom.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    463,
+    586
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Summit Mid Bottom.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  },
+  "nx": 0.45215,
+  "ny": 0.42773
+ },
+ {
+  "id": "summit-mid-fountain",
+  "map": "Summit",
+  "title": "Mid Fountain",
+  "category": "callout",
+  "photo": "mapas/fotos/summit/mid-fountain.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    522,
+    469
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Summit Mid Fountain.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  },
+  "nx": 0.50977,
+  "ny": 0.54199
+ },
+ {
+  "id": "summit-mid-tiles",
+  "map": "Summit",
+  "title": "Mid Tiles",
+  "category": "callout",
+  "photo": "mapas/fotos/summit/mid-tiles.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    372,
+    415
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Summit Mid Tiles.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  },
+  "nx": 0.36328,
+  "ny": 0.59473
+ },
+ {
+  "id": "summit-mid-top",
+  "map": "Summit",
+  "title": "Mid Top",
+  "category": "callout",
+  "photo": "mapas/fotos/summit/mid-top.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    540,
+    328
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Summit Mid Top.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  },
+  "nx": 0.52734,
+  "ny": 0.67969
+ },
+ {
+  "id": "summit-mid-window",
+  "map": "Summit",
+  "title": "Mid Window",
+  "category": "callout",
+  "photo": "mapas/fotos/summit/mid-window.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    493,
+    694
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Summit Mid Window.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  },
+  "nx": 0.48145,
+  "ny": 0.32227
+ },
+ {
+  "id": "sunset-attacker-spawn",
+  "map": "Sunset",
+  "title": "Attacker Side Spawn",
+  "category": "callout",
+  "photo": "mapas/fotos/sunset/attacker-spawn.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    563.5641046056784,
+    143.18912319027586
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Sunset Attacker Spawn.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Sunset"
+  },
+  "nx": 0.55036,
+  "ny": 0.86017
+ },
+ {
+  "id": "sunset-b-site",
+  "map": "Sunset",
+  "title": "B Site",
+  "category": "site",
+  "photo": "mapas/fotos/sunset/b-site.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    141.42135623730948,
+    526.7945519839778
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Sunset B Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Sunset"
+  },
+  "nx": 0.13811,
+  "ny": 0.48555
+ },
+ {
+  "id": "sunset-a-site",
+  "map": "Sunset",
+  "title": "A Site",
+  "category": "site",
+  "photo": "mapas/fotos/sunset/a-site.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    837.2144289248722,
+    639.2245301926389
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Sunset A Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Sunset"
+  },
+  "nx": 0.81759,
+  "ny": 0.37576
+ },
+ {
+  "id": "sunset-b-lobby",
+  "map": "Sunset",
+  "title": "B Lobby",
+  "category": "callout",
+  "photo": "mapas/fotos/sunset/b-lobby.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    357.0889244992065,
+    251.7300141024109
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Sunset B Lobby.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Sunset"
+  },
+  "nx": 0.34872,
+  "ny": 0.75417
+ },
+ {
+  "id": "sunset-b-main",
+  "map": "Sunset",
+  "title": "B Main",
+  "category": "callout",
+  "photo": "mapas/fotos/sunset/b-main.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    224.25,
+    390
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Sunset B Main.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Sunset"
+  },
+  "nx": 0.21899,
+  "ny": 0.61914
+ },
+ {
+  "id": "sunset-b-market",
+  "map": "Sunset",
+  "title": "B Market",
+  "category": "callout",
+  "photo": "mapas/fotos/sunset/b-market.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    311.5,
+    535
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Sunset B Market.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Sunset"
+  },
+  "nx": 0.3042,
+  "ny": 0.47754
+ },
+ {
+  "id": "sunset-b-boba",
+  "map": "Sunset",
+  "title": "B Boba",
+  "category": "callout",
+  "photo": "mapas/fotos/sunset/b-boba.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    210.75,
+    748
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Sunset B Boba.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Sunset"
+  },
+  "nx": 0.20581,
+  "ny": 0.26953
+ },
+ {
+  "id": "sunset-defender-spawn",
+  "map": "Sunset",
+  "title": "Defender Side Spawn",
+  "category": "callout",
+  "photo": "mapas/fotos/sunset/defender-spawn.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    514.06662992262,
+    929.1383104791233
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Sunset Defender Spawn.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Sunset"
+  },
+  "nx": 0.50202,
+  "ny": 0.09264
+ },
+ {
+  "id": "sunset-mid-top",
+  "map": "Sunset",
+  "title": "Mid Top",
+  "category": "callout",
+  "photo": "mapas/fotos/sunset/mid-top.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    484.36814511278504,
+    703.5712472806148
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Sunset Mid Top.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Sunset"
+  },
+  "nx": 0.47302,
+  "ny": 0.31292
+ },
+ {
+  "id": "sunset-mid-courtyard",
+  "map": "Sunset",
+  "title": "Mid Courtyard",
+  "category": "callout",
+  "photo": "mapas/fotos/sunset/mid-courtyard.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    489.25,
+    559
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Sunset Mid Courtyard.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Sunset"
+  },
+  "nx": 0.47778,
+  "ny": 0.4541
+ },
+ {
+  "id": "sunset-mid-tiles",
+  "map": "Sunset",
+  "title": "Mid Tiles",
+  "category": "callout",
+  "photo": "mapas/fotos/sunset/mid-tiles.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    582,
+    464.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Sunset Mid Tiles.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Sunset"
+  },
+  "nx": 0.56836,
+  "ny": 0.54639
+ },
+ {
+  "id": "sunset-mid-bottom",
+  "map": "Sunset",
+  "title": "Mid Bottom",
+  "category": "callout",
+  "photo": "mapas/fotos/sunset/mid-bottom.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    431.33513652379395,
+    394.56558390209346
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Sunset Mid Bottom.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Sunset"
+  },
+  "nx": 0.42123,
+  "ny": 0.61468
+ },
+ {
+  "id": "sunset-a-lobby",
+  "map": "Sunset",
+  "title": "A Lobby",
+  "category": "callout",
+  "photo": "mapas/fotos/sunset/a-lobby.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    769,
+    375
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Sunset A Lobby.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Sunset"
+  },
+  "nx": 0.75098,
+  "ny": 0.63379
+ },
+ {
+  "id": "sunset-a-main",
+  "map": "Sunset",
+  "title": "A Main",
+  "category": "callout",
+  "photo": "mapas/fotos/sunset/a-main.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    776,
+    507
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Sunset A Main.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Sunset"
+  },
+  "nx": 0.75781,
+  "ny": 0.50488
+ },
+ {
+  "id": "sunset-a-elbow",
+  "map": "Sunset",
+  "title": "A Elbow",
+  "category": "callout",
+  "photo": "mapas/fotos/sunset/a-elbow.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    942.9268927122611,
+    623.4914043112383
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Sunset A Elbow.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Sunset"
+  },
+  "nx": 0.92083,
+  "ny": 0.39112
+ },
+ {
+  "id": "sunset-a-alley",
+  "map": "Sunset",
+  "title": "A Alley",
+  "category": "callout",
+  "photo": "mapas/fotos/sunset/a-alley.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    793,
+    842.5
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Sunset A Alley.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Sunset"
+  },
+  "nx": 0.77441,
+  "ny": 0.17725
+ },
+ {
+  "id": "sunset-a-link",
+  "map": "Sunset",
+  "title": "A Link",
+  "category": "callout",
+  "photo": "mapas/fotos/sunset/a-link.webp",
+  "photoSize": [
+   1280,
+   720
+  ],
+  "wiki": {
+   "position": [
+    680.25,
+    741.25
+   ],
+   "mapBounds": 1024,
+   "origin": "bottom-left",
+   "file": "File:Sunset A Link.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Sunset"
+  },
+  "nx": 0.66431,
+  "ny": 0.27612
+ }
+]
