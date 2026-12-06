@@ -6,6 +6,7 @@ import {
   classeLiga,
   fmtAteVirada,
   getRankedMe,
+  avisarVoltaDiscord,
   codigoDeLogin,
   discordLogin,
   discordPending,
@@ -13,6 +14,7 @@ import {
   mensagemDiscord,
   type LoginPendente,
   nomeLiga,
+  ouvirVoltaDiscord,
   queueBeat,
   queueLeave,
   startDiscord,
@@ -58,6 +60,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   let entrar = codigoDeLogin(motivoDiscord);
   let pendente: LoginPendente | null = null;
   let aviso = motivoDiscord && !entrar ? mensagemDiscord(motivoDiscord) : null;
+  let pararDeOuvir: () => void = () => {};
   // A volta do Discord não fica no endereço (recarregar não repete o aviso).
   if (motivoDiscord) history.replaceState(null, '', '#/ranked');
 
@@ -175,10 +178,20 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       main.querySelector<HTMLButtonElement>('[data-act="rk-discord"]')!.addEventListener('click', async (e) => {
         const b = e.currentTarget as HTMLButtonElement;
         b.disabled = true;
+        // A aba abre já no clique (senão o bloqueador de pop-up barra); o endereço do Discord vem depois.
+        const aba = window.open('about:blank', '_blank');
+        if (aba) aba.opener = null;
         const r = await startDiscord();
-        if (r.ok) return void (location.href = r.data.url);
-        b.disabled = false;
-        main.querySelector<HTMLElement>('[data-rk-fb]')!.innerHTML = `<span class="bad">${esc(r.status === 0 ? 'Sem conexão com o servidor agora.' : r.error)}</span>`;
+        if (!r.ok) {
+          aba?.close();
+          b.disabled = false;
+          main.querySelector<HTMLElement>('[data-rk-fb]')!.innerHTML = `<span class="bad">${esc(r.status === 0 ? 'Sem conexão com o servidor agora.' : r.error)}</span>`;
+          return;
+        }
+        // Pop-up bloqueado: o Discord abre nesta aba mesmo (a volta trata o resultado aqui).
+        if (!aba || aba.closed) return void (location.href = r.data.url);
+        aba.location.href = r.data.url;
+        esperarDiscord(r.data.url);
       });
       return;
     }
@@ -192,6 +205,26 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       ${ligasLink()}
       ${regrasHtml()}`);
     wireFila();
+  }
+
+  /** O Discord abriu em outra aba: esta fica esperando a volta (que chega pelo canal). */
+  function esperarDiscord(url: string) {
+    pararDeOuvir();
+    pararDeOuvir = ouvirVoltaDiscord((motivo) => {
+      if (!alive) return;
+      pararDeOuvir();
+      pararDeOuvir = () => {};
+      entrar = codigoDeLogin(motivo);
+      pendente = null;
+      aviso = entrar ? null : mensagemDiscord(motivo);
+      window.focus();
+      void load();
+    });
+    const fila = main.querySelector<HTMLElement>('.rk-fila');
+    if (fila)
+      fila.innerHTML = `<p class="rk-fila-tit"><span class="rk-spin" aria-hidden="true"></span> Continue no Discord, na aba que abriu.</p>
+        <p class="muted">Quando terminar lá, esta tela atualiza sozinha.</p>
+        <a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Abrir o Discord de novo</a>`;
   }
 
   /** Esse Discord já tem conta: entrar nela neste aparelho, levando ou não o histórico do apelido atual. */
@@ -285,6 +318,20 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
     });
   }
 
+  /** Esta é a aba que o Discord abriu: se a aba do Trivia ainda espera, ela trata o resultado e esta fecha. */
+  async function voltaDoDiscord(motivo: string) {
+    main.innerHTML = casca('<h1>🏅 Ranked</h1><p class="muted">Voltando para o Trivia VLR…</p>');
+    const outra = await avisarVoltaDiscord(motivo);
+    if (!alive) return;
+    if (!outra) return void load();
+    window.close();
+    // Se o navegador não deixou fechar:
+    main.innerHTML = casca(`<h1>✅ Pronto!</h1>
+      <p class="lead">Pode fechar esta aba: a outra aba do Trivia VLR já foi atualizada.</p>
+      <button class="btn" data-act="rk-continuar">Continuar nesta aba</button>`);
+    main.querySelector('[data-act="rk-continuar"]')!.addEventListener('click', () => void load());
+  }
+
   async function load() {
     draw();
     if (!getAccount()) return;
@@ -309,9 +356,11 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
     draw();
   }
 
-  void load();
+  if (motivoDiscord) void voltaDoDiscord(motivoDiscord);
+  else void load();
   return () => {
     alive = false;
+    pararDeOuvir();
     window.clearInterval(relogio);
     sairDaFila();
   };
