@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
 import { loadCalendar } from '../src/core/calendar';
-import { dadosMapas, mapasDoDiaServer, mapasLivre } from '../src/core/mapas';
+import { dadosMapas, lerVistas, mapasDoDiaServer, mapasLivre } from '../src/core/mapas';
+import { codigoFoto } from '../../src/game/mapas';
 import { CHAT_RODADAS } from '../src/routes/play';
 import { createTestDb } from './d1-sqlite';
 
@@ -92,6 +93,53 @@ describe('Mapas: solo (semente assinada)', () => {
     expect((await call('POST', '/api/play/mapas', { body: { seed: mm.json.seed, palpites: [] } })).status).toBe(400);
   });
 
+  it('Extrema: a rodada vem sem o mapa, o palpite traz o mapa e mapa errado vale 0', async () => {
+    const s = (await call('POST', '/api/play/mapas/livre')).json.seed;
+    const r0 = await call('POST', '/api/play/mapas', { body: { seed: s, variante: 'foto', oculto: true, palpites: [] } });
+    expect(r0.status).toBe(200);
+    expect(r0.json.atual.mapa).toBe('');
+    expect(r0.json.atual.foto).toMatch(/^mapas\/f\//);
+    const cal = await loadCalendar(env.DB, clock);
+    const issued = s.split('.')[1].replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3');
+    const locais = mapasLivre(s, cal, issued, 'foto', 5, true);
+    expect(r0.json.atual.foto).toBe((locais[0] as { foto: string }).foto);
+    // Pedir a mesma semente sem `oculto` dá outras fotos: não serve para espiar o mapa.
+    expect(mapasLivre(s, cal, issued, 'foto').map((l) => l.id)).not.toEqual(locais.map((l) => l.id));
+    const outro = dadosMapas.mapas.find((m) => m.id !== locais[0].mapa)!.id;
+    const certo = await call('POST', '/api/play/mapas', { body: { seed: s, variante: 'foto', oculto: true, palpites: [[locais[0].x, locais[0].y, locais[0].mapa]] } });
+    expect(certo.json.rodadas[0]).toMatchObject({ pontos: 1000, dist: 0, mapa: locais[0].mapa });
+    expect(certo.json.atual.mapa).toBe('');
+    const errado = await call('POST', '/api/play/mapas', { body: { seed: s, variante: 'foto', oculto: true, palpites: [[locais[0].x, locais[0].y, outro]] } });
+    expect(errado.json.rodadas[0]).toMatchObject({ pontos: 0, dist: null, mapaErrado: outro });
+    expect((await call('POST', '/api/play/mapas', { body: { seed: s, variante: 'foto', oculto: true, palpites: [[0.5, 0.5]] } })).status).toBe(422);
+    // A diária ignora o `oculto`.
+    const d = await call('POST', '/api/play/mapas', { body: { date: TODAY, oculto: true, palpites: [] } });
+    expect(d.json.atual.mapa).not.toBe('');
+  });
+
+  it('fotos já vistas: o sorteio evita, a mesma lista dá a mesma partida, lixo é ignorado', async () => {
+    const s = (await call('POST', '/api/play/mapas/livre')).json.seed;
+    const sem = await call('POST', '/api/play/mapas', { body: { seed: s, variante: 'foto', palpites: [] } });
+    // Diz que já viu 200 fotos, incluindo a 1ª da partida sem lista.
+    const vistas = [codigoFoto(sem.json.atual.foto)!, ...dadosMapas.fotos.slice(0, 199).map((f) => codigoFoto(f.foto)!)];
+    const ids = new Set(lerVistas(vistas));
+    expect(ids.size).toBeGreaterThan(150);
+    expect(lerVistas(['xyz', 3, null, ...vistas.slice(0, 2)])).toHaveLength(2);
+    const fotos: string[] = [];
+    let palpites: unknown[] = [];
+    for (let i = 0; i < 5; i++) {
+      const r = await call('POST', '/api/play/mapas', { body: { seed: s, variante: 'foto', vistas, palpites } });
+      expect(r.status).toBe(200);
+      if (r.json.atual) fotos.push(r.json.atual.foto);
+      palpites = [...palpites, [0.5, 0.5]];
+    }
+    expect(fotos).toHaveLength(5);
+    expect(fotos.some((f) => vistas.includes(codigoFoto(f)!))).toBe(false);
+    // A mesma lista em toda chamada = a mesma partida (as fotos reveladas batem com as servidas).
+    const fim = await call('POST', '/api/play/mapas', { body: { seed: s, variante: 'foto', vistas, palpites } });
+    expect(fim.json.rodadas.map((r: { foto: string }) => r.foto)).toEqual(fotos);
+  });
+
   it('o solo com foto evita as fotos das diárias de ontem e hoje', async () => {
     const cal = await loadCalendar(env.DB, clock);
     const diarias = new Set([...mapasDoDiaServer(TODAY, cal), ...mapasDoDiaServer('2026-12-04', cal)].map((x) => x.id));
@@ -126,5 +174,54 @@ describe('Mapas: chat da live', () => {
     expect(r.json.pt.ascent['A Main']).toBe('A Principal');
     expect(r.json.pt.sunset['Mid Bottom']).toBe('Meio Churros');
     expect(temPosicao(r.json)).toBe(false);
+  });
+});
+
+describe('Mapas: arquivo e estatísticas do diário', () => {
+  it('diários passados podem ser jogados (desde o lançamento), mas só o de hoje vai para o ranking', async () => {
+    const r = await call('POST', '/api/play/mapas', { body: { date: '2026-12-02', palpites: [] } });
+    expect(r.status).toBe(200);
+    expect(r.json.date).toBe('2026-12-02');
+    expect((await call('POST', '/api/play/mapas', { body: { date: '2026-11-30', palpites: [] } })).status).toBe(404);
+    const p = (await call('POST', '/api/players', { body: { nickname: 'Arquivista' } })).json;
+    const locais = mapasDoDiaServer('2026-12-02', await loadCalendar(env.DB, clock));
+    const envio = await call('POST', '/api/daily/2026-12-02/submit', { token: p.token, body: { mode: 'mapas_daily', palpites: locais.map((l) => [l.x, l.y]) } });
+    expect(envio.status).toBeGreaterThanOrEqual(400);
+  });
+
+  async function jogar(nick: string, date: string, acerta: number) {
+    const p = (await call('POST', '/api/players', { body: { nickname: nick } })).json;
+    const locais = mapasDoDiaServer(date, await loadCalendar(env.DB, clock));
+    const palpites = locais.map((l, i) => (i < acerta ? [l.x, l.y] : [0, 0]));
+    const r = await call('POST', `/api/daily/${date}/submit`, { token: p.token, body: { mode: 'mapas_daily', palpites } });
+    expect(r.status).toBe(201);
+    return locais;
+  }
+
+  it('dia corrente: contagem, histograma e percentil, SEM posições', async () => {
+    await jogar('Ana', TODAY, 5);
+    await jogar('Bia', TODAY, 2);
+    await jogar('Caio', TODAY, 0);
+    const r = await call('GET', `/api/play/mapas/diario/stats?date=${TODAY}&score=3000`);
+    expect(r.status).toBe(200);
+    expect(r.json).toMatchObject({ date: TODAY, fechado: false, jogadores: 3, rodadas: null });
+    expect(r.json.histograma).toHaveLength(10);
+    expect(r.json.histograma[9]).toBe(1);
+    expect(r.json.abaixo).toBe(2);
+    expect(temPosicao(r.json)).toBe(false);
+    expect((await call('GET', '/api/play/mapas/diario/stats?date=2026-12-06')).status).toBe(404);
+    expect((await call('GET', '/api/play/mapas/diario/stats?date=ontem')).status).toBe(400);
+  });
+
+  it('dia fechado: lugar certo e palpites de cada rodada para o mapa de calor', async () => {
+    const locais = await jogar('Ana', TODAY, 5);
+    await jogar('Bia', TODAY, 1);
+    clock = new Date('2026-12-06T18:00:00Z');
+    const r = await call('GET', `/api/play/mapas/diario/stats?date=${TODAY}`);
+    expect(r.json).toMatchObject({ fechado: true, jogadores: 2, abaixo: null });
+    expect(r.json.rodadas).toHaveLength(5);
+    expect(r.json.rodadas[0]).toMatchObject({ mapa: locais[0].mapa, x: locais[0].x, y: locais[0].y });
+    expect(r.json.rodadas[0].palpites).toHaveLength(2);
+    expect(r.json.rodadas[1].palpites).toContainEqual([0, 0]);
   });
 });

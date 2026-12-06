@@ -1321,6 +1321,33 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .mp-revela-num { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); margin-top: 4px !important; }
 .mp-revela-num b { color: var(--text); }
 .mp-revela-pts { font: 700 1.05rem var(--display); color: var(--warn); font-variant-numeric: tabular-nums; }
+.mp-escolha-mapa { padding: 12px; border-radius: var(--r); border: 1px dashed var(--line-strong); background: var(--surface); }
+.mp-escolha-tit { margin: 0 0 10px; font: 800 1.1rem var(--display); }
+.mp-mapas-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+.mp-mapa-btn { width: 100%; justify-content: center; }
+.mp-trocar { margin-left: 6px; vertical-align: middle; }
+.mp-seq { margin: 6px 0 10px; font-weight: 600; }
+.mp-stats h3 { margin: 18px 0 4px; font: 800 1.05rem var(--display); }
+.mp-st-lead { margin: 0 0 10px; font-size: 1.05rem; }
+.mp-st-lead b { color: var(--warn); font: 800 1.25rem var(--display); }
+.mp-st-hist { display: grid; grid-template-columns: repeat(10, 1fr); align-items: end; gap: 4px; height: 90px; list-style: none; padding: 0; margin: 0; }
+.mp-st-bar { height: 100%; display: flex; align-items: flex-end; }
+.mp-st-bar span { display: block; width: 100%; height: max(var(--h), 3px); border-radius: 4px 4px 0 0; background: var(--surface-3); }
+.mp-st-eu span { background: var(--warn); }
+.mp-st-eixo { display: flex; justify-content: space-between; margin: 4px 0 0; }
+.mp-st-volte { margin: 12px 0 0; }
+.mp-calor-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; margin-top: 8px; }
+.mp-calor { margin: 0; }
+.mp-calor-mapa { position: relative; aspect-ratio: 1 / 1; border-radius: var(--r); overflow: hidden; border: 1px solid var(--line); background: var(--bg-2); }
+.mp-calor-mapa img, .mp-calor-mapa svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mp-calor-pts circle { fill: rgba(255, 92, 92, 0.35); }
+.mp-calor-eu { fill: var(--warn); stroke: #fff; stroke-width: 0.005; }
+.mp-calor-certo { fill: #5ddb94; stroke: #fff; stroke-width: 0.006; }
+.mp-calor figcaption { margin-top: 6px; font-size: 0.9rem; }
+.mp-leg { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; margin-right: 2px; }
+.mp-leg-certo { background: #5ddb94; }
+.mp-leg-eu { background: var(--warn); }
+.mp-leg-pts { background: rgba(255, 92, 92, 0.7); }
 .mp-creditos p { margin: 0 0 8px; }
 .mp-creditos p:last-child { margin-bottom: 0; }
 .mp-chat-form { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 16px 0; }

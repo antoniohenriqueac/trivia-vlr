@@ -16,6 +16,12 @@ import {
   ORDEM_DIFICULDADES,
   REGRAS_DIARIO,
   apiParaNorm,
+  dificuldadesDe,
+  isDificuldade,
+  VISTAS_MAX,
+  codigoFoto,
+  registrarVista,
+  sequenciaMapas,
   chaveJogo,
   recorteDaRodada,
   revelar,
@@ -456,6 +462,125 @@ describe('mapas: nomes dos callouts em pt-BR', () => {
       const t = readFileSync(f, 'utf8');
       expect(t, f).not.toMatch(/esc\((r|rev)\.nome\)/);
     }
+  });
+});
+
+describe('mapas: dificuldade Extrema (mapa escondido)', () => {
+  const locais = dados.fotos.slice(0, 5);
+  const ids = dados.mapas.map((m) => m.id);
+  const outro = (m: string) => ids.find((x) => x !== m)!;
+
+  it('só existe no jogo de fotos e vale 2×', () => {
+    expect(isDificuldade('extrema')).toBe(true);
+    expect(dificuldadesDe('foto')).toContain('extrema');
+    expect(dificuldadesDe('nome')).not.toContain('extrema');
+    expect(DIFICULDADES.extrema).toMatchObject({ mapaOculto: true, mult: 2, tempo: 45, zoom: 3.5, blur: 0 });
+    // Mais difícil que o Difícil: mesmo zoom, menos pista (sem o mapa) e só 15 s a mais pela escolha do mapa.
+    expect(DIFICULDADES.extrema.zoom).toBeGreaterThanOrEqual(DIFICULDADES.dificil.zoom);
+    expect(DIFICULDADES.extrema.mult).toBeGreaterThan(DIFICULDADES.dificil.mult);
+    expect(maxPartida('extrema')).toBe(10_000);
+    expect(chaveJogo('foto', 'extrema')).toBe('fotos-extrema');
+  });
+
+  it('a rodada em jogo vai SEM o mapa', () => {
+    const v = estadoMapas(locais, 'foto', [], ids);
+    if (!v.ok) throw new Error(v.error);
+    expect(v.view.atual).toEqual({ mapa: '', foto: locais[0].foto });
+    expect(JSON.stringify(v.view.atual)).not.toContain(locais[0].mapa);
+  });
+
+  it('o palpite precisa trazer um mapa válido', () => {
+    expect(lerPalpites([[0.5, 0.5]], 5, ids)).toBe('palpite inválido');
+    expect(lerPalpites([[0.5, 0.5, 'nao-existe']], 5, ids)).toBe('mapa inválido');
+    expect(lerPalpites([[0.5, 0.5, ids[0]], null], 5, ids)).toEqual([[0.5, 0.5, ids[0]], null]);
+    // Sem mapa escondido, o formato de 3 itens não vale (diário e 1x1 intactos).
+    expect(lerPalpites([[0.5, 0.5, ids[0]]], 5)).toBe('palpite inválido');
+  });
+
+  it('mapa certo pontua pela distância; mapa errado vale 0', () => {
+    const l = locais[0];
+    const certo = estadoMapas(locais, 'foto', [[l.x, l.y, l.mapa]], ids);
+    if (!certo.ok) throw new Error(certo.error);
+    expect(certo.view.rodadas[0]).toMatchObject({ dist: 0, pontos: 1000 });
+    expect(certo.view.rodadas[0].mapaErrado).toBeUndefined();
+    const errado = estadoMapas(locais, 'foto', [[l.x, l.y, outro(l.mapa)]], ids);
+    if (!errado.ok) throw new Error(errado.error);
+    expect(errado.view.rodadas[0]).toMatchObject({ dist: null, pontos: 0, mapaErrado: outro(l.mapa), mapa: l.mapa });
+    expect(revelar(l, null)).toMatchObject({ pontos: 0, dist: null });
+  });
+});
+
+describe('mapas: sequência do diário', () => {
+  const r = { rodadas: [{}] };
+  const dias = (...ks: string[]) => Object.fromEntries(ks.map((k) => [k, r]));
+
+  it('conta os dias seguidos até hoje, ou até ontem se hoje ainda não foi jogado', () => {
+    expect(sequenciaMapas({}, '2026-12-06')).toEqual({ atual: 0, melhor: 0 });
+    expect(sequenciaMapas(dias('2026-12-04', '2026-12-05', '2026-12-06'), '2026-12-06')).toEqual({ atual: 3, melhor: 3 });
+    expect(sequenciaMapas(dias('2026-12-04', '2026-12-05'), '2026-12-06').atual).toBe(2);
+    // Buraco ontem: a sequência zerou, mas o recorde fica.
+    expect(sequenciaMapas(dias('2026-12-01', '2026-12-02', '2026-12-03', '2026-12-06'), '2026-12-06')).toEqual({ atual: 1, melhor: 3 });
+    expect(sequenciaMapas(dias('2026-12-01', '2026-12-02'), '2026-12-06')).toEqual({ atual: 0, melhor: 2 });
+  });
+
+  it('atravessa a virada de mês e ignora registros sem rodadas', () => {
+    expect(sequenciaMapas(dias('2026-11-30', '2026-12-01'), '2026-12-01').atual).toBe(2);
+    expect(sequenciaMapas({ '2026-12-06': { rodadas: [] }, '2026-12-05': r }, '2026-12-06').atual).toBe(1);
+  });
+
+  it('estado antigo ganha o arquivo vazio', () => {
+    expect(emptyMapas().arquivo).toEqual({});
+    const antigo = { version: 1, mapas: { dailies: {}, daily: null, soloJogadas: 2, soloRecorde: 10, recordes: {} } };
+    const m = loadStore({ getItem: () => JSON.stringify(antigo) }).mapas;
+    expect(m.arquivo).toEqual({});
+    expect(m.soloJogadas).toBe(2);
+  });
+});
+
+describe('mapas: estatísticas do diário (percentil e faixas)', async () => {
+  const { melhorQue, faixaDe } = await import('../src/ui/mapas-stats');
+  it('percentil arredonda para baixo e não passa de 100', () => {
+    expect(melhorQue(2, 3)).toBe(66);
+    expect(melhorQue(0, 10)).toBe(0);
+    expect(melhorQue(15, 10)).toBe(100);
+    expect(melhorQue(3, 0)).toBe(0);
+  });
+  it('faixas de 500 pontos, 5.000 cai na última', () => {
+    expect(faixaDe(0)).toBe(0);
+    expect(faixaDe(499)).toBe(0);
+    expect(faixaDe(500)).toBe(1);
+    expect(faixaDe(4999)).toBe(9);
+    expect(faixaDe(5000)).toBe(9);
+  });
+});
+
+describe('mapas: fotos já vistas (o solo evita repetir)', () => {
+  it('guarda só o código hex, a mais recente no fim, sem duplicar', () => {
+    expect(codigoFoto('mapas/f/2332bf36bf03c14d.webp')).toBe('2332bf36bf03c14d');
+    expect(codigoFoto('mapas/minimapas/bind.png')).toBeNull();
+    let v = registrarVista([], 'mapas/f/aaaaaaaaaaaaaaaa.webp');
+    v = registrarVista(v, 'mapas/f/bbbbbbbbbbbbbbbb.webp');
+    v = registrarVista(v, 'mapas/f/aaaaaaaaaaaaaaaa.webp');
+    expect(v).toEqual(['bbbbbbbbbbbbbbbb', 'aaaaaaaaaaaaaaaa']);
+    expect(registrarVista(v, undefined)).toBe(v);
+  });
+
+  it(`não passa de ${VISTAS_MAX} (as mais antigas saem)`, () => {
+    let v: string[] = [];
+    for (let i = 0; i < VISTAS_MAX + 10; i++) v = registrarVista(v, `mapas/f/${i.toString(16).padStart(16, '0')}.webp`);
+    expect(v).toHaveLength(VISTAS_MAX);
+    expect(v[0]).toBe((10).toString(16).padStart(16, '0'));
+  });
+
+  it('cada foto do jogo tem um código único', () => {
+    const cs = dados.fotos.map((f) => codigoFoto(f.foto));
+    expect(cs.every(Boolean)).toBe(true);
+    expect(new Set(cs).size).toBe(cs.length);
+  });
+
+  it('estado antigo ganha a lista vazia', () => {
+    const antigo = { version: 1, mapas: { dailies: {}, daily: null, soloJogadas: 0, soloRecorde: 0, recordes: {} } };
+    expect(loadStore({ getItem: () => JSON.stringify(antigo) }).mapas.vistas).toEqual([]);
   });
 });
 

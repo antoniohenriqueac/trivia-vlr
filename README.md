@@ -28,10 +28,24 @@ com **30 segundos** cada. Qualquer resposta válida pontua, mas **quanto mais ra
     ×1 (Callouts: o tempo e o multiplicador). O recorte cabe sempre inteiro na foto e é sorteado pela semente da partida
     + foto (fixo no resize); a foto não aceita pinça nem arrasto. O servidor devolve os pontos por distância e o
     multiplicador é aplicado no cliente (o solo não vai para o ranking). Cada jogo/dificuldade tem o seu recorde.
-    Minimapa com zoom (+/−, roda, pinça) e arrasto (`src/ui/minimapa.ts`).
+    Minimapa com zoom (+/−, roda, pinça) e arrasto (`src/ui/minimapa.ts`). **Sem repetir foto:** o navegador guarda
+    as últimas 240 fotos vistas (`store.mapas.vistas`, só o código hex do nome neutro) e manda a lista congelada no
+    começo da partida em toda chamada do solo de fotos; o servidor evita essas fotos no sorteio, como já fazia com as
+    diárias. O enquadramento (posição do recorte) é sorteado por partida, então mesmo uma foto repetida aparece em
+    outro pedaço.
+  - **Extrema** (só em Fotos, `#/mapas/fotos/extrema`): o servidor manda a rodada **sem o mapa** (`mapa: ''`); o
+    jogador escolhe o mapa numa grade e depois marca o lugar, e o palpite vai como `[x, y, mapa]`. Mapa errado vale 0.
+    Zoom 3,5× (como o Difícil, sem desfoque), 45 s, pontos ×2 (até 10.000). O pedido com mapa escondido (`oculto: true`) entra no sorteio, então a
+    mesma semente sem ele dá outras fotos e não serve para espiar o mapa.
   - **Diário** (`#/mapas/diario`): as mesmas 5 fotos para todo mundo, escolhidas no servidor com o `pickDaily` e o sal
     secreto do calendário; uma tentativa, foto inteira e 60 s por rodada, sem multiplicador. Entra no **ranking** (modo `mapas_daily`, 0–5.000 → 0–1.000,
-    aba Mapas e Geral). Sem migração: `results.mode` é TEXT.
+    aba Mapas e Geral). Sem migração: `results.mode` é TEXT. **Sequência** de dias seguidos (só no navegador; o
+    arquivo não conta). No fim, **estatísticas** de `GET /api/play/mapas/diario/stats?date=&score=`: quantos jogaram,
+    histograma (10 faixas de 500) e "melhor que X%"; com o dia **fechado**, também o lugar certo e até 300 palpites
+    por rodada para o **mapa de calor** — no dia corrente o servidor não manda posição nenhuma. Conta só quem joga com
+    apelido (é o que chega ao servidor).
+  - **Arquivo** (`#/mapas/arquivo`, `#/mapas/diario/AAAA-MM-DD`): qualquer diário desde o lançamento pode ser jogado,
+    fora do ranking e da sequência (guardado em `store.mapas.arquivo`), com as estatísticas e o mapa de calor do dia.
   - **1x1** (`#/1x1/novo/mapas`, ao vivo ou por link): 5 fotos iguais para os dois, 60 s por rodada controlados pelo
     servidor; a foto seguinte só aparece quando os dois avançam (`server/src/live/modes/mapas.ts`).
   - **Chat da live** (`#/mapas/chat`): o streamer mostra a foto e o chat da Twitch (lido anonimamente, como no Streamer vs
