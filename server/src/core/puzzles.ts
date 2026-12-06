@@ -48,8 +48,8 @@ export function checkJogador(body: unknown, secret: string): PuzzleCheck {
   return { ok: true, won, attempts: guesses.length, score: jogadorScore(won, guesses.length), guesses };
 }
 
-/** Top 5 — pontos: vitória na 1ª/2ª/3ª/4ª tentativa = 1000/800/600/400; derrota = 50 por posição certa na melhor tentativa (máx. 150). */
-export const TOP5_WIN_POINTS = [1000, 800, 600, 400];
+/** Top 5 — pontos: vitória na 1ª/2ª tentativa = 1000/800; derrota = 50 por posição certa na melhor tentativa (máx. 150). */
+export const TOP5_WIN_POINTS = [1000, 800];
 
 export function top5Score(won: boolean, attempts: number, bestGreens: number): number {
   return won ? TOP5_WIN_POINTS[attempts - 1] ?? 0 : 50 * bestGreens;

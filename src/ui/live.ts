@@ -1,3 +1,4 @@
+import { MAX_TENTATIVAS } from '../game/top5';
 import type { PlayerOption } from '../data/players';
 import { EMOJI_COR, buscarJogadores, jogadorExato, type Celula } from '../game/jogador';
 import { jogadorPlayers } from '../online/play';
@@ -1172,7 +1173,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     const o = s.result!.outcomes[seat];
     if (s.mode === 'trivia' || s.mode === 'mapas') return `${formatPoints(o.score)} pts`;
     if (o.status === 'abandono' || o.status === 'desistiu') return '🏳️';
-    return o.solved ? `${o.attempts}${s.mode === 'jogador' ? '/8' : '/4'}` : 'X';
+    return o.solved ? `${o.attempts}/${s.mode === 'jogador' ? 8 : MAX_TENTATIVAS}` : 'X';
   }
 
   function revealHtml(): string {

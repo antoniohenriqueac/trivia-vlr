@@ -103,6 +103,8 @@ describe('regras do Top 5', () => {
     expect(vizinhoLivre(4, -1, travadas)).toBe(2);
   });
 
+  it('são só 2 tentativas', () => expect(MAX_TENTATIVAS).toBe(2));
+
   it('sempre dá para resolver em 4 tentativas seguindo as pistas', () => {
     // Estratégia simples: a cada tentativa, joga a primeira permutação ainda compatível com todas as pistas.
     const perms: number[][] = [];
@@ -128,7 +130,7 @@ describe('regras do Top 5', () => {
       }
       pior = Math.max(pior, n);
     }
-    expect(pior).toBeLessThanOrEqual(MAX_TENTATIVAS);
+    expect(pior).toBeLessThanOrEqual(4);
   });
 });
 
@@ -153,7 +155,7 @@ describe('Top 5 do dia, compartilhamento e armazenamento', () => {
     expect(grid).toBe('🟨🟨🟩🟨🟨\n🟩🟩🟩🟩🟩');
     const txt = shareTop5Text({ mode: 'diaria', key: '2026-12-05', won: true, guesses: 2, max: MAX_TENTATIVAS, grid });
     expect(txt).toContain('Top 5 #5 · 05/12/2026');
-    expect(txt).toContain('🏆 2/4');
+    expect(txt).toContain('🏆 2/2');
     expect(txt).toContain('#/top5');
     expect(shareTop5Text({ mode: 'livre', key: 'x', won: false, guesses: 4, max: 4, grid })).toContain('🏆 X/4');
   });
@@ -161,5 +163,13 @@ describe('Top 5 do dia, compartilhamento e armazenamento', () => {
   it('store antigo (sem top5) carrega com estado vazio', () => {
     const antigo = JSON.stringify({ ...emptyStore(), top5: undefined });
     expect(loadStore({ getItem: () => antigo }).top5).toEqual(emptyJogador());
+  });
+});
+
+describe('aviso das tentativas', () => {
+  it('avisa que são só 2 antes da 1ª e marca a última', async () => {
+    const { avisoTentativasHtml } = await import('../src/ui/top5');
+    expect(avisoTentativasHtml(0)).toContain('só 2 tentativas');
+    expect(avisoTentativasHtml(1)).toContain('Última tentativa!');
   });
 });

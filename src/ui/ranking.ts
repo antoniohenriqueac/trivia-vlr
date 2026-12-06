@@ -281,7 +281,7 @@ export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug
         ? 'Pontos da Trivia diária com a raridade REAL: quanto menos gente deu a sua resposta, mais ela vale (0 a 1.000 por dia; 1.000 = 7.000 pts na partida).'
         : tab.mode === 'jogador_do_dia'
           ? 'Acertar o jogador em 1 palpite vale 1.000; cada palpite a mais tira 100 (8 palpites = 300). Errar vale 0.'
-          : 'Acertar a ordem na 1ª/2ª/3ª/4ª tentativa vale 1.000/800/600/400. Errar vale 50 por posição certa na melhor tentativa.';
+          : 'São só 2 tentativas: acertar a ordem na 1ª vale 1.000 e na 2ª, 800. Errar vale 50 por posição certa na melhor tentativa.';
 
   main.innerHTML = `${rankedTeaserHtml()}<section class="card">
     <p class="eyebrow">Ranking global</p>

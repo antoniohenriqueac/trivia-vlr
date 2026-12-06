@@ -412,8 +412,8 @@ describe('Top 5 1x1', () => {
       [a[i], a[j]] = [a[j], a[i]];
       return a.join('');
     };
-    const near = [swap(sol, 0, 1), swap(sol, 1, 2), swap(sol, 2, 3), swap(sol, 3, 4)];
-    const far = [1, 2, 3, 4].map((k) => sol.slice(k) + sol.slice(0, k));
+    const near = [swap(sol, 0, 1), swap(sol, 1, 2), swap(sol, 2, 3), swap(sol, 3, 4)].slice(0, MAX_TENTATIVAS);
+    const far = [1, 2, 3, 4].map((k) => sol.slice(k) + sol.slice(0, k)).slice(0, MAX_TENTATIVAS);
     expect(near).toHaveLength(MAX_TENTATIVAS);
     for (const o of near) move(s, 0, { t: 'order', order: o }, start + 1000, RULES);
     for (const o of far) move(s, 1, { t: 'order', order: o }, start + 500, RULES);
