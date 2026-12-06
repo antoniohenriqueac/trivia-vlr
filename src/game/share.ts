@@ -77,3 +77,13 @@ export function shareMMText(opts: { mode: 'diaria' | 'livre'; key: string; score
   const placar = diaria ? `📈 ${opts.score}/${opts.max}` : `📈 ${opts.score} seguido${opts.score === 1 ? '' : 's'}`;
   return [title, placar, opts.grid, `${SITE_URL}#/maior-ou-menor`].filter(Boolean).join('\n');
 }
+
+/** Card do diário de mapas: pontos e um quadradinho por rodada (🟩 ≥ 900, 🟨 ≥ 500, 🟧 > 0, 🟥 0), sem os lugares. */
+export function shareMapasText(opts: { key: string; score: number; max: number; grid: string }): string {
+  return [
+    `Trivia VLR · Mapas #${dailyNumber(opts.key)} · ${formatDateBR(opts.key)}`,
+    `🗺️ ${formatPoints(opts.score)}/${formatPoints(opts.max)}`,
+    opts.grid,
+    `${SITE_URL}#/mapas/diario`,
+  ].join('\n');
+}

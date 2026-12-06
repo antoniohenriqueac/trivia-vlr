@@ -1151,3 +1151,73 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .ov .vs-row { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.12); }
 .ov-claro .ov .vs-row, .ov-claro .vs-row { background: rgba(0, 0, 0, 0.04); border-color: rgba(0, 0, 0, 0.1); }
 .ov .vs-score { font-size: 1.1em; }
+
+/* ---------- Mapas (beta, estilo GeoGuessr) ---------- */
+.mapas { --mp-ok: #5ddb94; --mp-palpite: var(--warn); }
+.mp-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 16px; }
+.mp-head h1 { margin: 0; }
+.mp-tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.mp-tabs a { padding: 6px 12px; border-radius: 9px; color: var(--muted); font-weight: 600; font-size: 0.9rem; text-decoration: none; }
+.mp-tabs a:hover { color: var(--text); }
+.mp-tabs a[aria-current] { background: var(--surface-3); color: var(--text); }
+.mp-sub { margin: 10px 0 0; }
+.mp-seg { display: inline-flex; gap: 4px; margin-top: 14px; padding: 4px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.mp-seg-btn {
+  min-height: 38px; padding: 6px 14px; border-radius: 9px; border: 0; background: transparent; color: var(--muted);
+  font: 600 0.92rem var(--font); cursor: pointer;
+}
+.mp-seg-btn:hover { color: var(--text); }
+.mp-seg-btn[aria-checked='true'] { background: var(--surface-3); color: var(--text); box-shadow: 0 0 0 1px var(--line-strong) inset; }
+.mp-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin: 16px 0 12px; color: var(--muted); font-weight: 600; }
+.mp-status b { color: var(--text); font-variant-numeric: tabular-nums; }
+.mp-dots { display: flex; gap: 6px; list-style: none; padding: 0; margin: 0; }
+.mp-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--surface-3); border: 1px solid var(--line-strong); }
+.mp-dot.atual { background: transparent; border-color: var(--text); }
+.mp-dot.top { background: #5ddb94; border-color: transparent; }
+.mp-dot.bom { background: var(--warn); border-color: transparent; }
+.mp-dot.meh { background: #ff9a4d; border-color: transparent; }
+.mp-dot.zero { background: var(--accent); border-color: transparent; }
+.mp-jogo { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.mp-foto { margin: 0; border-radius: var(--r); overflow: hidden; border: 1px solid var(--line); background: var(--bg-2); aspect-ratio: 16 / 9; }
+.mp-foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.mp-nome-card {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center;
+  min-height: 180px; aspect-ratio: 16 / 9; padding: 20px; border-radius: var(--r); border: 1px solid var(--line);
+  background: radial-gradient(circle at 50% 30%, hsl(182 80% 50% / 0.16), transparent 70%), var(--surface);
+}
+.mp-nome-rot { color: var(--muted); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
+.mp-nome { font: 800 clamp(1.8rem, 6vw, 2.8rem)/1.05 var(--display); letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.mp-nome-mapa { color: var(--muted); font-weight: 600; }
+.mp-mapa { margin: 0 0 8px; color: var(--muted); }
+.mp-mapa b { color: var(--text); }
+/* O quadrado inteiro (inclusive a área transparente do PNG) é o sistema de coordenadas 0..1. */
+.mp-minimapa {
+  position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: var(--r); overflow: hidden; cursor: crosshair;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.05), transparent 75%), var(--bg-2); border: 1px solid var(--line);
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.mp-minimapa:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.mp-minimapa img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; -webkit-user-drag: none; }
+.mp-linha { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.mp-linha line { stroke: #fff; stroke-width: 2.5; stroke-dasharray: 6 5; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 2px #000); }
+.mp-pin {
+  position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; pointer-events: none;
+  border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55), 0 4px 10px rgba(0, 0, 0, 0.5);
+}
+.mp-pin[hidden] { display: none; }
+.mp-pin-palpite { background: var(--mp-palpite); }
+.mp-pin-certo { background: var(--mp-ok); width: 22px; height: 22px; margin: -11px 0 0 -11px; }
+.mp-acoes { margin-top: 12px; display: grid; gap: 10px; }
+.mp-confirmar { width: 100%; }
+.mp-revela { padding: 12px 14px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); }
+.mp-revela p { margin: 0; }
+.mp-revela-nome { font: 800 1.2rem var(--display); }
+.mp-revela-num { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); margin-top: 4px !important; }
+.mp-revela-num b { color: var(--text); }
+.mp-revela-pts { font: 700 1.05rem var(--display); color: var(--warn); font-variant-numeric: tabular-nums; }
+.mp-creditos p { margin: 0 0 8px; }
+.mp-creditos p:last-child { margin-bottom: 0; }
+@media (max-width: 720px) {
+  .mp-jogo { grid-template-columns: 1fr; }
+  .mp-nome-card { aspect-ratio: auto; min-height: 140px; }
+}

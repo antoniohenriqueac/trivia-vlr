@@ -1,5 +1,6 @@
 import { addDays } from './daily';
 import { emptyMM, type MMState } from './maiormenor';
+import { emptyMapas, type MapasState } from './mapas';
 import { tierFor } from './scoring';
 import type { PublicPrompt } from '../online/play';
 
@@ -79,6 +80,8 @@ export interface Store {
   top5: JogadorState;
   /** Modo "Maior ou menor". */
   maiorMenor: MMState;
+  /** Modo "Mapas" (diária de mapas e contadores do solo; só local, não vai para o ranking). */
+  mapas: MapasState;
   /** Desafios 1x1 que o jogador aceitou, pelo código do link (últimos 50). */
   challenges: Record<string, GameRecord>;
   /** Códigos dos desafios que o próprio jogador criou. */
@@ -123,7 +126,7 @@ export function emptyJogador(): JogadorState {
 const KEY = 'krillion-br:v1';
 
 export function emptyStore(): Store {
-  return { version: 1, dailies: {}, archive: {}, extras: [], recent: [], revealed: [], inProgress: null, challenges: {}, sent: [], nick: '', jogador: emptyJogador(), top5: emptyJogador(), maiorMenor: emptyMM() };
+  return { version: 1, dailies: {}, archive: {}, extras: [], recent: [], revealed: [], inProgress: null, challenges: {}, sent: [], nick: '', jogador: emptyJogador(), top5: emptyJogador(), maiorMenor: emptyMM(), mapas: emptyMapas() };
 }
 
 export function loadStore(storage: Pick<Storage, 'getItem'> | null = safeStorage()): Store {
@@ -132,7 +135,7 @@ export function loadStore(storage: Pick<Storage, 'getItem'> | null = safeStorage
     if (!raw) return emptyStore();
     const parsed = JSON.parse(raw) as Partial<Store>;
     if (parsed.version !== 1) return emptyStore();
-    return { ...emptyStore(), ...parsed, jogador: { ...emptyJogador(), ...(parsed.jogador ?? {}) }, top5: { ...emptyJogador(), ...(parsed.top5 ?? {}) }, maiorMenor: { ...emptyMM(), ...(parsed.maiorMenor ?? {}) } } as Store;
+    return { ...emptyStore(), ...parsed, jogador: { ...emptyJogador(), ...(parsed.jogador ?? {}) }, top5: { ...emptyJogador(), ...(parsed.top5 ?? {}) }, maiorMenor: { ...emptyMM(), ...(parsed.maiorMenor ?? {}) }, mapas: { ...emptyMapas(), ...(parsed.mapas ?? {}) } } as Store;
   } catch {
     return emptyStore();
   }

@@ -7,7 +7,7 @@ const hrefs = (a?: string, b?: string) => navItems(a, b).map((i) => i.href);
 describe('menu do topo (hub de jogos)', () => {
   it('fora de um jogo mostra só o geral', () => {
     for (const a of [undefined, 'ranking', '1x1', 'estatisticas', 'como-jogar', 'nao-existe']) {
-      expect(hrefs(a)).toEqual(['#/', '#/ranking', '#/1x1', '#/stream', '#/estatisticas', '#/como-jogar']);
+      expect(hrefs(a)).toEqual(['#/', '#/ranking', '#/1x1', '#/mapas', '#/stream', '#/estatisticas', '#/como-jogar']);
     }
     expect(gameOfRoute('1x1')).toBeNull();
     expect(navItems('1x1', 'K7M2QX').find((i) => i.current)?.href).toBe('#/1x1');
@@ -33,7 +33,7 @@ describe('menu do topo (hub de jogos)', () => {
 
   it('nos outros jogos mostra só Diário e Modo livre daquele jogo', () => {
     for (const base of ['jogador', 'top5', 'maior-ou-menor']) {
-      expect(hrefs(base)).toEqual(['#/', `#/${base}`, `#/${base}/livre`, '#/ranking', '#/1x1', '#/stream', '#/estatisticas', '#/como-jogar']);
+      expect(hrefs(base)).toEqual(['#/', `#/${base}`, `#/${base}/livre`, '#/ranking', '#/1x1', '#/mapas', '#/stream', '#/estatisticas', '#/como-jogar']);
       expect(navItems(base).find((i) => i.current)?.href).toBe(`#/${base}`);
       expect(navItems(base, 'livre').find((i) => i.current)?.href).toBe(`#/${base}/livre`);
     }

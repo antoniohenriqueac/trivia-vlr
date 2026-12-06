@@ -32,6 +32,7 @@ import { mountTop5 } from './ui/top5';
 import { mountMaiorMenor } from './ui/maiormenor';
 import { RODADAS_DIARIA, computeMMStats } from './game/maiormenor';
 import { MAX_TENTATIVAS } from './game/top5';
+import { RODADAS_MAPAS } from './game/mapas';
 import { modesMenu } from './ui/modes';
 import { hubStatsSlot, mountHubStats, mountNumbersPage } from './ui/numeros';
 import { gameName, navHtml } from './ui/nav';
@@ -711,6 +712,25 @@ function startMaiorMenor(mode: 'diaria' | 'livre') {
   cleanup = mountMaiorMenor(main, store, { mode, today: t });
 }
 
+// ---------------------------------------------------------------- Mapas (beta)
+
+/** O modo Mapas (e os ~70 KB de posições) vem num chunk separado, baixado só quando a pessoa abre o modo. */
+function startMapas(modo: 'solo' | 'diario') {
+  const t = today();
+  setTitle(modo === 'diario' ? `Mapas · diário #${dailyNumber(t)}` : 'Mapas');
+  const seq = viewSeq;
+  main.innerHTML = loadingHtml('Abrindo os mapas…');
+  import('./ui/mapas')
+    .then(({ mountMapas }) => {
+      if (!stillOn(seq)) return;
+      cleanup = mountMapas(main, store, { modo, today: t });
+    })
+    .catch(() => {
+      if (!stillOn(seq)) return;
+      showFailure(main, { offline: true, error: '' }, () => route());
+    });
+}
+
 // ---------------------------------------------------------------- Arquivo
 
 function viewArchive() {
@@ -946,6 +966,17 @@ function viewHelp() {
       <li>No <b>modo livre</b> a lista continua até você errar — tente bater o seu recorde.</li>
     </ul>
     <a class="btn" href="#/maior-ou-menor">Jogar o Maior ou menor</a>
+    <h2>Mapas (beta)</h2>
+    <p>Estilo GeoGuessr: aparece a <b>foto de um lugar</b> de um mapa competitivo (o nome do mapa é mostrado) e você
+      clica no minimapa onde acha que ela foi tirada. Confirme e veja a posição certa, a distância e os pontos.</p>
+    <ul>
+      <li>Cada partida tem <b>${RODADAS_MAPAS} rodadas</b>, de mapas diferentes. Até <b>15 px</b> do lugar certo (no
+        minimapa de 1024 px) vale <b>1.000</b>; depois os pontos caem até 0 a <b>350 px</b>.</li>
+      <li><b>Só o nome:</b> em vez da foto, aparece o nome oficial do callout (ex.: “A Main”, “Mid Top”).</li>
+      <li><b>Diário de mapas:</b> as mesmas ${RODADAS_MAPAS} fotos para todo mundo, viram à meia-noite de Brasília
+        junto com as outras diárias. Uma tentativa por dia, salva só neste navegador (não entra no ranking).</li>
+    </ul>
+    <a class="btn" href="#/mapas">Jogar Mapas</a>
     <h2>Ranking global</h2>
     <p>Escolha um apelido (sem cadastro nem e-mail) e suas <b>diárias</b> de Trivia, Jogador do dia e Top 5 entram no
       ranking. O servidor confere cada partida — só vale o que ele recalcula. Modo livre, ilimitado, arquivo e categoria
@@ -1028,6 +1059,8 @@ function route() {
   else if (a === 'maior-ou-menor' && b === 'livre' && !c) startMaiorMenor('livre');
   else if (a === 'top5' && !b) startTop5('diaria');
   else if (a === 'top5' && b === 'livre' && !c) startTop5('livre');
+  else if (a === 'mapas' && !b) startMapas('solo');
+  else if (a === 'mapas' && b === 'diario' && !c) startMapas('diario');
   else if (a === 'jogador' && !b) startJogador('diaria');
   else if (a === 'jogador' && b === 'livre' && !c) startJogador('livre');
   else if (a === '1x1' && !b) {

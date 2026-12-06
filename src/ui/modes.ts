@@ -105,14 +105,34 @@ export const STREAM_MODE = {
   hue: 275,
 } as const;
 
-function streamCard(): string {
-  const m = STREAM_MODE;
+/**
+ * Modo Mapas (beta, estilo GeoGuessr): card à parte como o do streamer, mas sempre
+ * visível — roda todo no navegador (fotos e minimapas em public/mapas), sem API.
+ */
+export const MAPAS_MODE = {
+  id: 'mapas',
+  href: '#/mapas',
+  emoji: '🗺️',
+  name: 'Mapas',
+  desc: 'Veja a foto de um canto do mapa (ou só o nome do callout) e marque no minimapa onde ele fica.',
+  badge: 'Beta',
+  status: 'Solo com foto ou só o nome · diário de mapas',
+  hue: 182,
+} as const;
+
+/** Situação do diário de mapas no card do hub. */
+function mapasStatus(store: Store, today: string): string {
+  const rec = store.mapas.dailies[today];
+  return rec ? `Diário de hoje: ${formatPoints(rec.score)} pts ✓ · solo à vontade` : MAPAS_MODE.status;
+}
+
+function wideCard(m: typeof STREAM_MODE | typeof MAPAS_MODE, status: string = m.status): string {
   return `<div class="mode-wrap mode-wide" style="--hue:${m.hue}"><a class="mode" href="${esc(m.href)}" data-mode="${m.id}">
       <span class="mode-emoji" aria-hidden="true">${m.emoji}</span>
       <span class="mode-body">
         <span class="mode-name">${esc(m.name)} <span class="mode-badge">${esc(m.badge)}</span></span>
         <span class="mode-desc">${esc(m.desc)}</span>
-        <span class="mode-status">${esc(m.status)}</span>
+        <span class="mode-status">${esc(status)}</span>
       </span>
       <span class="mode-go" aria-hidden="true">→</span>
     </a></div>`;
@@ -137,5 +157,5 @@ export function modesMenu(store: Store, today: string): string {
         : ''
     }</div>`,
   ).join('');
-  return `<nav class="modes" aria-label="Jogos">${cards}${live ? streamCard() : ''}</nav>`;
+  return `<nav class="modes" aria-label="Jogos">${cards}${wideCard(MAPAS_MODE, mapasStatus(store, today))}${live ? wideCard(STREAM_MODE) : ''}</nav>`;
 }
