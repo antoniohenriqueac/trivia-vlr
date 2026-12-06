@@ -358,6 +358,457 @@
         {"id": "retla", "name": "Retla", "rarity": 0.2}
       ],
       "note": "Verificado: elencos da Paper Rex em eventos do VCT no VLR.gg. Masters Berlim 2021: mindfreak, f0rsakeN, Benkai, d4v41, shiba. 2022: Jinggg entra. Masters Tóquio 2023: CGRS; Champions 2023: something. Kickoff e Masters Madri 2024: Monyet. Toronto e Champions 2025: PatMen. 2026 (Santiago, Londres, Champions): invy. Elenco atual no VLR (dez/2026): invy, f0rsakeN, something, primmie, PatMen. Enunciado ajustado de 'foi titular' para 'já jogou'. Checado em dez/2026."
+    },
+    {
+      "id": "jogadores-17",
+      "question": "Cite um jogador da Acend no VALORANT Champions 2021 (Berlim)",
+      "hint": "Cinco titulares da lista oficial do evento.",
+      "rarity_estimated": true,
+      "note": "Elenco titular (p1–p5) na seção Participants da Liquipedia: VCT/2021/Champions. Sem reservas e sem staff. Fonte: https://liquipedia.net/valorant/VCT/2021/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "bonecold", "name": "BONECOLD", "aliases": ["Santeri Heikki Juhani Sassi"], "rarity": 21.3},
+        {"id": "cned", "name": "cNed", "aliases": ["Mehmet Yağız İpek"], "rarity": 31.9},
+        {"id": "kiles", "name": "Kiles", "aliases": [], "rarity": 10.6},
+        {"id": "starxo", "name": "starxo", "aliases": ["Patryk Kopczyński"], "rarity": 19.1},
+        {"id": "zeek", "name": "zeek", "aliases": ["Aleksander Zygmunt"], "rarity": 17}
+      ]
+    },
+    {
+      "id": "jogadores-18",
+      "question": "Cite um jogador da Gambit Esports no VALORANT Champions 2021 (Berlim)",
+      "hint": "Cinco titulares da lista oficial do evento.",
+      "rarity_estimated": true,
+      "note": "Elenco titular (p1–p5) na seção Participants da Liquipedia: VCT/2021/Champions. Sem reservas e sem staff. Fonte: https://liquipedia.net/valorant/VCT/2021/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "chronicle", "name": "Chronicle", "aliases": [], "rarity": 31.3},
+        {"id": "d3ffo", "name": "d3ffo", "aliases": [], "rarity": 10.4},
+        {"id": "sheydos", "name": "Sheydos", "aliases": [], "rarity": 14.9},
+        {"id": "nats", "name": "nAts", "aliases": [], "rarity": 26.9},
+        {"id": "redgar", "name": "Redgar", "aliases": [], "rarity": 16.4}
+      ]
+    },
+    {
+      "id": "jogadores-19",
+      "question": "Cite um jogador da Sentinels no VALORANT Champions 2021 (Berlim)",
+      "hint": "Cinco titulares da lista oficial do evento.",
+      "rarity_estimated": true,
+      "note": "Elenco titular (p1–p5) na seção Participants da Liquipedia: VCT/2021/Champions. Sem reservas e sem staff. Fonte: https://liquipedia.net/valorant/VCT/2021/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "shahzam", "name": "ShahZaM", "aliases": ["Shahzeeb Khan"], "rarity": 20},
+        {"id": "sick", "name": "SicK", "aliases": ["Hunter Mims"], "rarity": 6.7},
+        {"id": "zombs", "name": "zombs", "aliases": ["Jared Gitlin"], "rarity": 20},
+        {"id": "dapr", "name": "dapr", "aliases": ["Michael Gulino"], "rarity": 13.3},
+        {"id": "tenz", "name": "TenZ", "aliases": ["Tyson Van Ngo"], "rarity": 40}
+      ]
+    },
+    {
+      "id": "jogadores-20",
+      "question": "Cite um jogador da Team Envy no VALORANT Champions 2021 (Berlim)",
+      "hint": "Cinco titulares da lista oficial do evento.",
+      "rarity_estimated": true,
+      "note": "Elenco titular (p1–p5) na seção Participants da Liquipedia: VCT/2021/Champions. Sem reservas e sem staff. Fonte: https://liquipedia.net/valorant/VCT/2021/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "fns", "name": "FNS", "aliases": ["Pujan Mehta"], "rarity": 20.8},
+        {"id": "yay", "name": "yay", "aliases": ["Jaccob Whiteaker"], "rarity": 22.1},
+        {"id": "victor", "name": "Victor", "aliases": ["Victor Wong"], "rarity": 18.2},
+        {"id": "crashies", "name": "crashies", "aliases": ["Austin Roberts"], "rarity": 24.7},
+        {"id": "marved", "name": "Marved", "aliases": ["Jimmy Nguyen"], "rarity": 14.3}
+      ]
+    },
+    {
+      "id": "jogadores-21",
+      "question": "Cite um jogador da Cloud9 no VALORANT Champions 2021 (Berlim)",
+      "hint": "Cinco titulares da lista oficial do evento.",
+      "rarity_estimated": true,
+      "note": "Elenco titular (p1–p5) na seção Participants da Liquipedia: VCT/2021/Champions. Sem reservas e sem staff. Fonte: https://liquipedia.net/valorant/VCT/2021/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "mitch", "name": "mitch", "aliases": ["Mitchell Semago"], "rarity": 7.9},
+        {"id": "leaf", "name": "leaf", "aliases": ["Nathan Orf"], "rarity": 50},
+        {"id": "xeta", "name": "xeta", "aliases": [], "rarity": 13.2},
+        {"id": "xeppaa", "name": "Xeppaa", "aliases": ["Erick Bach"], "rarity": 15.8},
+        {"id": "vanity", "name": "vanity", "aliases": ["Shane Anthony Malaspina"], "rarity": 13.2}
+      ]
+    },
+    {
+      "id": "jogadores-22",
+      "question": "Cite um jogador da Fnatic no VALORANT Champions 2022 (Istambul)",
+      "hint": "Cinco titulares da lista oficial do evento.",
+      "rarity_estimated": true,
+      "note": "Elenco titular (p1–p5) na seção Participants da Liquipedia: VCT/2022/Champions. Sem reservas e sem staff. Fonte: https://liquipedia.net/valorant/VCT/2022/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "boaster", "name": "Boaster", "aliases": ["Jake Howlett"], "rarity": 25.6},
+        {"id": "mistic", "name": "Mistic", "aliases": ["James Orfila"], "rarity": 13.4},
+        {"id": "derke", "name": "Derke", "aliases": [], "rarity": 31.7},
+        {"id": "enzo", "name": "Enzo", "aliases": [], "rarity": 4.9},
+        {"id": "alfajer", "name": "Alfajer", "aliases": ["Emir Ali Beder"], "rarity": 24.4}
+      ]
+    },
+    {
+      "id": "jogadores-23",
+      "question": "Cite um jogador da OpTic Gaming no VALORANT Champions 2022 (Istambul)",
+      "hint": "Cinco titulares da lista oficial do evento.",
+      "rarity_estimated": true,
+      "note": "Elenco titular (p1–p5) na seção Participants da Liquipedia: VCT/2022/Champions. Sem reservas e sem staff. Fonte: https://liquipedia.net/valorant/VCT/2022/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "fns", "name": "FNS", "aliases": ["Pujan Mehta"], "rarity": 20.8},
+        {"id": "victor", "name": "Victor", "aliases": ["Victor Wong"], "rarity": 18.2},
+        {"id": "crashies", "name": "crashies", "aliases": ["Austin Roberts"], "rarity": 24.7},
+        {"id": "yay", "name": "yay", "aliases": ["Jaccob Whiteaker"], "rarity": 22.1},
+        {"id": "marved", "name": "Marved", "aliases": ["Jimmy Nguyen"], "rarity": 14.3}
+      ]
+    },
+    {
+      "id": "jogadores-24",
+      "question": "Cite um jogador da Evil Geniuses no VALORANT Champions 2023 (Los Angeles)",
+      "hint": "Cinco titulares da lista oficial do evento.",
+      "rarity_estimated": true,
+      "note": "Elenco titular (p1–p5) na seção Participants da Liquipedia: VCT/2023/Champions. Sem reservas e sem staff. Fonte: https://liquipedia.net/valorant/VCT/2023/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "boostio", "name": "Boostio", "aliases": ["Kelden Elric Pupello"], "rarity": 15.1},
+        {"id": "ethan", "name": "Ethan", "aliases": ["Ethan Cole Arnold"], "rarity": 20.5},
+        {"id": "jawgemo", "name": "jawgemo", "aliases": ["Alexander Mor"], "rarity": 21.9},
+        {"id": "c0m", "name": "C0M", "aliases": ["Corbin Daniel Lee"], "rarity": 17.8},
+        {"id": "demon1", "name": "Demon1", "aliases": ["Maximilian Mazanov"], "rarity": 24.7}
+      ]
+    },
+    {
+      "id": "jogadores-25",
+      "question": "Cite um jogador da KRÜ Esports no VALORANT Champions 2023 (Los Angeles)",
+      "hint": "Cinco titulares da lista oficial do evento.",
+      "rarity_estimated": true,
+      "note": "Elenco titular (p1–p5) na seção Participants da Liquipedia: VCT/2023/Champions. Sem reservas e sem staff. Fonte: https://liquipedia.net/valorant/VCT/2023/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "klaus", "name": "Klaus", "aliases": ["Nicolás Martin Ferrari"], "rarity": 23.7},
+        {"id": "nagz", "name": "NagZ", "aliases": ["Juan Pablo Lopez Miranda"], "rarity": 23.7},
+        {"id": "daveeys", "name": "Daveeys", "aliases": ["Santiago Galvis Ruiz"], "rarity": 7.9},
+        {"id": "melser", "name": "Melser", "aliases": ["Marco Eliot Machuca Almaro"], "rarity": 21.1},
+        {"id": "keznit", "name": "keznit", "aliases": [], "rarity": 23.7}
+      ]
+    },
+    {
+      "id": "jogadores-26",
+      "question": "Cite um jogador da NRG no VALORANT Champions 2023 (Los Angeles)",
+      "hint": "Cinco titulares da lista oficial do evento.",
+      "rarity_estimated": true,
+      "note": "Elenco titular (p1–p5) na seção Participants da Liquipedia: VCT/2023/Champions. Sem reservas e sem staff. Fonte: https://liquipedia.net/valorant/VCT/2023/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "s0m", "name": "s0m", "aliases": ["Sam Oh"], "rarity": 15.2},
+        {"id": "fns", "name": "FNS", "aliases": ["Pujan Mehta"], "rarity": 24.2},
+        {"id": "crashies", "name": "crashies", "aliases": ["Austin Roberts"], "rarity": 28.8},
+        {"id": "victor", "name": "Victor", "aliases": ["Victor Wong"], "rarity": 21.2},
+        {"id": "ardiis", "name": "ardiis", "aliases": ["Ardis Svarenieks"], "rarity": 10.6}
+      ]
+    },
+    {
+      "id": "jogadores-27",
+      "question": "Cite um jogador da EDward Gaming no VALORANT Champions 2024 (Seul)",
+      "hint": "Cinco titulares da lista oficial do evento.",
+      "rarity_estimated": true,
+      "note": "Elenco titular (p1–p5) na seção Participants da Liquipedia: VCT/2024/Champions. Sem reservas e sem staff. Fonte: https://liquipedia.net/valorant/VCT/2024/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "chichoo", "name": "CHICHOO", "aliases": [], "rarity": 23.4},
+        {"id": "nobody", "name": "nobody", "aliases": [], "rarity": 23.4},
+        {"id": "zmjjkk", "name": "ZmjjKK", "aliases": [], "rarity": 23.4},
+        {"id": "smoggy", "name": "Smoggy", "aliases": [], "rarity": 22.1},
+        {"id": "s1mon", "name": "S1Mon", "aliases": [], "rarity": 7.8}
+      ]
+    },
+    {
+      "id": "jogadores-29",
+      "question": "Cite um jogador da NRG no VALORANT Champions 2025 (Paris)",
+      "hint": "Cinco titulares da lista oficial do evento.",
+      "rarity_estimated": true,
+      "note": "Elenco titular (p1–p5) na seção Participants da Liquipedia: VCT/2025/Champions. Sem reservas e sem staff. Fonte: https://liquipedia.net/valorant/VCT/2025/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "ethan", "name": "Ethan", "aliases": ["Ethan Cole Arnold"], "rarity": 28.3},
+        {"id": "s0m", "name": "s0m", "aliases": ["Sam Oh"], "rarity": 18.9},
+        {"id": "mada", "name": "mada", "aliases": ["Adam Pampuch"], "rarity": 18.9},
+        {"id": "brawk", "name": "brawk", "aliases": ["Brock Somerhalder"], "rarity": 17},
+        {"id": "skuba", "name": "skuba", "aliases": ["Logan Jenkins"], "rarity": 17}
+      ]
+    },
+    {
+      "id": "jogadores-30",
+      "question": "Cite um jogador da Sentinels no VALORANT Champions 2025 (Paris)",
+      "hint": "Cinco titulares da lista oficial do evento.",
+      "rarity_estimated": true,
+      "note": "Elenco titular (p1–p5) na seção Participants da Liquipedia: VCT/2025/Champions. Sem reservas e sem staff. Fonte: https://liquipedia.net/valorant/VCT/2025/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "zekken", "name": "zekken", "aliases": ["Zachary Jude Patrone"], "rarity": 28.6},
+        {"id": "johnqt", "name": "johnqt", "aliases": [], "rarity": 12.9},
+        {"id": "zellsis", "name": "Zellsis", "aliases": ["Jordan Montemurro"], "rarity": 24.3},
+        {"id": "bang", "name": "bang", "aliases": ["Sean Christian Bezerra"], "rarity": 21.4},
+        {"id": "n4rrate", "name": "N4RRATE", "aliases": ["Marshall Massey"], "rarity": 12.9}
+      ]
+    },
+    {
+      "id": "jogadores-31",
+      "question": "Cite um jogador da Team Vitality no VALORANT Champions 2026 (Xangai)",
+      "hint": "Cinco titulares da lista oficial do evento.",
+      "rarity_estimated": true,
+      "note": "Elenco titular (p1–p5) na seção Participants da Liquipedia: VCT/2026/Champions. Sem reservas e sem staff. Fonte: https://liquipedia.net/valorant/VCT/2026/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "derke", "name": "Derke", "aliases": [], "rarity": 40},
+        {"id": "sayonara", "name": "Sayonara", "aliases": ["Ștefan Mîtcu"], "rarity": 3.1},
+        {"id": "chronicle", "name": "Chronicle", "aliases": [], "rarity": 32.3},
+        {"id": "jamppi", "name": "Jamppi", "aliases": ["Elias Olkkonen"], "rarity": 18.5},
+        {"id": "profek", "name": "PROFEK", "aliases": ["Dawid Święć"], "rarity": 6.2}
+      ]
+    },
+    {
+      "id": "jogadores-32",
+      "question": "Cite um jogador da Team Liquid no VALORANT Champions 2026 (Xangai)",
+      "hint": "Cinco titulares da lista oficial do evento.",
+      "rarity_estimated": true,
+      "note": "Elenco titular (p1–p5) na seção Participants da Liquipedia: VCT/2026/Champions. Sem reservas e sem staff. Fonte: https://liquipedia.net/valorant/VCT/2026/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "nats", "name": "nAts", "aliases": [], "rarity": 43.9},
+        {"id": "kamo", "name": "kamo", "aliases": ["Kamil Frąckowiak"], "rarity": 17.1},
+        {"id": "kicks", "name": "Kicks", "aliases": ["Kimmie Laasner"], "rarity": 14.6},
+        {"id": "trexx", "name": "trexx", "aliases": [], "rarity": 19.5},
+        {"id": "gsr", "name": "GSR", "aliases": ["Ognjen Bondžić"], "rarity": 4.9}
+      ]
+    },
+    {
+      "id": "jogadores-33",
+      "question": "Cite um jogador da 100 Thieves no VALORANT Champions 2026 (Xangai)",
+      "hint": "Cinco titulares da lista oficial do evento.",
+      "rarity_estimated": true,
+      "note": "Elenco titular (p1–p5) na seção Participants da Liquipedia: VCT/2026/Champions. Sem reservas e sem staff. Fonte: https://liquipedia.net/valorant/VCT/2026/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "asuna", "name": "Asuna", "aliases": [], "rarity": 29.4},
+        {"id": "cryocells", "name": "Cryocells", "aliases": ["Matthew Dylan Panganiban"], "rarity": 29.4},
+        {"id": "timotino", "name": "Timotino", "aliases": ["Timothée Lavigne Dupont"], "rarity": 5.9},
+        {"id": "vora", "name": "vora", "aliases": ["Jordan Pulwer"], "rarity": 5.9},
+        {"id": "bang", "name": "bang", "aliases": ["Sean Christian Bezerra"], "rarity": 29.4}
+      ]
+    },
+    {
+      "id": "jogadores-34",
+      "question": "Cite um jogador da G2 Esports no VALORANT Champions 2026 (Xangai)",
+      "hint": "Cinco titulares da lista oficial do evento.",
+      "rarity_estimated": true,
+      "note": "Elenco titular (p1–p5) na seção Participants da Liquipedia: VCT/2026/Champions. Sem reservas e sem staff. Fonte: https://liquipedia.net/valorant/VCT/2026/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "trent", "name": "trent", "aliases": ["Trent Cairns"], "rarity": 23.9},
+        {"id": "valyn", "name": "valyn", "aliases": ["Jacob Batio"], "rarity": 17.9},
+        {"id": "leaf", "name": "leaf", "aliases": ["Nathan Orf"], "rarity": 28.4},
+        {"id": "jawgemo", "name": "jawgemo", "aliases": ["Alexander Mor"], "rarity": 23.9},
+        {"id": "babybay", "name": "babybay", "aliases": ["Andrej Francisty"], "rarity": 6}
+      ]
+    },
+    {
+      "id": "jogadores-35",
+      "question": "Cite um jogador da FURIA Esports no LOCK//IN São Paulo 2023",
+      "hint": "Cinco titulares da lista oficial do evento.",
+      "rarity_estimated": true,
+      "note": "Elenco titular (p1–p5) na seção Participants da Liquipedia: VCT/2023/LOCK IN. Sem reservas e sem staff. Fonte: https://liquipedia.net/valorant/VCT/2023/LOCK_IN (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "qck", "name": "qck", "aliases": ["Gabriel Bertoni Lima"], "rarity": 25.5},
+        {"id": "khalil", "name": "Khalil", "aliases": ["Khalil Schmidt Faour Auad"], "rarity": 25.5},
+        {"id": "mazin", "name": "mazin", "aliases": ["Matheus Araújo"], "rarity": 19.1},
+        {"id": "dgzin", "name": "dgzin", "aliases": ["Douglas De Santana Da Silva"], "rarity": 10.6},
+        {"id": "mwzera", "name": "mwzera", "aliases": ["Leonardo da Silva Serrati"], "rarity": 19.1}
+      ]
+    },
+    {
+      "id": "jogadores-36",
+      "question": "Cite um jogador da MIBR no LOCK//IN São Paulo 2023",
+      "hint": "Cinco titulares da lista oficial do evento.",
+      "rarity_estimated": true,
+      "note": "Elenco titular (p1–p5) na seção Participants da Liquipedia: VCT/2023/LOCK IN. Sem reservas e sem staff. Fonte: https://liquipedia.net/valorant/VCT/2023/LOCK_IN (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "jzz", "name": "jzz", "aliases": ["João Pedro do Amaral Silva"], "rarity": 10.3},
+        {"id": "frz", "name": "frz", "aliases": ["Leandro Fukuda Gomes"], "rarity": 17.2},
+        {"id": "heat", "name": "heat", "aliases": ["Olavo Marcelo Saabi Batista Lemes"], "rarity": 34.5},
+        {"id": "murizzz", "name": "murizzz", "aliases": ["Murillo Tuchtenhagen"], "rarity": 27.6},
+        {"id": "rglm", "name": "RgLM", "aliases": ["Matheus Rodigoli"], "rarity": 10.3}
+      ]
+    },
+    {
+      "id": "jogadores-37",
+      "question": "Cite um jogador da Sentinels no LOCK//IN São Paulo 2023",
+      "hint": "Cinco titulares da lista oficial do evento.",
+      "rarity_estimated": true,
+      "note": "Elenco titular (p1–p5) na seção Participants da Liquipedia: VCT/2023/LOCK IN. Sem reservas e sem staff. Fonte: https://liquipedia.net/valorant/VCT/2023/LOCK_IN (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "tenz", "name": "TenZ", "aliases": ["Tyson Van Ngo"], "rarity": 31.2},
+        {"id": "zekken", "name": "zekken", "aliases": ["Zachary Jude Patrone"], "rarity": 26},
+        {"id": "sacy", "name": "Sacy", "aliases": ["Gustavo Henrique Rossi da Silva"], "rarity": 20.8},
+        {"id": "pancada", "name": "pANcada", "aliases": ["Bryan Vinicius Luna da Silva"], "rarity": 16.9},
+        {"id": "dephh", "name": "dephh", "aliases": ["Rory Jackson"], "rarity": 5.2}
+      ]
+    },
+    {
+      "id": "jogadores-38",
+      "question": "Cite um jogador da Team Heretics no LOCK//IN São Paulo 2023",
+      "hint": "Cinco titulares da lista oficial do evento.",
+      "rarity_estimated": true,
+      "note": "Elenco titular (p1–p5) na seção Participants da Liquipedia: VCT/2023/LOCK IN. Sem reservas e sem staff. Fonte: https://liquipedia.net/valorant/VCT/2023/LOCK_IN (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "keloqz", "name": "keloqz", "aliases": ["Wassim Cista"], "rarity": 10.3},
+        {"id": "mixwell", "name": "mixwell", "aliases": ["Óscar Cañellas"], "rarity": 13.8},
+        {"id": "zeek", "name": "zeek", "aliases": ["Aleksander Zygmunt"], "rarity": 27.6},
+        {"id": "boo", "name": "Boo", "aliases": ["Ričardas Lukaševičius"], "rarity": 31},
+        {"id": "avova", "name": "AvovA", "aliases": ["Auni Chahade"], "rarity": 17.2}
+      ]
+    },
+    {
+      "id": "jogadores-39",
+      "question": "Cite um jogador da Team Liquid no VALORANT Champions 2023 (Los Angeles)",
+      "hint": "Cinco titulares da lista oficial do evento.",
+      "rarity_estimated": true,
+      "note": "Elenco titular (p1–p5) na seção Participants da Liquipedia: VCT/2023/Champions. Sem reservas e sem staff. Fonte: https://liquipedia.net/valorant/VCT/2023/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "soulcas", "name": "soulcas", "aliases": ["Dom Sulcas"], "rarity": 15.3},
+        {"id": "jamppi", "name": "Jamppi", "aliases": ["Elias Olkkonen"], "rarity": 20.3},
+        {"id": "redgar", "name": "Redgar", "aliases": [], "rarity": 18.6},
+        {"id": "nats", "name": "nAts", "aliases": [], "rarity": 30.5},
+        {"id": "sayf", "name": "Sayf", "aliases": ["Saif Jibraeel"], "rarity": 15.3}
+      ]
+    },
+    {
+      "id": "jogadores-40",
+      "question": "Cite um jogador da Fnatic no VALORANT Masters Tóquio 2023",
+      "hint": "Cinco titulares da lista oficial do evento.",
+      "rarity_estimated": true,
+      "note": "Elenco titular (p1–p5) na seção Participants da Liquipedia: VCT/2023/Masters. Sem reservas e sem staff. Fonte: https://liquipedia.net/valorant/VCT/2023/Masters (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "boaster", "name": "Boaster", "aliases": ["Jake Howlett"], "rarity": 22.1},
+        {"id": "derke", "name": "Derke", "aliases": [], "rarity": 27.4},
+        {"id": "alfajer", "name": "Alfajer", "aliases": ["Emir Ali Beder"], "rarity": 21.1},
+        {"id": "leo", "name": "Leo", "aliases": ["Leo Jannesson"], "rarity": 7.4},
+        {"id": "chronicle", "name": "Chronicle", "aliases": [], "rarity": 22.1}
+      ]
+    },
+    {
+      "id": "jogadores-41",
+      "question": "Cite um jogador da LOUD no VALORANT Masters Madri 2024",
+      "hint": "Cinco titulares da lista oficial do evento.",
+      "rarity_estimated": true,
+      "note": "Elenco titular (p1–p5) na seção Participants da Liquipedia: VCT/2024/Stage 1/Masters. Sem reservas e sem staff. Fonte: https://liquipedia.net/valorant/VCT/2024/Stage_1/Masters (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "less", "name": "Less", "aliases": ["Felipe de Loyola Basso"], "rarity": 27},
+        {"id": "saadhak", "name": "Saadhak", "aliases": ["Matias Delipetro"], "rarity": 28.6},
+        {"id": "cauanzin", "name": "cauanzin", "aliases": ["Cauan Pereira"], "rarity": 14.3},
+        {"id": "tuyz", "name": "tuyz", "aliases": ["Arthur Vieira"], "rarity": 11.1},
+        {"id": "qck", "name": "qck", "aliases": ["Gabriel Bertoni Lima"], "rarity": 19}
+      ]
+    },
+    {
+      "id": "jogadores-44",
+      "question": "Cite um head coach de um time que jogou o VALORANT Champions 2026 (Xangai)",
+      "hint": "Um técnico principal por time.",
+      "rarity_estimated": true,
+      "note": "Staff com role 'head coach' na Liquipedia (VCT/2026/Champions); 1 por time. Times sem head coach listado ficam sem resposta. Fonte: https://liquipedia.net/valorant/VCT/2026/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "nbs", "name": "Nbs", "aliases": [], "rarity": 4.3},
+        {"id": "hypnotizing", "name": "hypnotizing", "aliases": [], "rarity": 4.3},
+        {"id": "ze1sh", "name": "ZE1SH", "aliases": [], "rarity": 4.3},
+        {"id": "platoon", "name": "Platoon", "aliases": [], "rarity": 4.3},
+        {"id": "romanilly", "name": "Romanilly", "aliases": [], "rarity": 4.3},
+        {"id": "bail", "name": "bail", "aliases": [], "rarity": 4.3},
+        {"id": "lohan", "name": "LohaN", "aliases": [], "rarity": 4.3},
+        {"id": "silkanon", "name": "SilKanoN", "aliases": [], "rarity": 4.3},
+        {"id": "bonkar", "name": "bonkar", "aliases": [], "rarity": 4.3},
+        {"id": "autumn", "name": "Autumn", "aliases": [], "rarity": 34.8},
+        {"id": "vlad", "name": "Vlad", "aliases": [], "rarity": 4.3},
+        {"id": "alecks", "name": "alecks", "aliases": [], "rarity": 4.3},
+        {"id": "joshrt", "name": "JoshRT", "aliases": [], "rarity": 4.3},
+        {"id": "hvoya", "name": "hvoya", "aliases": [], "rarity": 4.3},
+        {"id": "pal", "name": "PAL", "aliases": [], "rarity": 4.3},
+        {"id": "kdg", "name": "KDG", "aliases": [], "rarity": 4.3}
+      ]
+    },
+    {
+      "id": "jogadores-45",
+      "question": "Cite um head coach de um time que jogou o VALORANT Champions 2025 (Paris)",
+      "hint": "Um técnico principal por time.",
+      "rarity_estimated": true,
+      "note": "Staff com role 'head coach' na Liquipedia (VCT/2025/Champions); 1 por time. Times sem head coach listado ficam sem resposta. Fonte: https://liquipedia.net/valorant/VCT/2025/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "joshrt", "name": "JoshRT", "aliases": [], "rarity": 4.3},
+        {"id": "bonkar", "name": "bonkar", "aliases": [], "rarity": 4.3},
+        {"id": "kaplan", "name": "kaplan", "aliases": [], "rarity": 4.3},
+        {"id": "frod", "name": "fRoD", "aliases": [], "rarity": 4.3},
+        {"id": "bail", "name": "bail", "aliases": [], "rarity": 4.3},
+        {"id": "nathand", "name": "NaThanD", "aliases": [], "rarity": 4.3},
+        {"id": "muggle", "name": "Muggle", "aliases": [], "rarity": 4.3},
+        {"id": "hvoya", "name": "hvoya", "aliases": [], "rarity": 4.3},
+        {"id": "lohan", "name": "LohaN", "aliases": [], "rarity": 4.3},
+        {"id": "pipson", "name": "pipsoN", "aliases": [], "rarity": 4.3},
+        {"id": "milan", "name": "Milan", "aliases": [], "rarity": 4.3},
+        {"id": "neilzinho", "name": "neilzinho", "aliases": [], "rarity": 4.3},
+        {"id": "alecks", "name": "alecks", "aliases": [], "rarity": 4.3},
+        {"id": "ewok", "name": "Ewok", "aliases": [], "rarity": 4.3},
+        {"id": "autumn", "name": "Autumn", "aliases": [], "rarity": 34.8},
+        {"id": "termi", "name": "termi", "aliases": [], "rarity": 4.3}
+      ]
+    },
+    {
+      "id": "jogadores-46",
+      "question": "Cite um jogador que disputou Kickoffs de regiões diferentes do VCT em 2024 e 2025 (ex.: Américas e EMEA)",
+      "hint": "Troca de região entre as ligas internacionais.",
+      "rarity_estimated": true,
+      "note": "Jogadores que aparecem como titulares (p1–p5) em Kickoffs de ligas diferentes (Américas/EMEA/Pacífico/China) em 2024 e 2025. Cruzamento de 8 páginas da Liquipedia; só cobre quem esteve nos dois Kickoffs, não é lista de todas as transferências interregionais. Rótulo: Less:Americas/EMEA, N4RRATE:Americas/EMEA, Saadhak:Americas/EMEA, crashies:Americas/EMEA, nataNk:Americas/EMEA, yay:Americas/Pacific Fonte: https://liquipedia.net/valorant/VCT/2025/Americas_League/Kickoff (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "less", "name": "Less", "aliases": ["Felipe de Loyola Basso"], "rarity": 20.5},
+        {"id": "saadhak", "name": "Saadhak", "aliases": ["Matias Delipetro"], "rarity": 21.7},
+        {"id": "crashies", "name": "crashies", "aliases": ["Austin Roberts"], "rarity": 22.9},
+        {"id": "n4rrate", "name": "N4RRATE", "aliases": ["Marshall Massey"], "rarity": 10.8},
+        {"id": "natank", "name": "nataNk", "aliases": ["Nathan Bocqueho"], "rarity": 3.6},
+        {"id": "yay", "name": "yay", "aliases": ["Jaccob Whiteaker"], "rarity": 20.5}
+      ]
+    },
+    {
+      "id": "jogadores-47",
+      "question": "Cite um técnico (coach) de um time que jogou o VALORANT Champions 2024 (Seul)",
+      "hint": "Um técnico por time.",
+      "rarity_estimated": true,
+      "note": "Staff 'head coach'/'coach' na Liquipedia (VCT/2024/Champions); 1 por time (16 de 16 times). Fonte: https://liquipedia.net/valorant/VCT/2024/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "itopata", "name": "Itopata", "aliases": [], "rarity": 5.9},
+        {"id": "joshrt", "name": "JoshRT", "aliases": [], "rarity": 5.9},
+        {"id": "atom", "name": "Atom", "aliases": [], "rarity": 5.9},
+        {"id": "kaplan", "name": "kaplan", "aliases": [], "rarity": 5.9},
+        {"id": "muggle", "name": "Muggle", "aliases": [], "rarity": 5.9},
+        {"id": "nathand", "name": "NaThanD", "aliases": [], "rarity": 5.9},
+        {"id": "destroyer", "name": "destroyeR", "aliases": [], "rarity": 5.9},
+        {"id": "bail", "name": "bail", "aliases": [], "rarity": 5.9},
+        {"id": "elmapuddy", "name": "Elmapuddy", "aliases": [], "rarity": 5.9},
+        {"id": "gorilla", "name": "Gorilla", "aliases": [], "rarity": 5.9},
+        {"id": "neilzinho", "name": "neilzinho", "aliases": [], "rarity": 5.9},
+        {"id": "gais", "name": "GAIS", "aliases": [], "rarity": 5.9},
+        {"id": "solo", "name": "solo", "aliases": [], "rarity": 11.8},
+        {"id": "termi", "name": "termi", "aliases": [], "rarity": 5.9},
+        {"id": "alecks", "name": "alecks", "aliases": [], "rarity": 5.9},
+        {"id": "frost", "name": "FrosT", "aliases": [], "rarity": 5.9}
+      ]
+    },
+    {
+      "id": "jogadores-48",
+      "question": "Cite um técnico (coach) de um time que jogou o VALORANT Champions 2023 (Los Angeles)",
+      "hint": "Um técnico por time.",
+      "rarity_estimated": true,
+      "note": "Staff 'head coach'/'coach' na Liquipedia (VCT/2023/Champions); 1 por time (16 de 16 times). Fonte: https://liquipedia.net/valorant/VCT/2023/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {"id": "frod", "name": "fRoD", "aliases": [], "rarity": 4.3},
+        {"id": "chet", "name": "Chet", "aliases": [], "rarity": 4.3},
+        {"id": "potter", "name": "potter", "aliases": [], "rarity": 4.3},
+        {"id": "atom", "name": "Atom", "aliases": [], "rarity": 4.3},
+        {"id": "mini", "name": "mini", "aliases": [], "rarity": 4.3},
+        {"id": "emil", "name": "eMIL", "aliases": [], "rarity": 4.3},
+        {"id": "gais", "name": "GAIS", "aliases": [], "rarity": 4.3},
+        {"id": "pipson", "name": "pipsoN", "aliases": [], "rarity": 4.3},
+        {"id": "alecks", "name": "alecks", "aliases": [], "rarity": 4.3},
+        {"id": "termi", "name": "termi", "aliases": [], "rarity": 4.3},
+        {"id": "autumn", "name": "Autumn", "aliases": [], "rarity": 34.8},
+        {"id": "xqq", "name": "XQQ", "aliases": [], "rarity": 4.3},
+        {"id": "after", "name": "AfteR", "aliases": [], "rarity": 4.3},
+        {"id": "jexen", "name": "JeXeN", "aliases": [], "rarity": 4.3},
+        {"id": "nathand", "name": "NaThanD", "aliases": [], "rarity": 4.3},
+        {"id": "d00mbr0s", "name": "d00mbr0s", "aliases": [], "rarity": 4.3}
+      ]
     }
   ]
 }

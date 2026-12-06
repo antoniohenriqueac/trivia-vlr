@@ -3684,6 +3684,516 @@
           "rarity": 2.3
         }
       ]
+    },
+    {
+      "id": "mapas-21",
+      "question": "Cite um mapa que fez parte do pool do VALORANT Champions 2022 (Istambul)",
+      "hint": "Pool de mapas do campeonato.",
+      "rarity_estimated": true,
+      "note": "Campos map1..map7 do Infobox league da Liquipedia (VCT/2022/Champions). Rótulo do mapa em PT igual ao nome oficial. Fonte: https://liquipedia.net/valorant/VCT/2022/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "bind",
+          "name": "Bind",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "haven",
+          "name": "Haven",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "ascent",
+          "name": "Ascent",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "icebox",
+          "name": "Icebox",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "breeze",
+          "name": "Breeze",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "fracture",
+          "name": "Fracture",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "pearl",
+          "name": "Pearl",
+          "aliases": [],
+          "rarity": 14.3
+        }
+      ]
+    },
+    {
+      "id": "mapas-22",
+      "question": "Cite um mapa que fez parte do pool do VALORANT Champions 2023 (Los Angeles)",
+      "hint": "Pool de mapas do campeonato.",
+      "rarity_estimated": true,
+      "note": "Campos map1..map7 do Infobox league da Liquipedia (VCT/2023/Champions). Rótulo do mapa em PT igual ao nome oficial. Fonte: https://liquipedia.net/valorant/VCT/2023/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "ascent",
+          "name": "Ascent",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "fracture",
+          "name": "Fracture",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "split",
+          "name": "Split",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "bind",
+          "name": "Bind",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "lotus",
+          "name": "Lotus",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "pearl",
+          "name": "Pearl",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "haven",
+          "name": "Haven",
+          "aliases": [],
+          "rarity": 14.3
+        }
+      ]
+    },
+    {
+      "id": "mapas-23",
+      "question": "Cite um mapa que fez parte do pool do VALORANT Champions 2024 (Seul)",
+      "hint": "Pool de mapas do campeonato.",
+      "rarity_estimated": true,
+      "note": "Campos map1..map7 do Infobox league da Liquipedia (VCT/2024/Champions). Rótulo do mapa em PT igual ao nome oficial. Fonte: https://liquipedia.net/valorant/VCT/2024/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "ascent",
+          "name": "Ascent",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "bind",
+          "name": "Bind",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "haven",
+          "name": "Haven",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "icebox",
+          "name": "Icebox",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "abyss",
+          "name": "Abyss",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "sunset",
+          "name": "Sunset",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "lotus",
+          "name": "Lotus",
+          "aliases": [],
+          "rarity": 14.3
+        }
+      ]
+    },
+    {
+      "id": "mapas-24",
+      "question": "Cite um mapa que fez parte do pool do VALORANT Champions 2025 (Paris)",
+      "hint": "Pool de mapas do campeonato.",
+      "rarity_estimated": true,
+      "note": "Campos map1..map7 do Infobox league da Liquipedia (VCT/2025/Champions). Rótulo do mapa em PT igual ao nome oficial. Fonte: https://liquipedia.net/valorant/VCT/2025/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "abyss",
+          "name": "Abyss",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "ascent",
+          "name": "Ascent",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "bind",
+          "name": "Bind",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "corrode",
+          "name": "Corrode",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "haven",
+          "name": "Haven",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "lotus",
+          "name": "Lotus",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "sunset",
+          "name": "Sunset",
+          "aliases": [],
+          "rarity": 14.3
+        }
+      ]
+    },
+    {
+      "id": "mapas-25",
+      "question": "Cite um mapa que fez parte do pool do VALORANT Champions 2026 (Xangai)",
+      "hint": "Pool de mapas do campeonato.",
+      "rarity_estimated": true,
+      "note": "Campos map1..map7 do Infobox league da Liquipedia (VCT/2026/Champions). Rótulo do mapa em PT igual ao nome oficial. Fonte: https://liquipedia.net/valorant/VCT/2026/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "abyss",
+          "name": "Abyss",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "ascent",
+          "name": "Ascent",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "split",
+          "name": "Split",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "sunset",
+          "name": "Sunset",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "summit",
+          "name": "Summit",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "haven",
+          "name": "Haven",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "lotus",
+          "name": "Lotus",
+          "aliases": [],
+          "rarity": 14.3
+        }
+      ]
+    },
+    {
+      "id": "mapas-26",
+      "question": "Cite um mapa que fez parte do pool do LOCK//IN São Paulo 2023",
+      "hint": "Pool de mapas do campeonato.",
+      "rarity_estimated": true,
+      "note": "Campos map1..map7 do Infobox league da Liquipedia (VCT/2023/LOCK IN). Rótulo do mapa em PT igual ao nome oficial. Fonte: https://liquipedia.net/valorant/VCT/2023/LOCK_IN (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "ascent",
+          "name": "Ascent",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "fracture",
+          "name": "Fracture",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "haven",
+          "name": "Haven",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "icebox",
+          "name": "Icebox",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "lotus",
+          "name": "Lotus",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "pearl",
+          "name": "Pearl",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "split",
+          "name": "Split",
+          "aliases": [],
+          "rarity": 14.3
+        }
+      ]
+    },
+    {
+      "id": "mapas-27",
+      "question": "Cite um mapa que fez parte do pool do VALORANT Masters Madri 2024",
+      "hint": "Pool de mapas do campeonato.",
+      "rarity_estimated": true,
+      "note": "Campos map1..map7 do Infobox league da Liquipedia (VCT/2024/Stage 1/Masters). Rótulo do mapa em PT igual ao nome oficial. Fonte: https://liquipedia.net/valorant/VCT/2024/Stage_1/Masters (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "ascent",
+          "name": "Ascent",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "bind",
+          "name": "Bind",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "breeze",
+          "name": "Breeze",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "icebox",
+          "name": "Icebox",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "split",
+          "name": "Split",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "sunset",
+          "name": "Sunset",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "lotus",
+          "name": "Lotus",
+          "aliases": [],
+          "rarity": 14.3
+        }
+      ]
+    },
+    {
+      "id": "mapas-28",
+      "question": "Cite um mapa que fez parte do pool do VALORANT Masters Santiago 2026",
+      "hint": "Pool de mapas do campeonato.",
+      "rarity_estimated": true,
+      "note": "Campos map1..map7 do Infobox league da Liquipedia (VCT/2026/Stage 1/Masters). Rótulo do mapa em PT igual ao nome oficial. Fonte: https://liquipedia.net/valorant/VCT/2026/Stage_1/Masters (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "abyss",
+          "name": "Abyss",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "breeze",
+          "name": "Breeze",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "bind",
+          "name": "Bind",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "corrode",
+          "name": "Corrode",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "haven",
+          "name": "Haven",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "pearl",
+          "name": "Pearl",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "split",
+          "name": "Split",
+          "aliases": [],
+          "rarity": 14.3
+        }
+      ]
+    },
+    {
+      "id": "mapas-29",
+      "question": "Cite um mapa que fez parte do pool do VALORANT Masters Toronto 2025",
+      "hint": "Pool de mapas do campeonato.",
+      "rarity_estimated": true,
+      "note": "Campos map1..map7 do Infobox league da Liquipedia (VCT/2025/Stage 2/Masters). Rótulo do mapa em PT igual ao nome oficial. Fonte: https://liquipedia.net/valorant/VCT/2025/Stage_2/Masters (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "ascent",
+          "name": "Ascent",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "haven",
+          "name": "Haven",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "icebox",
+          "name": "Icebox",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "lotus",
+          "name": "Lotus",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "pearl",
+          "name": "Pearl",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "split",
+          "name": "Split",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "sunset",
+          "name": "Sunset",
+          "aliases": [],
+          "rarity": 14.3
+        }
+      ]
+    },
+    {
+      "id": "mapas-30",
+      "question": "Cite um mapa que fez parte do pool do VALORANT Champions 2021 (Berlim)",
+      "hint": "Pool de mapas do campeonato.",
+      "rarity_estimated": true,
+      "note": "Campos map1..map7 do Infobox league da Liquipedia (VCT/2021/Champions). Rótulo do mapa em PT igual ao nome oficial. Fonte: https://liquipedia.net/valorant/VCT/2021/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "bind",
+          "name": "Bind",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "haven",
+          "name": "Haven",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "split",
+          "name": "Split",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "ascent",
+          "name": "Ascent",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "icebox",
+          "name": "Icebox",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "breeze",
+          "name": "Breeze",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "fracture",
+          "name": "Fracture",
+          "aliases": [],
+          "rarity": 14.3
+        }
+      ]
     }
   ]
 }
