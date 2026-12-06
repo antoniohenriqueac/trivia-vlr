@@ -7,6 +7,7 @@ import {
   ehDificuldade,
   estiloRecorte,
   maxPartida,
+  nomeExibido,
   pontosBase,
   sortearRecorte,
   cliqueParaNorm,
@@ -208,7 +209,7 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
             alt="Foto${zoomado ? ` (recorte com zoom ${fmtX(rec.zoom)})` : ''} de um lugar do mapa ${esc(mapa.nome)} — onde ela foi tirada?" />
           ${zoomado ? `<figcaption class="mp-foto-zoom-tag">${DIFICULDADES[difPartida].nome} · zoom ${fmtX(rec.zoom)}</figcaption>` : ''}
         </figure>`
-      : `<div class="mp-nome-card"><span class="mp-nome-rot">Callout</span><b class="mp-nome">${esc(loc.nome)}</b><span class="mp-nome-mapa">${esc(mapa.nome)}</span></div>`;
+      : `<div class="mp-nome-card"><span class="mp-nome-rot">Callout</span><b class="mp-nome">${esc(nomeExibido(loc))}</b><span class="mp-nome-mapa">${esc(mapa.nome)}</span></div>`;
     root.innerHTML = `<section class="card mapas">
         ${cabecalho()}
         ${seletor()}
@@ -316,7 +317,7 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
     }
     const ultima = rodadas.length >= locais.length;
     acoes.innerHTML = `<div class="mp-revela" role="status">
-        <p class="mp-revela-nome">${esc(loc.nome)}</p>
+        <p class="mp-revela-nome">${esc(nomeExibido(loc))}</p>
         <p class="mp-revela-num"><span>a <b>${fmtDist(r!.dist)}</b></span><span class="mp-revela-pts">+${formatPoints(r!.pontos)} pts${r!.base !== undefined ? ` <small>(${formatPoints(r!.base)} ${fmtX(DIFICULDADES[difPartida].mult)})</small>` : ''}</span></p>
       </div>
       <button type="button" class="btn primary big mp-confirmar" data-proxima>${ultima ? 'Ver resultado' : 'Próxima rodada →'}</button>`;
@@ -382,7 +383,7 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
         const mapa = loc ? mapaDe(loc.mapa).nome : '';
         return `<li class="res-row"><div class="res-top">
             <span class="res-n">${i + 1}</span>
-            <span class="res-q">${esc(loc?.nome ?? r.id)} <span class="muted">· ${esc(mapa)}</span></span>
+            <span class="res-q">${esc(loc ? nomeExibido(loc) : r.id)} <span class="muted">· ${esc(mapa)}</span></span>
             <span class="res-pts">${formatPoints(r.pontos)}</span></div>
             <div class="res-a muted">Distância: ${fmtDist(r.dist)}${r.base !== undefined ? ` · ${formatPoints(r.base)} pts × ${fmtX(difInfo.mult).replace('×', '')}` : ''}</div></li>`;
       })

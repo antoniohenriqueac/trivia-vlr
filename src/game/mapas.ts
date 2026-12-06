@@ -159,7 +159,10 @@ export interface MapaInfo {
 export interface LocalFoto extends Ponto {
   id: string;
   mapa: string;
+  /** Nome oficial em inglês (título da wiki = superRegion + region da valorant-api). */
   nome: string;
+  /** Nome oficial em pt-BR (valorant-api ?language=pt-BR); ausente → usa `nome`. */
+  nomePt?: string;
   /** 1 = foto de spike site. */
   site: 0 | 1;
   foto: string;
@@ -169,7 +172,10 @@ export interface LocalFoto extends Ponto {
 export interface LocalCallout extends Ponto {
   id: string;
   mapa: string;
+  /** Nome oficial em inglês ("superRegion region"). */
   nome: string;
+  /** Nome oficial em pt-BR; ausente → usa `nome`. */
+  nomePt?: string;
   fonte: 'wiki' | 'api';
 }
 
@@ -183,6 +189,9 @@ export type Variante = 'foto' | 'nome';
 
 /** Uma rodada: o id do local na lista da variante. */
 export type Local = LocalFoto | LocalCallout;
+
+/** Nome mostrado ao jogador: o oficial em pt-BR, ou o inglês se faltar a tradução. */
+export const nomeExibido = (l: { nome: string; nomePt?: string }): string => l.nomePt?.trim() || l.nome;
 
 export function locaisDaVariante(dados: DadosMapas, v: Variante): Local[] {
   return v === 'foto' ? dados.fotos : dados.callouts;

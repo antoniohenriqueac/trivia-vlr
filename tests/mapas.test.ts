@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import dadosJson from '../src/data/mapas.json';
 import locaisWiki from '../scripts/mapas/locais-wiki.json';
 import calloutsOficiais from '../scripts/mapas/callouts-oficiais.json';
+import nomesPtJson from '../scripts/mapas/nomes-pt-BR.json';
+import { buscarNomePt, montarNomePt, nomePtBR } from '../scripts/mapas/nomes-pt.mjs';
 import {
   DIFICULDADES,
   PONTOS_MAX_RODADA,
@@ -17,6 +19,7 @@ import {
   estiloRecorte,
   geradorComSeed,
   maxPartida,
+  nomeExibido,
   pontosComMultiplicador,
   sortearRecorte,
   gradeMapas,
@@ -283,5 +286,62 @@ describe('mapas: dificuldade (zoom na foto)', () => {
       { id: 'b', palpite: null, dist: 0, pontos: 1500, base: 1000 },
     ];
     expect(gradeMapas(rs)).toBe('🟨🟩');
+  });
+});
+
+describe('mapas: nomes dos callouts em pt-BR', () => {
+  const tabela = nomesPtJson as { mapas: Record<string, Record<string, string>> };
+  const porMapa = (mapa: string, nome: string, lista: { mapa: string; nome: string; nomePt?: string }[]) =>
+    lista.find((l) => l.mapa === mapa && l.nome === nome);
+
+  it('a chave é mapa + nome em inglês: "Mid Bottom" muda conforme o mapa', () => {
+    expect(nomePtBR(tabela, 'Ascent', 'Mid Bottom')).toBe('Meio Baixo');
+    expect(nomePtBR(tabela, 'Sunset', 'Mid Bottom')).toBe('Meio Churros');
+    expect(nomePtBR(tabela, 'Corrode', 'Mid Bottom')).toBe('Meio Flor');
+    expect(nomePtBR(tabela, 'Summit', 'Mid Bottom')).toBe('Meio Fundo');
+    expect(nomePtBR(tabela, 'Ascent', 'A Lobby')).toBe('A Acesso');
+    expect(nomePtBR(tabela, 'Summit', 'A Lobby')).toBe('A Saguão');
+    expect(nomePtBR(tabela, 'Lotus', 'Attacker Side Spawn')).toBe('Base no Lado Atacante');
+    // sem diferenciar maiúsculas
+    expect(nomePtBR(tabela, 'sunset', 'mid bottom')).toBe('Meio Churros');
+  });
+
+  it('A Main → A Principal; Attacker Side Spawn → "Surgimento no Lado Atacante" (inversão)', () => {
+    expect(nomePtBR(tabela, 'Ascent', 'A Main')).toBe('A Principal');
+    expect(nomePtBR(tabela, 'Ascent', 'Attacker Side Spawn')).toBe('Surgimento no Lado Atacante');
+    expect(montarNomePt('no Lado Atacante', 'Surgimento')).toBe('Surgimento no Lado Atacante');
+    expect(montarNomePt('da Base', 'Porta')).toBe('Porta da Base');
+    expect(montarNomePt('A', 'Principal')).toBe('A Principal');
+    expect(montarNomePt('Meio', 'Baixo')).toBe('Meio Baixo');
+    expect(montarNomePt('Nordeste', 'Canto')).toBe('Nordeste Canto'); // "No…" sem espaço não é preposição
+  });
+
+  it('fallback: nome ou mapa desconhecido continua em inglês', () => {
+    expect(buscarNomePt(tabela, 'Ascent', 'Secret Tunnel')).toBeUndefined();
+    expect(nomePtBR(tabela, 'Ascent', 'Secret Tunnel')).toBe('Secret Tunnel');
+    expect(nomePtBR(tabela, 'Mapa Novo', 'A Main')).toBe('A Main');
+    expect(nomeExibido({ nome: 'Secret Tunnel' })).toBe('Secret Tunnel');
+    expect(nomeExibido({ nome: 'Secret Tunnel', nomePt: '  ' })).toBe('Secret Tunnel');
+    expect(nomeExibido({ nome: 'A Main', nomePt: 'A Principal' })).toBe('A Principal');
+  });
+
+  it('runtime: toda foto e todo callout têm nomePt igual ao da tabela (mapa + nome)', () => {
+    for (const l of [...dados.fotos, ...dados.callouts]) {
+      const mapa = dados.mapas.find((m) => m.id === l.mapa)!.nome;
+      expect(buscarNomePt(tabela, mapa, l.nome), `${mapa}: ${l.nome}`).toBeDefined();
+      expect(l.nomePt).toBe(nomePtBR(tabela, mapa, l.nome));
+    }
+    expect(porMapa('ascent', 'Mid Bottom', dados.callouts)?.nomePt).toBe('Meio Baixo');
+    expect(porMapa('sunset', 'Mid Bottom', dados.callouts)?.nomePt).toBe('Meio Churros');
+    expect(porMapa('ascent', 'Defender Side Spawn', dados.callouts)?.nomePt).toBe('Surgimento no Lado Defensor');
+    expect(nomeExibido(porMapa('ascent', 'A Main', dados.fotos)!)).toBe('A Principal');
+  });
+
+  it('"Só o nome" e o resultado da rodada mostram nomeExibido (pt-BR), nunca o nome em inglês direto', () => {
+    const ui = readFileSync('src/ui/mapas.ts', 'utf8');
+    expect(ui).toContain('<b class="mp-nome">${esc(nomeExibido(loc))}</b>');
+    expect(ui).toContain('<p class="mp-revela-nome">${esc(nomeExibido(loc))}</p>');
+    expect(ui).toMatch(/res-q">\$\{esc\(loc \? nomeExibido\(loc\)/);
+    expect(ui).not.toMatch(/\bloc\??\.nome\b/);
   });
 });
