@@ -50,7 +50,8 @@ import { mountVsPanel, mountVsSetup } from './ui/vs';
 import { mountVsOverlay } from './ui/vs-overlay';
 import { ACCOUNT_EVENT, flushQueue, getAccount, onlineEnabled, queueResult } from './online/api';
 import { triviaPayload } from './online/payload';
-import { rankedTeaserHtml } from './ui/ranked-teaser';
+import { ativarCartazRanked, rankedTeaserHtml } from './ui/ranked-teaser';
+import { mountRanked } from './ui/ranked';
 import {
   triviaCategories,
   triviaDailyAnswers,
@@ -101,6 +102,7 @@ function viewHub() {
       ${onlineEnabled() ? '<p class="hub-rank"><a class="btn" href="#/ranking">🏆 Ranking global</a></p>' : ''}
     </section>`;
   cleanup = mountHubStats(main);
+  void ativarCartazRanked(main);
 }
 
 function viewHome() {
@@ -1138,7 +1140,10 @@ function route() {
   else if (a === 'mapas' && b === 'chat' && !c) startMapasChat();
   else if (a === 'jogador' && !b) startJogador('diaria');
   else if (a === 'jogador' && b === 'livre' && !c) startJogador('livre');
-  else if (a === '1x1' && !b) {
+  else if (a === 'ranked' && (!b || (b === 'discord' && c && !d))) {
+    setTitle('Ranked');
+    cleanup = mountRanked(main, b === 'discord' ? c : undefined);
+  } else if (a === '1x1' && !b) {
     setTitle('1x1 ao vivo');
     cleanup = mountLiveLobby(main);
   } else if (a === '1x1' && b === 'novo' && c) {

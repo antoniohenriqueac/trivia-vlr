@@ -36,6 +36,11 @@ class_name = "SubathonRoom"
 name = "VSROOMS"
 class_name = "VsRoom"
 
+# Ranked: UM Durable Object para a fila de adversários (classe MatchQueue, nome fixo "fila").
+[[durable_objects.bindings]]
+name = "QUEUE"
+class_name = "MatchQueue"
+
 [[migrations]]
 tag = "v1-salas-1x1"
 new_sqlite_classes = ["LiveRoom"]
@@ -56,13 +61,24 @@ new_sqlite_classes = ["SubathonRoom"]
 tag = "v4-salas-vs"
 new_sqlite_classes = ["VsRoom"]
 
+# Fila do ranked (também aplicada pelo `wrangler deploy`). As anteriores ficam intactas.
+[[migrations]]
+tag = "v5-fila-ranked"
+new_sqlite_classes = ["MatchQueue"]
+
 [vars]
 # Origens extras no CORS (separadas por vírgula). As de produção e localhost já são liberadas no código.
 EXTRA_ORIGINS = ""
+# Ranked: login com Discord. O id do app é público; o segredo NÃO vai aqui:
+#     npx wrangler secret put DISCORD_CLIENT_SECRET
+# Enquanto os dois não existirem, o ranked aparece como "em breve" no site.
+DISCORD_CLIENT_ID = ""
+SITE_URL = "https://triviavlr.com.br"
 
 # Fecha os dias da Trivia (raridade congelada) às 02h30 de Brasília (05h30 UTC), depois da janela de graça.
+# Segunda 00h00 de Brasília (03h00 UTC): virada da semana do ranked (quem sobe e quem cai de liga).
 [triggers]
-crons = ["30 5 * * *"]
+crons = ["30 5 * * *", "0 3 * * 1"]
 
 [observability]
 enabled = true

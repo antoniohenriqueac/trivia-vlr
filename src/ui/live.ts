@@ -370,7 +370,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     }
     const host = info.data.players[0] ?? 'Alguém';
     const link = info.data.kind === 'link';
-    root.querySelector('[data-eyebrow]')!.textContent = `${KIND_LABEL[info.data.kind]} · ${LIVE_MODE_LABEL[info.data.mode]}`;
+    root.querySelector('[data-eyebrow]')!.textContent = `${info.data.ranked ? 'Ranked' : KIND_LABEL[info.data.kind]} · ${LIVE_MODE_LABEL[info.data.mode]}`;
     if (info.data.players.length >= 2) {
       return fail('<h1>Sala cheia</h1><p class="lead">Essa sala já tem dois jogadores. Se você é um deles, abra o link no aparelho em que entrou.</p>');
     }
@@ -470,7 +470,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
 
   function render() {
     if (!v) return;
-    root.querySelector('[data-eyebrow]')!.textContent = `${KIND_LABEL[v.kind]} · ${LIVE_MODE_LABEL[v.mode]}${v.matchNo > 1 ? ` · partida ${v.matchNo}` : ''}`;
+    root.querySelector('[data-eyebrow]')!.textContent = `${v.ranked ? 'Ranked' : KIND_LABEL[v.kind]} · ${LIVE_MODE_LABEL[v.mode]}${v.matchNo > 1 ? ` · partida ${v.matchNo}` : ''}`;
     root.dataset.mode = v.mode;
     root.dataset.kind = v.kind;
     root.dataset.phase = v.phase;
@@ -608,7 +608,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       case 'created':
         return s.link ? linkWaitHtml() : createdHtml();
       case 'waiting':
-        return s.link ? linkWaitHtml() : waitingHtml();
+        return s.link ? linkWaitHtml() : s.ranked ? rankedWaitHtml() : waitingHtml();
       case 'ready':
         return `<div class="live-countdown"><p class="reveal-label">${s.link ? 'Seu jogo começa em' : 'Largada sincronizada'}</p>
           <p class="live-cd" data-cd>3</p><p class="muted">${esc(RULE[s.mode])}</p></div>`;
@@ -683,6 +683,16 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       ${inviteShare()}
       <p class="live-pulse"><span class="resume-dot" aria-hidden="true"></span> Aguardando o oponente entrar…</p>
       <p class="fine">A sala fica aberta por 2 horas. Pode fechar esta aba: o link traz você de volta.</p>
+    </div>`;
+  }
+
+  /** Ranked: a fila já juntou os dois; a partida larga sozinha quando os dois conectam. */
+  function rankedWaitHtml(): string {
+    return `<div class="live-wait">
+      <h1>Partida encontrada!</h1>
+      <p class="lead">Você contra <b>${esc(oppName())}</b>. ${esc(RULE[v!.mode])}</p>
+      <p class="live-pulse">Esperando ${esc(oppName())} entrar na sala… a partida começa sozinha.</p>
+      <p class="fine">Quem não aparecer em 30 s perde a partida. Durante a partida, ficar mais de 45 s sem conexão conta como derrota.</p>
     </div>`;
   }
 
@@ -1164,7 +1174,10 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     const wantMe = s.rematch.includes(meSeat);
     const wantOpp = s.rematch.includes(oSeat);
     const oppGone = !s.players[oSeat]?.connected;
-    const rematch = s.link
+    const rematch = s.ranked
+      ? `<a class="btn primary big" href="#/ranked">Voltar ao ranked</a>
+         <p class="fine">O resultado já entrou na sua liga. Lá você busca a próxima partida.</p>`
+      : s.link
       ? `<button class="btn primary big" data-act="rematch">Revanche ⏳</button>
          <p class="fine">Vira um desafio novo para os dois — cada um joga quando puder.</p>`
       : wantMe
@@ -1173,10 +1186,10 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
           wantOpp ? `<p class="live-pulse"><b>${esc(oName)}</b> quer revanche!</p>` : oppGone ? `<p class="fine">${esc(oName)} saiu da sala.</p>` : ''
         }`;
     const shareText = [
-      `${s.link ? '⏳' : '⚔️'} Trivia VLR · ${KIND_LABEL[s.kind]} de ${LIVE_MODE_LABEL[s.mode]}`,
+      s.ranked ? '🏅 Trivia VLR · Ranked (Duelo de Mapas)' : `${s.link ? '⏳' : '⚔️'} Trivia VLR · ${KIND_LABEL[s.kind]} de ${LIVE_MODE_LABEL[s.mode]}`,
       `${res.winner === meSeat ? '🏆 ' : ''}${meName} ${scoreShort(meSeat)} × ${scoreShort(oSeat)} ${oName}${res.winner === oSeat ? ' 🏆' : ''}`,
-      'Me desafia também:',
-      `${location.href.split('#')[0]}#/1x1`,
+      s.ranked ? 'Vem pro ranked:' : 'Me desafia também:',
+      `${location.href.split('#')[0]}${s.ranked ? '#/ranked' : '#/1x1'}`,
     ].join('\n');
     return `<div class="live-result">
       <h1 class="duel-headline">${esc(headline)}</h1>
@@ -1188,7 +1201,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
         <button class="btn" data-act="share-result">Compartilhar resultado</button>
         <p class="fine" role="status" data-share-status>Sem spoiler: não mostra respostas.</p>
       </div>
-      <div class="hero-actions"><a class="btn" href="#/1x1">Novo desafio</a><a class="btn" href="#/ranking/1x1">Ranking 1x1</a><a class="btn" href="#/">Jogos</a></div>
+      <div class="hero-actions">${s.ranked ? '' : '<a class="btn" href="#/1x1">Novo desafio</a><a class="btn" href="#/ranking/1x1">Ranking 1x1</a>'}<a class="btn" href="#/">Jogos</a></div>
       ${revealHtml()}
     </div>`;
   }

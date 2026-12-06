@@ -1,4 +1,4 @@
-import { rankedTeaserHtml } from './ranked-teaser';
+import { ativarCartazRanked, rankedTeaserHtml } from './ranked-teaser';
 import { formatDateBR } from '../game/daily';
 import { formatPoints, formatRarity } from '../game/scoring';
 import {
@@ -294,6 +294,7 @@ export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug
     <div data-rk-board aria-live="polite"><p class="muted">Carregando…</p></div>
   </section>`;
 
+  void ativarCartazRanked(main);
   const board = main.querySelector<HTMLElement>('[data-rk-board]')!;
   const accountBox = main.querySelector<HTMLElement>('[data-rk-account]')!;
 

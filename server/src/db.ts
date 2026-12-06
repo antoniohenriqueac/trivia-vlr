@@ -269,7 +269,8 @@ export async function insertLiveResults(db: D1Database, rows: LiveResultRow[]) {
 
 /** Vitórias/derrotas/empates por jogador no intervalo (`modes` vazio = todos os modos do 1x1). */
 export async function duelStandings(db: D1Database, modes: string[], from: string, to: string): Promise<DuelStanding[]> {
-  const modeSql = modes.length ? ` AND l.mode IN (${modes.map(() => '?').join(', ')})` : '';
+  // Sem modo escolhido = todos os jogos do 1x1; as partidas do ranked têm ranking próprio (ligas).
+  const modeSql = modes.length ? ` AND l.mode IN (${modes.map(() => '?').join(', ')})` : " AND l.mode NOT LIKE 'ranked_%'";
   const rows = await db
     .prepare(
       `SELECT l.player_id AS playerId, p.nickname AS nickname,

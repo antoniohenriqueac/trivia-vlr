@@ -1,0 +1,233 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { REVELA_DUELO_MS } from '../../src/game/duelo';
+import { createApp } from '../src/app';
+import { COUNTDOWN_MS, RANKED_JOIN_MS } from '../src/live/engine';
+import { localDoItem, type DueloGame } from '../src/live/modes/duelo';
+import { QueueHost, type QueuePlayer } from '../src/ranked/queue';
+import { createRankedRoom } from '../src/ranked/queue-do';
+import { rankedPlayer, recentSeen } from '../src/ranked/store';
+import { createTestDb } from './d1-sqlite';
+import { fakeRooms } from './live-fakes';
+
+/** Ranked pela API: vínculo com o Discord (simulado), fila, sala ranked, rating no fim. */
+
+let clock = Date.parse('2026-12-02T18:00:00Z');
+let db: ReturnType<typeof createTestDb>;
+let rooms: ReturnType<typeof fakeRooms>;
+let env: any;
+let ipSeq = 0;
+/** O "Discord": cada `code` de login vira um usuário. */
+let discordUsers: Record<string, { id: string; username: string }>;
+let discordCalls: { url: string; body?: string }[];
+
+const fakeFetch = (async (input: any, init?: any) => {
+  const url = String(input);
+  discordCalls.push({ url, body: init?.body ? String(init.body) : undefined });
+  if (url.endsWith('/oauth2/token')) {
+    const code = new URLSearchParams(String(init.body)).get('code')!;
+    return discordUsers[code] ? Response.json({ access_token: `at-${code}` }) : new Response('{}', { status: 400 });
+  }
+  if (url.endsWith('/users/@me')) {
+    const code = String(init.headers.Authorization).replace('Bearer at-', '');
+    return Response.json(discordUsers[code]);
+  }
+  return new Response('?', { status: 404 });
+}) as typeof fetch;
+
+const app = createApp({ now: () => new Date(clock), fetch: fakeFetch });
+
+beforeEach(() => {
+  clock = Date.parse('2026-12-02T18:00:00Z');
+  db = createTestDb();
+  rooms = fakeRooms(db.db, () => clock);
+  const fila = new QueueHost({ now: () => clock, createRoom: (a: QueuePlayer, b: QueuePlayer) => createRankedRoom({ DB: db.db, ROOMS: rooms.ns }, a, b) });
+  const queueNs = {
+    idFromName: (n: string) => n,
+    get: () => ({
+      fetch: async (url: string, init: RequestInit) => {
+        const body = JSON.parse(String(init.body));
+        return Response.json(new URL(url).pathname === '/beat' ? await fila.beat(body.player) : fila.leave(body.playerId));
+      },
+    }),
+  };
+  env = { DB: db.db, EXTRA_ORIGINS: '', ROOMS: rooms.ns, QUEUE: queueNs, DISCORD_CLIENT_ID: 'cid', DISCORD_CLIENT_SECRET: 'segredo', SITE_URL: 'https://triviavlr.com.br' };
+  discordUsers = {};
+  discordCalls = [];
+});
+
+async function call(method: string, path: string, opts: { token?: string; body?: unknown; origin?: string } = {}) {
+  const headers: Record<string, string> = { 'CF-Connecting-IP': `10.2.0.${++ipSeq % 250}` };
+  if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
+  if (opts.origin) headers.Origin = opts.origin;
+  if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
+  const res = await app.request(`https://api.test${path}`, { method, headers, body: opts.body === undefined ? undefined : JSON.stringify(opts.body) }, env);
+  return { status: res.status, json: (await res.json().catch(() => null)) as any, location: res.headers.get('Location') };
+}
+
+async function newPlayer(nickname: string) {
+  const r = await call('POST', '/api/players', { body: { nickname } });
+  expect(r.status).toBe(201);
+  return r.json as { playerId: string; token: string; nickname: string };
+}
+
+/** Faz o login com o Discord `discordId` para a conta. Devolve para onde o navegador foi mandado. */
+async function vincular(token: string, discordId: string, origin?: string) {
+  const start = await call('POST', '/api/auth/discord/start', { token, origin });
+  if (start.status !== 200) return start;
+  const state = new URL(start.json.url).searchParams.get('state')!;
+  discordUsers[`code-${discordId}`] = { id: discordId, username: `user${discordId}` };
+  return call('GET', `/api/auth/discord/callback?code=code-${discordId}&state=${encodeURIComponent(state)}`);
+}
+
+async function vinculado(nickname: string, discordId: string) {
+  const p = await newPlayer(nickname);
+  expect((await vincular(p.token, discordId)).location).toBe('https://triviavlr.com.br/#/ranked/discord/ok');
+  return p;
+}
+
+describe('vínculo com o Discord', () => {
+  it('começa o login com a URL certa e, na volta, grava o vínculo', async () => {
+    const p = await newPlayer('Ana Clara');
+    const start = await call('POST', '/api/auth/discord/start', { token: p.token, origin: 'http://localhost:5173' });
+    expect(start.status).toBe(200);
+    const u = new URL(start.json.url);
+    expect(u.origin + u.pathname).toBe('https://discord.com/oauth2/authorize');
+    expect(Object.fromEntries(u.searchParams)).toMatchObject({ client_id: 'cid', response_type: 'code', scope: 'identify', redirect_uri: 'https://api.test/api/auth/discord/callback' });
+    discordUsers.c1 = { id: '123456789', username: 'ana' };
+    const back = await call('GET', `/api/auth/discord/callback?code=c1&state=${u.searchParams.get('state')}`);
+    expect(back.status).toBe(302);
+    expect(back.location).toBe('http://localhost:5173/#/ranked/discord/ok');
+    // O segredo vai só para o Discord, no corpo do pedido do token.
+    expect(discordCalls[0].body).toContain('client_secret=segredo');
+    const me = await call('GET', '/api/ranked/me', { token: p.token });
+    expect(me.json.discord).toEqual({ configured: true, linked: true, name: 'ana' });
+    // O mesmo `state` não vale duas vezes.
+    expect((await call('GET', `/api/auth/discord/callback?code=c1&state=${u.searchParams.get('state')}`)).location).toMatch(/discord\/expirou$/);
+  });
+
+  it('origem desconhecida volta para o site de produção; state inventado não vincula', async () => {
+    const p = await newPlayer('Beto Vlr');
+    expect((await vincular(p.token, '222222', 'https://malvado.example')).location).toBe('https://triviavlr.com.br/#/ranked/discord/ok');
+    const q = await newPlayer('Caio Vlr');
+    expect((await call('GET', '/api/auth/discord/callback?code=x&state=inventado')).location).toMatch(/discord\/expirou$/);
+    expect((await call('GET', '/api/ranked/me', { token: q.token })).json.discord.linked).toBe(false);
+  });
+
+  it('um Discord serve a uma conta só; conta já vinculada não vincula de novo', async () => {
+    const a = await vinculado('Ana Clara', '111111');
+    const b = await newPlayer('Beto Vlr');
+    expect((await vincular(b.token, '111111')).location).toMatch(/discord\/em-uso$/);
+    expect((await call('GET', '/api/ranked/me', { token: b.token })).json.discord.linked).toBe(false);
+    expect((await call('POST', '/api/auth/discord/start', { token: a.token })).status).toBe(409);
+  });
+
+  it('exige conta; sem configuração responde 503; usuário cancelou não vincula', async () => {
+    expect((await call('POST', '/api/auth/discord/start')).status).toBe(401);
+    const p = await newPlayer('Ana Clara');
+    const start = await call('POST', '/api/auth/discord/start', { token: p.token });
+    const state = new URL(start.json.url).searchParams.get('state');
+    expect((await call('GET', `/api/auth/discord/callback?error=access_denied&state=${state}`)).location).toMatch(/discord\/cancelado$/);
+    env.DISCORD_CLIENT_SECRET = '';
+    expect((await call('GET', '/api/ranked/status')).json).toEqual({ open: false });
+    expect((await call('POST', '/api/auth/discord/start', { token: p.token })).status).toBe(503);
+  });
+});
+
+describe('fila e partida ranked', () => {
+  it('a fila exige conta e Discord vinculado', async () => {
+    expect((await call('POST', '/api/ranked/queue')).status).toBe(401);
+    const p = await newPlayer('Sem Discord');
+    const r = await call('POST', '/api/ranked/queue', { token: p.token });
+    expect(r.status).toBe(403);
+    expect(r.json.needsDiscord).toBe(true);
+  });
+
+  it('novato: situação inicial (colocação 0/10, sem liga, sem grupo)', async () => {
+    const p = await vinculado('Ana Clara', '111111');
+    const me = await call('GET', '/api/ranked/me', { token: p.token });
+    expect((await call('GET', '/api/ranked/status')).json).toEqual({ open: true });
+    expect(me.json).toMatchObject({ open: true, league: null, placement: { played: 0, total: 10, done: false }, entry: null, group: null, last: null });
+    expect(me.json.leagues).toHaveLength(9);
+    expect(me.json.week).toMatchObject({ from: '2026-11-30', endsAt: Date.parse('2026-12-07T03:00:00Z') });
+  });
+
+  it('dois na fila viram uma sala; a partida larga sozinha, e o resultado mexe no rating (fora do ranking 1x1)', async () => {
+    const a = await vinculado('Ana Clara', '111111');
+    const b = await vinculado('Beto Vlr', '222222');
+    expect((await call('POST', '/api/ranked/queue', { token: a.token })).json).toMatchObject({ status: 'waiting', inQueue: 1 });
+    clock += 2000;
+    const mb = (await call('POST', '/api/ranked/queue', { token: b.token })).json;
+    expect(mb).toMatchObject({ status: 'matched', opponent: 'Ana Clara' });
+    clock += 2000;
+    const ma = (await call('POST', '/api/ranked/queue', { token: a.token })).json;
+    expect(ma).toMatchObject({ status: 'matched', code: mb.code, opponent: 'Beto Vlr' });
+    expect(ma.ticket).not.toBe(mb.ticket);
+
+    const room = rooms.room(ma.code);
+    const wa = (await room.connect(ma.ticket))!;
+    expect(wa.state).toMatchObject({ phase: 'waiting', ranked: true, mode: 'duelo' });
+    await room.send(wa, { t: 'ready' });
+    expect(wa.last('error').error).toMatch(/larga sozinha/);
+    const wb = (await room.connect(mb.ticket))!;
+    expect(wb.state.phase).toBe('ready'); // os dois conectaram: contagem, sem "pronto"
+    clock += COUNTDOWN_MS;
+    await room.runAlarm();
+    expect(wa.state.phase).toBe('playing');
+
+    // A acerta em cheio, B erra feio, até a vida de B zerar.
+    for (let guard = 0; guard < 20 && wa.state.phase === 'playing'; guard++) {
+      const g = room.stored!.game as DueloGame;
+      const it = g.itens[g.round];
+      const l = localDoItem(it);
+      const certo = it.oculto ? [l.x, l.y, l.mapa] : [l.x, l.y];
+      const longe = [l.x < 0.5 ? 1 : 0, l.y < 0.5 ? 1 : 0, ...(it.oculto ? [l.mapa] : [])];
+      clock += 1000;
+      await room.send(wa, { t: 'move', m: { t: 'pin', round: g.round, p: certo } });
+      await room.send(wb, { t: 'move', m: { t: 'pin', round: g.round, p: longe } });
+      clock += REVELA_DUELO_MS;
+      await room.runAlarm();
+    }
+    expect(wa.state).toMatchObject({ phase: 'finished', result: { winner: wa.seat, reason: 'vida' } });
+    await room.send(wa, { t: 'rematch' });
+    expect(wa.last('error').error).toMatch(/não há revanche/);
+
+    expect(await rankedPlayer(db.db, a.playerId)).toMatchObject({ rating: 1020, games: 1, wins: 1, lastOpponent: b.playerId });
+    expect(await rankedPlayer(db.db, b.playerId)).toMatchObject({ rating: 980, games: 1, losses: 1 });
+    expect((await recentSeen(db.db, [a.playerId])).length).toBeGreaterThan(0);
+    const modos = db.raw.prepare('SELECT DISTINCT mode FROM live_results').all();
+    expect(modos).toEqual([{ mode: 'ranked_duelo' }]);
+    expect((await call('GET', '/api/leaderboard/1x1')).json.entries).toEqual([]);
+    expect((await call('GET', '/api/ranked/me', { token: a.token })).json).toMatchObject({ placement: { played: 1 }, record: { games: 1, wins: 1 } });
+  });
+
+  it('quem não aparece na sala em 30 s perde; se ninguém aparece, ninguém ganha', async () => {
+    const a = await vinculado('Ana Clara', '111111');
+    const b = await vinculado('Beto Vlr', '222222');
+    await call('POST', '/api/ranked/queue', { token: a.token });
+    const mb = (await call('POST', '/api/ranked/queue', { token: b.token })).json;
+    const room = rooms.room(mb.code);
+    const wb = (await room.connect(mb.ticket))!;
+    clock += RANKED_JOIN_MS;
+    await room.runAlarm();
+    expect(wb.state).toMatchObject({ phase: 'finished', result: { winner: wb.seat, reason: 'abandono' } });
+    expect((await rankedPlayer(db.db, b.playerId)).wins).toBe(1);
+    expect((await rankedPlayer(db.db, a.playerId)).losses).toBe(1);
+  });
+
+  it('sair da fila antes de parear tira o jogador dela', async () => {
+    const a = await vinculado('Ana Clara', '111111');
+    const b = await vinculado('Beto Vlr', '222222');
+    await call('POST', '/api/ranked/queue', { token: a.token });
+    expect((await call('DELETE', '/api/ranked/queue', { token: a.token })).status).toBe(200);
+    expect((await call('POST', '/api/ranked/queue', { token: b.token })).json).toMatchObject({ status: 'waiting', inQueue: 1 });
+  });
+
+  it('terceiro não entra numa sala ranked', async () => {
+    const a = await vinculado('Ana Clara', '111111');
+    const b = await vinculado('Beto Vlr', '222222');
+    const c = await newPlayer('Curioso');
+    await call('POST', '/api/ranked/queue', { token: a.token });
+    const mb = (await call('POST', '/api/ranked/queue', { token: b.token })).json;
+    expect((await call('POST', `/api/live/rooms/${mb.code}/join`, { token: c.token })).status).toBe(409);
+  });
+});

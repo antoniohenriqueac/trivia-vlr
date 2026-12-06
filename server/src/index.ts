@@ -6,6 +6,7 @@ export { LiveRoom } from './live/room';
 export { StreamRoom } from './stream/room';
 export { SubathonRoom } from './subathon/room';
 export { VsRoom } from './vs/room';
+export { MatchQueue } from './ranked/queue-do';
 
 const app = createApp();
 const WS_ROUTE = /^\/api\/(live|stream|subathon|vs)\/rooms\/([A-Za-z0-9]{6})\/ws$/;

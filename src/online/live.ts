@@ -94,6 +94,8 @@ export interface RoomInfo {
   kind: RoomKind;
   phase: Phase;
   players: string[];
+  /** Partida do ranked (criada pela fila). */
+  ranked?: boolean;
   /** Só por link: quem já jogou, quem ganhou e o prazo (null depois do resultado). */
   played?: boolean[];
   winner?: number | null;
@@ -167,6 +169,8 @@ export interface RoomView<G = unknown> {
   result: { startedAt: number; endedAt: number; winner: number | null; reason: string; outcomes: LiveOutcome[] } | null;
   rematch: number[];
   kind: RoomKind;
+  /** Partida do ranked: larga sozinha quando os dois conectam, sem revanche. */
+  ranked?: boolean;
   /** Só por link: prazo e a situação de cada um (o oponente sem spoiler). */
   link?: { expiresAt: number; me: SoloView; opp: SoloView | null };
 }
