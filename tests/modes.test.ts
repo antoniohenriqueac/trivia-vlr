@@ -16,7 +16,6 @@ describe('hub: card do Modo streamer', () => {
     const html = await menu('https://api.exemplo.dev');
     expect(html).toContain('href="#/stream"');
     expect(html).toContain('Modo streamer');
-    expect(html).toMatch(/class="mode-wrap mode-wide"/);
   });
 
   it('não expõe os links de palpite nem de overlay', async () => {
@@ -29,5 +28,27 @@ describe('hub: card do Modo streamer', () => {
     const html = await menu('');
     expect(html).not.toContain('#/stream');
     expect(html).not.toContain('#/1x1/novo');
+  });
+});
+
+describe('hub: os 6 jogos iguais', () => {
+  it('com a API: 6 cards do mesmo tipo, nenhum largo, na ordem', async () => {
+    const html = await menu('https://api.exemplo.dev');
+    expect(html).not.toContain('mode-wide');
+    const ids = [...html.matchAll(/data-mode="([^"]+)"/g)].map((m) => m[1]);
+    expect(ids).toEqual(['trivia', 'jogador', 'top5', 'maior-menor', 'mapas', 'stream']);
+  });
+
+  it('Mapas tem 1x1 ao vivo e por link, como Trivia, Jogador e Top 5', async () => {
+    const html = await menu('https://api.exemplo.dev');
+    for (const m of ['trivia', 'jogador', 'top5', 'mapas']) {
+      expect(html).toContain(`href="#/1x1/novo/${m}"`);
+      expect(html).toContain(`href="#/1x1/novo/${m}/link"`);
+    }
+  });
+
+  it('sem API: só os 4 jogos diários', async () => {
+    const html = await menu('');
+    expect([...html.matchAll(/data-mode="([^"]+)"/g)].map((m) => m[1])).toEqual(['trivia', 'jogador', 'top5', 'maior-menor']);
   });
 });
