@@ -32,7 +32,7 @@ import { mountTop5 } from './ui/top5';
 import { mountMaiorMenor } from './ui/maiormenor';
 import { RODADAS_DIARIA, computeMMStats } from './game/maiormenor';
 import { MAX_TENTATIVAS } from './game/top5';
-import { RODADAS_MAPAS } from './game/mapas';
+import { DIFICULDADES, RODADAS_MAPAS, isDificuldade, type Dificuldade, type Variante } from './game/mapas';
 import { modesMenu } from './ui/modes';
 import { hubStatsSlot, mountHubStats, mountNumbersPage } from './ui/numeros';
 import { gameName, navHtml } from './ui/nav';
@@ -714,16 +714,35 @@ function startMaiorMenor(mode: 'diaria' | 'livre') {
 
 // ---------------------------------------------------------------- Mapas (beta)
 
-/** O modo Mapas (e os ~70 KB de posições) vem num chunk separado, baixado só quando a pessoa abre o modo. */
-function startMapas(modo: 'solo' | 'diario') {
+type TelaMapas =
+  | { tela: 'jogos' | Variante }
+  | { tela: 'jogo'; variante: Variante; dificuldade: Dificuldade }
+  | { tela: 'diario' };
+
+/**
+ * Modo Mapas (chunk separado). Primeiro escolhe-se o jogo (#/mapas: Fotos ou Callouts), depois
+ * a dificuldade (#/mapas/fotos, #/mapas/callouts; o Difícil é o padrão) e só então entra-se
+ * no jogo (#/mapas/fotos/dificil…). O diário fica em #/mapas/diario.
+ */
+function startMapas(t0: TelaMapas) {
   const t = today();
-  setTitle(modo === 'diario' ? `Mapas · diário #${dailyNumber(t)}` : 'Mapas');
+  setTitle(
+    t0.tela === 'diario'
+      ? `Mapas · diário #${dailyNumber(t)}`
+      : t0.tela === 'jogo'
+        ? `Mapas · ${t0.variante === 'nome' ? 'Callouts' : 'Fotos'} (${DIFICULDADES[t0.dificuldade].nome})`
+        : t0.tela === 'jogos'
+          ? 'Mapas'
+          : `Mapas · ${t0.tela === 'nome' ? 'Callouts' : 'Fotos'}`,
+  );
   const seq = viewSeq;
   main.innerHTML = loadingHtml('Abrindo os mapas…');
   import('./ui/mapas')
-    .then(({ mountMapas }) => {
+    .then(({ mountMapas, mountMapasMenu }) => {
       if (!stillOn(seq)) return;
-      cleanup = mountMapas(main, store, { modo, today: t });
+      if (t0.tela === 'diario') cleanup = mountMapas(main, store, { modo: 'diario', today: t });
+      else if (t0.tela === 'jogo') cleanup = mountMapas(main, store, { modo: 'solo', variante: t0.variante, dificuldade: t0.dificuldade, today: t });
+      else cleanup = mountMapasMenu(main, store, { tela: t0.tela, today: t });
     })
     .catch(() => {
       if (!stillOn(seq)) return;
@@ -983,21 +1002,24 @@ function viewHelp() {
     </ul>
     <a class="btn" href="#/maior-ou-menor">Jogar o Maior ou menor</a>
     <h2>Mapas (beta)</h2>
-    <p>Estilo GeoGuessr: aparece a <b>foto de um lugar</b> de um mapa competitivo (o nome do mapa é mostrado) e você
-      clica no minimapa onde acha que ela foi tirada. Confirme e veja a posição certa, a distância e os pontos.</p>
+    <p>Estilo GeoGuessr, em <b>dois jogos</b>: em <b>Fotos</b> aparece a foto de um lugar de um mapa competitivo (o nome do
+      mapa é mostrado); em <b>Callouts</b> aparece só o nome oficial do spot, em português. Clique no minimapa onde fica,
+      confirme e veja a posição certa, a distância e os pontos. Escolha o jogo e depois a dificuldade.</p>
     <ul>
       <li>Cada partida tem <b>${RODADAS_MAPAS} rodadas</b>, de mapas diferentes. Até <b>15 px</b> do lugar certo (no
         minimapa de 1024 px) vale <b>1.000</b>; depois os pontos caem até 0 a <b>350 px</b>.</li>
-      <li><b>Só o nome:</b> em vez da foto, aparece o nome oficial do callout (ex.: “A Main”, “Mid Top”).</li>
-      <li><b>Dificuldades</b> (solo): <b>Fácil</b> = foto inteira, sem tempo; <b>Normal</b> = 60 s por rodada;
-        <b>Difícil</b> = só um recorte da foto, que começa desfocado, e 30 s. No minimapa dá para dar zoom (+/−, roda do
-        mouse ou pinça) e arrastar.</li>
-      <li><b>Diário de mapas:</b> as mesmas ${RODADAS_MAPAS} fotos para todo mundo (dificuldade Normal), viram à
+      <li><b>Callouts:</b> em vez da foto, aparece o nome oficial do spot em pt-BR (ex.: “A Principal”, “Meio Topo”).</li>
+      <li><b>Dificuldades</b> (escolhidas antes de entrar; o padrão é o Difícil, e cada uma tem o seu recorde):
+        <b>Difícil</b> = zoom de 3,5× num detalhe sorteado da foto, que começa desfocado, 30 s, pontos ×1,5;
+        <b>Médio</b> = zoom de 2× num recorte, 60 s, pontos ×1,25; <b>Fácil</b> = foto inteira, sem tempo, ×1. Em
+        Callouts vale o tempo e o multiplicador. A foto não pode ser ampliada nem arrastada; no minimapa dá para dar
+        zoom (+/−, roda do mouse ou pinça) e arrastar.</li>
+      <li><b>Diário de mapas:</b> as mesmas ${RODADAS_MAPAS} fotos para todo mundo (foto inteira, 60 s, sem multiplicador), viram à
         meia-noite de Brasília junto com as outras diárias. Uma tentativa por dia; com apelido, entra no
         <b>ranking</b> (aba Mapas e Geral).</li>
       <li><b>1x1:</b> desafie alguém ao vivo ou por link: as mesmas fotos para os dois, 60 s por rodada.</li>
       <li><b>Chat da live</b> (<a href="#/mapas/chat">#/mapas/chat</a>): o streamer mostra a foto e o chat da Twitch responde
-        <code>!r &lt;callout&gt;</code> (ex.: <code>!r a main</code>); cada callout citado vale pela distância até o lugar certo.</li>
+        <code>!r &lt;callout&gt;</code> (ex.: <code>!r a main</code> ou <code>!r a principal</code>); cada callout citado vale pela distância até o lugar certo.</li>
     </ul>
     <a class="btn" href="#/mapas">Jogar Mapas</a>
     <h2>Ranking global</h2>
@@ -1082,8 +1104,11 @@ function route() {
   else if (a === 'maior-ou-menor' && b === 'livre' && !c) startMaiorMenor('livre');
   else if (a === 'top5' && !b) startTop5('diaria');
   else if (a === 'top5' && b === 'livre' && !c) startTop5('livre');
-  else if (a === 'mapas' && !b) startMapas('solo');
-  else if (a === 'mapas' && b === 'diario' && !c) startMapas('diario');
+  else if (a === 'mapas' && !b) startMapas({ tela: 'jogos' });
+  else if (a === 'mapas' && b === 'diario' && !c) startMapas({ tela: 'diario' });
+  else if (a === 'mapas' && (b === 'fotos' || b === 'callouts') && !c) startMapas({ tela: b === 'fotos' ? 'foto' : 'nome' });
+  else if (a === 'mapas' && (b === 'fotos' || b === 'callouts') && isDificuldade(c) && !d)
+    startMapas({ tela: 'jogo', variante: b === 'fotos' ? 'foto' : 'nome', dificuldade: c });
   else if (a === 'mapas' && b === 'chat' && !c) startMapasChat();
   else if (a === 'jogador' && !b) startJogador('diaria');
   else if (a === 'jogador' && b === 'livre' && !c) startJogador('livre');

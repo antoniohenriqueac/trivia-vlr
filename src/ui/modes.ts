@@ -114,9 +114,9 @@ export const MAPAS_MODE = {
   href: '#/mapas',
   emoji: '🗺️',
   name: 'Mapas',
-  desc: 'Veja a foto de um canto do mapa (ou só o nome do callout) e marque no minimapa onde ele fica.',
+  desc: 'Dois jogos: ache no minimapa onde a foto foi tirada (Fotos) ou onde fica o spot pelo nome (Callouts).',
   badge: 'Beta',
-  status: 'Solo, diário com ranking, 1x1 e modo chat',
+  status: 'Fotos ou Callouts em 3 dificuldades · diário com ranking, 1x1 e chat',
   hue: 182,
 } as const;
 

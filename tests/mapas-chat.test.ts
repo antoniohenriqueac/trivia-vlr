@@ -27,6 +27,17 @@ describe('mapas no chat', () => {
     expect(casarCallout('atk spawn', NOMES)).toBe('Attacker Side Spawn');
   });
 
+  it('aceita também o nome oficial em pt-BR e devolve o inglês (chave)', () => {
+    const pt = { 'A Main': 'A Principal', 'Mid Top': 'Meio Topo', 'Mid Bottom': 'Meio Churros', 'Defender Side Spawn': 'Surgimento no Lado Defensor' };
+    expect(casarCallout('a principal', NOMES, pt)).toBe('A Main');
+    expect(casarCallout('Meio Topo', NOMES, pt)).toBe('Mid Top');
+    expect(casarCallout('churros', NOMES, pt)).toBe('Mid Bottom');
+    expect(casarCallout('surgimento defensor', NOMES, pt)).toBe('Defender Side Spawn');
+    expect(casarCallout('a main', NOMES, pt)).toBe('A Main');
+    const rs = new RespostasChat();
+    expect(rs.responder('u1', 'Ana', 'a principal', NOMES, pt)).toBe('A Main');
+  });
+
   it('ambíguo ou desconhecido não conta', () => {
     expect(casarCallout('mid', NOMES)).toBeNull();
     expect(casarCallout('a', NOMES)).toBeNull();

@@ -123,6 +123,8 @@ describe('Mapas: chat da live', () => {
     const r = await call('GET', '/api/play/mapas/callouts');
     expect(Object.keys(r.json.callouts)).toHaveLength(13);
     expect(r.json.callouts.ascent).toContain('A Main');
+    expect(r.json.pt.ascent['A Main']).toBe('A Principal');
+    expect(r.json.pt.sunset['Mid Bottom']).toBe('Meio Churros');
     expect(temPosicao(r.json)).toBe(false);
   });
 });

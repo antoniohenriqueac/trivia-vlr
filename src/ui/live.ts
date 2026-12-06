@@ -40,7 +40,7 @@ import {
 } from '../online/live';
 import { animarPista, mapaDe, pistaHtml, pistaInteira, pontinhos, revelaHtml, urlAsset } from './mapas';
 import { minimapaHtml, montarMinimapa } from './minimapa';
-import type { Ponto, RodadaRevelada } from '../game/mapas';
+import { nomeExibido, type Ponto, type RodadaRevelada } from '../game/mapas';
 import { answersTable, copyLinkRow, esc, shareOrCopy, tierBadge, wireCopyLink } from './html';
 import { bandeira, linhaHtml, resumoJogador } from './jogador';
 import { nickForm, wireNickForm } from './ranking';
@@ -1037,14 +1037,14 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       const r = g.me.rodadas[n - 1];
       const mapa = mapaDe(r.mapa);
       return `<div class="mapas live-mapas">${placar}
-        <div class="mp-jogo"><div class="mp-pista">${pistaHtml({ mapa: r.mapa, foto: r.foto }, 'facil')}</div>
+        <div class="mp-jogo"><div class="mp-pista">${pistaHtml({ mapa: r.mapa, foto: r.foto })}</div>
           <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
             <div class="mp-acoes">${revelaHtml(r)}<button class="btn primary big mp-confirmar" data-act="mp-next">Próxima foto (${n + 1}/${g.total}) →</button></div>
             <p class="fine">O relógio da próxima foto começa quando você abrir.</p><p class="live-pulse" data-oppwait></p></div></div></div>`;
     }
     const mapa = mapaDe(g.me.atual.mapa);
     return `<div class="mapas live-mapas">${placar}
-      <div class="mp-jogo"><div class="mp-pista">${pistaHtml(g.me.atual, 'normal')}
+      <div class="mp-jogo"><div class="mp-pista">${pistaHtml(g.me.atual)}
           <div class="mp-tempo"><span class="mp-tempo-barra"><span data-mp-bar></span></span><b data-mp-sec></b></div></div>
         <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
           <div class="mp-acoes"><button class="btn primary big mp-confirmar" data-act="mp-pin" disabled>Clique no minimapa</button></div>
@@ -1202,7 +1202,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
               <span class="duel-ans">${x ? (x.dist === null ? '<span class="muted">sem palpite</span>' : `a ${x.dist} px`) : '—'}</span>
               <span class="res-pts">${formatPoints(x?.pontos ?? 0)}</span></div>`;
           return `<li class="res-row"><div class="res-top"><span class="res-n">${i + 1}</span>
-            <span class="res-q">${esc(r.nome)} <span class="muted">· ${esc(mapaDe(r.mapa).nome)}</span></span></div>
+            <span class="res-q">${esc(nomeExibido(r))} <span class="muted">· ${esc(mapaDe(r.mapa).nome)}</span></span></div>
             ${linha(s.players[me()].nickname, r, r.pontos > (o?.pontos ?? 0))}
             ${linha(oppName(), o, (o?.pontos ?? 0) > r.pontos)}</li>`;
         })

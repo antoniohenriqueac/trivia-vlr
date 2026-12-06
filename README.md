@@ -21,12 +21,16 @@ com **30 segundos** cada. Qualquer resposta válida pontua, mas **quanto mais ra
   mapa é mostrado) e o jogador clica no minimapa onde ela foi tirada; confirma e vê a posição certa, a linha até ela, a
   distância e os pontos. 5 rodadas de mapas diferentes. Pontos: distância euclidiana no minimapa de 1024 px; até 15 px =
   1.000, depois `1000·(1−t)²` com `t = (d−15)/335`, 0 a partir de 350 px (`src/game/mapas.ts`, mesmo código no Worker).
-  - **Solo** com variante **Só o nome** (mostra o nome oficial do callout, ex. "A Main", sem foto) e **dificuldades**:
-    Fácil (sem tempo), Normal (60 s por rodada) e Difícil (recorte ampliado da foto que começa desfocado, 30 s). As
-    dificuldades só mudam a apresentação; a conta dos pontos é a mesma. Minimapa com zoom (+/−, roda, pinça) e arrasto
-    (`src/ui/minimapa.ts`).
+  - **Solo em dois jogos**, escolhidos em `#/mapas` antes de entrar: **Fotos** e **Callouts** (só o nome oficial do
+    spot, em pt-BR). Depois escolhe-se a **dificuldade** (`#/mapas/fotos`, `#/mapas/callouts`; o Difícil é o padrão)
+    e o jogo abre em `#/mapas/fotos/dificil`, `#/mapas/callouts/medio` etc. Difícil = zoom 3,5× num recorte sorteado
+    da foto, que começa desfocado, 30 s, pontos ×1,5; Médio = zoom 2×, 60 s, ×1,25; Fácil = foto inteira, sem tempo,
+    ×1 (Callouts: o tempo e o multiplicador). O recorte cabe sempre inteiro na foto e é sorteado pela semente da partida
+    + foto (fixo no resize); a foto não aceita pinça nem arrasto. O servidor devolve os pontos por distância e o
+    multiplicador é aplicado no cliente (o solo não vai para o ranking). Cada jogo/dificuldade tem o seu recorde.
+    Minimapa com zoom (+/−, roda, pinça) e arrasto (`src/ui/minimapa.ts`).
   - **Diário** (`#/mapas/diario`): as mesmas 5 fotos para todo mundo, escolhidas no servidor com o `pickDaily` e o sal
-    secreto do calendário; uma tentativa, dificuldade Normal. Entra no **ranking** (modo `mapas_daily`, 0–5.000 → 0–1.000,
+    secreto do calendário; uma tentativa, foto inteira e 60 s por rodada, sem multiplicador. Entra no **ranking** (modo `mapas_daily`, 0–5.000 → 0–1.000,
     aba Mapas e Geral). Sem migração: `results.mode` é TEXT.
   - **1x1** (`#/1x1/novo/mapas`, ao vivo ou por link): 5 fotos iguais para os dois, 60 s por rodada controlados pelo
     servidor; a foto seguinte só aparece quando os dois avançam (`server/src/live/modes/mapas.ts`).
@@ -279,8 +283,8 @@ O campo `note` de cada pergunta indica a fonte usada. Obrigado a quem mantém es
 **Modo Mapas:** as fotos dos locais e as posições dos marcadores vêm do [VALORANT Wiki](https://wiki.playvalorant.com)
 (conteúdo do wiki sob [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/); as screenshots são da Riot Games).
 Os minimapas (displayIcon) e os nomes oficiais dos callouts vêm da [valorant-api.com](https://valorant-api.com). Tudo é
-cópia servida pelo próprio site (`public/mapas`), sem hotlink. Na variante "Só o nome", o nome é o oficial da API
-(`superRegion + region`) e a posição é a do marcador da wiki com o mesmo nome; quando não há, a da API (descartando
+cópia servida pelo próprio site (`public/mapas`), sem hotlink. No jogo Callouts, o nome é o oficial da API
+(`superRegion + region`, exibido em pt-BR a partir de `scripts/mapas/nomes-pt-BR.json`, por mapa + nome em inglês) e a posição é a do marcador da wiki com o mesmo nome; quando não há, a da API (descartando
 pontos que caem fora da área visível do minimapa).
 
 > Trivia VLR was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games

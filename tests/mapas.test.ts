@@ -4,19 +4,34 @@ import dadosJson from '../server/data/mapas.json';
 import publicoJson from '../src/data/mapas.json';
 import locaisWiki from '../scripts/mapas/locais-wiki.json';
 import calloutsOficiais from '../scripts/mapas/callouts-oficiais.json';
+import nomesPtJson from '../scripts/mapas/nomes-pt-BR.json';
+import { buscarNomePt, montarNomePt, nomePtBR } from '../scripts/mapas/nomes-pt.mjs';
 import {
+  DIFICULDADES,
   PONTOS_MAX_RODADA,
   RAIO_PERFEITO,
   RAIO_ZERO,
   RODADAS_MAPAS,
+  DIFICULDADE_PADRAO,
+  ORDEM_DIFICULDADES,
+  REGRAS_DIARIO,
   apiParaNorm,
-  centroRecorte,
+  chaveJogo,
+  recorteDaRodada,
+  revelar,
+  totalComMultiplicador,
   estadoMapas,
   lerPalpites,
   normalizarMapas,
   cliqueParaNorm,
   distancia,
   emptyMapas,
+  estiloRecorte,
+  geradorComSeed,
+  maxPartida,
+  nomeExibido,
+  pontosComMultiplicador,
+  sortearRecorte,
   gradeMapas,
   pontosPorDistancia,
   prng,
@@ -128,7 +143,8 @@ describe('mapas: o que o servidor mostra (estadoMapas)', () => {
     const cs = dados.callouts.slice(0, 5);
     const v = estadoMapas(cs, 'nome', []);
     if (!v.ok) throw new Error(v.error);
-    expect(v.view.atual).toEqual({ mapa: cs[0].mapa, nome: cs[0].nome });
+    expect(v.view.atual).toEqual({ mapa: cs[0].mapa, nome: cs[0].nome, nomePt: cs[0].nomePt });
+    expect(JSON.stringify(v.view.atual)).not.toMatch(/"x"|"y"|foto/);
   });
 
   it('fim da partida e validação dos palpites', () => {
@@ -146,11 +162,11 @@ describe('mapas: o que o servidor mostra (estadoMapas)', () => {
     expect(lerPalpites([[0.123456, 0.5], null], 5)).toEqual([[0.1235, 0.5], null]);
   });
 
-  it('recorte do Difícil: estável por foto e longe das bordas', () => {
-    const a = centroRecorte('mapas/f/abc.webp');
-    expect(centroRecorte('mapas/f/abc.webp')).toEqual(a);
-    expect(a.x).toBeGreaterThanOrEqual(0.25);
-    expect(a.x).toBeLessThanOrEqual(0.75);
+  it('revelação traz o nome em pt-BR junto do inglês (chave do chat)', () => {
+    const v = estadoMapas(locais, 'foto', [[0, 0]]);
+    if (!v.ok) throw new Error(v.error);
+    expect(v.view.rodadas[0].nome).toBe(locais[0].nome);
+    expect(v.view.rodadas[0].nomePt).toBe(locais[0].nomePt);
   });
 });
 
@@ -278,5 +294,167 @@ describe('mapas: estado salvo e compartilhamento', () => {
     expect(t).toContain('Mapas #6');
     expect(t).toContain('#/mapas/diario');
     expect(t).not.toMatch(/Main|Site|Spawn/);
+  });
+});
+
+describe('mapas: dificuldade (zoom na foto)', () => {
+  const dentro = (r: { zoom: number; x: number; y: number }) => {
+    const lado = 1 / r.zoom;
+    expect(r.x).toBeGreaterThanOrEqual(0);
+    expect(r.y).toBeGreaterThanOrEqual(0);
+    expect(r.x + lado).toBeLessThanOrEqual(1 + 1e-12);
+    expect(r.y + lado).toBeLessThanOrEqual(1 + 1e-12);
+  };
+
+  it('zooms: Fácil 1×, Médio 2×, Difícil 3,5×', () => {
+    expect(DIFICULDADES.facil.zoom).toBe(1);
+    expect(DIFICULDADES.medio.zoom).toBe(2);
+    expect(DIFICULDADES.dificil.zoom).toBe(3.5);
+  });
+
+  it('o recorte cabe sempre inteiro na imagem (inclusive nos cantos)', () => {
+    for (const zoom of [1, 2, 3.5]) {
+      for (const v of [0, 0.999999999, 1, 0.5]) dentro(sortearRecorte(zoom, () => v));
+      const rand = geradorComSeed(42);
+      for (let i = 0; i < 2000; i++) dentro(sortearRecorte(zoom, rand));
+    }
+    // cantos exatos
+    expect(sortearRecorte(2, () => 0)).toEqual({ zoom: 2, x: 0, y: 0 });
+    expect(sortearRecorte(2, () => 1)).toEqual({ zoom: 2, x: 0.5, y: 0.5 });
+    const fim = sortearRecorte(3.5, () => 1);
+    expect(fim.x + 1 / 3.5).toBeCloseTo(1, 12);
+    // gerador maluco não escapa
+    dentro(sortearRecorte(3.5, () => 7));
+    dentro(sortearRecorte(3.5, () => -3));
+    dentro(sortearRecorte(3.5, () => Number.NaN));
+  });
+
+  it('zoom 1× (ou inválido) = foto inteira', () => {
+    expect(sortearRecorte(1, () => 0.73)).toEqual({ zoom: 1, x: 0, y: 0 });
+    expect(sortearRecorte(0.5, () => 0.73)).toEqual({ zoom: 1, x: 0, y: 0 });
+    expect(sortearRecorte(Number.NaN, () => 0.73)).toEqual({ zoom: 1, x: 0, y: 0 });
+    expect(estiloRecorte({ zoom: 1, x: 0, y: 0 })).toEqual({ width: '100%', height: '100%', left: '0%', top: '0%' });
+  });
+
+  it('determinístico com a mesma seed; seeds diferentes podem dar recortes diferentes', () => {
+    const a = sortearRecorte(3.5, geradorComSeed(123));
+    const b = sortearRecorte(3.5, geradorComSeed(123));
+    expect(a).toEqual(b);
+    const vistos = new Set([1, 2, 3, 4, 5, 6, 7, 8].map((s) => JSON.stringify(sortearRecorte(3.5, geradorComSeed(s)))));
+    expect(vistos.size).toBeGreaterThan(1);
+  });
+
+  it('estilo da img: maior que o quadro e deslocada pelo recorte (em %, responsivo)', () => {
+    expect(estiloRecorte({ zoom: 2, x: 0.5, y: 0.25 })).toEqual({ width: '200%', height: '200%', left: '-100%', top: '-50%' });
+    const e = estiloRecorte({ zoom: 3.5, x: 1 - 1 / 3.5, y: 0 });
+    expect(e.width).toBe('350%');
+    expect(e.left).toBe('-250%'); // borda direita do recorte = borda direita da img
+  });
+
+  it('multiplicador: Fácil inalterado, Médio/Difícil arredondados', () => {
+    for (const p of [0, 1, 333, 777, 1000]) expect(pontosComMultiplicador(p, DIFICULDADES.facil.mult)).toBe(p);
+    expect(pontosComMultiplicador(777, DIFICULDADES.medio.mult)).toBe(971); // 971,25
+    expect(pontosComMultiplicador(333, DIFICULDADES.dificil.mult)).toBe(500); // 499,5
+    expect(pontosComMultiplicador(1000, DIFICULDADES.medio.mult)).toBe(1250);
+    expect(pontosComMultiplicador(1000, DIFICULDADES.dificil.mult)).toBe(1500);
+    // o servidor devolve os pontos-base (0–1000); o solo multiplica cada rodada e arredonda
+    const r = revelar({ ...dados.fotos[0], x: 0.5, y: 0.5 }, [0.5 + 100 / 1024, 0.5]);
+    expect(r.pontos).toBe(pontosPorDistancia(100));
+    expect(totalComMultiplicador([r], 1.5)).toBe(Math.round(pontosPorDistancia(100) * 1.5));
+    expect(totalComMultiplicador([{ pontos: 333 }, { pontos: 333 }], 1.5)).toBe(1000); // 500 + 500
+    expect(totalComMultiplicador([{ pontos: 777 }], 1)).toBe(777);
+  });
+
+  it('máximo da partida = 5 × 1000 × multiplicador', () => {
+    expect(maxPartida('facil')).toBe(5000);
+    expect(maxPartida('medio')).toBe(6250);
+    expect(maxPartida('dificil')).toBe(7500);
+  });
+
+  it('Difícil é o padrão e vem primeiro; cada jogo/dificuldade tem a sua chave de recorde', () => {
+    expect(DIFICULDADE_PADRAO).toBe('dificil');
+    expect(ORDEM_DIFICULDADES).toEqual(['dificil', 'medio', 'facil']);
+    expect(chaveJogo('foto', 'dificil')).toBe('fotos-dificil');
+    expect(chaveJogo('nome', 'facil')).toBe('callouts-facil');
+    expect(new Set(ORDEM_DIFICULDADES.flatMap((d) => [chaveJogo('foto', d), chaveJogo('nome', d)])).size).toBe(6);
+    // mais difícil = mais zoom, menos tempo, mais pontos
+    expect(DIFICULDADES.dificil.tempo).toBeLessThan(DIFICULDADES.medio.tempo);
+    expect(DIFICULDADES.facil.tempo).toBe(0);
+    expect(DIFICULDADES.dificil.blur).toBeGreaterThan(0);
+  });
+
+  it('diário e 1x1: regras fixas (foto inteira, 60 s, sem multiplicador)', () => {
+    expect(REGRAS_DIARIO).toMatchObject({ zoom: 1, tempo: 60, mult: 1, blur: 0 });
+  });
+
+  it('recorte da rodada: fixo por partida + foto, dentro da imagem, muda entre partidas', () => {
+    const a = recorteDaRodada('mapas/f/abc.webp', 3.5, 'seed-1');
+    expect(recorteDaRodada('mapas/f/abc.webp', 3.5, 'seed-1')).toEqual(a);
+    dentro(a);
+    const outros = new Set(['s2', 's3', 's4', 's5', 's6'].map((s) => JSON.stringify(recorteDaRodada('mapas/f/abc.webp', 3.5, s))));
+    expect(outros.size).toBeGreaterThan(1);
+    for (const f of dados.fotos.slice(0, 60)) dentro(recorteDaRodada(f.foto, 3.5, 'x'));
+    expect(recorteDaRodada('mapas/f/abc.webp', 1, 'x')).toEqual({ zoom: 1, x: 0, y: 0 });
+  });
+});
+
+describe('mapas: nomes dos callouts em pt-BR', () => {
+  const tabela = nomesPtJson as { mapas: Record<string, Record<string, string>> };
+  const porMapa = (mapa: string, nome: string, lista: { mapa: string; nome: string; nomePt?: string }[]) =>
+    lista.find((l) => l.mapa === mapa && l.nome === nome);
+
+  it('a chave é mapa + nome em inglês: "Mid Bottom" muda conforme o mapa', () => {
+    expect(nomePtBR(tabela, 'Ascent', 'Mid Bottom')).toBe('Meio Baixo');
+    expect(nomePtBR(tabela, 'Sunset', 'Mid Bottom')).toBe('Meio Churros');
+    expect(nomePtBR(tabela, 'Corrode', 'Mid Bottom')).toBe('Meio Flor');
+    expect(nomePtBR(tabela, 'Summit', 'Mid Bottom')).toBe('Meio Fundo');
+    expect(nomePtBR(tabela, 'Ascent', 'A Lobby')).toBe('A Acesso');
+    expect(nomePtBR(tabela, 'Summit', 'A Lobby')).toBe('A Saguão');
+    expect(nomePtBR(tabela, 'Lotus', 'Attacker Side Spawn')).toBe('Base no Lado Atacante');
+    // sem diferenciar maiúsculas
+    expect(nomePtBR(tabela, 'sunset', 'mid bottom')).toBe('Meio Churros');
+  });
+
+  it('A Main → A Principal; Attacker Side Spawn → "Surgimento no Lado Atacante" (inversão)', () => {
+    expect(nomePtBR(tabela, 'Ascent', 'A Main')).toBe('A Principal');
+    expect(nomePtBR(tabela, 'Ascent', 'Attacker Side Spawn')).toBe('Surgimento no Lado Atacante');
+    expect(montarNomePt('no Lado Atacante', 'Surgimento')).toBe('Surgimento no Lado Atacante');
+    expect(montarNomePt('da Base', 'Porta')).toBe('Porta da Base');
+    expect(montarNomePt('A', 'Principal')).toBe('A Principal');
+    expect(montarNomePt('Meio', 'Baixo')).toBe('Meio Baixo');
+    expect(montarNomePt('Nordeste', 'Canto')).toBe('Nordeste Canto'); // "No…" sem espaço não é preposição
+  });
+
+  it('fallback: nome ou mapa desconhecido continua em inglês', () => {
+    expect(buscarNomePt(tabela, 'Ascent', 'Secret Tunnel')).toBeUndefined();
+    expect(nomePtBR(tabela, 'Ascent', 'Secret Tunnel')).toBe('Secret Tunnel');
+    expect(nomePtBR(tabela, 'Mapa Novo', 'A Main')).toBe('A Main');
+    expect(nomeExibido({ nome: 'Secret Tunnel' })).toBe('Secret Tunnel');
+    expect(nomeExibido({ nome: 'Secret Tunnel', nomePt: '  ' })).toBe('Secret Tunnel');
+    expect(nomeExibido({ nome: 'A Main', nomePt: 'A Principal' })).toBe('A Principal');
+  });
+
+  it('runtime: toda foto e todo callout têm nomePt igual ao da tabela (mapa + nome)', () => {
+    for (const l of [...dados.fotos, ...dados.callouts]) {
+      const mapa = dados.mapas.find((m) => m.id === l.mapa)!.nome;
+      expect(buscarNomePt(tabela, mapa, l.nome), `${mapa}: ${l.nome}`).toBeDefined();
+      expect(l.nomePt).toBe(nomePtBR(tabela, mapa, l.nome));
+    }
+    expect(porMapa('ascent', 'Mid Bottom', dados.callouts)?.nomePt).toBe('Meio Baixo');
+    expect(porMapa('sunset', 'Mid Bottom', dados.callouts)?.nomePt).toBe('Meio Churros');
+    expect(porMapa('ascent', 'Defender Side Spawn', dados.callouts)?.nomePt).toBe('Surgimento no Lado Defensor');
+    expect(nomeExibido(porMapa('ascent', 'A Main', dados.fotos)!)).toBe('A Principal');
+  });
+
+  it('Callouts, revelação e resultado mostram nomeExibido (pt-BR), nunca o nome em inglês direto', () => {
+    const ui = readFileSync('src/ui/mapas.ts', 'utf8');
+    expect(ui).toContain('<b class="mp-nome">${esc(nomeExibido(r))}</b>');
+    expect(ui).toContain('<p class="mp-revela-nome">${esc(nomeExibido(r))}');
+    expect(ui).toContain('<span class="res-q">${esc(nomeExibido(r))}');
+    expect(ui).not.toMatch(/esc\(r\.nome\b/);
+    for (const f of ['src/ui/live.ts', 'src/ui/mapas-chat.ts']) {
+      const t = readFileSync(f, 'utf8');
+      expect(t, f).not.toMatch(/esc\((r|rev)\.nome\)/);
+    }
   });
 });

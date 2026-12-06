@@ -246,14 +246,19 @@ export type MapasPlay = MapasView & { date?: string; number?: number };
 export const mapasState = (ref: MapasRef, palpites: PalpiteRede[]) => call<MapasPlay>('/api/play/mapas', { ...ref, palpites });
 
 let calloutsCache: Record<string, string[]> | null = null;
-/** Nomes oficiais dos callouts por mapa (públicos, sem posições). */
+let calloutsPtCache: Record<string, Record<string, string>> = {};
+/** Nomes oficiais dos callouts por mapa (públicos, sem posições), em inglês (a chave do chat). */
 export async function mapasCallouts(): Promise<PlayResult<Record<string, string[]>>> {
   if (calloutsCache) return { ok: true, data: calloutsCache };
-  const r = await call<{ callouts: Record<string, string[]> }>('/api/play/mapas/callouts');
+  const r = await call<{ callouts: Record<string, string[]>; pt?: Record<string, Record<string, string>> }>('/api/play/mapas/callouts');
   if (!r.ok) return r;
   calloutsCache = r.data.callouts;
+  calloutsPtCache = r.data.pt ?? {};
   return { ok: true, data: calloutsCache };
 }
+
+/** Inglês → pt-BR dos callouts de um mapa (vazio até `mapasCallouts()` carregar). */
+export const calloutsPt = (mapa: string): Record<string, string> => calloutsPtCache[mapa] ?? {};
 
 export interface ChatRodada {
   total: number;

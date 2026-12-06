@@ -282,12 +282,20 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
     return c.json({ ...v.view, ...(r.daily ? { date: r.daily, number: dailyNumber(r.daily) } : {}) });
   });
 
-  /** Nomes oficiais dos callouts de cada mapa (públicos: aparecem na variante "só o nome"). Sem posições. */
+  /**
+   * Nomes oficiais dos callouts de cada mapa (públicos: aparecem na variante "só o nome"). Sem posições.
+   * `callouts`: nomes em inglês (a chave usada no chat); `pt`: inglês → pt-BR, por mapa.
+   */
   app.get('/api/play/mapas/callouts', (c) => {
     c.header('Cache-Control', 'public, max-age=3600');
     const out: Record<string, string[]> = {};
-    for (const m of dadosMapas.mapas) out[m.id] = dadosMapas.callouts.filter((x) => x.mapa === m.id).map((x) => x.nome);
-    return c.json({ callouts: out });
+    const pt: Record<string, Record<string, string>> = {};
+    for (const m of dadosMapas.mapas) {
+      const doMapa = dadosMapas.callouts.filter((x) => x.mapa === m.id);
+      out[m.id] = doMapa.map((x) => x.nome);
+      pt[m.id] = Object.fromEntries(doMapa.filter((x) => x.nomePt && x.nomePt !== x.nome).map((x) => [x.nome, x.nomePt!]));
+    }
+    return c.json({ callouts: out, pt });
   });
 
   /**

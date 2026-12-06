@@ -49,8 +49,13 @@ function variantes(texto: string): string[] {
  * começa com o texto (só se for um único); todas as palavras do texto aparecem no nome
  * (só se for um único). Nada claro = null (não conta).
  */
-export function casarCallout(texto: string, nomes: string[]): string | null {
-  const opts = nomes.map((nome) => ({ nome, n: normalizar(nome) }));
+export function casarCallout(texto: string, nomes: string[], pt: Record<string, string> = {}): string | null {
+  // Cada callout pode ser citado pelo nome em inglês ou pelo nome oficial em pt-BR; devolve sempre o inglês.
+  const opts = nomes.flatMap((nome) => [{ nome, n: normalizar(nome) }, ...(pt[nome] ? [{ nome, n: normalizar(pt[nome]) }] : [])]);
+  const unico = (xs: { nome: string }[]) => {
+    const u = [...new Set(xs.map((o) => o.nome))];
+    return u.length === 1 ? u[0] : null;
+  };
   for (const v of variantes(texto)) {
     const exato = opts.find((o) => o.n === v);
     if (exato) return exato.nome;
@@ -59,14 +64,16 @@ export function casarCallout(texto: string, nomes: string[]): string | null {
   }
   for (const v of variantes(texto)) {
     if (v.length < 2) continue;
-    const comeca = opts.filter((o) => o.n.startsWith(v));
-    if (comeca.length === 1) return comeca[0].nome;
+    const comeca = unico(opts.filter((o) => o.n.startsWith(v)));
+    if (comeca) return comeca;
     const palavras = v.split(' ');
-    const todas = opts.filter((o) => {
-      const ws = o.n.split(' ');
-      return palavras.every((p) => ws.includes(p));
-    });
-    if (todas.length === 1) return todas[0].nome;
+    const todas = unico(
+      opts.filter((o) => {
+        const ws = o.n.split(' ');
+        return palavras.every((p) => ws.includes(p));
+      }),
+    );
+    if (todas) return todas;
   }
   return null;
 }
@@ -76,8 +83,8 @@ export class RespostasChat {
   private porPessoa = new Map<string, { nome: string; callout: string }>();
 
   /** Registra (ou troca) a resposta da pessoa. Devolve o callout casado, ou null se não casou. */
-  responder(userId: string, nome: string, texto: string, callouts: string[]): string | null {
-    const c = casarCallout(texto, callouts);
+  responder(userId: string, nome: string, texto: string, callouts: string[], pt: Record<string, string> = {}): string | null {
+    const c = casarCallout(texto, callouts, pt);
     if (!c) return null;
     this.porPessoa.set(userId, { nome, callout: c });
     return c;

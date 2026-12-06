@@ -2,13 +2,22 @@ import dadosJson from '../data/mapas.json';
 import { dailyNumber, formatDateBR, msUntilNextDaily } from '../game/daily';
 import {
   DIFICULDADES,
+  DIFICULDADE_PADRAO,
+  ORDEM_DIFICULDADES,
   PONTOS_MAX_PARTIDA,
+  REGRAS_DIARIO,
   RODADAS_MAPAS,
-  centroRecorte,
+  chaveJogo,
+  estiloRecorte,
   gradeMapas,
-  isDificuldade,
+  maxPartida,
+  nomeExibido,
+  pontosComMultiplicador,
+  recorteDaRodada,
+  totalComMultiplicador,
   type Dificuldade,
   type MapaInfo,
+  type RegrasDificuldade,
   type PalpiteRede,
   type Ponto,
   type RodadaPublica,
@@ -33,30 +42,43 @@ export const urlAsset = (caminho: string) => `${import.meta.env.BASE_URL}${camin
 
 export interface MapasOptions {
   modo: 'solo' | 'diario';
+  /** Solo: "foto" (jogo de fotos) ou "nome" (jogo de callouts). O diário é sempre "foto". */
+  variante?: Variante;
+  /** Solo: dificuldade escolhida ANTES de entrar no jogo (padrão: a máxima). */
+  dificuldade?: Dificuldade;
   /** Data de hoje em America/Sao_Paulo (AAAA-MM-DD). */
   today: string;
 }
 
-const PREF_KEY = 'trivia-vlr:mapas-pref';
-interface Pref {
-  variante: Variante;
-  dificuldade: Dificuldade;
-}
-function lerPref(): Pref {
-  try {
-    const p = JSON.parse(localStorage.getItem(PREF_KEY) ?? '{}') as Partial<Pref>;
-    return { variante: p.variante === 'nome' ? 'nome' : 'foto', dificuldade: isDificuldade(p.dificuldade) ? p.dificuldade : 'normal' };
-  } catch {
-    return { variante: 'foto', dificuldade: 'normal' };
-  }
-}
-function gravarPref(p: Pref) {
-  try {
-    localStorage.setItem(PREF_KEY, JSON.stringify(p));
-  } catch {
-    /* sem storage: só não lembra */
-  }
-}
+/** Identidade de cada dificuldade nas telas de escolha (cada uma é como um jogo à parte, com recorde próprio). */
+export const ESTILO_DIFICULDADE: Record<Dificuldade, { emoji: string; hue: number; fotos: string; callouts: string }> = {
+  dificil: {
+    emoji: '🔬',
+    hue: 352,
+    fotos: 'Zoom de 3,5× num detalhe sorteado da foto, que começa desfocado. 30 s por rodada.',
+    callouts: 'Só o nome do spot e 30 s por rodada para achar no minimapa.',
+  },
+  medio: {
+    emoji: '🔍',
+    hue: 42,
+    fotos: 'Zoom de 2× num recorte sorteado da foto. 60 s por rodada.',
+    callouts: 'Só o nome do spot e 60 s por rodada.',
+  },
+  facil: {
+    emoji: '🖼️',
+    hue: 150,
+    fotos: 'A foto inteira, sem tempo. Bom para aprender os cantos de cada mapa.',
+    callouts: 'Só o nome do spot, sem tempo. Bom para decorar os callouts.',
+  },
+};
+
+const raizJogo = (v: Variante) => (v === 'nome' ? '#/mapas/callouts' : '#/mapas/fotos');
+/** Rota de um jogo solo, ex.: "#/mapas/fotos/dificil". */
+export const hrefJogo = (v: Variante, dif: Dificuldade) => `${raizJogo(v)}/${dif}`;
+/** Nome curto do jogo, ex.: "Fotos · Difícil". */
+export const nomeJogo = (v: Variante, dif: Dificuldade) => `${v === 'nome' ? 'Callouts' : 'Fotos'} · ${DIFICULDADES[dif].nome}`;
+/** 1.25 → "1,25×". */
+export const fmtX = (n: number) => `${String(Math.round(n * 100) / 100).replace('.', ',')}×`;
 
 const fmtDist = (d: number | null) => (d === null ? 'sem palpite' : `${d} px`);
 const toPonto = (p: PalpiteRede): Ponto | null => (p ? { x: p[0], y: p[1] } : null);
@@ -74,24 +96,25 @@ export function creditosMapas(): string {
 }
 
 /**
- * Pista da rodada: a foto (com recorte/desfoque da dificuldade) ou o card com o nome do callout.
- * `esconderMapa`: no Difícil o nome do mapa não aparece no card.
+ * Pista da rodada: a foto (com o recorte/desfoque das regras) ou o card com o nome do callout
+ * (em pt-BR). O recorte é sorteado por `sal` (a partida) + foto: igual em todo re-render e resize.
+ * A img fica maior que o quadro 16:9 (overflow escondido), sem pinça nem arrasto.
  */
-export function pistaHtml(r: RodadaPublica, dif: Dificuldade = 'normal'): string {
+export function pistaHtml(r: RodadaPublica, regras: RegrasDificuldade = REGRAS_DIARIO, sal = ''): string {
   const mapa = mapaDe(r.mapa);
   if (!r.foto) {
-    return `<div class="mp-nome-card"><span class="mp-nome-rot">Callout</span><b class="mp-nome">${esc(r.nome ?? '')}</b><span class="mp-nome-mapa">${esc(mapa.nome)}</span></div>`;
+    return `<div class="mp-nome-card"><span class="mp-nome-rot">Callout</span><b class="mp-nome">${esc(nomeExibido(r))}</b><span class="mp-nome-mapa">${esc(mapa.nome)}</span></div>`;
   }
-  const d = DIFICULDADES[dif];
-  const c = centroRecorte(r.foto);
-  const estilo = [
-    d.zoom > 1 ? `transform:scale(${d.zoom});transform-origin:${(c.x * 100).toFixed(1)}% ${(c.y * 100).toFixed(1)}%` : '',
-    d.blur ? `--blur:${d.blur}px;--nitidez:${d.nitidezMs}ms` : '',
-  ]
+  const rec = recorteDaRodada(r.foto, regras.zoom, sal);
+  const zoom = rec.zoom > 1;
+  const e = estiloRecorte(rec);
+  const estilo = [zoom ? `width:${e.width};height:${e.height};left:${e.left};top:${e.top}` : '', regras.blur ? `--blur:${regras.blur}px;--nitidez:${regras.nitidezMs}ms` : '']
     .filter(Boolean)
     .join(';');
-  return `<figure class="mp-foto${d.blur ? ' mp-desfoque' : ''}${d.zoom > 1 ? ' mp-recorte' : ''}"><img src="${esc(urlAsset(r.foto))}" width="1280" height="720"
-      alt="Foto de um lugar do mapa ${esc(mapa.nome)} — onde ela foi tirada?" decoding="async"${estilo ? ` style="${estilo}"` : ''} data-foto /></figure>`;
+  return `<figure class="mp-foto${regras.blur ? ' mp-desfoque' : ''}${zoom ? ' mp-foto-zoom' : ''}"><img src="${esc(urlAsset(r.foto))}" width="1280" height="720" draggable="false"
+      alt="Foto${zoom ? ` (recorte com zoom ${fmtX(rec.zoom)})` : ''} de um lugar do mapa ${esc(mapa.nome)} — onde ela foi tirada?" decoding="async"${estilo ? ` style="${estilo}"` : ''} data-foto />${
+        zoom ? `<figcaption class="mp-foto-zoom-tag">${esc(regras.nome)} · zoom ${fmtX(rec.zoom)}</figcaption>` : ''
+      }</figure>`;
 }
 
 /** Depois de montar a pista: dispara o "desfoque que some" e, ao revelar, mostra a foto inteira. */
@@ -129,11 +152,14 @@ export function relogioRodada(el: HTMLElement | null, segundos: number, aoAcabar
   };
 }
 
-/** Bloco "você errou por X" depois de confirmar. */
-export function revelaHtml(r: RodadaRevelada): string {
+/** Bloco "você errou por X" depois de confirmar (nome em pt-BR; `mult` = multiplicador do solo). */
+export function revelaHtml(r: RodadaRevelada, mult = 1): string {
+  const pts = pontosComMultiplicador(r.pontos, mult);
   return `<div class="mp-revela" role="status">
-      <p class="mp-revela-nome">${esc(r.nome)} <span class="muted">· ${esc(mapaDe(r.mapa).nome)}</span></p>
-      <p class="mp-revela-num"><span>${r.dist === null ? 'Tempo esgotado' : `a <b>${fmtDist(r.dist)}</b>`}</span><span class="mp-revela-pts">+${formatPoints(r.pontos)} pts</span></p>
+      <p class="mp-revela-nome">${esc(nomeExibido(r))} <span class="muted">· ${esc(mapaDe(r.mapa).nome)}</span></p>
+      <p class="mp-revela-num"><span>${r.dist === null ? 'Tempo esgotado' : `a <b>${fmtDist(r.dist)}</b>`}</span><span class="mp-revela-pts">+${formatPoints(pts)} pts${
+        mult !== 1 && r.pontos > 0 ? ` <small>(${formatPoints(r.pontos)} ${fmtX(mult)})</small>` : ''
+      }</span></p>
     </div>`;
 }
 
@@ -150,10 +176,11 @@ const offlineHtml = () => `<section class="card prose"><p class="eyebrow">Mapas 
   <a class="btn" href="#/">Voltar ao início</a></section>`;
 
 /**
- * Monta o modo Mapas. Solo: partida sorteada pelo servidor (semente assinada), com
- * "Com foto" / "Só o nome" e as dificuldades. Diário: as mesmas 5 fotos para todo mundo,
- * dificuldade Normal, uma tentativa; os palpites ficam gravados em `store.mapas` a cada
- * rodada e o resultado vai para o ranking (o servidor recalcula tudo).
+ * Monta um jogo do modo Mapas. Solo: o jogo (Fotos ou Callouts) e a dificuldade vêm da rota,
+ * escolhidos antes nas telas de `mountMapasMenu`; partida sorteada pelo servidor (semente
+ * assinada). Diário: as mesmas 5 fotos para todo mundo, regras fixas (foto inteira, 60 s),
+ * uma tentativa; os palpites ficam gravados em `store.mapas` a cada rodada e o resultado vai
+ * para o ranking (o servidor recalcula tudo).
  */
 export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions): () => void {
   const { modo, today } = opts;
@@ -162,7 +189,13 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
     return () => {};
   }
   const st = store.mapas;
-  const pref = lerPref();
+  const variante: Variante = modo === 'diario' ? 'foto' : (opts.variante ?? 'foto');
+  const difSolo: Dificuldade = opts.dificuldade ?? DIFICULDADE_PADRAO;
+  /** Regras da partida: as da dificuldade no solo; fixas no diário. */
+  const regras: RegrasDificuldade = modo === 'diario' ? REGRAS_DIARIO : DIFICULDADES[difSolo];
+  const mult = regras.mult;
+  const maximo = modo === 'diario' ? PONTOS_MAX_PARTIDA : maxPartida(difSolo);
+  const chave = chaveJogo(variante, difSolo);
   let disposed = false;
   let seed: string | null = null;
   let palpites: PalpiteRede[] = [];
@@ -175,8 +208,9 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
   let pararRelogio: () => void = () => {};
   let relogio: number | undefined;
   const persist = () => saveStore(store);
-  const dif: () => Dificuldade = () => (modo === 'diario' ? 'normal' : pref.dificuldade);
-  const ref = (): MapasRef => (modo === 'diario' ? { date: today } : { seed: seed!, variante: pref.variante });
+  const ref = (): MapasRef => (modo === 'diario' ? { date: today } : { seed: seed!, variante });
+  /** Sal do recorte: a semente da partida (cada partida sorteia recortes novos). */
+  const sal = () => (modo === 'diario' ? today : (seed ?? ''));
 
   async function iniciar() {
     pararRelogio();
@@ -215,37 +249,33 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
   }
 
   function cabecalho(): string {
+    if (modo === 'diario')
+      return `<div class="mp-head">
+          <div><p class="eyebrow">Mapas · Diário</p><h1>📅 Diário de mapas #${dailyNumber(today)}</h1></div>
+          <a class="btn small" href="#/mapas">← Jogos de mapas</a>
+        </div>`;
+    const e = ESTILO_DIFICULDADE[difSolo];
     return `<div class="mp-head">
-        <div><p class="eyebrow">Mapas · Beta</p><h1>🗺️ Mapas</h1></div>
-        <nav class="mp-tabs" aria-label="Modo">
-          <a href="#/mapas"${modo === 'solo' ? ' aria-current="page"' : ''}>Solo</a>
-          <a href="#/mapas/diario"${modo === 'diario' ? ' aria-current="page"' : ''}>Diário #${dailyNumber(today)}</a>
-          <a href="#/1x1/novo/mapas">⚔️ 1x1</a>
-          <a href="#/mapas/chat">🎥 Chat</a>
-        </nav>
+        <div><p class="eyebrow">Mapas · ${variante === 'nome' ? 'Callouts' : 'Fotos'}</p><h1>${e.emoji} ${esc(DIFICULDADES[difSolo].nome)}</h1></div>
+        <a class="btn small" href="${raizJogo(variante)}">← Trocar dificuldade</a>
       </div>`;
   }
 
-  function seletores(): string {
+  /** "Zoom 3,5× num recorte sorteado · 30 s por rodada · pontos 1,5× · até 7.500" */
+  const regrasTexto = () =>
+    [
+      variante === 'foto' ? (regras.zoom > 1 ? `zoom ${fmtX(regras.zoom)} num recorte sorteado` : 'foto inteira') : 'só o nome do spot',
+      regras.tempo ? `${regras.tempo} s por rodada` : 'sem tempo',
+      `pontos ${fmtX(mult)} · até ${formatPoints(maximo)}`,
+    ]
+      .join(' · ')
+      .replace(/^./, (c) => c.toUpperCase());
+
+  function subtitulo(): string {
     if (modo !== 'solo') {
-      return `<p class="muted mp-sub">${formatDateBR(today)} · as mesmas ${RODADAS_MAPAS} fotos para todo mundo hoje · dificuldade Normal (${DIFICULDADES.normal.tempo} s por rodada) · uma tentativa · vale para o ranking</p>`;
+      return `<p class="muted mp-sub">${formatDateBR(today)} · as mesmas ${RODADAS_MAPAS} fotos para todo mundo hoje · foto inteira, ${REGRAS_DIARIO.tempo} s por rodada · uma tentativa · vale para o ranking</p>`;
     }
-    const seg = (grupo: string, itens: [string, string, string?][], atual: string) =>
-      `<div class="mp-seg" role="radiogroup" aria-label="${grupo}">${itens
-        .map(
-          ([v, rot, t]) =>
-            `<button type="button" class="mp-seg-btn" role="radio" aria-checked="${atual === v}" data-${grupo === 'Variante' ? 'variante' : 'dif'}="${v}"${t ? ` title="${esc(t)}"` : ''}>${rot}</button>`,
-        )
-        .join('')}</div>`;
-    return `<div class="mp-opcoes">
-        ${seg('Variante', [['foto', '📷 Com foto'], ['nome', '🔤 Só o nome']], pref.variante)}
-        ${seg(
-          'Dificuldade',
-          (Object.keys(DIFICULDADES) as Dificuldade[]).map((k) => [k, DIFICULDADES[k].nome, DIFICULDADES[k].desc]),
-          pref.dificuldade,
-        )}
-      </div>
-      <p class="fine mp-dif-desc">${esc(DIFICULDADES[pref.dificuldade].desc)}${pref.variante === 'nome' && pref.dificuldade === 'dificil' ? ' (sem foto, vale só o tempo)' : ''}.</p>`;
+    return `<p class="muted mp-sub">${esc(regrasTexto())}</p>`;
   }
 
   function render() {
@@ -258,14 +288,14 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
     const mapa = mapaDe(publica.mapa);
     root.innerHTML = `<section class="card mapas">
         ${cabecalho()}
-        ${seletores()}
+        ${subtitulo()}
         <div class="mp-status">
           <span>Rodada <b>${i + 1}</b> de ${view.total}</span>
           ${pontinhos(view.total, view.rodadas, i)}
-          <span><b>${formatPoints(view.score)}</b> pts</span>
+          <span><b>${formatPoints(totalComMultiplicador(view.rodadas, mult))}</b> / ${formatPoints(maximo)} pts</span>
         </div>
         <div class="mp-jogo">
-          <div class="mp-pista">${pistaHtml(publica, dif())}<div class="mp-tempo" data-tempo></div></div>
+          <div class="mp-pista">${pistaHtml(publica, regras, sal())}<div class="mp-tempo" data-tempo></div></div>
           <div class="mp-lado">
             <p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>
             ${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
@@ -274,23 +304,6 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
         </div>
       </section>
       ${creditosMapas()}`;
-
-    root.querySelectorAll<HTMLButtonElement>('[data-variante]').forEach((b) =>
-      b.addEventListener('click', () => {
-        if (b.dataset.variante === pref.variante) return;
-        pref.variante = b.dataset.variante as Variante;
-        gravarPref(pref);
-        void iniciar();
-      }),
-    );
-    root.querySelectorAll<HTMLButtonElement>('[data-dif]').forEach((b) =>
-      b.addEventListener('click', () => {
-        if (b.dataset.dif === pref.dificuldade) return;
-        pref.dificuldade = b.dataset.dif as Dificuldade;
-        gravarPref(pref);
-        void iniciar();
-      }),
-    );
 
     mm?.destroy();
     mm = montarMinimapa(root.querySelector<HTMLElement>('[data-minimapa]')!, {
@@ -306,7 +319,7 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
       mm.revelar(rodadaAtual, p ? [{ p, tipo: 'palpite' }] : []);
     } else {
       animarPista(root);
-      const t = DIFICULDADES[dif()].tempo;
+      const t = regras.tempo;
       pararRelogio = relogioRodada(root.querySelector('[data-tempo]'), t, () => void confirmar(true));
     }
     acoes();
@@ -322,7 +335,7 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
       return;
     }
     const r = view.rodadas[view.rodadas.length - 1];
-    el.innerHTML = `${revelaHtml(r)}
+    el.innerHTML = `${revelaHtml(r, mult)}
       <button type="button" class="btn primary big mp-confirmar" data-proxima>${view.done ? 'Ver resultado' : 'Próxima rodada →'}</button>`;
     const prox = el.querySelector<HTMLButtonElement>('[data-proxima]')!;
     prox.addEventListener('click', () => {
@@ -390,10 +403,12 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
       queueResult(today, { mode: 'mapas_daily', palpites: [...st.dailies[today].palpites] });
     } else {
       st.soloJogadas++;
-      st.soloRecorde = Math.max(st.soloRecorde, view.score);
+      const total = totalComMultiplicador(view.rodadas, mult);
+      st.soloRecorde = Math.max(st.soloRecorde, total);
+      st.recordes = { ...(st.recordes ?? {}), [chave]: Math.max(st.recordes?.[chave] ?? 0, total) };
       persist();
     }
-    renderFim(view.rodadas, view.score);
+    renderFim(view.rodadas, modo === 'diario' ? view.score : totalComMultiplicador(view.rodadas, mult));
   }
 
   function renderFim(rs: RodadaRevelada[], score: number) {
@@ -402,20 +417,22 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
     mm = null;
     const diario = modo === 'diario';
     const texto = diario ? shareMapasText({ key: today, score, max: PONTOS_MAX_PARTIDA, grid: gradeMapas(rs) }) : '';
+    const m = diario ? 1 : mult;
     const linhas = rs
       .map(
         (r, i) => `<li class="res-row"><div class="res-top">
             <span class="res-n">${i + 1}</span>
-            <span class="res-q">${esc(r.nome)} <span class="muted">· ${esc(mapaDe(r.mapa).nome)}</span></span>
-            <span class="res-pts">${formatPoints(r.pontos)}</span></div>
-            <div class="res-a muted">Distância: ${fmtDist(r.dist)}</div></li>`,
+            <span class="res-q">${esc(nomeExibido(r))} <span class="muted">· ${esc(mapaDe(r.mapa).nome)}</span></span>
+            <span class="res-pts">${formatPoints(pontosComMultiplicador(r.pontos, m))}</span></div>
+            <div class="res-a muted">Distância: ${fmtDist(r.dist)}${m !== 1 && r.pontos > 0 ? ` · ${formatPoints(r.pontos)} pts ${fmtX(m)}` : ''}</div></li>`,
       )
       .join('');
     root.innerHTML = `<section class="card result mapas">
         ${cabecalho()}
-        <p class="big-score"><b>${formatPoints(score)}</b> <span>/ ${formatPoints(PONTOS_MAX_PARTIDA)}</span></p>
+        <p class="big-score"><b>${formatPoints(score)}</b> <span>/ ${formatPoints(maximo)}</span></p>
+        ${diario ? '' : `<p class="mp-dif-res">Jogo: <b>${esc(nomeJogo(variante, difSolo))}</b> · ${esc(regrasTexto())}</p>`}
         <p class="squares" aria-hidden="true">${gradeMapas(rs)}</p>
-        <p class="lead">${veredito(score)}${diario ? '' : ` Recorde no solo: <b>${formatPoints(st.soloRecorde)}</b>.`}</p>
+        <p class="lead">${veredito(score, maximo)}${diario ? '' : ` Recorde em ${esc(nomeJogo(variante, difSolo))}: <b>${formatPoints(st.recordes?.[chave] ?? score)}</b>.`}</p>
         ${
           diario
             ? `<div class="share">
@@ -428,7 +445,8 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
             : ''
         }
         <div class="hero-actions">
-          ${diario ? '<a class="btn primary" href="#/mapas">Jogar o solo</a>' : '<button class="btn primary" data-act="nova">Jogar de novo</button>'}
+          ${diario ? '<a class="btn primary" href="#/mapas">Jogos de mapas</a>' : '<button class="btn primary" data-act="nova">Jogar de novo</button>'}
+          ${diario ? '' : `<a class="btn" href="${raizJogo(variante)}">Trocar dificuldade</a>`}
           ${diario ? '' : `<a class="btn" href="#/mapas/diario">${st.dailies[today] ? 'Ver o diário de hoje' : 'Jogar o diário'}</a>`}
           <a class="btn" href="#/1x1/novo/mapas">⚔️ Desafiar no 1x1</a>
         </div>
@@ -474,8 +492,116 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
   };
 }
 
-function veredito(score: number): string {
-  const pct = score / PONTOS_MAX_PARTIDA;
+export interface MapasMenuOptions {
+  /** "jogos": escolher o jogo; "fotos"/"callouts": escolher a dificuldade desse jogo. */
+  tela: 'jogos' | Variante;
+  today: string;
+}
+
+function cardMenu(o: { href: string; emoji: string; nome: string; desc: string; status: string; hue: number; badge?: string; attrs?: string; largo?: boolean }): string {
+  return `<div class="mode-wrap${o.largo ? ' mode-wide' : ''}" style="--hue:${o.hue}"><a class="mode" href="${esc(o.href)}"${o.attrs ?? ''}>
+      <span class="mode-emoji" aria-hidden="true">${o.emoji}</span>
+      <span class="mode-body">
+        <span class="mode-name">${esc(o.nome)}${o.badge ? ` <span class="mode-badge">${esc(o.badge)}</span>` : ''}</span>
+        <span class="mode-desc">${esc(o.desc)}</span>
+        <span class="mode-status">${esc(o.status)}</span>
+      </span>
+      <span class="mode-go" aria-hidden="true">→</span>
+    </a></div>`;
+}
+
+/**
+ * Telas de escolha do modo Mapas, antes de entrar num jogo:
+ *   #/mapas            Fotos, Callouts (dois jogos diferentes), diário, 1x1 e chat da live;
+ *   #/mapas/fotos      a dificuldade do jogo de fotos (Difícil primeiro: é o padrão);
+ *   #/mapas/callouts   a dificuldade do jogo de callouts.
+ * Cada dificuldade é um jogo à parte, com o seu recorde.
+ */
+export function mountMapasMenu(root: HTMLElement, store: Store, opts: MapasMenuOptions): () => void {
+  const st = store.mapas;
+  const rec = (k: string) => st.recordes?.[k] ?? 0;
+  const melhor = (v: Variante) => Math.max(0, ...ORDEM_DIFICULDADES.map((d) => rec(chaveJogo(v, d))));
+  let corpo: string;
+  if (opts.tela === 'jogos') {
+    const feito = st.dailies[opts.today];
+    const bf = melhor('foto');
+    const bc = melhor('nome');
+    corpo = `<div class="mp-head"><div><p class="eyebrow">Mapas · Beta</p><h1>🗺️ Mapas</h1></div></div>
+      <p class="lead mp-lead">Dois jogos diferentes. Escolha um — a dificuldade vem em seguida.</p>
+      <nav class="modes mp-menu" aria-label="Jogos de mapas">
+        ${cardMenu({
+          href: '#/mapas/fotos',
+          emoji: '📷',
+          nome: 'Fotos',
+          desc: 'Aparece a foto de um canto do mapa: marque no minimapa onde ela foi tirada. Quanto mais difícil, mais zoom num pedaço da foto.',
+          status: bf ? `3 dificuldades · melhor: ${formatPoints(bf)} pts` : '3 dificuldades · padrão: Difícil',
+          hue: 182,
+          attrs: ' data-jogo="fotos"',
+        })}
+        ${cardMenu({
+          href: '#/mapas/callouts',
+          emoji: '📍',
+          nome: 'Callouts',
+          desc: 'Aparece só o nome oficial do spot (ex.: “A Principal”, “Meio Topo”): marque no minimapa onde ele fica.',
+          status: bc ? `3 dificuldades · melhor: ${formatPoints(bc)} pts` : '3 dificuldades · padrão: Difícil',
+          hue: 275,
+          attrs: ' data-jogo="callouts"',
+        })}
+        ${cardMenu({
+          href: '#/mapas/diario',
+          emoji: '📅',
+          nome: `Diário de mapas #${dailyNumber(opts.today)}`,
+          desc: `As mesmas ${RODADAS_MAPAS} fotos para todo mundo hoje, inteiras, ${REGRAS_DIARIO.tempo} s por rodada. Uma tentativa; vale para o ranking.`,
+          status: feito ? `Hoje: ${formatPoints(feito.score)} pts ✓` : 'Diário de hoje disponível',
+          hue: 205,
+          attrs: ' data-jogo="diario"',
+          largo: true,
+        })}
+        ${cardMenu({ href: '#/1x1/novo/mapas', emoji: '⚔️', nome: '1x1 de Mapas', desc: 'As mesmas fotos para os dois, ao vivo ou por link.', status: 'Desafie alguém', hue: 352 })}
+        ${cardMenu({ href: '#/mapas/chat', emoji: '🎥', nome: 'Mapas no chat', desc: 'Para a live: você mostra a foto e o chat da Twitch responde o callout.', status: 'Para streamers', hue: 30 })}
+      </nav>`;
+  } else {
+    const v = opts.tela;
+    const fotos = v === 'foto';
+    corpo = `<div class="mp-head">
+        <div><p class="eyebrow">Mapas · ${fotos ? 'Fotos' : 'Callouts'}</p><h1>${fotos ? '📷' : '📍'} Escolha a dificuldade</h1></div>
+        <a class="btn small" href="#/mapas">← Jogos de mapas</a>
+      </div>
+      <p class="lead mp-lead">${
+        fotos
+          ? 'Quanto mais difícil, mais zoom num pedaço sorteado da foto, menos tempo — e mais pontos.'
+          : 'Quanto mais difícil, menos tempo para achar o spot — e mais pontos.'
+      } Cada dificuldade tem o seu recorde.</p>
+      <nav class="modes mp-menu mp-difs" aria-label="Dificuldade">
+        ${ORDEM_DIFICULDADES.map((d) => {
+          const { nome, mult, tempo, zoom } = DIFICULDADES[d];
+          const e = ESTILO_DIFICULDADE[d];
+          const r = rec(chaveJogo(v, d));
+          const info = [fotos ? (zoom > 1 ? `Zoom ${fmtX(zoom)}` : 'Foto inteira') : '', tempo ? `${tempo} s` : 'Sem tempo', `pontos ${fmtX(mult)}`, `até ${formatPoints(maxPartida(d))}`]
+            .filter(Boolean)
+            .join(' · ');
+          return cardMenu({
+            href: hrefJogo(v, d),
+            emoji: e.emoji,
+            nome,
+            badge: d === DIFICULDADE_PADRAO ? 'Padrão' : undefined,
+            desc: fotos ? e.fotos : e.callouts,
+            status: `${info}${r ? ` · recorde ${formatPoints(r)}` : ''}`,
+            hue: e.hue,
+            attrs: ` data-dificuldade="${d}"`,
+            largo: true,
+          });
+        }).join('')}
+      </nav>`;
+  }
+  root.innerHTML = `<section class="card mapas mp-escolha">${corpo}</section>${creditosMapas()}`;
+  // O padrão já vem com o foco (Fotos; Difícil): Enter entra direto.
+  root.querySelector<HTMLElement>(opts.tela === 'jogos' ? '[data-jogo="fotos"]' : `[data-dificuldade="${DIFICULDADE_PADRAO}"]`)?.focus({ preventScroll: true });
+  return () => {};
+}
+
+function veredito(score: number, max = PONTOS_MAX_PARTIDA): string {
+  const pct = max > 0 ? score / max : 0;
   if (pct >= 0.85) return 'Radiante. Você conhece cada canto.';
   if (pct >= 0.65) return 'Imortal! Mapa na palma da mão.';
   if (pct >= 0.45) return 'Diamante. Bom senso de mapa.';

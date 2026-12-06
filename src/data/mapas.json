@@ -1,5 +1,5 @@
 {
- "_fonte": "Gerado por scripts/mapas/gerar-runtime.mjs. Fotos e posições: VALORANT Wiki (CC BY-SA 3.0; screenshots da Riot Games). Minimapas e nomes de callouts: valorant-api.com. Não edite à mão.",
+ "_fonte": "Gerado por scripts/mapas/gerar-runtime.mjs. Fotos e posições: VALORANT Wiki (CC BY-SA 3.0; screenshots da Riot Games). Minimapas e nomes de callouts (inglês e pt-BR): valorant-api.com. Não edite à mão.",
  "mapas": [
   {
    "id": "abyss",

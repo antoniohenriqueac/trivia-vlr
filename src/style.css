@@ -1178,8 +1178,23 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .mp-dot.meh { background: #ff9a4d; border-color: transparent; }
 .mp-dot.zero { background: var(--accent); border-color: transparent; }
 .mp-jogo { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-.mp-foto { margin: 0; border-radius: var(--r); overflow: hidden; border: 1px solid var(--line); background: var(--bg-2); aspect-ratio: 16 / 9; }
-.mp-foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.mp-foto { position: relative; margin: 0; border-radius: var(--r); overflow: hidden; border: 1px solid var(--line); background: var(--bg-2); aspect-ratio: 16 / 9; }
+/* A img é posicionada (em %) pelo recorte da rodada: zoom 1 = foto inteira; zoom > 1 = img maior que o quadro. */
+.mp-foto img {
+  position: absolute; display: block; width: 100%; height: 100%; left: 0; top: 0; max-width: none; object-fit: cover;
+  -webkit-user-select: none; user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none;
+}
+/* Com zoom: sem pinça, sem arrastar e sem "abrir imagem" (a dificuldade é não ver o resto da foto). */
+.mp-foto-zoom { touch-action: pan-x pan-y; }
+.mp-foto-zoom img { pointer-events: none; }
+.mp-inteira img { width: 100% !important; height: 100% !important; left: 0 !important; top: 0 !important; filter: none !important; transition: all 0.35s ease; }
+.mp-foto-zoom-tag {
+  position: absolute; left: 8px; top: 8px; padding: 3px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700;
+  background: hsl(0 0% 0% / 0.6); color: #fff; pointer-events: none;
+}
+.mp-inteira .mp-foto-zoom-tag { display: none; }
+.mp-dif-res { margin: -4px 0 8px; color: var(--muted); }
+.mp-dif-res b { color: var(--text); }
 .mp-nome-card {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center;
   min-height: 180px; aspect-ratio: 16 / 9; padding: 20px; border-radius: var(--r); border: 1px solid var(--line);
@@ -1222,14 +1237,15 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
   color: var(--text); font: 700 1.15rem/1 var(--font); cursor: pointer; touch-action: manipulation;
 }
 .mp-mm-btn:hover { background: var(--surface-3); }
-.mp-opcoes { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 14px; }
-.mp-opcoes .mp-seg { margin-top: 0; }
-.mp-dif-desc { margin: 8px 0 0; }
 .mp-pista { position: relative; }
-.mp-foto img { transition: transform 0.5s ease; }
-.mp-desfoque img { filter: blur(var(--blur, 0)); transition: filter var(--nitidez, 0s) linear, transform 0.5s ease; }
+.mp-desfoque img { filter: blur(var(--blur, 0)); transition: filter var(--nitidez, 0s) linear; }
 .mp-desfoque.mp-nitido img { filter: blur(0); }
-.mp-inteira img { transform: none !important; filter: none !important; }
+/* Telas de escolha (jogo e dificuldade) */
+.mp-lead { margin: 10px 0 0; }
+.mp-menu { margin-top: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mp-menu .mode { padding-top: 18px; padding-bottom: 18px; }
+@media (max-width: 720px) { .mp-menu { grid-template-columns: 1fr; } }
+.mp-escolha .mode:focus-visible { outline: 2px solid hsl(var(--hue) 85% 65%); outline-offset: 2px; }
 .mp-tempo { display: flex; align-items: center; gap: 10px; margin-top: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .mp-tempo:empty { display: none; }
 .mp-tempo-barra { flex: 1; height: 6px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }

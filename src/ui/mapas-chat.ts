@@ -1,7 +1,8 @@
+import { nomeExibido } from '../game/mapas';
 import { PREFIXO_PADRAO, RespostasChat, TEMPOS_CHAT, lerComando, ordenarPlacar, somarRodada, type LinhaPlacar } from '../game/mapas-chat';
 import { formatPoints } from '../game/scoring';
 import { onlineEnabled } from '../online/api';
-import { mapasCallouts, mapasChatRevelar, mapasChatRodada, newSeed, type ChatRevelacao, type ChatRodada } from '../online/play';
+import { calloutsPt, mapasCallouts, mapasChatRevelar, mapasChatRodada, newSeed, type ChatRevelacao, type ChatRodada } from '../online/play';
 import { cleanChannel } from '../online/subathon';
 import { TwitchChat, type ChatStatus } from '../online/twitch-irc';
 import { esc, loadingHtml } from './html';
@@ -75,7 +76,7 @@ export function mountMapasChat(root: HTMLElement): () => void {
       <p class="eyebrow">Mapas · Beta · Para streamers</p>
       <h1>🗺️ Mapas no chat</h1>
       <p class="lead">Mostre a foto na live e o chat responde com o <b>callout</b>: <code>${esc(p.prefixo)} a main</code>,
-        <code>${esc(p.prefixo)} mid top</code>… Quanto mais perto do lugar certo, mais pontos. A última resposta de cada pessoa
+        <code>${esc(p.prefixo)} mid top</code> ou em português, <code>${esc(p.prefixo)} a principal</code>… Quanto mais perto do lugar certo, mais pontos. A última resposta de cada pessoa
         na rodada é a que vale.</p>
       <form class="mp-chat-form" data-form>
         <label>Canal da Twitch <input id="mc-canal" required maxlength="60" autocomplete="off" placeholder="seu_canal" value="${esc(p.canal)}" /></label>
@@ -133,7 +134,7 @@ export function mountMapasChat(root: HTMLElement): () => void {
         if (ev.kind === 'message') {
           const t = lerComando(ev.text, pref.prefixo);
           if (t === null) return;
-          if (respostas.responder(ev.userId, ev.name || ev.login, t, callouts[rodada.atual.mapa] ?? [])) desenharVotos();
+          if (respostas.responder(ev.userId, ev.name || ev.login, t, callouts[rodada.atual.mapa] ?? [], calloutsPt(rodada.atual.mapa))) desenharVotos();
         } else if (ev.kind === 'clearchat' && ev.userId) {
           respostas.remover(ev.userId);
           desenharVotos();
@@ -185,7 +186,7 @@ export function mountMapasChat(root: HTMLElement): () => void {
     const n = respostas.total;
     const top = respostas.contagem().slice(0, 5);
     el.innerHTML = `<p><b>${n}</b> ${n === 1 ? 'resposta' : 'respostas'}</p>${
-      top.length ? `<ol class="mp-chat-lista">${top.map((t) => `<li>${esc(t.callout)} <b>${t.votos}</b></li>`).join('')}</ol>` : ''
+      top.length ? `<ol class="mp-chat-lista">${top.map((t) => `<li>${esc(rodada ? (calloutsPt(rodada.atual.mapa)[t.callout] ?? t.callout) : t.callout)} <b>${t.votos}</b></li>`).join('')}</ol>` : ''
     }`;
   }
 
@@ -217,23 +218,25 @@ export function mountMapasChat(root: HTMLElement): () => void {
     if (tempo) tempo.innerHTML = '';
     pistaInteira(root);
     const votos = new Map(respostas.contagem().map((c) => [c.callout, c.votos]));
+    const pt = calloutsPt(rev.mapa);
+    const nomePt = (en: string) => pt[en] ?? en;
     const marcas: Marca[] = r.nomes
       .filter((n) => n.x !== null && n.y !== null && n.nome !== rev.nome)
       .slice(0, 8)
-      .map((n) => ({ p: { x: n.x!, y: n.y! }, tipo: 'outro', rotulo: `${n.nome} (${votos.get(n.nome) ?? 0})` }));
+      .map((n) => ({ p: { x: n.x!, y: n.y! }, tipo: 'outro', rotulo: `${nomePt(n.nome)} (${votos.get(n.nome) ?? 0})` }));
     mm?.revelar({ x: rev.x, y: rev.y }, marcas);
     const acertos = votos.get(rev.nome) ?? 0;
     const melhores = [...r.nomes].sort((a, b) => b.pontos - a.pontos).slice(0, 5);
     const ultima = i + 1 >= r.total;
     const acoes = root.querySelector<HTMLElement>('[data-acoes]')!;
     acoes.innerHTML = `<div class="mp-revela" role="status">
-        <p class="mp-revela-nome">${esc(rev.nome)} <span class="muted">· ${esc(mapaDe(rev.mapa).nome)}</span></p>
+        <p class="mp-revela-nome">${esc(nomeExibido(rev))} <span class="muted">· ${esc(mapaDe(rev.mapa).nome)}</span></p>
         <p class="mp-revela-num"><span><b>${acertos}</b> de ${nPessoas} cravaram</span></p>
       </div>
       ${
         melhores.length
           ? `<ol class="mp-chat-lista">${melhores
-              .map((m) => `<li>${esc(m.nome)} <span class="muted">(${votos.get(m.nome) ?? 0})</span> <b>+${formatPoints(m.pontos)}</b></li>`)
+              .map((m) => `<li>${esc(nomePt(m.nome))} <span class="muted">(${votos.get(m.nome) ?? 0})</span> <b>+${formatPoints(m.pontos)}</b></li>`)
               .join('')}</ol>`
           : '<p class="muted">Ninguém respondeu nesta rodada.</p>'
       }
