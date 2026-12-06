@@ -207,6 +207,8 @@ describe('fila e partida ranked', () => {
   it('dois na fila viram uma sala; a partida larga sozinha, e o resultado mexe no rating (fora do ranking 1x1)', async () => {
     const a = await vinculado('Ana Clara', '111111');
     const b = await vinculado('Beto Vlr', '222222');
+    // Ana já tem liga (Ouro); Beto ainda está na colocação: a sala leva o emblema de cada um.
+    db.raw.prepare('INSERT INTO ranked_players (player_id, rating, games, league, placed_at, updated_at) VALUES (?, 1000, 0, 3, 1, 1)').run(a.playerId);
     expect((await call('POST', '/api/ranked/queue', { token: a.token })).json).toMatchObject({ status: 'waiting', inQueue: 1 });
     clock += 2000;
     const mb = (await call('POST', '/api/ranked/queue', { token: b.token })).json;
@@ -219,6 +221,8 @@ describe('fila e partida ranked', () => {
     const room = rooms.room(ma.code);
     const wa = (await room.connect(ma.ticket))!;
     expect(wa.state).toMatchObject({ phase: 'waiting', ranked: true, mode: 'duelo' });
+    expect(wa.state.leagues[wa.state.you]).toBe(3);
+    expect(wa.state.leagues[1 - wa.state.you]).toBeNull();
     await room.send(wa, { t: 'ready' });
     expect(wa.last('error').error).toMatch(/larga sozinha/);
     const wb = (await room.connect(mb.ticket))!;

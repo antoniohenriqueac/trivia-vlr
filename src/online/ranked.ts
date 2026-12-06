@@ -1,4 +1,4 @@
-import { api, onlineEnabled, setAccount } from './api';
+import { ACCOUNT_EVENT, api, getAccount, onlineEnabled, setAccount } from './api';
 import { saveTicket } from './live';
 
 /**
@@ -11,6 +11,43 @@ export const LIGAS = ['Ferro', 'Bronze', 'Prata', 'Ouro', 'Platina', 'Diamante',
 export const nomeLiga = (i: number | null | undefined) => (i === null || i === undefined ? 'Sem liga' : (LIGAS[i] ?? 'Sem liga'));
 /** Classe do chip da liga (as cores vêm do cartaz: .liga-ferro … .liga-radiante). */
 export const classeLiga = (i: number) => `liga-${(LIGAS[i] ?? 'Ferro').toLowerCase()}`;
+
+/**
+ * Emblema da liga (os do Valorant, copiados da valorant-api.com para `public/ranked/ligas/`).
+ * null = sem liga (ainda nas partidas de colocação).
+ */
+const SLUG_LIGA = ['ferro', 'bronze', 'prata', 'ouro', 'platina', 'diamante', 'ascendente', 'imortal', 'radiante'] as const;
+export const urlEmblema = (i: number | null | undefined) =>
+  `${import.meta.env.BASE_URL}ranked/ligas/${(i === null || i === undefined ? undefined : SLUG_LIGA[i]) ?? 'sem-liga'}.webp`;
+export const emblemaHtml = (i: number | null | undefined, cls = '') =>
+  `<img class="liga-emblema${cls ? ` ${cls}` : ''}" src="${urlEmblema(i)}" alt="${nomeLiga(i)}" title="${nomeLiga(i)}" width="128" height="128" loading="lazy" decoding="async" />`;
+
+/** Última liga vista deste aparelho (o topo do site mostra o emblema sem chamar a API). */
+const LIGA_KEY = 'triviavlr:liga';
+export function ligaGuardada(): number | null | undefined {
+  try {
+    const v = JSON.parse(localStorage.getItem(LIGA_KEY) ?? 'null') as { playerId: string; league: number | null } | null;
+    return v && v.playerId === getAccount()?.playerId ? v.league : undefined;
+  } catch {
+    return undefined;
+  }
+}
+function guardarLiga(m: RankedMe) {
+  const acc = getAccount();
+  if (!acc) return;
+  // Só quem já joga ranked ganha emblema no topo.
+  const league = m.league ?? (m.placement.played > 0 ? null : undefined);
+  try {
+    const antes = localStorage.getItem(LIGA_KEY);
+    const agora = league === undefined ? null : JSON.stringify({ playerId: acc.playerId, league });
+    if (agora === antes) return;
+    if (agora === null) localStorage.removeItem(LIGA_KEY);
+    else localStorage.setItem(LIGA_KEY, agora);
+    window.dispatchEvent(new Event(ACCOUNT_EVENT));
+  } catch {
+    /* modo privado */
+  }
+}
 
 export type Zona = 'sobe' | 'cai' | null;
 
@@ -43,7 +80,11 @@ export type QueueStatus =
   | { status: 'waiting'; waitedMs: number; inQueue: number; pollMs: number }
   | { status: 'matched'; code: string; ticket: string; opponent: string };
 
-export const getRankedMe = () => api<RankedMe>('/api/ranked/me');
+export async function getRankedMe() {
+  const r = await api<RankedMe>('/api/ranked/me');
+  if (r.ok) guardarLiga(r.data);
+  return r;
+}
 
 let aberto: boolean | null = null;
 /** O ranked já abriu? (público; guardado enquanto a página estiver aberta) */

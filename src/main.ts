@@ -51,6 +51,7 @@ import { mountVsOverlay } from './ui/vs-overlay';
 import { ACCOUNT_EVENT, flushQueue, getAccount, onlineEnabled, queueResult } from './online/api';
 import { triviaPayload } from './online/payload';
 import { ativarCartazRanked, rankedTeaserHtml } from './ui/ranked-teaser';
+import { emblemaHtml, ligaGuardada } from './online/ranked';
 import { mountRanked } from './ui/ranked';
 import {
   triviaCategories,
@@ -1257,7 +1258,8 @@ function drawMeChip() {
     chip.textContent = '';
     return;
   }
-  chip.innerHTML = `<span class="me-chip-icon" aria-hidden="true">👤</span><span class="me-chip-nick">${esc(acc.nickname)}</span>`;
+  const liga = ligaGuardada();
+  chip.innerHTML = `${liga !== undefined ? emblemaHtml(liga, 'me-chip-emblema') : '<span class="me-chip-icon" aria-hidden="true">👤</span>'}<span class="me-chip-nick">${esc(acc.nickname)}</span>`;
   chip.setAttribute('aria-label', `Jogando como ${acc.nickname} — minha conta: posição no ranking, trocar apelido e chave de acesso`);
   chip.title = `Jogando como ${acc.nickname} · minha conta`;
 }

@@ -208,13 +208,13 @@ export class RoomHost {
     }
     if (req.method === 'POST' && url.pathname === '/init-ranked') {
       // Chamado só pela fila do ranked (nunca exposto pelo Worker): os dois já entram sentados.
-      const body = (await req.json().catch(() => null)) as { code?: string; mode?: string; players?: PlayerRef[]; evitar?: string[] } | null;
+      const body = (await req.json().catch(() => null)) as { code?: string; mode?: string; players?: PlayerRef[]; evitar?: string[]; leagues?: unknown[] } | null;
       if (!body?.code || !isRoomCode(body.code) || !isLiveMode(body.mode) || body.players?.length !== 2) return json({ error: 'pedido inválido' }, 400);
       const existing = await this.room();
       if (existing && !isExpired(existing, now)) return json({ error: 'código em uso' }, 409);
       const tickets = [newTicket(), newTicket()];
       const hashes = await Promise.all(tickets.map(sha256));
-      const s = newRankedRoom(body.code, body.mode, body.players.map((p, i) => ({ ...p, ticketHash: hashes[i] })), body.evitar ?? [], now);
+      const s = newRankedRoom(body.code, body.mode, body.players.map((p, i) => ({ ...p, ticketHash: hashes[i] })), body.evitar ?? [], now, body.leagues);
       this.state = s;
       await this.commit(s);
       return json({ code: s.code, mode: s.mode, tickets }, 201);

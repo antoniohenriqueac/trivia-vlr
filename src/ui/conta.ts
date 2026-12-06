@@ -9,6 +9,7 @@ import {
   onlineEnabled,
   type Period,
 } from '../online/api';
+import { emblemaHtml, getRankedMe, nomeLiga, rankedOpen } from '../online/ranked';
 import { esc } from './html';
 import { nickForm, renameForm, wireNickForm, wireRenameForm } from './ranking';
 
@@ -105,6 +106,8 @@ export function mountConta(main: HTMLElement): () => void {
         </div>
       </div>
 
+      <div class="conta-bloco" data-conta-ranked hidden></div>
+
       <div class="conta-bloco">
         <h2>Suas posições no ranking geral</h2>
         <ul class="conta-pos" data-conta-pos>${PERIODOS.map(
@@ -182,6 +185,25 @@ export function mountConta(main: HTMLElement): () => void {
     });
 
     void carregarPosicoes();
+    void carregarRanked();
+  }
+
+  /** Elo do ranked (só com o ranked aberto neste servidor). */
+  async function carregarRanked() {
+    if (!(await rankedOpen())) return;
+    const r = await getRankedMe();
+    const el = main.querySelector<HTMLElement>('[data-conta-ranked]');
+    if (!alive || !el || !r.ok) return;
+    const m = r.data;
+    const linha = !m.discord.linked
+      ? '<p class="muted">Vincule o seu Discord para jogar o ranked e ganhar o seu elo.</p>'
+      : !m.placement.done
+        ? `<p class="muted">Partidas de colocação: <b>${m.placement.played} de ${m.placement.total}</b>.</p>`
+        : `<p class="muted"><b>${m.record.wins} V · ${m.record.losses} D</b> no ranked${m.entry ? ` · ${formatPoints(m.entry.points)} pts nesta semana` : ''}.</p>`;
+    el.innerHTML = `<h2>🏅 Ranked</h2>
+      <a class="conta-elo" href="#/ranked">${emblemaHtml(m.placement.done ? m.league : null, 'conta-emblema')}
+        <span><b class="conta-elo-nome">${esc(m.placement.done ? nomeLiga(m.league) : 'Sem elo ainda')}</b>${linha}</span></a>`;
+    el.hidden = false;
   }
 
   async function carregarPosicoes() {

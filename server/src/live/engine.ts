@@ -157,6 +157,8 @@ export interface RoomState {
   evitar?: string[];
   /** Ranked: até quando os dois precisam conectar; quem faltar perde. */
   rankedDeadline?: number;
+  /** Ranked: liga de cada assento quando a sala foi criada (null = na colocação). */
+  leagues?: (number | null)[];
 }
 
 export const isLink = (s: RoomState) => s.kind === 'link';
@@ -235,12 +237,16 @@ export function newRoom(
 }
 
 /** Sala do ranked: a fila já traz os dois jogadores; fica esperando os dois conectarem. */
-export function newRankedRoom(code: string, mode: LiveMode, players: { playerId: string; nickname: string; ticketHash: string }[], evitar: string[], now: number): RoomState {
+export function newRankedRoom(code: string, mode: LiveMode, players: { playerId: string; nickname: string; ticketHash: string }[], evitar: string[], now: number, leagues?: unknown[]): RoomState {
   const s = newRoom(code, mode, players[0], now);
   join(s, players[1], now);
   s.ranked = true;
   s.evitar = evitar;
   s.rankedDeadline = now + RANKED_JOIN_MS;
+  s.leagues = [0, 1].map((i) => {
+    const l = leagues?.[i];
+    return typeof l === 'number' && Number.isInteger(l) && l >= 0 && l <= 8 ? l : null;
+  });
   return s;
 }
 
@@ -524,6 +530,8 @@ export interface RoomView {
   kind: RoomKind;
   /** Partida do ranked (sem "pronto" nem revanche). */
   ranked?: boolean;
+  /** Ranked: liga de cada assento (null = na colocação). */
+  leagues?: (number | null)[];
   /** Só no desafio por link: prazo e situação de cada um (sem spoiler). */
   link?: { expiresAt: number; me: SoloView; opp: SoloView | null };
 }
@@ -560,7 +568,7 @@ export function view(s: RoomState, seat: number, now: number, rules: Registry): 
       : null,
     rematch: s.rematch,
     kind: 'live',
-    ...(s.ranked ? { ranked: true } : {}),
+    ...(s.ranked ? { ranked: true, leagues: s.leagues ?? [null, null] } : {}),
   };
 }
 

@@ -9,7 +9,7 @@ com **30 segundos** cada. Qualquer resposta válida pontua, mas **quanto mais ra
 **1.000 por round** e **7.000 por partida**. Errou? Tente de novo até acertar ou o tempo acabar.
 
 > Projeto **fan-made**, gratuito, **não afiliado à Riot Games**. VALORANT e nomes relacionados são marcas da
-> Riot Games, Inc. Os jogos de trivia não usam arte oficial; o modo **Mapas** (beta) usa screenshots e minimapas do jogo
+> Riot Games, Inc. Os jogos de trivia não usam arte oficial; o modo **Mapas** (beta) usa screenshots e minimapas do jogo, e o ranked, os emblemas das ligas
 > (ver [Fontes e créditos](#fontes-e-créditos)).
 
 ## Recursos
@@ -318,7 +318,12 @@ O campo `note` de cada pergunta indica a fonte usada. Obrigado a quem mantém es
 **Modo Mapas:** as fotos dos locais e as posições dos marcadores vêm do [VALORANT Wiki](https://wiki.playvalorant.com)
 (conteúdo do wiki sob [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/); as screenshots são da Riot Games).
 Os minimapas (displayIcon) e os nomes oficiais dos callouts vêm da [valorant-api.com](https://valorant-api.com). Tudo é
-cópia servida pelo próprio site (`public/mapas`), sem hotlink. No jogo Callouts, o nome é o oficial da API
+cópia servida pelo próprio site (`public/mapas`), sem hotlink.
+
+**Ranked:** os emblemas das ligas são os do Valorant (arte da Riot Games), copiados da valorant-api.com
+(`competitivetiers`, divisão 1 de cada liga) para `public/ranked/ligas`.
+
+ No jogo Callouts, o nome é o oficial da API
 (`superRegion + region`, exibido em pt-BR a partir de `scripts/mapas/nomes-pt-BR.json`, por mapa + nome em inglês) e a posição é a do marcador da wiki com o mesmo nome; quando não há, a da API (descartando
 pontos que caem fora da área visível do minimapa).
 

@@ -18,15 +18,25 @@ const newRoomCode = () => [...crypto.getRandomValues(new Uint8Array(6))].map((b)
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
 
 /** Cria a sala ranked de dois jogadores num namespace de salas. Compartilhado com os testes. */
+async function leaguesOf(db: D1Database, ids: string[]): Promise<(number | null)[]> {
+  const rows = await db
+    .prepare(`SELECT player_id AS id, league FROM ranked_players WHERE player_id IN (${ids.map(() => '?').join(', ')})`)
+    .bind(...ids)
+    .all<{ id: string; league: number | null }>();
+  return ids.map((id) => rows.results.find((r) => r.id === id)?.league ?? null);
+}
+
 export async function createRankedRoom(env: { DB: D1Database | null; ROOMS: DurableObjectNamespace }, a: QueuePlayer, b: QueuePlayer) {
   const evitar = env.DB ? await recentSeen(env.DB, [a.playerId, b.playerId]).catch(() => []) : [];
   const players = [a, b].map((p) => ({ playerId: p.playerId, nickname: p.nickname }));
+  // A liga de cada um vai para a sala (o placar mostra o emblema); null = ainda na colocação.
+  const leagues = env.DB ? await leaguesOf(env.DB, [a.playerId, b.playerId]).catch(() => [null, null]) : [null, null];
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = newRoomCode();
     const res = await env.ROOMS.get(env.ROOMS.idFromName(code)).fetch('https://sala/init-ranked', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code, mode: 'duelo', players, evitar }),
+      body: JSON.stringify({ code, mode: 'duelo', players, evitar, leagues }),
     });
     if (res.status === 201) return (await res.json()) as { code: string; tickets: string[] };
     if (res.status !== 409) return null;

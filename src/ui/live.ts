@@ -310,6 +310,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     meName: () => v?.players[v.you]?.nickname ?? 'Você',
     oppName: () => oppName(),
     oppOnline: () => v?.players[1 - (v?.you ?? 0)]?.connected !== false,
+    ligaDe: (quem) => (v?.ranked ? (v.leagues?.[quem === 'me' ? v.you : 1 - v.you] ?? null) : undefined),
   });
 
   const NOT_FOUND =

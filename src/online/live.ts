@@ -171,6 +171,8 @@ export interface RoomView<G = unknown> {
   kind: RoomKind;
   /** Partida do ranked: larga sozinha quando os dois conectam, sem revanche. */
   ranked?: boolean;
+  /** Ranked: liga de cada assento (null = na colocação). */
+  leagues?: (number | null)[];
   /** Só por link: prazo e a situação de cada um (o oponente sem spoiler). */
   link?: { expiresAt: number; me: SoloView; opp: SoloView | null };
 }

@@ -1,4 +1,5 @@
 import { APRESSA_MS, RODADA_DUELO_MS, fmtMult, type DueloRodada, type DueloView } from '../game/duelo';
+import { emblemaHtml } from '../online/ranked';
 import { REGRAS_DIARIO, nomeExibido, type PalpiteRede, type Ponto } from '../game/mapas';
 import { formatPoints } from '../game/scoring';
 import { esc } from './html';
@@ -18,6 +19,8 @@ export interface DueloHost {
   move(m: Record<string, unknown>): boolean;
   /** Pede o estado de novo (alarme do servidor atrasado). */
   sync(): void;
+  /** Ranked: liga de cada lado (null = na colocação); undefined = sala comum, sem emblema. */
+  ligaDe?(quem: 'me' | 'opp'): number | null | undefined;
   /** O oponente está conectado? (sem isso, o placar não mostra a conexão) */
   oppOnline?(): boolean;
   /** Redesenha (mudou o estado local, não o do servidor). */
@@ -37,13 +40,13 @@ export function vidaHtml(
   nome: string,
   vida: number,
   max: number,
-  opts: { mine?: boolean; golpe?: number; sequencia?: number; status?: string; statusClass?: string; offline?: boolean } = {},
+  opts: { mine?: boolean; golpe?: number; sequencia?: number; status?: string; statusClass?: string; offline?: boolean; liga?: number | null } = {},
 ): string {
   const frac = max > 0 ? vida / max : 0;
   const nivel = frac <= 0.25 ? ' du-baixa' : frac <= 0.5 ? ' du-media' : '';
   return `<div class="du-vida${opts.mine ? ' du-me' : ' du-opp'}${vida <= 0 ? ' du-zerou' : ''}${opts.golpe ? ' du-golpe' : ''}${nivel}">
       <span class="du-vida-nome"><span class="du-dot${opts.offline ? ' du-off' : ''}" title="${opts.offline ? 'Desconectado' : 'Conectado'}"></span>
-        <span class="du-vida-nick">${esc(nome)}</span>${opts.mine ? ' <span class="you">você</span>' : ''}${
+        ${opts.liga !== undefined ? emblemaHtml(opts.liga, 'du-emblema') : ''}<span class="du-vida-nick">${esc(nome)}</span>${opts.mine ? ' <span class="you">você</span>' : ''}${
           opts.sequencia && opts.sequencia > 1 ? ` <span class="du-seq" title="Rodadas seguidas vencidas">🔥 ${opts.sequencia}</span>` : ''
         }</span>
       <b class="du-vida-num">${opts.golpe ? `<small class="du-dano">−${formatPoints(opts.golpe)}</small> ` : ''}<span>${formatPoints(vida)}</span></b>
@@ -86,9 +89,9 @@ export function criarDuelo(h: DueloHost) {
       return ja ? { status: '✓ já palpitou', statusClass: 'du-st-ok' } : { status: 'pensando…' };
     };
     return `<div class="du-placar">
-        ${vidaHtml(h.meName(), g.vida.me, g.vidaMax, { mine: true, golpe: golpe('me'), sequencia: g.sequencia.me, ...st('me') })}
+        ${vidaHtml(h.meName(), g.vida.me, g.vidaMax, { mine: true, golpe: golpe('me'), sequencia: g.sequencia.me, liga: h.ligaDe?.('me'), ...st('me') })}
         <span class="du-vs" aria-hidden="true">VS</span>
-        ${vidaHtml(h.oppName(), g.vida.opp, g.vidaMax, { golpe: golpe('opp'), sequencia: g.sequencia.opp, offline: h.oppOnline?.() === false, ...st('opp') })}
+        ${vidaHtml(h.oppName(), g.vida.opp, g.vidaMax, { golpe: golpe('opp'), sequencia: g.sequencia.opp, offline: h.oppOnline?.() === false, liga: h.ligaDe?.('opp'), ...st('opp') })}
       </div>
       <p class="mp-status"><span>Rodada <b>${g.round + 1}</b></span>
         <span class="du-mult" title="Dano = diferença de pontos × multiplicador. Cresce com rodadas seguidas vencidas e nas rodadas finais.">

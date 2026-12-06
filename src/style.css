@@ -1555,3 +1555,18 @@ body.mpo-claro .mpo { --mpo-bg: rgba(255, 255, 255, 0.92); --mpo-tx: #10131a; }
 .rk-regras ul { margin: 10px 0 0; padding-left: 18px; color: var(--muted); display: grid; gap: 6px; }
 .rk-regras b { color: var(--text); }
 @media (prefers-reduced-motion: reduce) { .rk-spin { animation: none; } }
+
+/* Emblemas das ligas do ranked (public/ranked/ligas) */
+.liga-emblema { display: inline-block; width: 1.3em; height: 1.3em; object-fit: contain; vertical-align: -0.3em; flex: none; }
+.ranked-ligas li { display: inline-flex; align-items: center; gap: 5px; }
+.ranked-ligas .liga-emblema { width: 20px; height: 20px; margin-left: -4px; }
+.rk-liga-com { display: flex; align-items: center; gap: 16px; }
+.rk-emblema { width: 88px; height: 88px; filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.45)); }
+.du-emblema { width: 22px; height: 22px; }
+.me-chip-emblema { width: 20px; height: 20px; }
+.conta-elo { display: flex; align-items: center; gap: 14px; color: inherit; text-decoration: none; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+.conta-elo:hover { border-color: var(--line-strong); }
+.conta-elo p { margin: 2px 0 0; }
+.conta-elo-nome { font: 800 1.3rem var(--display); }
+.conta-emblema { width: 64px; height: 64px; }
+@media (max-width: 560px) { .rk-emblema { width: 64px; height: 64px; } .du-emblema { width: 18px; height: 18px; } }

@@ -9,6 +9,7 @@ import {
   codigoDeLogin,
   discordLogin,
   discordPending,
+  emblemaHtml,
   mensagemDiscord,
   type LoginPendente,
   nomeLiga,
@@ -29,7 +30,7 @@ import { withAccount } from './live';
  */
 
 const chips = (atual: number | null = null) =>
-  `<ul class="ranked-ligas" aria-label="Ligas">${LIGAS.map((l, i) => `<li class="${classeLiga(i)}${i === atual ? ' liga-atual' : ''}">${l}</li>`).join('')}</ul>`;
+  `<ul class="ranked-ligas" aria-label="Ligas">${LIGAS.map((l, i) => `<li class="${classeLiga(i)}${i === atual ? ' liga-atual' : ''}">${emblemaHtml(i)}${l}</li>`).join('')}</ul>`;
 
 const regrasHtml = () => `<details class="rk-regras"><summary>Como funciona o ranked</summary>
   <ul>
@@ -84,17 +85,21 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   function situacaoHtml(m: RankedMe): string {
     if (m.league === null) {
       const pips = Array.from({ length: m.placement.total }, (_, i) => `<i class="rk-pip${i < m.placement.played ? ' rk-pip-ok' : ''}"></i>`).join('');
-      return `<div class="rk-liga rk-colocacao">
+      return `<div class="rk-liga rk-liga-com rk-colocacao">
+          ${emblemaHtml(null, 'rk-emblema')}
+          <div>
           <p class="rk-liga-rot">Partidas de colocação</p>
           <p class="rk-liga-nome">${m.placement.played} <small>de ${m.placement.total}</small></p>
           <p class="rk-pips" aria-hidden="true">${pips}</p>
           <p class="muted">Jogue ${m.placement.total - m.placement.played} ${m.placement.total - m.placement.played === 1 ? 'partida' : 'partidas'} para descobrir a sua liga.</p>
+        </div>
         </div>`;
     }
-    return `<div class="rk-liga ${classeLiga(m.league)}">
-        <p class="rk-liga-rot">Sua liga</p>
+    return `<div class="rk-liga rk-liga-com ${classeLiga(m.league)}">
+        ${emblemaHtml(m.league, 'rk-emblema')}
+        <div><p class="rk-liga-rot">Sua liga</p>
         <p class="rk-liga-nome">${esc(nomeLiga(m.league))}</p>
-        <p class="muted">${m.entry ? `<b>${formatPoints(m.entry.points)}</b> pts nesta semana · ${m.entry.games} ${m.entry.games === 1 ? 'partida' : 'partidas'}` : 'Jogue a primeira ranked da semana para entrar num grupo.'}</p>
+        <p class="muted">${m.entry ? `<b>${formatPoints(m.entry.points)}</b> pts nesta semana · ${m.entry.games} ${m.entry.games === 1 ? 'partida' : 'partidas'}` : 'Jogue a primeira ranked da semana para entrar num grupo.'}</p></div>
       </div>`;
   }
 
