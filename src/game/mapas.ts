@@ -341,7 +341,8 @@ export const DIFICULDADES: Record<Dificuldade, RegrasDificuldade> = {
   facil: { nome: 'Fácil', desc: 'Foto inteira, sem tempo', tempo: 0, zoom: 1, blur: 0, nitidezMs: 0, mult: 1 },
   medio: { nome: 'Médio', desc: 'Zoom de 2× num recorte da foto, 60 s por rodada', tempo: 60, zoom: 2, blur: 0, nitidezMs: 0, mult: 1.25 },
   dificil: { nome: 'Difícil', desc: 'Zoom de 3,5× num detalhe da foto, que começa desfocado, 30 s por rodada', tempo: 30, zoom: 3.5, blur: 10, nitidezMs: 12_000, mult: 1.5 },
-  extrema: { nome: 'Extrema', desc: 'Mapa escondido: descubra o mapa e o lugar. Zoom de 2×, 60 s por rodada', tempo: 60, zoom: 2, blur: 0, nitidezMs: 0, mult: 2, mapaOculto: true },
+  // Mais difícil que o Difícil: o mesmo zoom de 3,5× e o mapa escondido (sem desfoque; 15 s a mais pela escolha do mapa).
+  extrema: { nome: 'Extrema', desc: 'Mapa escondido: descubra o mapa e o lugar. Zoom de 3,5× num detalhe da foto, 45 s por rodada', tempo: 45, zoom: 3.5, blur: 0, nitidezMs: 0, mult: 2, mapaOculto: true },
 };
 
 /** Regras fixas do diário e do 1x1 (iguais para todo mundo; valem para o ranking). */
@@ -429,10 +430,28 @@ export interface MapasState {
   recordes: Record<string, number>;
   /** Diários de dias passados jogados pelo arquivo (não contam na sequência nem no ranking). */
   arquivo: Record<string, MapasRecord>;
+  /** Fotos já vistas (o código hex do nome neutro), da mais antiga para a mais recente; o solo evita repetir. */
+  vistas: string[];
 }
 
 export function emptyMapas(): MapasState {
-  return { dailies: {}, daily: null, soloJogadas: 0, soloRecorde: 0, recordes: {}, arquivo: {} };
+  return { dailies: {}, daily: null, soloJogadas: 0, soloRecorde: 0, recordes: {}, arquivo: {}, vistas: [] };
+}
+
+/**
+ * Quantas fotos vistas o solo evita (das 294). Sobra folga para o sorteio achar 5 fotos
+ * novas fora dos diários; passado disso, as mais antigas voltam a poder aparecer.
+ */
+export const VISTAS_MAX = 240;
+
+/** "mapas/f/2332bf36bf03c14d.webp" → "2332bf36bf03c14d" (o que viaja na rede). */
+export const codigoFoto = (foto: string): string | null => /(?:^|\/)([0-9a-f]{16})\.webp$/.exec(foto)?.[1] ?? null;
+
+/** Marca a foto como vista: vai para o fim da lista (a mais recente) e a lista não passa de VISTAS_MAX. */
+export function registrarVista(vistas: string[], foto: string | undefined): string[] {
+  const c = foto ? codigoFoto(foto) : null;
+  if (!c) return vistas;
+  return [...vistas.filter((v) => v !== c), c].slice(-VISTAS_MAX);
 }
 
 /** Dia anterior de uma chave AAAA-MM-DD (UTC puro, sem fuso). */

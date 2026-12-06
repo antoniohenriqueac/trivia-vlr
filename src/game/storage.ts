@@ -148,6 +148,7 @@ export function loadStore(storage: Pick<Storage, 'getItem'> | null = safeStorage
 function migrarMapas(raw: unknown): MapasState {
   const st = { ...emptyMapas(), ...((raw ?? {}) as Partial<MapasState>) };
   if (!st.arquivo || typeof st.arquivo !== 'object') st.arquivo = {};
+  if (!Array.isArray(st.vistas)) st.vistas = [];
   type Antigo = { key?: string; rodadas?: { palpite?: { x: number; y: number } | null }[] };
   const d = st.daily as unknown as (Antigo & { palpites?: unknown }) | null;
   if (d && !Array.isArray(d.palpites)) {

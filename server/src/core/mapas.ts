@@ -1,6 +1,8 @@
 import dadosJson from '../../data/mapas.json';
 import { addDays, hashString } from '../../../src/game/daily';
 import {
+  VISTAS_MAX,
+  codigoFoto,
   locaisDaVariante,
   prng,
   rodadasAleatorias,
@@ -37,9 +39,27 @@ export function fotosDasDiarias(today: string, cal: Calendar | null | undefined,
   return out;
 }
 
-/** Partida do solo / do chat: sorteada pela semente assinada + sal (o cliente não escolhe nem prevê). */
-export function mapasLivre(seed: string, cal: Calendar, issued: string, variante: Variante, n = RODADAS_MAPAS, oculto = false): Local[] {
-  const evitar = variante === 'foto' ? fotosDasDiarias(issued, cal) : [];
+/** Código hex do nome neutro da foto → id do local (para a lista de fotos já vistas que o cliente manda). */
+const porCodigo = new Map<string, string>(dadosMapas.fotos.map((f) => [codigoFoto(f.foto) ?? '', f.id]));
+
+/** Lê a lista de fotos vistas do cliente (códigos hex); ignora lixo e corta no máximo. */
+export function lerVistas(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const out: string[] = [];
+  for (const v of raw.slice(-VISTAS_MAX)) {
+    const id = typeof v === 'string' ? porCodigo.get(v) : undefined;
+    if (id) out.push(id);
+  }
+  return out;
+}
+
+/**
+ * Partida do solo / do chat: sorteada pela semente assinada + sal (o cliente não escolhe nem prevê).
+ * `vistas` (ids): fotos que o jogador já viu, evitadas como as diárias. O cliente manda a MESMA lista
+ * em toda chamada da partida, então o sorteio é reprodutível.
+ */
+export function mapasLivre(seed: string, cal: Calendar, issued: string, variante: Variante, n = RODADAS_MAPAS, oculto = false, vistas: string[] = []): Local[] {
+  const evitar = variante === 'foto' ? [...fotosDasDiarias(issued, cal), ...vistas] : [];
   // `oculto` (Extrema) entra no sorteio: a mesma semente pedida sem ele dá OUTRAS fotos (não serve para espiar o mapa).
   const rand = prng(hashString(`mapas-livre|${cal.salt}|${seed}|${variante}${oculto ? '|oculto' : ''}`));
   return rodadasAleatorias(locaisDaVariante(dadosMapas, variante), n, evitar, rand);

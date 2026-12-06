@@ -1021,7 +1021,8 @@ function viewHelp() {
         <b>Difícil</b> = zoom de 3,5× num detalhe sorteado da foto, que começa desfocado, 30 s, pontos ×1,5;
         <b>Médio</b> = zoom de 2× num recorte, 60 s, pontos ×1,25; <b>Fácil</b> = foto inteira, sem tempo, ×1. Em
         Callouts vale o tempo e o multiplicador. Só em Fotos há a <b>Extrema</b>: o nome do mapa fica escondido, você
-        escolhe o mapa e depois marca o lugar (mapa errado vale 0); zoom de 2×, 60 s, pontos ×2. A foto não pode ser ampliada nem arrastada; no minimapa dá para dar
+        escolhe o mapa e depois marca o lugar (mapa errado vale 0); zoom de 3,5× (sem desfoque), 45 s, pontos ×2.
+        O solo evita repetir as fotos que você já viu (as últimas 240, guardadas neste navegador). A foto não pode ser ampliada nem arrastada; no minimapa dá para dar
         zoom (+/−, roda do mouse ou pinça) e arrastar.</li>
       <li><b>Diário de mapas:</b> as mesmas ${RODADAS_MAPAS} fotos para todo mundo (foto inteira, 60 s, sem multiplicador), viram à
         meia-noite de Brasília junto com as outras diárias. Uma tentativa por dia; com apelido, entra no

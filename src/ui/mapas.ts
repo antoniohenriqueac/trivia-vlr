@@ -14,6 +14,7 @@ import {
   nomeExibido,
   pontosComMultiplicador,
   recorteDaRodada,
+  registrarVista,
   sequenciaMapas,
   totalComMultiplicador,
   type Dificuldade,
@@ -77,7 +78,7 @@ export const ESTILO_DIFICULDADE: Record<Dificuldade, { emoji: string; hue: numbe
   extrema: {
     emoji: '🕵️',
     hue: 275,
-    fotos: 'O nome do mapa fica escondido: descubra o mapa e depois o lugar. Zoom de 2×, 60 s. Mapa errado vale 0.',
+    fotos: 'O Difícil sem o nome do mapa: descubra o mapa e depois o lugar. Zoom de 3,5× num detalhe, 45 s. Mapa errado vale 0.',
     callouts: '',
   },
 };
@@ -221,6 +222,8 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
   /** Extrema: o servidor não manda o mapa; o jogador escolhe o mapa e depois marca o lugar. */
   const oculto = modo === 'solo' && !!regras.mapaOculto;
   let mapaEscolhido: string | null = null;
+  /** Fotos já vistas no começo da partida: a MESMA lista vai em toda chamada (o sorteio do servidor depende dela). */
+  let vistasPartida: string[] = [];
   let disposed = false;
   let seed: string | null = null;
   let palpites: PalpiteRede[] = [];
@@ -233,7 +236,10 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
   let pararRelogio: () => void = () => {};
   let relogio: number | undefined;
   const persist = () => saveStore(store);
-  const ref = (): MapasRef => (modo === 'diario' ? { date: dia } : { seed: seed!, variante, ...(oculto ? { oculto: true } : {}) });
+  const ref = (): MapasRef =>
+    modo === 'diario'
+      ? { date: dia }
+      : { seed: seed!, variante, ...(oculto ? { oculto: true } : {}), ...(variante === 'foto' && vistasPartida.length ? { vistas: vistasPartida } : {}) };
   /** Sal do recorte: a semente da partida (cada partida sorteia recortes novos). */
   const sal = () => (modo === 'diario' ? dia : (seed ?? ''));
 
@@ -257,6 +263,7 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
       palpites = [...st.daily.palpites];
     } else {
       palpites = [];
+      vistasPartida = [...(st.vistas ?? [])];
       root.innerHTML = loadingHtml('Sorteando os lugares…');
       const r = await newSeed('mapas');
       if (disposed) return;
@@ -319,6 +326,11 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
     pararRelogio();
     const i = palpites.length - (revelada ? 1 : 0);
     const rodadaAtual = revelada ? view.rodadas[i] : null;
+    // Foto que apareceu conta como vista (solo e diário): o solo vai evitar repeti-la.
+    if (!revelada && view.atual?.foto) {
+      st.vistas = registrarVista(st.vistas ?? [], view.atual.foto);
+      persist();
+    }
     const publica: RodadaPublica = revelada ? { mapa: rodadaAtual!.mapa, foto: rodadaAtual!.foto, nome: rodadaAtual!.foto ? undefined : rodadaAtual!.nome } : view.atual!;
     root.innerHTML = `<section class="card mapas">
         ${cabecalho()}

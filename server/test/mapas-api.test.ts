@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
 import { loadCalendar } from '../src/core/calendar';
-import { dadosMapas, mapasDoDiaServer, mapasLivre } from '../src/core/mapas';
+import { dadosMapas, lerVistas, mapasDoDiaServer, mapasLivre } from '../src/core/mapas';
+import { codigoFoto } from '../../src/game/mapas';
 import { CHAT_RODADAS } from '../src/routes/play';
 import { createTestDb } from './d1-sqlite';
 
@@ -114,6 +115,29 @@ describe('Mapas: solo (semente assinada)', () => {
     // A diária ignora o `oculto`.
     const d = await call('POST', '/api/play/mapas', { body: { date: TODAY, oculto: true, palpites: [] } });
     expect(d.json.atual.mapa).not.toBe('');
+  });
+
+  it('fotos já vistas: o sorteio evita, a mesma lista dá a mesma partida, lixo é ignorado', async () => {
+    const s = (await call('POST', '/api/play/mapas/livre')).json.seed;
+    const sem = await call('POST', '/api/play/mapas', { body: { seed: s, variante: 'foto', palpites: [] } });
+    // Diz que já viu 200 fotos, incluindo a 1ª da partida sem lista.
+    const vistas = [codigoFoto(sem.json.atual.foto)!, ...dadosMapas.fotos.slice(0, 199).map((f) => codigoFoto(f.foto)!)];
+    const ids = new Set(lerVistas(vistas));
+    expect(ids.size).toBeGreaterThan(150);
+    expect(lerVistas(['xyz', 3, null, ...vistas.slice(0, 2)])).toHaveLength(2);
+    const fotos: string[] = [];
+    let palpites: unknown[] = [];
+    for (let i = 0; i < 5; i++) {
+      const r = await call('POST', '/api/play/mapas', { body: { seed: s, variante: 'foto', vistas, palpites } });
+      expect(r.status).toBe(200);
+      if (r.json.atual) fotos.push(r.json.atual.foto);
+      palpites = [...palpites, [0.5, 0.5]];
+    }
+    expect(fotos).toHaveLength(5);
+    expect(fotos.some((f) => vistas.includes(codigoFoto(f)!))).toBe(false);
+    // A mesma lista em toda chamada = a mesma partida (as fotos reveladas batem com as servidas).
+    const fim = await call('POST', '/api/play/mapas', { body: { seed: s, variante: 'foto', vistas, palpites } });
+    expect(fim.json.rodadas.map((r: { foto: string }) => r.foto)).toEqual(fotos);
   });
 
   it('o solo com foto evita as fotos das diárias de ontem e hoje', async () => {

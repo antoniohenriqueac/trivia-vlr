@@ -241,7 +241,8 @@ export const mmState = (ref: GameRef, palpites: string[]) => call<MMState>('/api
 
 // ------------------------------------------------------------------ Mapas
 
-export type MapasRef = { date: string } | { seed: string; variante: Variante; oculto?: boolean };
+/** Solo: `vistas` = códigos das fotos já vistas (a mesma lista em toda a partida; o servidor evita repeti-las). */
+export type MapasRef = { date: string } | { seed: string; variante: Variante; oculto?: boolean; vistas?: string[] };
 export type MapasPlay = MapasView & { date?: string; number?: number };
 export const mapasState = (ref: MapasRef, palpites: PalpiteRede[]) => call<MapasPlay>('/api/play/mapas', { ...ref, palpites });
 

@@ -18,6 +18,9 @@ import {
   apiParaNorm,
   dificuldadesDe,
   isDificuldade,
+  VISTAS_MAX,
+  codigoFoto,
+  registrarVista,
   sequenciaMapas,
   chaveJogo,
   recorteDaRodada,
@@ -471,7 +474,10 @@ describe('mapas: dificuldade Extrema (mapa escondido)', () => {
     expect(isDificuldade('extrema')).toBe(true);
     expect(dificuldadesDe('foto')).toContain('extrema');
     expect(dificuldadesDe('nome')).not.toContain('extrema');
-    expect(DIFICULDADES.extrema).toMatchObject({ mapaOculto: true, mult: 2, tempo: 60, zoom: 2 });
+    expect(DIFICULDADES.extrema).toMatchObject({ mapaOculto: true, mult: 2, tempo: 45, zoom: 3.5, blur: 0 });
+    // Mais difícil que o Difícil: mesmo zoom, menos pista (sem o mapa) e só 15 s a mais pela escolha do mapa.
+    expect(DIFICULDADES.extrema.zoom).toBeGreaterThanOrEqual(DIFICULDADES.dificil.zoom);
+    expect(DIFICULDADES.extrema.mult).toBeGreaterThan(DIFICULDADES.dificil.mult);
     expect(maxPartida('extrema')).toBe(10_000);
     expect(chaveJogo('foto', 'extrema')).toBe('fotos-extrema');
   });
@@ -545,5 +551,35 @@ describe('mapas: estatísticas do diário (percentil e faixas)', async () => {
     expect(faixaDe(500)).toBe(1);
     expect(faixaDe(4999)).toBe(9);
     expect(faixaDe(5000)).toBe(9);
+  });
+});
+
+describe('mapas: fotos já vistas (o solo evita repetir)', () => {
+  it('guarda só o código hex, a mais recente no fim, sem duplicar', () => {
+    expect(codigoFoto('mapas/f/2332bf36bf03c14d.webp')).toBe('2332bf36bf03c14d');
+    expect(codigoFoto('mapas/minimapas/bind.png')).toBeNull();
+    let v = registrarVista([], 'mapas/f/aaaaaaaaaaaaaaaa.webp');
+    v = registrarVista(v, 'mapas/f/bbbbbbbbbbbbbbbb.webp');
+    v = registrarVista(v, 'mapas/f/aaaaaaaaaaaaaaaa.webp');
+    expect(v).toEqual(['bbbbbbbbbbbbbbbb', 'aaaaaaaaaaaaaaaa']);
+    expect(registrarVista(v, undefined)).toBe(v);
+  });
+
+  it(`não passa de ${VISTAS_MAX} (as mais antigas saem)`, () => {
+    let v: string[] = [];
+    for (let i = 0; i < VISTAS_MAX + 10; i++) v = registrarVista(v, `mapas/f/${i.toString(16).padStart(16, '0')}.webp`);
+    expect(v).toHaveLength(VISTAS_MAX);
+    expect(v[0]).toBe((10).toString(16).padStart(16, '0'));
+  });
+
+  it('cada foto do jogo tem um código único', () => {
+    const cs = dados.fotos.map((f) => codigoFoto(f.foto));
+    expect(cs.every(Boolean)).toBe(true);
+    expect(new Set(cs).size).toBe(cs.length);
+  });
+
+  it('estado antigo ganha a lista vazia', () => {
+    const antigo = { version: 1, mapas: { dailies: {}, daily: null, soloJogadas: 0, soloRecorde: 0, recordes: {} } };
+    expect(loadStore({ getItem: () => JSON.stringify(antigo) }).mapas.vistas).toEqual([]);
   });
 });
