@@ -81,6 +81,71 @@ export function pontosPorDistancia(d: number): number {
   return Math.round(PONTOS_MAX_RODADA * (1 - t) ** 2);
 }
 
+// ---------------------------------------------------------------- dificuldade (zoom na foto)
+
+/**
+ * Dificuldade do solo com foto: quanto mais difícil, mais zoom num recorte aleatório da foto
+ * (e mais pontos). O diário é sempre "facil".
+ */
+export type Dificuldade = 'facil' | 'medio' | 'dificil';
+
+export const DIFICULDADES: Record<Dificuldade, { nome: string; zoom: number; mult: number }> = {
+  facil: { nome: 'Fácil', zoom: 1, mult: 1 },
+  medio: { nome: 'Médio', zoom: 2, mult: 1.25 },
+  dificil: { nome: 'Difícil', zoom: 3.5, mult: 1.5 },
+};
+
+export const ehDificuldade = (v: unknown): v is Dificuldade => typeof v === 'string' && Object.hasOwn(DIFICULDADES, v);
+
+/** Pontos da rodada já com o multiplicador da dificuldade (arredondado). */
+export function pontosComMultiplicador(base: number, mult: number): number {
+  return Math.round(base * mult);
+}
+
+/** Máximo da partida (solo) na dificuldade: 5 × 1000 × multiplicador. */
+export function maxPartida(dif: Dificuldade = 'facil', n = RODADAS_MAPAS): number {
+  return pontosComMultiplicador(n * PONTOS_MAX_RODADA, DIFICULDADES[dif].mult);
+}
+
+/**
+ * Recorte da foto mostrado na rodada. `x`/`y` = canto superior esquerdo do recorte em frações
+ * (0..1) da imagem; o recorte mede 1/zoom da largura e da altura. Sempre cabe inteiro na imagem:
+ * 0 ≤ x ≤ 1 − 1/zoom (idem y). Em frações, o recorte acompanha qualquer tamanho de tela.
+ */
+export interface Recorte {
+  zoom: number;
+  x: number;
+  y: number;
+}
+
+/** Sorteia o recorte (uma vez por rodada). zoom ≤ 1 → foto inteira. */
+export function sortearRecorte(zoom: number, rand: () => number = Math.random): Recorte {
+  const z = Number.isFinite(zoom) && zoom > 1 ? zoom : 1;
+  const folga = 1 - 1 / z;
+  const u = () => Math.min(1, Math.max(0, rand() || 0));
+  // Duas chamadas sempre, para a sequência do gerador não depender do zoom.
+  const a = u();
+  const b = u();
+  return { zoom: z, x: folga * a, y: folga * b };
+}
+
+/** Gerador pseudoaleatório com seed (mulberry32), para recortes reproduzíveis. */
+export function geradorComSeed(seed: number): () => number {
+  let t = seed >>> 0;
+  return () => {
+    t = (t + 0x6d2b79f5) >>> 0;
+    let r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Estilo (em %) da imagem dentro do quadro 16:9: maior que o quadro e deslocada pelo recorte. */
+export function estiloRecorte(r: Recorte): { width: string; height: string; left: string; top: string } {
+  const pct = (n: number) => `${Math.round(n * 1e4) / 1e2}%`;
+  return { width: pct(r.zoom), height: pct(r.zoom), left: pct(-r.x * r.zoom), top: pct(-r.y * r.zoom) };
+}
+
 // ---------------------------------------------------------------- dados
 
 export interface MapaInfo {
@@ -94,7 +159,10 @@ export interface MapaInfo {
 export interface LocalFoto extends Ponto {
   id: string;
   mapa: string;
+  /** Nome oficial em inglês (título da wiki = superRegion + region da valorant-api). */
   nome: string;
+  /** Nome oficial em pt-BR (valorant-api ?language=pt-BR); ausente → usa `nome`. */
+  nomePt?: string;
   /** 1 = foto de spike site. */
   site: 0 | 1;
   foto: string;
@@ -104,7 +172,10 @@ export interface LocalFoto extends Ponto {
 export interface LocalCallout extends Ponto {
   id: string;
   mapa: string;
+  /** Nome oficial em inglês ("superRegion region"). */
   nome: string;
+  /** Nome oficial em pt-BR; ausente → usa `nome`. */
+  nomePt?: string;
   fonte: 'wiki' | 'api';
 }
 
@@ -118,6 +189,9 @@ export type Variante = 'foto' | 'nome';
 
 /** Uma rodada: o id do local na lista da variante. */
 export type Local = LocalFoto | LocalCallout;
+
+/** Nome mostrado ao jogador: o oficial em pt-BR, ou o inglês se faltar a tradução. */
+export const nomeExibido = (l: { nome: string; nomePt?: string }): string => l.nomePt?.trim() || l.nome;
 
 export function locaisDaVariante(dados: DadosMapas, v: Variante): Local[] {
   return v === 'foto' ? dados.fotos : dados.callouts;
@@ -171,14 +245,23 @@ export interface RodadaMapas {
   palpite: Ponto | null;
   /** Distância em px de minimapa (arredondada). */
   dist: number | null;
+  /** Pontos da rodada (já com o multiplicador da dificuldade). */
   pontos: number;
+  /** Pontos só pela distância (0..1000), quando há multiplicador ≠ 1. */
+  base?: number;
 }
 
-/** Calcula o resultado de uma rodada. */
-export function avaliar(local: Ponto & { id: string }, palpite: Ponto): RodadaMapas {
+/** Calcula o resultado de uma rodada (`mult` = multiplicador da dificuldade; 1 no diário). */
+export function avaliar(local: Ponto & { id: string }, palpite: Ponto, mult = 1): RodadaMapas {
   const d = distancia(local, palpite);
-  return { id: local.id, palpite: { x: round4(palpite.x), y: round4(palpite.y) }, dist: Math.round(d), pontos: pontosPorDistancia(d) };
+  const base = pontosPorDistancia(d);
+  const r: RodadaMapas = { id: local.id, palpite: { x: round4(palpite.x), y: round4(palpite.y) }, dist: Math.round(d), pontos: pontosComMultiplicador(base, mult) };
+  if (mult !== 1) r.base = base;
+  return r;
 }
+
+/** Pontos sem o multiplicador (para cores e quadradinhos, que usam a escala 0..1000). */
+export const pontosBase = (r: RodadaMapas) => r.base ?? r.pontos;
 
 const round4 = (n: number) => Math.round(n * 10000) / 10000;
 
@@ -220,5 +303,5 @@ export function quadradoMapas(pontos: number): string {
 }
 
 export function gradeMapas(rodadas: RodadaMapas[]): string {
-  return rodadas.map((r) => quadradoMapas(r.pontos)).join('');
+  return rodadas.map((r) => quadradoMapas(pontosBase(r))).join('');
 }

@@ -1,6 +1,7 @@
 // Gera src/data/mapas.json (dados de runtime do modo Mapas) a partir de:
 //   scripts/mapas/locais-wiki.json       294 locais com foto (VALORANT Wiki), nx/ny já em 0..1, origem topo-esquerda
 //   scripts/mapas/callouts-oficiais.json callouts oficiais da valorant-api (nomes + posição pelo transform da API)
+//   scripts/mapas/nomes-pt-BR.json       nomes oficiais em pt-BR (valorant-api ?language=pt-BR), por mapa + nome em inglês
 //   public/mapas/minimapas/<mapa>.png    para descartar pontos da API que caem na área transparente (fora do mapa)
 //
 // Uso: node scripts/mapas/gerar-runtime.mjs
@@ -9,14 +10,23 @@
 // - Fotos: posição = marcador da wiki (nx, ny).
 // - Só o nome: nome OFICIAL da API ("superRegion region", ex. "A Main", "Mid Top"). Posição = marcador da wiki com o
 //   mesmo nome quando existe (mais confiável); senão a posição da API, e só se ela cair em pixel visível do minimapa.
+// - nomePt: nome oficial em pt-BR (chave = mapa + nome em inglês; ver nomes-pt.mjs). Sem tradução → o inglês.
 // - Nada aqui aponta para a wiki ou para media.valorant-api.com: fotos e minimapas são cópias em public/mapas.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+import { buscarNomePt } from './nomes-pt.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const wiki = JSON.parse(readFileSync(`${root}scripts/mapas/locais-wiki.json`, 'utf8'));
 const oficiais = JSON.parse(readFileSync(`${root}scripts/mapas/callouts-oficiais.json`, 'utf8'));
+const nomesPt = JSON.parse(readFileSync(`${root}scripts/mapas/nomes-pt-BR.json`, 'utf8'));
+const semPt = new Set();
+const pt = (mapa, nome) => {
+  const p = buscarNomePt(nomesPt, mapa, nome);
+  if (p === undefined) semPt.add(`${mapa}: ${nome}`);
+  return p ?? nome;
+};
 
 /** Decodifica um PNG RGBA 8 bits não entrelaçado (é o formato dos displayIcons) e devolve largura/altura/pixels. */
 function lerPng(path) {
@@ -97,9 +107,9 @@ for (const m of oficiais) {
     vistos.add(norm(nome));
     const w = daWiki.find((x) => norm(x.title) === norm(nome));
     if (w) {
-      callouts.push({ id: `${id}-${slug(nome)}`, mapa: id, nome, x: r4(w.nx), y: r4(w.ny), fonte: 'wiki' });
+      callouts.push({ id: `${id}-${slug(nome)}`, mapa: id, nome, nomePt: pt(m.map, nome), x: r4(w.nx), y: r4(w.ny), fonte: 'wiki' });
     } else if (c.nx >= 0 && c.nx <= 1 && c.ny >= 0 && c.ny <= 1 && visivel(img, c.nx, c.ny)) {
-      callouts.push({ id: `${id}-${slug(nome)}`, mapa: id, nome, x: r4(c.nx), y: r4(c.ny), fonte: 'api' });
+      callouts.push({ id: `${id}-${slug(nome)}`, mapa: id, nome, nomePt: pt(m.map, nome), x: r4(c.nx), y: r4(c.ny), fonte: 'api' });
     } else {
       avisos.push(`${m.map}: "${nome}" (API) cai fora da área visível do minimapa — descartado`);
     }
@@ -109,13 +119,13 @@ for (const m of oficiais) {
 for (const w of wiki) {
   const mapa = slug(w.map);
   if (!mapas.some((m) => m.id === mapa)) throw new Error(`mapa sem minimapa: ${w.map}`);
-  fotos.push({ id: w.id, mapa, nome: w.title, site: w.category === 'site' ? 1 : 0, foto: w.photo, x: r4(w.nx), y: r4(w.ny) });
+  fotos.push({ id: w.id, mapa, nome: w.title, nomePt: pt(w.map, w.title), site: w.category === 'site' ? 1 : 0, foto: w.photo, x: r4(w.nx), y: r4(w.ny) });
 }
 
 const out = {
   _fonte:
     'Gerado por scripts/mapas/gerar-runtime.mjs. Fotos e posições: VALORANT Wiki (CC BY-SA 3.0; screenshots da Riot Games). ' +
-    'Minimapas e nomes de callouts: valorant-api.com. Não edite à mão.',
+    'Minimapas e nomes de callouts (inglês e pt-BR): valorant-api.com. Não edite à mão.',
   mapas,
   fotos,
   callouts,
@@ -123,3 +133,4 @@ const out = {
 writeFileSync(`${root}src/data/mapas.json`, JSON.stringify(out) + '\n');
 console.log(`mapas: ${mapas.length} · fotos: ${fotos.length} · callouts: ${callouts.length} (wiki ${callouts.filter((c) => c.fonte === 'wiki').length}, api ${callouts.filter((c) => c.fonte === 'api').length})`);
 for (const a of avisos) console.log(`  aviso: ${a}`);
+for (const n of semPt) console.log(`  sem pt-BR (fica em inglês): ${n}`);

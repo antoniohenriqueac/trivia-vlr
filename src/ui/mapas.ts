@@ -1,9 +1,15 @@
 import dadosJson from '../data/mapas.json';
 import { dailyNumber, formatDateBR, msUntilNextDaily } from '../game/daily';
 import {
-  PONTOS_MAX_PARTIDA,
+  DIFICULDADES,
   RODADAS_MAPAS,
   avaliar,
+  ehDificuldade,
+  estiloRecorte,
+  maxPartida,
+  nomeExibido,
+  pontosBase,
+  sortearRecorte,
   cliqueParaNorm,
   gradeMapas,
   locaisDaVariante,
@@ -11,9 +17,11 @@ import {
   rodadasDoDia,
   totalMapas,
   type DadosMapas,
+  type Dificuldade,
   type Local,
   type LocalFoto,
   type Ponto,
+  type Recorte,
   type RodadaMapas,
   type Variante,
 } from '../game/mapas';
@@ -51,6 +59,25 @@ function gravarVariante(v: Variante) {
   }
 }
 
+const DIFICULDADE_KEY = 'trivia-vlr:mapas-dificuldade';
+
+function lerDificuldade(): Dificuldade {
+  try {
+    const v = localStorage.getItem(DIFICULDADE_KEY);
+    return ehDificuldade(v) ? v : 'facil';
+  } catch {
+    return 'facil';
+  }
+}
+
+function gravarDificuldade(d: Dificuldade) {
+  try {
+    localStorage.setItem(DIFICULDADE_KEY, d);
+  } catch {
+    /* sem storage: só não lembra a escolha */
+  }
+}
+
 const mapaDe = (id: string) => dados.mapas.find((m) => m.id === id)!;
 const temFoto = (l: Local): l is LocalFoto => 'foto' in l;
 const fmtDist = (d: number | null) => (d === null ? '—' : `${d} px`);
@@ -78,7 +105,15 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
   const st = store.mapas;
   let disposed = false;
   let variante: Variante = modo === 'diario' ? 'foto' : lerVariante();
+  /** Escolha do seletor (lembrada); só vale no solo com foto. */
+  let dificuldadeEscolhida: Dificuldade = lerDificuldade();
+  /** Dificuldade da partida em jogo: o diário e o "Só o nome" são sempre fáceis. */
+  const dificuldade = (): Dificuldade => (modo === 'solo' && variante === 'foto' ? dificuldadeEscolhida : 'facil');
+  /** Dificuldade com que a partida atual começou (vale para o resultado). */
+  let difPartida: Dificuldade = 'facil';
   let locais: Local[] = [];
+  /** Recorte da foto de cada rodada: sorteado uma vez em novaSolo(), reaproveitado em todo render/resize. */
+  let recortes: Recorte[] = [];
   let rodadas: RodadaMapas[] = [];
   /** Palpite atual (ainda não confirmado) da rodada em jogo. */
   let palpite: Ponto | null = null;
@@ -88,6 +123,8 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
 
   function novaSolo() {
     locais = rodadasAleatorias(locaisDaVariante(dados, variante), RODADAS_MAPAS, st.recentes);
+    difPartida = dificuldade();
+    recortes = locais.map(() => sortearRecorte(DIFICULDADES[difPartida].zoom));
     st.recentes = [...locais.map((l) => l.id), ...st.recentes.filter((id) => !locais.some((l) => l.id === id))].slice(0, 60);
     persist();
     rodadas = [];
@@ -98,6 +135,8 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
   function iniciar() {
     if (modo === 'diario') {
       locais = rodadasDoDia(today, dados);
+      difPartida = 'facil';
+      recortes = locais.map(() => sortearRecorte(1));
       const feito = st.dailies[today];
       if (feito) return renderFim(feito.rodadas);
       if (!st.daily || st.daily.key !== today) {
@@ -133,14 +172,23 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
     if (modo !== 'solo') return `<p class="muted mp-sub">${formatDateBR(today)} · as mesmas ${RODADAS_MAPAS} fotos para todo mundo hoje · uma tentativa</p>`;
     const b = (v: Variante, rot: string) =>
       `<button type="button" class="mp-seg-btn" role="radio" aria-checked="${variante === v}" data-variante="${v}">${rot}</button>`;
-    return `<div class="mp-seg" role="radiogroup" aria-label="Variante">${b('foto', '📷 Com foto')}${b('nome', '🔤 Só o nome')}</div>`;
+    const seg = `<div class="mp-seg" role="radiogroup" aria-label="Variante">${b('foto', '📷 Com foto')}${b('nome', '🔤 Só o nome')}</div>`;
+    if (variante !== 'foto') return seg;
+    const d = (k: Dificuldade) => {
+      const { nome, zoom, mult } = DIFICULDADES[k];
+      const dica = zoom === 1 ? 'foto inteira' : `zoom ${fmtX(zoom)} num recorte aleatório`;
+      return `<button type="button" class="mp-seg-btn" role="radio" aria-checked="${dificuldadeEscolhida === k}" data-dificuldade="${k}"
+          title="${nome}: ${dica} · pontos ${fmtX(mult)}">${nome} <small>${fmtX(mult)}</small></button>`;
+    };
+    return `<div class="mp-seletores">${seg}<div class="mp-seg mp-seg-dif" role="radiogroup" aria-label="Dificuldade (zoom na foto)">${d('facil')}${d('medio')}${d('dificil')}</div></div>`;
   }
 
   function pontinhos(): string {
     return `<ol class="mp-dots" aria-label="Rodadas">${locais
       .map((_, i) => {
         const r = rodadas[i];
-        const cls = r ? (r.pontos >= 900 ? 'top' : r.pontos >= 500 ? 'bom' : r.pontos > 0 ? 'meh' : 'zero') : i === indice() ? 'atual' : '';
+        const pb = r ? pontosBase(r) : 0;
+        const cls = r ? (pb >= 900 ? 'top' : pb >= 500 ? 'bom' : pb > 0 ? 'meh' : 'zero') : i === indice() ? 'atual' : '';
         return `<li class="mp-dot ${cls}" title="Rodada ${i + 1}${r ? `: ${r.pontos} pts` : ''}"></li>`;
       })
       .join('')}</ol>`;
@@ -151,16 +199,24 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
     const loc = atual();
     const mapa = mapaDe(loc.mapa);
     const i = indice();
+    const rec = recortes[i] ?? sortearRecorte(1);
+    const zoomado = rec.zoom > 1;
+    const est = estiloRecorte(rec);
     const pista = temFoto(loc)
-      ? `<figure class="mp-foto"><img src="${esc(urlAsset(loc.foto))}" width="1280" height="720" alt="Foto de um lugar do mapa ${esc(mapa.nome)} — onde ela foi tirada?" decoding="async" /></figure>`
-      : `<div class="mp-nome-card"><span class="mp-nome-rot">Callout</span><b class="mp-nome">${esc(loc.nome)}</b><span class="mp-nome-mapa">${esc(mapa.nome)}</span></div>`;
+      ? `<figure class="mp-foto${zoomado ? ' mp-foto-zoom' : ''}" data-foto>
+          <img src="${esc(urlAsset(loc.foto))}" width="1280" height="720" draggable="false" decoding="async"
+            style="width:${est.width};height:${est.height};left:${est.left};top:${est.top}"
+            alt="Foto${zoomado ? ` (recorte com zoom ${fmtX(rec.zoom)})` : ''} de um lugar do mapa ${esc(mapa.nome)} — onde ela foi tirada?" />
+          ${zoomado ? `<figcaption class="mp-foto-zoom-tag">${DIFICULDADES[difPartida].nome} · zoom ${fmtX(rec.zoom)}</figcaption>` : ''}
+        </figure>`
+      : `<div class="mp-nome-card"><span class="mp-nome-rot">Callout</span><b class="mp-nome">${esc(nomeExibido(loc))}</b><span class="mp-nome-mapa">${esc(mapa.nome)}</span></div>`;
     root.innerHTML = `<section class="card mapas">
         ${cabecalho()}
         ${seletor()}
         <div class="mp-status">
           <span>Rodada <b>${i + 1}</b> de ${locais.length}</span>
           ${pontinhos()}
-          <span><b data-total>${formatPoints(totalMapas(rodadas))}</b> pts</span>
+          <span><b data-total>${formatPoints(totalMapas(rodadas))}</b> / ${formatPoints(maxPartida(difPartida, locais.length))} pts</span>
         </div>
         <div class="mp-jogo">
           <div class="mp-pista">${pista}</div>
@@ -185,6 +241,16 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
         if (v === variante) return;
         variante = v;
         gravarVariante(v);
+        novaSolo();
+        render();
+      }),
+    );
+    root.querySelectorAll<HTMLButtonElement>('[data-dificuldade]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        const d = btn.dataset.dificuldade;
+        if (!ehDificuldade(d) || d === dificuldadeEscolhida) return;
+        dificuldadeEscolhida = d;
+        gravarDificuldade(d);
         novaSolo();
         render();
       }),
@@ -226,6 +292,9 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
       }
     };
     const r = revelada ? rodadas[rodadas.length - 1] : null;
+    // Depois de confirmar, a foto abre inteira (só para conferir; o palpite já foi dado).
+    const foto = root.querySelector<HTMLElement>('[data-foto]');
+    if (foto?.classList.contains('mp-foto-zoom')) foto.classList.toggle('mp-foto-revelada', revelada);
     pin('[data-pin-palpite]', revelada ? (r?.palpite ?? null) : palpite);
     pin('[data-pin-certo]', revelada ? loc : null);
     const linha = root.querySelector<SVGLineElement>('[data-linha]');
@@ -248,8 +317,8 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
     }
     const ultima = rodadas.length >= locais.length;
     acoes.innerHTML = `<div class="mp-revela" role="status">
-        <p class="mp-revela-nome">${esc(loc.nome)}</p>
-        <p class="mp-revela-num"><span>a <b>${fmtDist(r!.dist)}</b></span><span class="mp-revela-pts">+${formatPoints(r!.pontos)} pts</span></p>
+        <p class="mp-revela-nome">${esc(nomeExibido(loc))}</p>
+        <p class="mp-revela-num"><span>a <b>${fmtDist(r!.dist)}</b></span><span class="mp-revela-pts">+${formatPoints(r!.pontos)} pts${r!.base !== undefined ? ` <small>(${formatPoints(r!.base)} ${fmtX(DIFICULDADES[difPartida].mult)})</small>` : ''}</span></p>
       </div>
       <button type="button" class="btn primary big mp-confirmar" data-proxima>${ultima ? 'Ver resultado' : 'Próxima rodada →'}</button>`;
     const prox = acoes.querySelector<HTMLButtonElement>('[data-proxima]')!;
@@ -266,7 +335,7 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
   function confirmar() {
     if (revelada || !palpite) return;
     const loc = atual();
-    const res = avaliar(loc, palpite);
+    const res = avaliar(loc, palpite, DIFICULDADES[difPartida].mult);
     rodadas.push(res);
     revelada = true;
     if (modo === 'diario' && st.daily) {
@@ -300,23 +369,31 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
     if (disposed) return;
     const score = totalMapas(rs);
     const diario = modo === 'diario';
-    const texto = diario ? shareMapasText({ key: today, score, max: PONTOS_MAX_PARTIDA, grid: gradeMapas(rs) }) : '';
+    const dif = diario ? 'facil' : difPartida;
+    const max = maxPartida(dif, rs.length || RODADAS_MAPAS);
+    const texto = diario ? shareMapasText({ key: today, score, max, grid: gradeMapas(rs) }) : '';
+    const difInfo = DIFICULDADES[dif];
+    const linhaDif =
+      !diario && variante === 'foto'
+        ? `<p class="mp-dif-res">Dificuldade: <b>${difInfo.nome}</b> · ${difInfo.zoom === 1 ? 'foto inteira' : `zoom ${fmtX(difInfo.zoom)}`} · pontos ${fmtX(difInfo.mult)}</p>`
+        : '';
     const linhas = rs
       .map((r, i) => {
         const loc = locais.find((l) => l.id === r.id) ?? [...dados.fotos, ...dados.callouts].find((l) => l.id === r.id);
         const mapa = loc ? mapaDe(loc.mapa).nome : '';
         return `<li class="res-row"><div class="res-top">
             <span class="res-n">${i + 1}</span>
-            <span class="res-q">${esc(loc?.nome ?? r.id)} <span class="muted">· ${esc(mapa)}</span></span>
+            <span class="res-q">${esc(loc ? nomeExibido(loc) : r.id)} <span class="muted">· ${esc(mapa)}</span></span>
             <span class="res-pts">${formatPoints(r.pontos)}</span></div>
-            <div class="res-a muted">Distância: ${fmtDist(r.dist)}</div></li>`;
+            <div class="res-a muted">Distância: ${fmtDist(r.dist)}${r.base !== undefined ? ` · ${formatPoints(r.base)} pts × ${fmtX(difInfo.mult).replace('×', '')}` : ''}</div></li>`;
       })
       .join('');
     root.innerHTML = `<section class="card result mapas">
         ${cabecalho()}
-        <p class="big-score"><b>${formatPoints(score)}</b> <span>/ ${formatPoints(PONTOS_MAX_PARTIDA)}</span></p>
+        <p class="big-score"><b>${formatPoints(score)}</b> <span>/ ${formatPoints(max)}</span></p>
+        ${linhaDif}
         <p class="squares" aria-hidden="true">${gradeMapas(rs)}</p>
-        <p class="lead">${veredito(score)}${diario ? '' : ` Recorde no solo: <b>${formatPoints(st.soloRecorde)}</b>.`}</p>
+        <p class="lead">${veredito(score, max)}${diario ? '' : ` Recorde no solo: <b>${formatPoints(st.soloRecorde)}</b>.`}</p>
         ${
           diario
             ? `<div class="share">
@@ -375,8 +452,11 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
   };
 }
 
-function veredito(score: number): string {
-  const pct = score / PONTOS_MAX_PARTIDA;
+/** 1.25 → "1,25×". */
+const fmtX = (n: number) => `${String(Math.round(n * 100) / 100).replace('.', ',')}×`;
+
+function veredito(score: number, max: number): string {
+  const pct = max > 0 ? score / max : 0;
   if (pct >= 0.85) return 'Radiante. Você conhece cada canto.';
   if (pct >= 0.65) return 'Imortal! Mapa na palma da mão.';
   if (pct >= 0.45) return 'Diamante. Bom senso de mapa.';
