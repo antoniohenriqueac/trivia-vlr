@@ -1357,6 +1357,51 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .mp-chat-votos p { margin: 0 0 6px; }
 .mp-chat-lista { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; font-variant-numeric: tabular-nums; }
 .mp-chat-lista b { color: var(--warn); }
+.mp-chat-form .mp-chat-check { flex: 1 1 100%; display: flex; gap: 10px; align-items: flex-start; font-weight: 400; }
+.mp-chat-check input { margin-top: 4px; flex: none; }
+.mp-obs { margin-top: 16px; }
+.mp-obs summary { cursor: pointer; font-weight: 700; }
+.mp-obs-link { display: flex; gap: 8px; }
+.mp-obs-link input { flex: 1; min-width: 0; font-family: ui-monospace, monospace; font-size: 0.85rem; }
+.mp-vs-rodada { margin: 10px 0; padding: 10px 12px; border-radius: var(--r); border: 1px solid var(--line-strong); background: var(--surface-2); }
+.mp-vs-rodada p { display: flex; justify-content: space-between; gap: 10px; margin: 4px 0; }
+.mp-vs-rodada .mp-vs-titulo { font: 700 1.05rem var(--display); }
+.mp-vs-streamer { border-color: var(--warn); }
+.mp-vs-chat { border-color: #5cb8ff; }
+.mp-vs-placar { text-align: center; }
+.mp-vs-num { font: 700 2rem var(--display); display: flex; justify-content: center; gap: 16px; margin: 6px 0; font-variant-numeric: tabular-nums; }
+
+/* Sobreposição do OBS do Mapas no chat (#/mapas/chat/overlay/…): fundo transparente, cartão compacto. */
+.mpo { --mpo-bg: rgba(11, 13, 18, 0.88); --mpo-tx: #f3f5f9; padding: 16px; color: var(--mpo-tx); }
+body.mpo-claro .mpo { --mpo-bg: rgba(255, 255, 255, 0.92); --mpo-tx: #10131a; }
+.mpo-card { max-width: 900px; background: var(--mpo-bg); border-radius: var(--r-lg); padding: 14px 16px; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35); }
+.mpo-card .muted { color: inherit; opacity: 0.7; }
+.mpo-espera { display: inline-flex; flex-direction: column; gap: 4px; }
+.mpo-espera b { font: 700 1.3rem var(--display); }
+.mpo-topo, .mpo-rodape { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 1.1rem; }
+.mpo-topo { margin-bottom: 10px; }
+.mpo-rodape { margin-top: 10px; }
+.mpo-foto .mp-foto { margin: 0; }
+.mpo-foto .mp-foto-dica { display: none; }
+.mpo-tempo { font: 700 1.6rem var(--display); color: var(--warn); font-variant-numeric: tabular-nums; }
+.mpo-ok { color: #5ddb94; font-weight: 700; }
+.mpo-vs { display: inline-flex; gap: 10px; font: 700 1.4rem var(--display); font-variant-numeric: tabular-nums; }
+.mpo-x { opacity: 0.6; }
+.mpo-revela-grade { display: grid; grid-template-columns: minmax(0, 360px) 1fr; gap: 16px; align-items: start; }
+.mpo-mm { position: relative; aspect-ratio: 1 / 1; border-radius: var(--r); overflow: hidden; background: #11141b; }
+.mpo-mm img, .mpo-mm svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mpo-pt-certo { fill: #5ddb94; stroke: #fff; stroke-width: 0.006; }
+.mpo-pt-streamer { fill: var(--warn); stroke: #fff; stroke-width: 0.005; }
+.mpo-pt-chat { fill: #5cb8ff; stroke: #fff; stroke-width: 0.004; }
+.mpo-linha { stroke: var(--warn); stroke-width: 0.006; stroke-dasharray: 0.015 0.01; }
+.mpo-nome { font: 700 1.5rem var(--display); margin: 0 0 4px; }
+.mpo-titulo { font: 700 1.25rem var(--display); margin: 8px 0; }
+.mpo-duelo p, .mpo-top li, .mpo-lideres li { display: flex; justify-content: space-between; gap: 10px; margin: 4px 0; }
+.mpo-top, .mpo-lideres { margin: 8px 0 0; padding-left: 0; list-style: none; font-variant-numeric: tabular-nums; }
+.mpo-lideres { border-top: 1px solid rgba(127, 127, 127, 0.3); padding-top: 8px; }
+.mpo-fim { display: inline-block; min-width: 320px; }
+.mpo-fim > b { font: 700 1.5rem var(--display); }
+.mpo-conn { display: inline-block; margin: 8px 0 0; padding: 4px 10px; border-radius: 999px; background: var(--mpo-bg); font-size: 0.85rem; opacity: 0.8; }
 @media (max-width: 720px) {
   .mp-jogo { grid-template-columns: 1fr; }
   .mp-nome-card { aspect-ratio: auto; min-height: 140px; }

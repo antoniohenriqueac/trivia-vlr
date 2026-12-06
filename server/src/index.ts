@@ -6,10 +6,11 @@ export { LiveRoom } from './live/room';
 export { StreamRoom } from './stream/room';
 export { SubathonRoom } from './subathon/room';
 export { VsRoom } from './vs/room';
+export { MapasLiveRoom } from './mapaslive/room';
 
 const app = createApp();
-const WS_ROUTE = /^\/api\/(live|stream|subathon|vs)\/rooms\/([A-Za-z0-9]{6})\/ws$/;
-const UNAVAILABLE = { live: '1x1 ao vivo indisponível', stream: 'modo streamer indisponível', subathon: 'modo subathon indisponível', vs: 'x1 streamer vs chat indisponível' } as const;
+const WS_ROUTE = /^\/api\/(live|stream|subathon|vs|mapaslive)\/rooms\/([A-Za-z0-9]{6})\/ws$/;
+const UNAVAILABLE = { live: '1x1 ao vivo indisponível', stream: 'modo streamer indisponível', subathon: 'modo subathon indisponível', vs: 'x1 streamer vs chat indisponível', mapaslive: 'sobreposição do Mapas no chat indisponível' } as const;
 
 /**
  * WebSocket das salas (1x1 em /api/live, modo streamer em /api/stream): vai direto para o Durable Object (fora do Hono, cujo
@@ -26,7 +27,7 @@ export async function routeWebSocket(request: Request, env: Env): Promise<Respon
   const m = WS_ROUTE.exec(new URL(request.url).pathname);
   if (!m) return null;
   const kind = m[1] as keyof typeof UNAVAILABLE;
-  const ns = kind === 'stream' ? env.STREAMS : kind === 'subathon' ? env.SUBATHONS : kind === 'vs' ? env.VSROOMS : env.ROOMS;
+  const ns = kind === 'stream' ? env.STREAMS : kind === 'subathon' ? env.SUBATHONS : kind === 'vs' ? env.VSROOMS : kind === 'mapaslive' ? env.MAPASLIVE : env.ROOMS;
   if (!ns) return new Response(UNAVAILABLE[kind], { status: 503 });
   const origin = request.headers.get('Origin');
   if (origin && !originAllowed(origin, env.EXTRA_ORIGINS)) return new Response('origem não permitida', { status: 403 });

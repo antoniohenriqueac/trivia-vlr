@@ -285,10 +285,12 @@ export interface ChatRevelacao {
   rodada: number;
   revelada: RodadaRevelada;
   nomes: { nome: string; pontos: number; x: number | null; y: number | null }[];
+  /** Só quando o streamer mandou palpite (streamer contra o chat). */
+  streamer?: { pontos: number; dist: number | null };
 }
 export const mapasChatRodada = (seed: string, rodada: number) => call<ChatRodada>('/api/play/mapas/chat', { seed, rodada });
-export const mapasChatRevelar = (seed: string, rodada: number, nomes: string[]) =>
-  call<ChatRevelacao>('/api/play/mapas/chat', { seed, rodada, nomes });
+export const mapasChatRevelar = (seed: string, rodada: number, nomes: string[], palpite?: [number, number] | null) =>
+  call<ChatRevelacao>('/api/play/mapas/chat', { seed, rodada, nomes, ...(palpite ? { palpite } : {}) });
 
 /** Semente do modo livre emitida pelo servidor (formato "modo.AAAAMMDD.…"); chaves antigas (Date.now) não valem mais. */
 export const isSeed = (key: string | undefined, mode: string) => typeof key === 'string' && key.startsWith(`${mode}.`);

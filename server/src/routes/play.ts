@@ -19,7 +19,7 @@ import { addDays, dailyNumber, LAUNCH_DATE } from '../../../src/game/daily';
 import { RODADAS_DIARIA, sequencia } from '../../../src/game/maiormenor';
 import { PROMPTS_PER_GAME } from '../../../src/game/scoring';
 import { ordemInicial } from '../../../src/game/top5';
-import { PONTOS_MAX_PARTIDA, RODADAS_MAPAS, estadoMapas, isVariante, revelar, rodadaPublica, distancia, pontosPorDistancia, type Local } from '../../../src/game/mapas';
+import { PONTOS_MAX_PARTIDA, RODADAS_MAPAS, estadoMapas, isVariante, lerPalpites, revelar, rodadaPublica, distancia, pontosPorDistancia, type Local } from '../../../src/game/mapas';
 import { dadosMapas, idsMapas, lerVistas, mapasDoDiaServer, mapasLivre } from '../core/mapas';
 
 /**
@@ -373,7 +373,15 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
       const d = distancia(co, loc);
       return { nome, pontos: pontosPorDistancia(d), x: co.x, y: co.y };
     });
-    return c.json({ total: locais.length, rodada: i, revelada: revelar(loc, null), nomes });
+    // Streamer contra o chat: o palpite do streamer ([x,y] no minimapa) é pontuado aqui, como o do chat.
+    let streamer: { pontos: number; dist: number | null } | undefined;
+    if (body.palpite !== undefined && body.palpite !== null) {
+      const lido = lerPalpites([body.palpite], 1);
+      if (typeof lido === 'string') return error(c, 400, 'palpite do streamer inválido');
+      const r = revelar(loc, lido[0]);
+      streamer = { pontos: r.pontos, dist: r.dist };
+    }
+    return c.json({ total: locais.length, rodada: i, revelada: revelar(loc, null), nomes, ...(streamer ? { streamer } : {}) });
   });
 }
 

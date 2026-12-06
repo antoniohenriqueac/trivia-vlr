@@ -757,6 +757,21 @@ function startMapas(t0: TelaMapas) {
     });
 }
 
+/** Sobreposição do OBS do Mapas no chat (`#/mapas/chat/overlay/CODIGO?k=`), em chunk separado. */
+function startMapasOverlay(code: string, query: string) {
+  setTitle(`Sobreposição Mapas ${code.toUpperCase()}`);
+  const seq = viewSeq;
+  import('./ui/mapas-overlay')
+    .then(({ mountMapasOverlay }) => {
+      if (!stillOn(seq)) return;
+      cleanup = mountMapasOverlay(main, code, query);
+    })
+    .catch(() => {
+      if (!stillOn(seq)) return;
+      showFailure(main, { offline: true, error: '' }, () => route());
+    });
+}
+
 /** Mapas no chat da live (`#/mapas/chat`), também em chunk separado. */
 function startMapasChat() {
   setTitle('Mapas no chat');
@@ -1099,7 +1114,8 @@ function route() {
   const parts = path.split('/').filter(Boolean).map(decodeURIComponent);
   const [a, b, c, d] = parts;
   // Overlay do OBS: sem topo/rodapé e com fundo transparente.
-  const isOverlay = a === 'overlay' || ((a === 'subathon' || a === 'streamer-vs-chat') && b === 'overlay');
+  const isOverlay =
+    a === 'overlay' || ((a === 'subathon' || a === 'streamer-vs-chat') && b === 'overlay') || (a === 'mapas' && b === 'chat' && c === 'overlay');
   document.body.classList.toggle('overlay', isOverlay);
   document.documentElement.classList.toggle('overlay', isOverlay);
   const nav = document.querySelector<HTMLElement>('.nav')!;
@@ -1136,6 +1152,7 @@ function route() {
   else if (a === 'mapas' && (b === 'fotos' || b === 'callouts') && isDificuldade(c) && !d)
     startMapas({ tela: 'jogo', variante: b === 'fotos' ? 'foto' : 'nome', dificuldade: c });
   else if (a === 'mapas' && b === 'chat' && !c) startMapasChat();
+  else if (a === 'mapas' && b === 'chat' && c === 'overlay' && d && !parts[4]) startMapasOverlay(d, query);
   else if (a === 'jogador' && !b) startJogador('diaria');
   else if (a === 'jogador' && b === 'livre' && !c) startJogador('livre');
   else if (a === '1x1' && !b) {

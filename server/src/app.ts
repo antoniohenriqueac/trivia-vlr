@@ -65,6 +65,8 @@ export interface Env {
   SUBATHONS?: DurableObjectNamespace;
   /** Durable Objects das salas do x1 streamer vs chat (classe VsRoom). */
   VSROOMS?: DurableObjectNamespace;
+  /** Mapas no chat com sobreposição no OBS (só repasse de estado). */
+  MAPASLIVE?: DurableObjectNamespace;
   /** Origens extras permitidas no CORS, separadas por vírgula (opcional, em [vars]). */
   EXTRA_ORIGINS?: string;
 }
@@ -701,6 +703,51 @@ export function createApp(opts: AppOptions = {}) {
     const key = typeof body?.key === 'string' ? body.key : '';
     if (!key) return err(c, 403, 'chave do overlay ausente');
     return streamRelay(c, await vsCall(c, code, 'feeder', { key, ip: await ipKey(c) }));
+  });
+
+  // ---------------------------------------------------------------- Mapas no chat: sobreposição do OBS
+  // Só repasse: a página do streamer publica o estado e a sobreposição recebe. Nada vai para o D1.
+
+  const mlCall = async (c: C, code: string, path: string, body?: unknown) => {
+    const stub = c.env.MAPASLIVE!.get(c.env.MAPASLIVE!.idFromName(code));
+    const res = await stub.fetch(`https://mapaslive/${path}`, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return { status: res.status, data: (await res.json().catch(() => ({}))) as Record<string, unknown> };
+  };
+
+  app.use('/api/mapaslive/*', async (c, next) => {
+    if (!c.env.MAPASLIVE) return err(c, 503, 'sobreposição do Mapas no chat indisponível agora');
+    return next();
+  });
+
+  /** Cria a sala. Devolve as duas chaves (streamer e sobreposição); nenhuma vai em link para o servidor. */
+  app.post('/api/mapaslive/rooms', async (c) => {
+    if (!(await writeLimit(c, 'mapaslive', 20, 3600))) return err(c, 429, 'muitas salas criadas deste IP, tente mais tarde');
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const code = newRoomCode();
+      const r = await mlCall(c, code, 'init', { code });
+      if (r.status !== 409) return streamRelay(c, r);
+    }
+    return err(c, 409, 'não deu para criar a sala, tente de novo');
+  });
+
+  /** Troca a chave (no CORPO, nunca na URL) por um ingresso de 60 s para o WebSocket. */
+  app.post('/api/mapaslive/rooms/:code/ticket', async (c) => {
+    const code = c.req.param('code').toUpperCase();
+    if (!isRoomCode(code)) return err(c, 404, 'sala não encontrada');
+    const body = (await c.req.json().catch(() => null)) as { key?: unknown } | null;
+    const key = typeof body?.key === 'string' ? body.key.slice(0, 200) : '';
+    if (!key) return err(c, 403, 'chave ausente');
+    return streamRelay(c, await mlCall(c, code, 'ticket', { key }));
+  });
+
+  app.get('/api/mapaslive/rooms/:code', async (c) => {
+    const code = c.req.param('code').toUpperCase();
+    if (!isRoomCode(code)) return err(c, 404, 'sala não encontrada');
+    return streamRelay(c, await mlCall(c, code, 'info'));
   });
 
   /** Ranking do 1x1: vitórias e taxa de vitória. `mode` = all | trivia | jogador | top5. */

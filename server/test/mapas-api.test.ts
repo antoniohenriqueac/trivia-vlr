@@ -167,6 +167,18 @@ describe('Mapas: chat da live', () => {
     expect((await call('POST', '/api/play/mapas/chat', { body: { seed: s.json.seed, rodada: CHAT_RODADAS } })).status).toBe(404);
   });
 
+  it('streamer contra o chat: o palpite do streamer é pontuado no servidor', async () => {
+    const s = await call('POST', '/api/play/mchat/livre');
+    const loc = mapasLivre(s.json.seed, await loadCalendar(env.DB, clock), TODAY, 'foto', CHAT_RODADAS)[1];
+    const r = await call('POST', '/api/play/mapas/chat', { body: { seed: s.json.seed, rodada: 1, nomes: [], palpite: [loc.x, loc.y] } });
+    expect(r.json.streamer).toEqual({ pontos: 1000, dist: 0 });
+    const longe = await call('POST', '/api/play/mapas/chat', { body: { seed: s.json.seed, rodada: 1, nomes: [], palpite: [loc.x > 0.5 ? 0 : 1, loc.y] } });
+    expect(longe.json.streamer.pontos).toBeLessThan(1000);
+    expect((await call('POST', '/api/play/mapas/chat', { body: { seed: s.json.seed, rodada: 1, nomes: [], palpite: ['x', 2] } })).status).toBe(400);
+    const sem = await call('POST', '/api/play/mapas/chat', { body: { seed: s.json.seed, rodada: 1, nomes: [] } });
+    expect(sem.json.streamer).toBeUndefined();
+  });
+
   it('callouts por mapa: só nomes', async () => {
     const r = await call('GET', '/api/play/mapas/callouts');
     expect(Object.keys(r.json.callouts)).toHaveLength(13);
