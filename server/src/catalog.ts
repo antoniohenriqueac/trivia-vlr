@@ -8,6 +8,7 @@ import habilidades from '../data/categories/habilidades.json';
 import jogadores from '../data/categories/jogadores.json';
 import lore from '../data/categories/lore.json';
 import mapas from '../data/categories/mapas.json';
+import nacionalidades from '../data/categories/nacionalidades.json';
 import skins from '../data/categories/skins.json';
 import times from '../data/categories/times.json';
 
@@ -16,7 +17,7 @@ import times from '../data/categories/times.json';
  * nada é duplicado. O Worker não tem `import.meta.glob`, então a lista é explícita;
  * o teste `tests/server-core.test.ts` falha se algum JSON da pasta ficar de fora.
  */
-const FILES = [agentes, armas, campeonatos, cenarioBr, habilidades, jogadores, lore, mapas, skins, times] as unknown as CategoryFile[];
+const FILES = [agentes, armas, campeonatos, cenarioBr, habilidades, jogadores, lore, mapas, nacionalidades, skins, times] as unknown as CategoryFile[];
 
 export const serverCategories: CategoryFile[] = sortCategories(FILES);
 export const serverPrompts: PromptWithCategory[] = flattenPrompts(serverCategories);
