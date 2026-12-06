@@ -17,6 +17,8 @@ export const CATEGORY_ORDER = [
   'times',
   'jogadores',
   'campeonatos',
+  'cenario-br',
+  'nacionalidades',
   'lore',
 ];
 

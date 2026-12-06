@@ -1,0 +1,807 @@
+{
+  "id": "cenario-br",
+  "name": "Cenário BR e Game Changers",
+  "description": "Challengers Brasil, Game Changers e o circuito de acesso do cenário brasileiro.",
+  "emoji": "🇧🇷",
+  "prompts": [
+    {
+      "id": "cenario-br-01",
+      "question": "Cite um time que disputou o Game Changers Championship 2022 (Berlim)",
+      "hint": "Torneio mundial do circuito Game Changers.",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCT/2022/Game Changers Championship); 8 times, infobox 8. Fonte: https://liquipedia.net/valorant/VCT/2022/Game_Changers_Championship (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "cloud9white",
+          "name": "Cloud9 White",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "shopifyrebelliongc",
+          "name": "Shopify Rebellion GC",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "teamliquidbrazil",
+          "name": "Team Liquid Brazil",
+          "aliases": [
+            "Liquid Brazil",
+            "TLB"
+          ],
+          "rarity": 12.5
+        },
+        {
+          "id": "krufem",
+          "name": "KRÜ Fem",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "guildx",
+          "name": "Guild X",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "g2gozen",
+          "name": "G2 Gozen",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "fennelfemale",
+          "name": "FENNEL Female",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "x10sapphire",
+          "name": "X10 Sapphire",
+          "aliases": [],
+          "rarity": 12.5
+        }
+      ]
+    },
+    {
+      "id": "cenario-br-02",
+      "question": "Cite um time que disputou o Game Changers Championship 2023 (São Paulo)",
+      "hint": "Torneio mundial do circuito Game Changers.",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCT/2023/Game Changers Championship); 8 times, infobox 8. Fonte: https://liquipedia.net/valorant/VCT/2023/Game_Changers_Championship (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "bblqueens",
+          "name": "BBL Queens",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "g2gozen",
+          "name": "G2 Gozen",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "evilgeniusesgc",
+          "name": "Evil Geniuses GC",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "shopifyrebellion",
+          "name": "Shopify Rebellion",
+          "aliases": [
+            "SR"
+          ],
+          "rarity": 12.5
+        },
+        {
+          "id": "teamliquidbrazil",
+          "name": "Team Liquid Brazil",
+          "aliases": [
+            "Liquid Brazil",
+            "TLB"
+          ],
+          "rarity": 12.5
+        },
+        {
+          "id": "krublaze",
+          "name": "KRÜ Blaze",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "teamsmg",
+          "name": "Team SMG",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "chaohuiedg",
+          "name": "Chao Hui EDG",
+          "aliases": [],
+          "rarity": 12.5
+        }
+      ]
+    },
+    {
+      "id": "cenario-br-03",
+      "question": "Cite um time que disputou o Game Changers Championship 2024 (Berlim)",
+      "hint": "Torneio mundial do circuito Game Changers.",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCT/2024/Game Changers Championship); 10 times, infobox 10. Fonte: https://liquipedia.net/valorant/VCT/2024/Game_Changers_Championship (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "g2gozen",
+          "name": "G2 Gozen",
+          "aliases": [],
+          "rarity": 10.0
+        },
+        {
+          "id": "giantxgc",
+          "name": "GIANTX GC",
+          "aliases": [],
+          "rarity": 10.0
+        },
+        {
+          "id": "falconsvega",
+          "name": "Falcons Vega",
+          "aliases": [],
+          "rarity": 10.0
+        },
+        {
+          "id": "shopifyrebelliongc",
+          "name": "Shopify Rebellion GC",
+          "aliases": [],
+          "rarity": 10.0
+        },
+        {
+          "id": "flyquestred",
+          "name": "FlyQuest RED",
+          "aliases": [],
+          "rarity": 10.0
+        },
+        {
+          "id": "mibrgc",
+          "name": "MIBR GC",
+          "aliases": [],
+          "rarity": 10.0
+        },
+        {
+          "id": "krublaze",
+          "name": "KRÜ Blaze",
+          "aliases": [],
+          "rarity": 10.0
+        },
+        {
+          "id": "xiptogc",
+          "name": "Xipto GC",
+          "aliases": [],
+          "rarity": 10.0
+        },
+        {
+          "id": "zetadivisiongc",
+          "name": "ZETA DIVISION GC",
+          "aliases": [],
+          "rarity": 10.0
+        },
+        {
+          "id": "alggc",
+          "name": "ALG GC",
+          "aliases": [],
+          "rarity": 10.0
+        }
+      ]
+    },
+    {
+      "id": "cenario-br-04",
+      "question": "Cite um time que disputou o Game Changers Championship 2025 (Seul)",
+      "hint": "Torneio mundial do circuito Game Changers.",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCT/2025/Game Changers Championship); 10 times, infobox 10. Fonte: https://liquipedia.net/valorant/VCT/2025/Game_Changers_Championship (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "shopifyrebelliongold",
+          "name": "Shopify Rebellion Gold",
+          "aliases": [],
+          "rarity": 10.0
+        },
+        {
+          "id": "teamliquidbrazil",
+          "name": "Team Liquid Brazil",
+          "aliases": [
+            "Liquid Brazil",
+            "TLB"
+          ],
+          "rarity": 10.0
+        },
+        {
+          "id": "g2gozen",
+          "name": "G2 Gozen",
+          "aliases": [],
+          "rarity": 10.0
+        },
+        {
+          "id": "karminecorpgc",
+          "name": "Karmine Corp GC",
+          "aliases": [],
+          "rarity": 10.0
+        },
+        {
+          "id": "giantxgc",
+          "name": "GIANTX GC",
+          "aliases": [],
+          "rarity": 10.0
+        },
+        {
+          "id": "xiptogc",
+          "name": "Xipto GC",
+          "aliases": [],
+          "rarity": 10.0
+        },
+        {
+          "id": "ninetails",
+          "name": "Ninetails",
+          "aliases": [],
+          "rarity": 10.0
+        },
+        {
+          "id": "krublaze",
+          "name": "KRÜ Blaze",
+          "aliases": [],
+          "rarity": 10.0
+        },
+        {
+          "id": "novaesportsgc",
+          "name": "Nova Esports GC",
+          "aliases": [],
+          "rarity": 10.0
+        },
+        {
+          "id": "mibrgc",
+          "name": "MIBR GC",
+          "aliases": [],
+          "rarity": 10.0
+        }
+      ]
+    },
+    {
+      "id": "cenario-br-05",
+      "question": "Cite um time que disputou o Game Changers Championship 2026 (São Paulo)",
+      "hint": "Torneio mundial do circuito Game Changers.",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCT/2026/Game Changers Championship); 10 times, infobox 10. Fonte: https://liquipedia.net/valorant/VCT/2026/Game_Changers_Championship (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026. Correção após verificação Claude (dez/2026): grafia padronizada para KRÜ Blaze.",
+      "answers": [
+        {
+          "id": "shopifyrebelliongold",
+          "name": "Shopify Rebellion Gold",
+          "aliases": [],
+          "rarity": 10.0
+        },
+        {
+          "id": "teamliquidbrazil",
+          "name": "Team Liquid Brazil",
+          "aliases": [
+            "Liquid Brazil",
+            "TLB"
+          ],
+          "rarity": 10.0
+        },
+        {
+          "id": "g2gozen",
+          "name": "G2 Gozen",
+          "aliases": [],
+          "rarity": 10.0
+        },
+        {
+          "id": "gentlematesgc",
+          "name": "Gentle Mates GC",
+          "aliases": [],
+          "rarity": 10.0
+        },
+        {
+          "id": "sknebula",
+          "name": "SK Nebula",
+          "aliases": [],
+          "rarity": 10.0
+        },
+        {
+          "id": "genggc",
+          "name": "Gen.G GC",
+          "aliases": [],
+          "rarity": 10.0
+        },
+        {
+          "id": "fennelfemale",
+          "name": "FENNEL Female",
+          "aliases": [],
+          "rarity": 10.0
+        },
+        {
+          "id": "krublaze",
+          "name": "KRÜ Blaze",
+          "aliases": [
+            "KRU Blaze"
+          ],
+          "rarity": 10.0
+        },
+        {
+          "id": "novaesportsgc",
+          "name": "Nova Esports GC",
+          "aliases": [],
+          "rarity": 10.0
+        },
+        {
+          "id": "mibrgc",
+          "name": "MIBR GC",
+          "aliases": [],
+          "rarity": 10.0
+        }
+      ]
+    },
+    {
+      "id": "cenario-br-06",
+      "question": "Cite um time que disputou o Game Changers Brasil Kickoff 2025",
+      "hint": "Etapa brasileira do circuito feminino/Game Changers.",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCT/2025/Game Changers/Brazil/Kickoff); 8 times. Fonte: https://liquipedia.net/valorant/VCT/2025/Game_Changers/Brazil/Kickoff (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "mibrgc",
+          "name": "MIBR GC",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "teamliquidbrazil",
+          "name": "Team Liquid Brazil",
+          "aliases": [
+            "Liquid Brazil",
+            "TLB"
+          ],
+          "rarity": 12.5
+        },
+        {
+          "id": "corinthiansesportsgc",
+          "name": "Corinthians Esports GC",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "teamleveling",
+          "name": "Team Leveling",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "carameloo",
+          "name": "Carameloo",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "gggc",
+          "name": "gg gc",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "viladasflores",
+          "name": "Vila das Flores",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "kiwizitos",
+          "name": "Kiwizitos",
+          "aliases": [],
+          "rarity": 12.5
+        }
+      ]
+    },
+    {
+      "id": "cenario-br-07",
+      "question": "Cite um time que disputou o Game Changers Brasil Kickoff 2026",
+      "hint": "Etapa brasileira do circuito feminino/Game Changers.",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCT/2026/Game Changers/Brazil/Kickoff); 8 times. Fonte: https://liquipedia.net/valorant/VCT/2026/Game_Changers/Brazil/Kickoff (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "teamliquidbrazil",
+          "name": "Team Liquid Brazil",
+          "aliases": [
+            "Liquid Brazil",
+            "TLB"
+          ],
+          "rarity": 12.5
+        },
+        {
+          "id": "mibrgc",
+          "name": "MIBR GC",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "geniasdobem",
+          "name": "Gênias do Bem",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "baroesdaacademia",
+          "name": "Barões da Academia",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "ouroborosbrazilianteam",
+          "name": "OUROBOROS (Brazilian team)",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "queroinjustica",
+          "name": "quero injustiça",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "aurafarming",
+          "name": "Aura Farming",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "betadivisiongc",
+          "name": "Beta Division GC",
+          "aliases": [],
+          "rarity": 12.5
+        }
+      ]
+    },
+    {
+      "id": "cenario-br-08",
+      "question": "Cite um time que disputou o Challengers Brasil 2023 (Split 1)",
+      "hint": "Liga de acesso do cenário brasileiro (VCL).",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCL/2023/Brazil/Split 1); 8 times, infobox 8. Fonte: https://liquipedia.net/valorant/VCL/2023/Brazil/Split_1 (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "00nation",
+          "name": "00 Nation",
+          "aliases": [],
+          "rarity": 7.7
+        },
+        {
+          "id": "liberty",
+          "name": "Liberty",
+          "aliases": [],
+          "rarity": 7.7
+        },
+        {
+          "id": "tbkesports",
+          "name": "TBK Esports",
+          "aliases": [
+            "TBK"
+          ],
+          "rarity": 7.7
+        },
+        {
+          "id": "keydstars",
+          "name": "Keyd Stars",
+          "aliases": [
+            "Keyd",
+            "Vivo Keyd",
+            "Vivo Keyd Stars"
+          ],
+          "rarity": 46.2
+        },
+        {
+          "id": "oddik",
+          "name": "ODDIK",
+          "aliases": [],
+          "rarity": 7.7
+        },
+        {
+          "id": "theunion",
+          "name": "The Union",
+          "aliases": [],
+          "rarity": 7.7
+        },
+        {
+          "id": "redcanids",
+          "name": "RED Canids",
+          "aliases": [],
+          "rarity": 7.7
+        },
+        {
+          "id": "tropicaos",
+          "name": "TropiCaos",
+          "aliases": [],
+          "rarity": 7.7
+        }
+      ]
+    },
+    {
+      "id": "cenario-br-09",
+      "question": "Cite um time que disputou o Challengers Brasil 2024 (Split 1)",
+      "hint": "Liga de acesso do cenário brasileiro (VCL).",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCL/2024/Brazil/Split 1); 10 times, infobox 10. Fonte: https://liquipedia.net/valorant/VCL/2024/Brazil/Split_1 (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "legacy",
+          "name": "Legacy",
+          "aliases": [],
+          "rarity": 9.1
+        },
+        {
+          "id": "redcanids",
+          "name": "RED Canids",
+          "aliases": [],
+          "rarity": 9.1
+        },
+        {
+          "id": "tbkesports",
+          "name": "TBK Esports",
+          "aliases": [
+            "TBK"
+          ],
+          "rarity": 9.1
+        },
+        {
+          "id": "stellaegaming",
+          "name": "Stellae Gaming",
+          "aliases": [
+            "Stellae"
+          ],
+          "rarity": 9.1
+        },
+        {
+          "id": "herobase",
+          "name": "Hero Base",
+          "aliases": [],
+          "rarity": 9.1
+        },
+        {
+          "id": "olimpo",
+          "name": "OLIMPO",
+          "aliases": [],
+          "rarity": 9.1
+        },
+        {
+          "id": "galorys",
+          "name": "Galorys",
+          "aliases": [],
+          "rarity": 9.1
+        },
+        {
+          "id": "2gameesports",
+          "name": "2GAME Esports",
+          "aliases": [
+            "2GAME"
+          ],
+          "rarity": 18.2
+        },
+        {
+          "id": "coop",
+          "name": "CO-OP",
+          "aliases": [],
+          "rarity": 9.1
+        },
+        {
+          "id": "xldgaming",
+          "name": "XLD Gaming",
+          "aliases": [
+            "XLD"
+          ],
+          "rarity": 9.1
+        }
+      ]
+    },
+    {
+      "id": "cenario-br-10",
+      "question": "Cite um time que disputou o Challengers Brasil 2025 (Stage 1)",
+      "hint": "Liga de acesso do cenário brasileiro (VCL).",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCL/2025/Brazil/Stage 1); 14 times, infobox 14. Fonte: https://liquipedia.net/valorant/VCL/2025/Brazil/Stage_1 (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "corinthiansesports",
+          "name": "Corinthians Esports",
+          "aliases": [
+            "Corinthians"
+          ],
+          "rarity": 7.1
+        },
+        {
+          "id": "stellaegaming",
+          "name": "Stellae Gaming",
+          "aliases": [
+            "Stellae"
+          ],
+          "rarity": 7.1
+        },
+        {
+          "id": "redcanids",
+          "name": "RED Canids",
+          "aliases": [],
+          "rarity": 7.1
+        },
+        {
+          "id": "tbkesports",
+          "name": "TBK Esports",
+          "aliases": [
+            "TBK"
+          ],
+          "rarity": 7.1
+        },
+        {
+          "id": "viladozana",
+          "name": "Vila do Zana",
+          "aliases": [],
+          "rarity": 7.1
+        },
+        {
+          "id": "los",
+          "name": "LOS",
+          "aliases": [],
+          "rarity": 7.1
+        },
+        {
+          "id": "agropescajacare",
+          "name": "Agropesca Jacare",
+          "aliases": [],
+          "rarity": 7.1
+        },
+        {
+          "id": "sagaz",
+          "name": "SAGAZ",
+          "aliases": [],
+          "rarity": 7.1
+        },
+        {
+          "id": "2gameacademy",
+          "name": "2GAME Academy",
+          "aliases": [],
+          "rarity": 7.1
+        },
+        {
+          "id": "furiaacademy",
+          "name": "FURIA Academy",
+          "aliases": [],
+          "rarity": 7.1
+        },
+        {
+          "id": "mibracademy",
+          "name": "MIBR Academy",
+          "aliases": [],
+          "rarity": 7.1
+        },
+        {
+          "id": "gremioesports",
+          "name": "Grêmio Esports",
+          "aliases": [
+            "Grêmio"
+          ],
+          "rarity": 7.1
+        },
+        {
+          "id": "peek",
+          "name": "PEEK",
+          "aliases": [],
+          "rarity": 7.1
+        },
+        {
+          "id": "f4talityesports",
+          "name": "F4TALITY eSports",
+          "aliases": [],
+          "rarity": 7.1
+        }
+      ]
+    },
+    {
+      "id": "cenario-br-11",
+      "question": "Cite um time que disputou o Challengers Brasil 2026 (Stage 1)",
+      "hint": "Liga de acesso do cenário brasileiro (VCL).",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCL/2026/Brazil/Stage 1); 14 times, infobox 14. Fonte: https://liquipedia.net/valorant/VCL/2026/Brazil/Stage_1 (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "intz",
+          "name": "INTZ",
+          "aliases": [],
+          "rarity": 6.7
+        },
+        {
+          "id": "teamsolid",
+          "name": "Team Solid",
+          "aliases": [],
+          "rarity": 6.7
+        },
+        {
+          "id": "redcanids",
+          "name": "Red Canids",
+          "aliases": [],
+          "rarity": 6.7
+        },
+        {
+          "id": "holy",
+          "name": "HOLY",
+          "aliases": [],
+          "rarity": 6.7
+        },
+        {
+          "id": "equipecaos",
+          "name": "Equipe Caos",
+          "aliases": [],
+          "rarity": 6.7
+        },
+        {
+          "id": "f4talityesports",
+          "name": "F4TALITY eSports",
+          "aliases": [],
+          "rarity": 6.7
+        },
+        {
+          "id": "peek",
+          "name": "PEEK",
+          "aliases": [],
+          "rarity": 6.7
+        },
+        {
+          "id": "remoesports",
+          "name": "REMO E-Sports",
+          "aliases": [
+            "REMO"
+          ],
+          "rarity": 6.7
+        },
+        {
+          "id": "elevate",
+          "name": "Elevate",
+          "aliases": [],
+          "rarity": 6.7
+        },
+        {
+          "id": "paysanduesports",
+          "name": "Paysandu E-Sports",
+          "aliases": [
+            "Paysandu"
+          ],
+          "rarity": 6.7
+        },
+        {
+          "id": "tbkesports",
+          "name": "TBK Esports",
+          "aliases": [
+            "TBK"
+          ],
+          "rarity": 6.7
+        },
+        {
+          "id": "2gameesports",
+          "name": "2GAME Esports",
+          "aliases": [
+            "2GAME"
+          ],
+          "rarity": 13.3
+        },
+        {
+          "id": "furiaacademy",
+          "name": "FURIA Academy",
+          "aliases": [],
+          "rarity": 6.7
+        },
+        {
+          "id": "mibracademy",
+          "name": "MIBR Academy",
+          "aliases": [],
+          "rarity": 6.7
+        }
+      ]
+    }
+  ]
+}

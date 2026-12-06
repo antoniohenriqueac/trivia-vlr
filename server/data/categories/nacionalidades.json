@@ -1,0 +1,1845 @@
+{
+  "id": "nacionalidades",
+  "name": "Jogadores por País",
+  "description": "Pro players que disputaram Masters, LOCK//IN e Champions, por nacionalidade.",
+  "emoji": "🌍",
+  "prompts": [
+    {
+      "id": "nacionalidades-01",
+      "question": "Cite um jogador brasileiro que já disputou um Masters, o LOCK//IN ou um Champions (Masters até 2025, Champions até 2026)",
+      "hint": "Vale quem esteve na lista de titulares de algum desses eventos.",
+      "rarity_estimated": true,
+      "note": "Lista = titulares (p1–p5) de 16 eventos internacionais (Masters 2021–2025, LOCK//IN 2023, Champions 2021–2026; Masters 2026 sem elenco no wikitext) cujo país no infobox do jogador na Liquipedia é Brazil. Dupla nacionalidade: só vale o 'country' principal. Fonte: https://liquipedia.net/valorant/Category:Brazilian_Players (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "frz",
+          "name": "frz",
+          "aliases": [
+            "Leandro Fukuda Gomes"
+          ],
+          "rarity": 2
+        },
+        {
+          "id": "gtnzin",
+          "name": "gtnziN",
+          "aliases": [
+            "Gustavo Moura"
+          ],
+          "rarity": 1.2
+        },
+        {
+          "id": "sacy",
+          "name": "Sacy",
+          "aliases": [
+            "Gustavo Henrique Rossi da Silva"
+          ],
+          "rarity": 6.5
+        },
+        {
+          "id": "sutecas",
+          "name": "sutecas",
+          "aliases": [
+            "Gabriel Dias"
+          ],
+          "rarity": 1.2
+        },
+        {
+          "id": "denaro",
+          "name": "DeNaro",
+          "aliases": [
+            "Matheus Hipólito"
+          ],
+          "rarity": 0.8
+        },
+        {
+          "id": "fra",
+          "name": "fra",
+          "aliases": [
+            "Matheus Fragozo"
+          ],
+          "rarity": 0.8
+        },
+        {
+          "id": "light",
+          "name": "light",
+          "aliases": [
+            "Winicius Alves César"
+          ],
+          "rarity": 0.8
+        },
+        {
+          "id": "gaabxx",
+          "name": "gaabxx",
+          "aliases": [
+            "Gabriel Carli"
+          ],
+          "rarity": 0.8
+        },
+        {
+          "id": "prozin",
+          "name": "prozin",
+          "aliases": [
+            "Wallacy Sales"
+          ],
+          "rarity": 0.8
+        },
+        {
+          "id": "heat",
+          "name": "heat",
+          "aliases": [
+            "Olavo Marcelo Saabi Batista Lemes"
+          ],
+          "rarity": 4.1
+        },
+        {
+          "id": "jhow",
+          "name": "JhoW",
+          "aliases": [
+            "Jonathan Glória"
+          ],
+          "rarity": 1.2
+        },
+        {
+          "id": "v1xen",
+          "name": "v1xen",
+          "aliases": [
+            "Gabriel Martins"
+          ],
+          "rarity": 1.2
+        },
+        {
+          "id": "murizzz",
+          "name": "murizzz",
+          "aliases": [
+            "Murillo Tuchtenhagen"
+          ],
+          "rarity": 3.3
+        },
+        {
+          "id": "ntk",
+          "name": "ntk",
+          "aliases": [
+            "Lucas Martins"
+          ],
+          "rarity": 0.8
+        },
+        {
+          "id": "myssen",
+          "name": "myssen",
+          "aliases": [
+            "Rodrigo Myssen"
+          ],
+          "rarity": 0.8
+        },
+        {
+          "id": "shion",
+          "name": "shion",
+          "aliases": [
+            "Gabriel Vilela"
+          ],
+          "rarity": 0.8
+        },
+        {
+          "id": "pleets",
+          "name": "pleets",
+          "aliases": [
+            "Marcelo Leite"
+          ],
+          "rarity": 0.8
+        },
+        {
+          "id": "liazzi",
+          "name": "liazzi",
+          "aliases": [
+            "Felipe Galiazzi"
+          ],
+          "rarity": 1.2
+        },
+        {
+          "id": "krain",
+          "name": "krain",
+          "aliases": [
+            "Gustavo Melara"
+          ],
+          "rarity": 0.8
+        },
+        {
+          "id": "mwzera",
+          "name": "mwzera",
+          "aliases": [
+            "Leonardo da Silva Serrati"
+          ],
+          "rarity": 3.7
+        },
+        {
+          "id": "xand",
+          "name": "xand",
+          "aliases": [
+            "Alexandre Zizi"
+          ],
+          "rarity": 1.6
+        },
+        {
+          "id": "qck",
+          "name": "qck",
+          "aliases": [
+            "Gabriel Bertoni Lima"
+          ],
+          "rarity": 4.9
+        },
+        {
+          "id": "khalil",
+          "name": "Khalil",
+          "aliases": [
+            "Khalil Schmidt Faour Auad"
+          ],
+          "rarity": 4.9
+        },
+        {
+          "id": "mazin",
+          "name": "mazin",
+          "aliases": [
+            "Matheus Araújo"
+          ],
+          "rarity": 3.7
+        },
+        {
+          "id": "pancada",
+          "name": "pANcada",
+          "aliases": [
+            "Bryan Vinicius Luna da Silva"
+          ],
+          "rarity": 5.3
+        },
+        {
+          "id": "aspas",
+          "name": "aspas",
+          "aliases": [
+            "Erick Santos"
+          ],
+          "rarity": 12.2
+        },
+        {
+          "id": "less",
+          "name": "Less",
+          "aliases": [
+            "Felipe de Loyola Basso"
+          ],
+          "rarity": 6.9
+        },
+        {
+          "id": "jonn",
+          "name": "Jonn",
+          "aliases": [
+            "Walney Reis"
+          ],
+          "rarity": 0.8
+        },
+        {
+          "id": "bezn1",
+          "name": "bezn1",
+          "aliases": [
+            "Gabriel Luiz da Costa"
+          ],
+          "rarity": 0.8
+        },
+        {
+          "id": "cauanzin",
+          "name": "cauanzin",
+          "aliases": [
+            "Cauan Pereira"
+          ],
+          "rarity": 3.7
+        },
+        {
+          "id": "dgzin",
+          "name": "dgzin",
+          "aliases": [
+            "Douglas De Santana Da Silva"
+          ],
+          "rarity": 2
+        },
+        {
+          "id": "axeddy",
+          "name": "axeddy",
+          "aliases": [
+            "Carlos Alberto"
+          ],
+          "rarity": 0.8
+        },
+        {
+          "id": "tuyz",
+          "name": "tuyz",
+          "aliases": [
+            "Arthur Vieira"
+          ],
+          "rarity": 2.9
+        },
+        {
+          "id": "jzz",
+          "name": "jzz",
+          "aliases": [
+            "João Pedro do Amaral Silva"
+          ],
+          "rarity": 1.2
+        },
+        {
+          "id": "rglm",
+          "name": "RgLM",
+          "aliases": [
+            "Matheus Rodigoli"
+          ],
+          "rarity": 1.2
+        },
+        {
+          "id": "artzin",
+          "name": "artziN",
+          "aliases": [
+            "Arthur Araujo"
+          ],
+          "rarity": 2.4
+        },
+        {
+          "id": "xenom",
+          "name": "xenom",
+          "aliases": [
+            "Eduardo Ribeiro de Moura Soeiro"
+          ],
+          "rarity": 1.6
+        },
+        {
+          "id": "cortezia",
+          "name": "cortezia",
+          "aliases": [
+            "Gabriel Araujo Lobo Cortez"
+          ],
+          "rarity": 2
+        },
+        {
+          "id": "lukxo",
+          "name": "lukxo",
+          "aliases": [
+            "Lucca Travaioli"
+          ],
+          "rarity": 3.7
+        },
+        {
+          "id": "tkzin",
+          "name": "tkzin",
+          "aliases": [
+            "Enzo Guimarães Zimiani"
+          ],
+          "rarity": 3.3
+        }
+      ]
+    },
+    {
+      "id": "nacionalidades-02",
+      "question": "Cite um jogador turco que já disputou um Masters, o LOCK//IN ou um Champions (Masters até 2025, Champions até 2026)",
+      "hint": "Vale quem esteve na lista de titulares de algum desses eventos.",
+      "rarity_estimated": true,
+      "note": "Lista = titulares (p1–p5) de 16 eventos internacionais (Masters 2021–2025, LOCK//IN 2023, Champions 2021–2026; Masters 2026 sem elenco no wikitext) cujo país no infobox do jogador na Liquipedia é Turkey. Dupla nacionalidade: só vale o 'country' principal. Fonte: https://liquipedia.net/valorant/Category:Turkish_Players (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026. Correção após verificação Claude (dez/2026): adicionado hiro; aliases AtaKaptan e LewN.",
+      "answers": [
+        {
+          "id": "paura",
+          "name": "pAura",
+          "aliases": [
+            "Melih Karaduran"
+          ],
+          "rarity": 2.3
+        },
+        {
+          "id": "turko",
+          "name": "Turko",
+          "aliases": [
+            "Mehmet Özen"
+          ],
+          "rarity": 2.3
+        },
+        {
+          "id": "izzy",
+          "name": "Izzy",
+          "aliases": [
+            "Baran Yılmaz"
+          ],
+          "rarity": 1.6
+        },
+        {
+          "id": "brave",
+          "name": "Brave",
+          "aliases": [
+            "Eren Kasırga"
+          ],
+          "rarity": 3.1
+        },
+        {
+          "id": "cned",
+          "name": "cNed",
+          "aliases": [
+            "Mehmet Yağız İpek"
+          ],
+          "rarity": 11.7
+        },
+        {
+          "id": "alfajer",
+          "name": "Alfajer",
+          "aliases": [
+            "Emir Ali Beder"
+          ],
+          "rarity": 15.6
+        },
+        {
+          "id": "aslanm4shadow",
+          "name": "AsLanM4shadoW",
+          "aliases": [
+            "Ali Osman Balta"
+          ],
+          "rarity": 1.6
+        },
+        {
+          "id": "qutionerx",
+          "name": "QutionerX",
+          "aliases": [
+            "Doğukan Dural"
+          ],
+          "rarity": 2.3
+        },
+        {
+          "id": "souhcni",
+          "name": "SouhcNi",
+          "aliases": [
+            "İbrahim Sağır"
+          ],
+          "rarity": 1.6
+        },
+        {
+          "id": "mojj",
+          "name": "mojj",
+          "aliases": [
+            "Buğra Kiraz"
+          ],
+          "rarity": 3.1
+        },
+        {
+          "id": "qraxs",
+          "name": "qRaxs",
+          "aliases": [
+            "Doğukan Balaban"
+          ],
+          "rarity": 6.2
+        },
+        {
+          "id": "qw1",
+          "name": "qw1",
+          "aliases": [
+            "Konuralp Şahin"
+          ],
+          "rarity": 3.1
+        },
+        {
+          "id": "mrfalin",
+          "name": "MrFaliN",
+          "aliases": [
+            "Furkan Yeğen"
+          ],
+          "rarity": 7
+        },
+        {
+          "id": "atakaptan",
+          "name": "ATA KAPTAN",
+          "aliases": [
+            "Ata Tan"
+          ],
+          "rarity": 6.2
+        },
+        {
+          "id": "riens",
+          "name": "RieNs",
+          "aliases": [
+            "Enes Ecirli"
+          ],
+          "rarity": 6.2
+        },
+        {
+          "id": "wo0t",
+          "name": "Wo0t",
+          "aliases": [
+            "Mert Alkan"
+          ],
+          "rarity": 4.7
+        },
+        {
+          "id": "yetujey",
+          "name": "yetujey",
+          "aliases": [
+            "Eray Budak"
+          ],
+          "rarity": 6.2
+        },
+        {
+          "id": "lewn",
+          "name": "LêwN",
+          "aliases": [
+            "Burak Alkan"
+          ],
+          "rarity": 2.3
+        },
+        {
+          "id": "xeus",
+          "name": "xeus",
+          "aliases": [
+            "Yusuf Doğan Gözgen"
+          ],
+          "rarity": 3.9
+        },
+        {
+          "id": "krostaly",
+          "name": "KROSTALY",
+          "aliases": [
+            "Okan Alaçam"
+          ],
+          "rarity": 3.1
+        },
+        {
+          "id": "s0pp",
+          "name": "s0pp",
+          "aliases": [
+            "Efe Tur"
+          ],
+          "rarity": 2.3
+        },
+        {
+          "id": "sociablee",
+          "name": "sociablEE",
+          "aliases": [
+            "Volkan Yönal"
+          ],
+          "rarity": 3.1
+        },
+        {
+          "id": "hiro",
+          "name": "hiro",
+          "aliases": [
+            "Emirhan Kat"
+          ],
+          "rarity": 1
+        }
+      ]
+    },
+    {
+      "id": "nacionalidades-03",
+      "question": "Cite um jogador sul-coreano que já disputou um Masters, o LOCK//IN ou um Champions (Masters até 2025, Champions até 2026)",
+      "hint": "Vale quem esteve na lista de titulares de algum desses eventos.",
+      "rarity_estimated": true,
+      "note": "Lista = titulares (p1–p5) de 16 eventos internacionais (Masters 2021–2025, LOCK//IN 2023, Champions 2021–2026; Masters 2026 sem elenco no wikitext) cujo país no infobox do jogador na Liquipedia é South Korea. Dupla nacionalidade: só vale o 'country' principal. Fonte: https://liquipedia.net/valorant/Category:South_Korean_Players (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026. Correção após verificação Claude (dez/2026): removido Autumn; adicionados iZu, HYUNMIN, Ash, Governor, Ivy e Bunny.",
+      "answers": [
+        {
+          "id": "solo",
+          "name": "solo",
+          "aliases": [],
+          "rarity": 0.8
+        },
+        {
+          "id": "peri",
+          "name": "peri",
+          "aliases": [],
+          "rarity": 0.8
+        },
+        {
+          "id": "allow",
+          "name": "allow",
+          "aliases": [],
+          "rarity": 0.8
+        },
+        {
+          "id": "suggest",
+          "name": "Suggest",
+          "aliases": [],
+          "rarity": 1.3
+        },
+        {
+          "id": "lakia",
+          "name": "Lakia",
+          "aliases": [],
+          "rarity": 2.5
+        },
+        {
+          "id": "medusa",
+          "name": "Medusa",
+          "aliases": [],
+          "rarity": 1.3
+        },
+        {
+          "id": "munchkin",
+          "name": "Munchkin",
+          "aliases": [],
+          "rarity": 5.9
+        },
+        {
+          "id": "stax",
+          "name": "stax",
+          "aliases": [],
+          "rarity": 7.6
+        },
+        {
+          "id": "rb",
+          "name": "Rb",
+          "aliases": [],
+          "rarity": 5
+        },
+        {
+          "id": "k1ng",
+          "name": "k1Ng",
+          "aliases": [],
+          "rarity": 1.7
+        },
+        {
+          "id": "buzz",
+          "name": "BuZz",
+          "aliases": [],
+          "rarity": 8
+        },
+        {
+          "id": "mako",
+          "name": "MaKo",
+          "aliases": [],
+          "rarity": 5.9
+        },
+        {
+          "id": "fivek",
+          "name": "FiveK",
+          "aliases": [],
+          "rarity": 0.8
+        },
+        {
+          "id": "efina",
+          "name": "Efina",
+          "aliases": [],
+          "rarity": 0.8
+        },
+        {
+          "id": "zunba",
+          "name": "zunba",
+          "aliases": [],
+          "rarity": 0.8
+        },
+        {
+          "id": "esperanza",
+          "name": "Esperanza",
+          "aliases": [],
+          "rarity": 0.8
+        },
+        {
+          "id": "bazzi",
+          "name": "Bazzi",
+          "aliases": [],
+          "rarity": 1.7
+        },
+        {
+          "id": "xeta",
+          "name": "xeta",
+          "aliases": [],
+          "rarity": 2.1
+        },
+        {
+          "id": "sayaplayer",
+          "name": "Sayaplayer",
+          "aliases": [],
+          "rarity": 2.9
+        },
+        {
+          "id": "zest",
+          "name": "Zest",
+          "aliases": [],
+          "rarity": 2.9
+        },
+        {
+          "id": "meteor",
+          "name": "Meteor",
+          "aliases": [],
+          "rarity": 6.3
+        },
+        {
+          "id": "joxjo",
+          "name": "JoXJo",
+          "aliases": [],
+          "rarity": 0.8
+        },
+        {
+          "id": "ts",
+          "name": "TS",
+          "aliases": [],
+          "rarity": 0.8
+        },
+        {
+          "id": "eko",
+          "name": "eKo",
+          "aliases": [],
+          "rarity": 0.8
+        },
+        {
+          "id": "secret",
+          "name": "Secret",
+          "aliases": [],
+          "rarity": 0.8
+        },
+        {
+          "id": "t3xture",
+          "name": "t3xture",
+          "aliases": [],
+          "rarity": 3.4
+        },
+        {
+          "id": "ban",
+          "name": "ban",
+          "aliases": [
+            "Joseph Oh Seung-min"
+          ],
+          "rarity": 2.9
+        },
+        {
+          "id": "carpe",
+          "name": "Carpe",
+          "aliases": [],
+          "rarity": 2.5
+        },
+        {
+          "id": "karon",
+          "name": "Karon",
+          "aliases": [],
+          "rarity": 2.9
+        },
+        {
+          "id": "foxy9",
+          "name": "Foxy9",
+          "aliases": [],
+          "rarity": 2.1
+        },
+        {
+          "id": "beyn",
+          "name": "BeYN",
+          "aliases": [],
+          "rarity": 2.1
+        },
+        {
+          "id": "flashback",
+          "name": "Flashback",
+          "aliases": [],
+          "rarity": 2.5
+        },
+        {
+          "id": "free1ng",
+          "name": "free1ng",
+          "aliases": [],
+          "rarity": 1.7
+        },
+        {
+          "id": "sylvan",
+          "name": "Sylvan",
+          "aliases": [],
+          "rarity": 1.3
+        },
+        {
+          "id": "dh",
+          "name": "DH",
+          "aliases": [],
+          "rarity": 0.8
+        },
+        {
+          "id": "udotan",
+          "name": "UdoTan",
+          "aliases": [],
+          "rarity": 1.7
+        },
+        {
+          "id": "xross",
+          "name": "Xross",
+          "aliases": [],
+          "rarity": 0.8
+        },
+        {
+          "id": "dambi",
+          "name": "Dambi",
+          "aliases": [],
+          "rarity": 1.3
+        },
+        {
+          "id": "francis",
+          "name": "Francis",
+          "aliases": [],
+          "rarity": 1.3
+        },
+        {
+          "id": "stew",
+          "name": "stew",
+          "aliases": [],
+          "rarity": 1.7
+        },
+        {
+          "id": "izu",
+          "name": "iZu",
+          "aliases": [],
+          "rarity": 1
+        },
+        {
+          "id": "hyunmin",
+          "name": "HYUNMIN",
+          "aliases": [],
+          "rarity": 1
+        },
+        {
+          "id": "ash",
+          "name": "Ash",
+          "aliases": [],
+          "rarity": 1
+        },
+        {
+          "id": "governor",
+          "name": "Governor",
+          "aliases": [],
+          "rarity": 1
+        },
+        {
+          "id": "ivy",
+          "name": "Ivy",
+          "aliases": [],
+          "rarity": 1
+        },
+        {
+          "id": "bunny",
+          "name": "Bunny",
+          "aliases": [],
+          "rarity": 1
+        }
+      ]
+    },
+    {
+      "id": "nacionalidades-04",
+      "question": "Cite um jogador japonês que já disputou um Masters, o LOCK//IN ou um Champions (Masters até 2025, Champions até 2026)",
+      "hint": "Vale quem esteve na lista de titulares de algum desses eventos.",
+      "rarity_estimated": true,
+      "note": "Lista = titulares (p1–p5) de 16 eventos internacionais (Masters 2021–2025, LOCK//IN 2023, Champions 2021–2026; Masters 2026 sem elenco no wikitext) cujo país no infobox do jogador na Liquipedia é Japan. Dupla nacionalidade: só vale o 'country' principal. Fonte: https://liquipedia.net/valorant/Category:Japanese_Players (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026. Correção após verificação Claude (dez/2026): adicionado makiba.",
+      "answers": [
+        {
+          "id": "rion",
+          "name": "rion",
+          "aliases": [],
+          "rarity": 3.1
+        },
+        {
+          "id": "zepher",
+          "name": "zepher",
+          "aliases": [
+            "Jyousuke Thomas Matsuda"
+          ],
+          "rarity": 3.1
+        },
+        {
+          "id": "neth",
+          "name": "neth",
+          "aliases": [
+            "Yusuke Matsuda"
+          ],
+          "rarity": 7.7
+        },
+        {
+          "id": "laz",
+          "name": "Laz",
+          "aliases": [],
+          "rarity": 10.8
+        },
+        {
+          "id": "crow",
+          "name": "crow",
+          "aliases": [],
+          "rarity": 9.2
+        },
+        {
+          "id": "takej",
+          "name": "takej",
+          "aliases": [],
+          "rarity": 4.6
+        },
+        {
+          "id": "reita",
+          "name": "Reita",
+          "aliases": [],
+          "rarity": 4.6
+        },
+        {
+          "id": "barce",
+          "name": "barce",
+          "aliases": [],
+          "rarity": 3.1
+        },
+        {
+          "id": "ade",
+          "name": "ade",
+          "aliases": [
+            "Teppei Kuno"
+          ],
+          "rarity": 4.6
+        },
+        {
+          "id": "fisker",
+          "name": "Fisker",
+          "aliases": [],
+          "rarity": 4.6
+        },
+        {
+          "id": "dep",
+          "name": "Dep",
+          "aliases": [],
+          "rarity": 10.8
+        },
+        {
+          "id": "sugarz3ro",
+          "name": "SugarZ3ro",
+          "aliases": [],
+          "rarity": 10.8
+        },
+        {
+          "id": "tennn",
+          "name": "TENNN",
+          "aliases": [],
+          "rarity": 7.7
+        },
+        {
+          "id": "derialy",
+          "name": "Derialy",
+          "aliases": [],
+          "rarity": 3.1
+        },
+        {
+          "id": "blackwiz",
+          "name": "BlackWiz",
+          "aliases": [],
+          "rarity": 3.1
+        },
+        {
+          "id": "xnfri",
+          "name": "xnfri",
+          "aliases": [],
+          "rarity": 4.6
+        },
+        {
+          "id": "anthem",
+          "name": "Anthem",
+          "aliases": [],
+          "rarity": 4.6
+        },
+        {
+          "id": "makiba",
+          "name": "makiba",
+          "aliases": [],
+          "rarity": 1
+        }
+      ]
+    },
+    {
+      "id": "nacionalidades-05",
+      "question": "Cite um jogador tailandês que já disputou um Masters, o LOCK//IN ou um Champions (Masters até 2025, Champions até 2026)",
+      "hint": "Vale quem esteve na lista de titulares de algum desses eventos.",
+      "rarity_estimated": true,
+      "note": "Lista = titulares (p1–p5) de 16 eventos internacionais (Masters 2021–2025, LOCK//IN 2023, Champions 2021–2026; Masters 2026 sem elenco no wikitext) cujo país no infobox do jogador na Liquipedia é Thailand. Dupla nacionalidade: só vale o 'country' principal. Fonte: https://liquipedia.net/valorant/Category:Thai_Players (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026. Correção após verificação Claude (dez/2026): alias cgrs para CigaretteS; adicionado SantaGolf. ChAlalala permanece (não encontrado pelo verificador).",
+      "answers": [
+        {
+          "id": "crws",
+          "name": "Crws",
+          "aliases": [],
+          "rarity": 17.2
+        },
+        {
+          "id": "foxz",
+          "name": "foxz",
+          "aliases": [],
+          "rarity": 10.9
+        },
+        {
+          "id": "sscary",
+          "name": "sScary",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "sushiboys",
+          "name": "sushiboys",
+          "aliases": [],
+          "rarity": 10.9
+        },
+        {
+          "id": "patiphan",
+          "name": "Patiphan",
+          "aliases": [],
+          "rarity": 4.7
+        },
+        {
+          "id": "chalalala",
+          "name": "ChAlalala",
+          "aliases": [],
+          "rarity": 3.1
+        },
+        {
+          "id": "johnolsen",
+          "name": "JohnOlsen",
+          "aliases": [],
+          "rarity": 3.1
+        },
+        {
+          "id": "lammysnax",
+          "name": "LAMMYSNAX",
+          "aliases": [],
+          "rarity": 3.1
+        },
+        {
+          "id": "ptc",
+          "name": "PTC",
+          "aliases": [],
+          "rarity": 3.1
+        },
+        {
+          "id": "superbuss",
+          "name": "SuperBusS",
+          "aliases": [
+            "Nattawat Yoosawat"
+          ],
+          "rarity": 3.1
+        },
+        {
+          "id": "surf",
+          "name": "Surf",
+          "aliases": [],
+          "rarity": 6.2
+        },
+        {
+          "id": "garnets",
+          "name": "garnetS",
+          "aliases": [],
+          "rarity": 3.1
+        },
+        {
+          "id": "jitboys",
+          "name": "JitboyS",
+          "aliases": [],
+          "rarity": 9.4
+        },
+        {
+          "id": "cigarettes",
+          "name": "CigaretteS",
+          "aliases": [
+            "cgrs"
+          ],
+          "rarity": 3.1
+        },
+        {
+          "id": "primmie",
+          "name": "Primmie",
+          "aliases": [],
+          "rarity": 6.2
+        },
+        {
+          "id": "santagolf",
+          "name": "SantaGolf",
+          "aliases": [],
+          "rarity": 1
+        }
+      ]
+    },
+    {
+      "id": "nacionalidades-06",
+      "question": "Cite um jogador indonésio que já disputou um Masters, o LOCK//IN ou um Champions (Masters até 2025, Champions até 2026)",
+      "hint": "Vale quem esteve na lista de titulares de algum desses eventos.",
+      "rarity_estimated": true,
+      "note": "Lista = titulares (p1–p5) de 16 eventos internacionais (Masters 2021–2025, LOCK//IN 2023, Champions 2021–2026; Masters 2026 sem elenco no wikitext) cujo país no infobox do jogador na Liquipedia é Indonesia. Dupla nacionalidade: só vale o 'country' principal. Fonte: https://liquipedia.net/valorant/Category:Indonesian_Players (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026. Correção após verificação Claude (dez/2026): adicionado mindfreak (bandeira ID no vlr.gg).",
+      "answers": [
+        {
+          "id": "f0rsaken",
+          "name": "f0rsakeN",
+          "aliases": [
+            "Jason Susanto"
+          ],
+          "rarity": 34.7
+        },
+        {
+          "id": "blazek1ng",
+          "name": "blaZek1ng",
+          "aliases": [
+            "Gary Dastin"
+          ],
+          "rarity": 4.2
+        },
+        {
+          "id": "fl1pzjder",
+          "name": "fl1pzjder",
+          "aliases": [
+            "Saibani Rahmad"
+          ],
+          "rarity": 5.6
+        },
+        {
+          "id": "berserx",
+          "name": "BerserX",
+          "aliases": [
+            "Rizkie Adla Kusuma"
+          ],
+          "rarity": 4.2
+        },
+        {
+          "id": "tehbotol",
+          "name": "Tehbotol",
+          "aliases": [
+            "David Sean Michael Monangin"
+          ],
+          "rarity": 4.2
+        },
+        {
+          "id": "famouz",
+          "name": "famouz",
+          "aliases": [
+            "Fikri Zaki Hamdani"
+          ],
+          "rarity": 4.2
+        },
+        {
+          "id": "monyet",
+          "name": "Monyet",
+          "aliases": [
+            "I Made Adhi Cahya Nugraha"
+          ],
+          "rarity": 9.7
+        },
+        {
+          "id": "lmemore",
+          "name": "Lmemore",
+          "aliases": [
+            "Hagai Kristen Yesyurun Tewuh"
+          ],
+          "rarity": 4.2
+        },
+        {
+          "id": "xccurate",
+          "name": "xccurate",
+          "aliases": [
+            "Kevin Susanto"
+          ],
+          "rarity": 4.2
+        },
+        {
+          "id": "xffero",
+          "name": "xffero",
+          "aliases": [],
+          "rarity": 6.9
+        },
+        {
+          "id": "kushy",
+          "name": "Kushy",
+          "aliases": [
+            "Bryan Carlos Setiawan"
+          ],
+          "rarity": 5.6
+        },
+        {
+          "id": "splash",
+          "name": "Splash",
+          "aliases": [
+            "Moses Christophe Jonathan"
+          ],
+          "rarity": 2.8
+        },
+        {
+          "id": "mindfreak",
+          "name": "mindfreak",
+          "aliases": [],
+          "rarity": 1
+        }
+      ]
+    },
+    {
+      "id": "nacionalidades-07",
+      "question": "Cite um jogador filipino que já disputou um Masters, o LOCK//IN ou um Champions (Masters até 2025, Champions até 2026)",
+      "hint": "Vale quem esteve na lista de titulares de algum desses eventos.",
+      "rarity_estimated": true,
+      "note": "Lista = titulares (p1–p5) de 16 eventos internacionais (Masters 2021–2025, LOCK//IN 2023, Champions 2021–2026; Masters 2026 sem elenco no wikitext) cujo país no infobox do jogador na Liquipedia é Philippines. Dupla nacionalidade: só vale o 'country' principal. Fonte: https://liquipedia.net/valorant/Category:Filipino_Players (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "jessievash",
+          "name": "JessieVash",
+          "aliases": [
+            "Jessie Cristy Angeles Cuyco"
+          ],
+          "rarity": 14.3
+        },
+        {
+          "id": "dubstep",
+          "name": "DubsteP",
+          "aliases": [
+            "Jayvee Paguirigan"
+          ],
+          "rarity": 9.5
+        },
+        {
+          "id": "borkum",
+          "name": "BORKUM",
+          "aliases": [
+            "Jim Albert Abadiano Timbreza"
+          ],
+          "rarity": 11.9
+        },
+        {
+          "id": "dispenser",
+          "name": "Dispenser",
+          "aliases": [
+            "Kevin Te"
+          ],
+          "rarity": 7.1
+        },
+        {
+          "id": "witz",
+          "name": "witz",
+          "aliases": [
+            "Riley Go"
+          ],
+          "rarity": 7.1
+        },
+        {
+          "id": "emman",
+          "name": "Emman",
+          "aliases": [
+            "Emmanuel Morales"
+          ],
+          "rarity": 4.8
+        },
+        {
+          "id": "ejay",
+          "name": "EJAY",
+          "aliases": [
+            "Eroll Jule R. Delfin"
+          ],
+          "rarity": 4.8
+        },
+        {
+          "id": "jremy",
+          "name": "Jremy",
+          "aliases": [
+            "Jeremy Gagarra Cabrera"
+          ],
+          "rarity": 9.5
+        },
+        {
+          "id": "invy",
+          "name": "invy",
+          "aliases": [
+            "Adrian Jiggs Aisa Reyes"
+          ],
+          "rarity": 11.9
+        },
+        {
+          "id": "patmen",
+          "name": "PatMen",
+          "aliases": [
+            "Jhon Patrick Ramos Mendoza"
+          ],
+          "rarity": 11.9
+        },
+        {
+          "id": "xavi8k",
+          "name": "xavi8k",
+          "aliases": [
+            "Xavier Juan"
+          ],
+          "rarity": 7.1
+        }
+      ]
+    },
+    {
+      "id": "nacionalidades-08",
+      "question": "Cite um jogador russo que já disputou um Masters, o LOCK//IN ou um Champions (Masters até 2025, Champions até 2026)",
+      "hint": "Vale quem esteve na lista de titulares de algum desses eventos.",
+      "rarity_estimated": true,
+      "note": "Lista = titulares (p1–p5) de 16 eventos internacionais (Masters 2021–2025, LOCK//IN 2023, Champions 2021–2026; Masters 2026 sem elenco no wikitext) cujo país no infobox do jogador na Liquipedia é Russia. Dupla nacionalidade: só vale o 'country' principal. Fonte: https://liquipedia.net/valorant/Category:Russian_Players (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "d3ffo",
+          "name": "d3ffo",
+          "aliases": [],
+          "rarity": 5.9
+        },
+        {
+          "id": "chronicle",
+          "name": "Chronicle",
+          "aliases": [],
+          "rarity": 17.8
+        },
+        {
+          "id": "nats",
+          "name": "nAts",
+          "aliases": [],
+          "rarity": 15.3
+        },
+        {
+          "id": "redgar",
+          "name": "Redgar",
+          "aliases": [],
+          "rarity": 9.3
+        },
+        {
+          "id": "sheydos",
+          "name": "Sheydos",
+          "aliases": [],
+          "rarity": 8.5
+        },
+        {
+          "id": "trexx",
+          "name": "trexx",
+          "aliases": [],
+          "rarity": 6.8
+        },
+        {
+          "id": "cloud",
+          "name": "Cloud",
+          "aliases": [],
+          "rarity": 5.1
+        },
+        {
+          "id": "something",
+          "name": "something",
+          "aliases": [],
+          "rarity": 14.4
+        },
+        {
+          "id": "vo0kashu",
+          "name": "vo0kashu",
+          "aliases": [],
+          "rarity": 4.2
+        },
+        {
+          "id": "rarga",
+          "name": "Rarga",
+          "aliases": [],
+          "rarity": 5.1
+        },
+        {
+          "id": "jemkin",
+          "name": "Jemkin",
+          "aliases": [],
+          "rarity": 4.2
+        },
+        {
+          "id": "kr1stal",
+          "name": "Kr1stal",
+          "aliases": [],
+          "rarity": 3.4
+        }
+      ]
+    },
+    {
+      "id": "nacionalidades-09",
+      "question": "Cite um jogador polonês que já disputou um Masters, o LOCK//IN ou um Champions (Masters até 2025, Champions até 2026)",
+      "hint": "Vale quem esteve na lista de titulares de algum desses eventos.",
+      "rarity_estimated": true,
+      "note": "Lista = titulares (p1–p5) de 16 eventos internacionais (Masters 2021–2025, LOCK//IN 2023, Champions 2021–2026; Masters 2026 sem elenco no wikitext) cujo país no infobox do jogador na Liquipedia é Poland. Dupla nacionalidade: só vale o 'country' principal. Fonte: https://liquipedia.net/valorant/Category:Polish_Players (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "starxo",
+          "name": "starxo",
+          "aliases": [
+            "Patryk Kopczyński"
+          ],
+          "rarity": 17
+        },
+        {
+          "id": "zeek",
+          "name": "zeek",
+          "aliases": [
+            "Aleksander Zygmunt"
+          ],
+          "rarity": 15.1
+        },
+        {
+          "id": "molsi",
+          "name": "MOLSI",
+          "aliases": [
+            "Michał Łącki"
+          ],
+          "rarity": 5.7
+        },
+        {
+          "id": "patitek",
+          "name": "paTiTek",
+          "aliases": [
+            "Patryk Fabrowski"
+          ],
+          "rarity": 15.1
+        },
+        {
+          "id": "kamo",
+          "name": "kamo",
+          "aliases": [
+            "Kamil Frąckowiak"
+          ],
+          "rarity": 13.2
+        },
+        {
+          "id": "kamyk",
+          "name": "kamyk",
+          "aliases": [
+            "Maksymilian Jan Rychlewski"
+          ],
+          "rarity": 5.7
+        },
+        {
+          "id": "kaajak",
+          "name": "kaajak",
+          "aliases": [
+            "Kajetan Haremski"
+          ],
+          "rarity": 7.5
+        },
+        {
+          "id": "westside",
+          "name": "westside",
+          "aliases": [
+            "Miłosz Tomasz Duda"
+          ],
+          "rarity": 5.7
+        },
+        {
+          "id": "grubinho",
+          "name": "GRUBINHO",
+          "aliases": [
+            "Grzegorz Ryczko"
+          ],
+          "rarity": 7.5
+        },
+        {
+          "id": "profek",
+          "name": "PROFEK",
+          "aliases": [
+            "Dawid Święć"
+          ],
+          "rarity": 7.5
+        }
+      ]
+    },
+    {
+      "id": "nacionalidades-10",
+      "question": "Cite um jogador britânico que já disputou um Masters, o LOCK//IN ou um Champions (Masters até 2025, Champions até 2026)",
+      "hint": "Vale quem esteve na lista de titulares de algum desses eventos.",
+      "rarity_estimated": true,
+      "note": "Lista = titulares (p1–p5) de 16 eventos internacionais (Masters 2021–2025, LOCK//IN 2023, Champions 2021–2026; Masters 2026 sem elenco no wikitext) cujo país no infobox do jogador na Liquipedia é United Kingdom. Dupla nacionalidade: só vale o 'country' principal. Fonte: https://liquipedia.net/valorant/Category:British_Players (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026. Correção após verificação Claude (dez/2026): removido russ (nacionalidade conflitante entre vlr.gg/TR e Liquipedia/UK).",
+      "answers": [
+        {
+          "id": "soulcas",
+          "name": "soulcas",
+          "aliases": [
+            "Dom Sulcas"
+          ],
+          "rarity": 11.8
+        },
+        {
+          "id": "kryptix",
+          "name": "Kryptix",
+          "aliases": [
+            "James Affleck"
+          ],
+          "rarity": 2.6
+        },
+        {
+          "id": "l1nk",
+          "name": "L1NK",
+          "aliases": [
+            "Travis Mendoza"
+          ],
+          "rarity": 5.3
+        },
+        {
+          "id": "boaster",
+          "name": "Boaster",
+          "aliases": [
+            "Jake Howlett"
+          ],
+          "rarity": 27.6
+        },
+        {
+          "id": "mistic",
+          "name": "Mistic",
+          "aliases": [
+            "James Orfila"
+          ],
+          "rarity": 14.5
+        },
+        {
+          "id": "dephh",
+          "name": "dephh",
+          "aliases": [
+            "Rory Jackson"
+          ],
+          "rarity": 5.3
+        },
+        {
+          "id": "benjyfishy",
+          "name": "benjyfishy",
+          "aliases": [
+            "Benjy David Fish"
+          ],
+          "rarity": 10.5
+        },
+        {
+          "id": "keiko",
+          "name": "keiko",
+          "aliases": [
+            "Georgio Sanassy"
+          ],
+          "rarity": 11.8
+        }
+      ]
+    },
+    {
+      "id": "nacionalidades-11",
+      "question": "Cite um jogador chinês que já disputou um Masters, o LOCK//IN ou um Champions (Masters até 2025, Champions até 2026)",
+      "hint": "Vale quem esteve na lista de titulares de algum desses eventos.",
+      "rarity_estimated": true,
+      "note": "Lista = titulares (p1–p5) de 16 eventos internacionais (Masters 2021–2025, LOCK//IN 2023, Champions 2021–2026; Masters 2026 sem elenco no wikitext) cujo país no infobox do jogador na Liquipedia é China. Dupla nacionalidade: só vale o 'country' principal. Fonte: https://liquipedia.net/valorant/Category:Chinese_Players (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026. Correção após verificação Claude (dez/2026): adicionados DK, jkuro e slowly; aliases YuChEn, nizhaoTZH e zjc. rin permanece (não verificado).",
+      "answers": [
+        {
+          "id": "haodong",
+          "name": "Haodong",
+          "aliases": [],
+          "rarity": 4.4
+        },
+        {
+          "id": "life",
+          "name": "Life",
+          "aliases": [],
+          "rarity": 4.4
+        },
+        {
+          "id": "chichoo",
+          "name": "CHICHOO",
+          "aliases": [],
+          "rarity": 8.8
+        },
+        {
+          "id": "nobody",
+          "name": "nobody",
+          "aliases": [],
+          "rarity": 8.8
+        },
+        {
+          "id": "zmjjkk",
+          "name": "ZmjjKK",
+          "aliases": [],
+          "rarity": 8.8
+        },
+        {
+          "id": "smoggy",
+          "name": "Smoggy",
+          "aliases": [],
+          "rarity": 8.3
+        },
+        {
+          "id": "aaaay",
+          "name": "AAAAY",
+          "aliases": [],
+          "rarity": 3.9
+        },
+        {
+          "id": "tzh",
+          "name": "TZH",
+          "aliases": [
+            "nizhaoTZH"
+          ],
+          "rarity": 2.9
+        },
+        {
+          "id": "wudiyuchen",
+          "name": "WudiYuChEn",
+          "aliases": [
+            "YuChEn"
+          ],
+          "rarity": 1
+        },
+        {
+          "id": "monk",
+          "name": "monk",
+          "aliases": [],
+          "rarity": 2
+        },
+        {
+          "id": "hfmi0dzjc9z7",
+          "name": "hfmi0dzjc9z7",
+          "aliases": [
+            "zjc"
+          ],
+          "rarity": 2
+        },
+        {
+          "id": "bunt",
+          "name": "Bunt",
+          "aliases": [],
+          "rarity": 1.5
+        },
+        {
+          "id": "biank",
+          "name": "Biank",
+          "aliases": [],
+          "rarity": 2.9
+        },
+        {
+          "id": "whzy",
+          "name": "whzy",
+          "aliases": [],
+          "rarity": 3.4
+        },
+        {
+          "id": "rin",
+          "name": "rin",
+          "aliases": [],
+          "rarity": 1
+        },
+        {
+          "id": "knight",
+          "name": "Knight",
+          "aliases": [],
+          "rarity": 3.4
+        },
+        {
+          "id": "yosemite",
+          "name": "yosemite",
+          "aliases": [],
+          "rarity": 2.5
+        },
+        {
+          "id": "lysoar",
+          "name": "Lysoar",
+          "aliases": [],
+          "rarity": 4.9
+        },
+        {
+          "id": "shion7",
+          "name": "Shion7",
+          "aliases": [],
+          "rarity": 1
+        },
+        {
+          "id": "fengf",
+          "name": "FengF",
+          "aliases": [],
+          "rarity": 2.5
+        },
+        {
+          "id": "kai",
+          "name": "Kai",
+          "aliases": [],
+          "rarity": 2.5
+        },
+        {
+          "id": "luok1ng",
+          "name": "LuoK1ng",
+          "aliases": [],
+          "rarity": 2.5
+        },
+        {
+          "id": "flex1n",
+          "name": "Flex1n",
+          "aliases": [],
+          "rarity": 2.9
+        },
+        {
+          "id": "viva",
+          "name": "Viva",
+          "aliases": [],
+          "rarity": 2.5
+        },
+        {
+          "id": "midi",
+          "name": "Midi",
+          "aliases": [],
+          "rarity": 1
+        },
+        {
+          "id": "levius",
+          "name": "Levius",
+          "aliases": [],
+          "rarity": 2
+        },
+        {
+          "id": "rushia",
+          "name": "rushia",
+          "aliases": [],
+          "rarity": 2
+        },
+        {
+          "id": "akeman",
+          "name": "Akeman",
+          "aliases": [],
+          "rarity": 1
+        },
+        {
+          "id": "jieni7",
+          "name": "Jieni7",
+          "aliases": [],
+          "rarity": 1.5
+        },
+        {
+          "id": "scales",
+          "name": "Scales",
+          "aliases": [],
+          "rarity": 1
+        },
+        {
+          "id": "erv",
+          "name": "Erv",
+          "aliases": [],
+          "rarity": 1
+        },
+        {
+          "id": "zhe",
+          "name": "zhe",
+          "aliases": [],
+          "rarity": 1
+        },
+        {
+          "id": "crownfisher",
+          "name": "crownfisher",
+          "aliases": [],
+          "rarity": 1
+        },
+        {
+          "id": "dk",
+          "name": "DK",
+          "aliases": [],
+          "rarity": 1
+        },
+        {
+          "id": "jkuro",
+          "name": "jkuro",
+          "aliases": [],
+          "rarity": 1
+        },
+        {
+          "id": "slowly",
+          "name": "slowly",
+          "aliases": [],
+          "rarity": 1
+        }
+      ]
+    },
+    {
+      "id": "nacionalidades-12",
+      "question": "Cite um jogador taiwanês que já disputou um Masters, o LOCK//IN ou um Champions (Masters até 2025, Champions até 2026)",
+      "hint": "Vale quem esteve na lista de titulares de algum desses eventos.",
+      "rarity_estimated": true,
+      "note": "Lista = titulares (p1–p5) de 16 eventos internacionais (Masters 2021–2025, LOCK//IN 2023, Champions 2021–2026; Masters 2026 sem elenco no wikitext) cujo país no infobox do jogador na Liquipedia é Taiwan. Dupla nacionalidade: só vale o 'country' principal. Fonte: https://liquipedia.net/valorant/Category:Taiwanese_Players (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "berlin",
+          "name": "BerLIN",
+          "aliases": [],
+          "rarity": 17.6
+        },
+        {
+          "id": "yuicaw",
+          "name": "Yuicaw",
+          "aliases": [],
+          "rarity": 13.7
+        },
+        {
+          "id": "yhchen",
+          "name": "YHchen",
+          "aliases": [],
+          "rarity": 3.9
+        },
+        {
+          "id": "tvirusluke",
+          "name": "TvirusLuke",
+          "aliases": [],
+          "rarity": 7.8
+        },
+        {
+          "id": "nicc",
+          "name": "Nicc",
+          "aliases": [],
+          "rarity": 11.8
+        },
+        {
+          "id": "s1mon",
+          "name": "S1Mon",
+          "aliases": [],
+          "rarity": 11.8
+        },
+        {
+          "id": "happywei",
+          "name": "happywei",
+          "aliases": [],
+          "rarity": 11.8
+        },
+        {
+          "id": "spring",
+          "name": "Spring",
+          "aliases": [],
+          "rarity": 7.8
+        },
+        {
+          "id": "spiritz1",
+          "name": "SpiritZ1",
+          "aliases": [],
+          "rarity": 7.8
+        },
+        {
+          "id": "wsleo",
+          "name": "WsLeo",
+          "aliases": [],
+          "rarity": 5.9
+        }
+      ]
+    },
+    {
+      "id": "nacionalidades-13",
+      "question": "Cite um jogador finlandês que já disputou um Masters, o LOCK//IN ou um Champions (Masters até 2025, Champions até 2026)",
+      "hint": "Vale quem esteve na lista de titulares de algum desses eventos.",
+      "rarity_estimated": true,
+      "note": "Lista = titulares (p1–p5) de 16 eventos internacionais (Masters 2021–2025, LOCK//IN 2023, Champions 2021–2026; Masters 2026 sem elenco no wikitext) cujo país no infobox do jogador na Liquipedia é Finland. Dupla nacionalidade: só vale o 'country' principal. Fonte: https://liquipedia.net/valorant/Category:Finnish_Players (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "jamppi",
+          "name": "Jamppi",
+          "aliases": [
+            "Elias Olkkonen"
+          ],
+          "rarity": 21.8
+        },
+        {
+          "id": "derke",
+          "name": "Derke",
+          "aliases": [],
+          "rarity": 47.3
+        },
+        {
+          "id": "bonecold",
+          "name": "BONECOLD",
+          "aliases": [
+            "Santeri Heikki Juhani Sassi"
+          ],
+          "rarity": 18.2
+        },
+        {
+          "id": "hoody",
+          "name": "hoody",
+          "aliases": [
+            "Aaro Peltokangas"
+          ],
+          "rarity": 9.1
+        },
+        {
+          "id": "h1ber",
+          "name": "H1ber",
+          "aliases": [
+            "Joona Parviainen"
+          ],
+          "rarity": 3.6
+        }
+      ]
+    }
+  ]
+}

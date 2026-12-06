@@ -27,7 +27,7 @@ com **30 segundos** cada. Qualquer resposta válida pontua, mas **quanto mais ra
   com pistas de time, região, país, função e agente em 2026, idade e ano de entrada na liga de franquia do VCT. Tem modo livre, sequência e card de
   compartilhamento em emojis. Os dados ficam em `src/data/players.ts` (com a data de corte no topo do arquivo).
 - **Partida diária** igual para todo mundo (definida pela data em `America/Sao_Paulo`).
-- **Modo ilimitado** e **jogar por categoria** (9 categorias).
+- **Modo ilimitado** e **jogar por categoria** (11 categorias).
 - **1x1 ao vivo** (`#/1x1`): crie uma sala de Trivia, Jogador do dia ou Top 5, mande o link e joguem ao mesmo tempo
   — o servidor (Durable Object por sala) valida cada jogada, mostra o progresso do oponente em tempo real, aguenta
   reconexão e conta abandono como derrota. Tem revanche e ranking próprio (aba **1x1** do ranking). Precisa da API.
@@ -243,6 +243,14 @@ Crie um projeto apontando para o repositório com:
 - Build command: `npm run build`
 - Output directory: `dist`
 - Variável de ambiente: `BASE_PATH=/` (já é o padrão; o site fica na raiz do domínio `*.pages.dev`)
+
+## Fontes e créditos
+
+Parte das perguntas e respostas da Trivia (elencos, participantes, nacionalidades de jogadores, técnicos, casters, pools de mapas e datas de
+lançamento) foi levantada na [Liquipedia VALORANT](https://liquipedia.net/valorant), cujo conteúdo é licenciado sob
+[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Os fatos foram conferidos também no
+[VLR.gg](https://www.vlr.gg) e, para atributos de armas, coleções de skins e dados do jogo, na [valorant-api.com](https://valorant-api.com).
+O campo `note` de cada pergunta indica a fonte usada. Obrigado a quem mantém esses projetos.
 
 ## Aviso legal
 

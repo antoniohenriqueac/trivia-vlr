@@ -1142,6 +1142,231 @@
         }
       ],
       "note": "Nomes e preços conferidos no cliente PT-BR (valorant-api.com gear, dez/2026): Armadura Pesada (1.000), Armadura Leve (400) e Escudo Regenerativo (650), todos na categoria 'Escudos' da loja. Habilidades também são compradas na loja a cada rodada."
+    },
+    {
+      "id": "armas-16",
+      "question": "Cite uma arma com carregador de 5 balas ou menos",
+      "hint": "Snipers e escopetas, basicamente.",
+      "rarity_estimated": true,
+      "note": "Dump valorant-api.com/v1/weapons (weaponStats): magazineSize ≤ 5. Depende do patch atual (balanceamento muda atributos); revalidar a cada patch. Fonte: https://valorant-api.com/v1/weapons (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "judge",
+          "name": "Judge",
+          "aliases": [],
+          "rarity": 16.7
+        },
+        {
+          "id": "bucky",
+          "name": "Bucky",
+          "aliases": [],
+          "rarity": 16.7
+        },
+        {
+          "id": "shorty",
+          "name": "Shorty",
+          "aliases": [],
+          "rarity": 16.7
+        },
+        {
+          "id": "operator",
+          "name": "Operator",
+          "aliases": [],
+          "rarity": 16.7
+        },
+        {
+          "id": "outlaw",
+          "name": "Outlaw",
+          "aliases": [],
+          "rarity": 16.7
+        },
+        {
+          "id": "marshal",
+          "name": "Marshal",
+          "aliases": [],
+          "rarity": 16.7
+        }
+      ]
+    },
+    {
+      "id": "armas-17",
+      "question": "Cite uma arma com carregador de 25 balas ou mais",
+      "hint": "Fuzis, metralhadoras e uma submetralhadora.",
+      "rarity_estimated": true,
+      "note": "Dump valorant-api.com/v1/weapons (weaponStats): magazineSize ≥ 25. Depende do patch atual (balanceamento muda atributos); revalidar a cada patch. Fonte: https://valorant-api.com/v1/weapons (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "odin",
+          "name": "Odin",
+          "aliases": [],
+          "rarity": 20
+        },
+        {
+          "id": "ares",
+          "name": "Ares",
+          "aliases": [],
+          "rarity": 20
+        },
+        {
+          "id": "vandal",
+          "name": "Vandal",
+          "aliases": [],
+          "rarity": 20
+        },
+        {
+          "id": "phantom",
+          "name": "Phantom",
+          "aliases": [],
+          "rarity": 20
+        },
+        {
+          "id": "spectre",
+          "name": "Spectre",
+          "aliases": [],
+          "rarity": 20
+        }
+      ]
+    },
+    {
+      "id": "armas-18",
+      "question": "Cite uma arma com penetração de parede BAIXA",
+      "hint": "Escopetas, pistolas e submetralhadoras.",
+      "rarity_estimated": true,
+      "note": "Dump valorant-api.com/v1/weapons (weaponStats): wallPenetration = Low. Depende do patch atual (balanceamento muda atributos); revalidar a cada patch. Fonte: https://valorant-api.com/v1/weapons (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "judge",
+          "name": "Judge",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "bucky",
+          "name": "Bucky",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "frenzy",
+          "name": "Frenzy",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "classic",
+          "name": "Classic",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "shorty",
+          "name": "Shorty",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "spectre",
+          "name": "Spectre",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "stinger",
+          "name": "Stinger",
+          "aliases": [],
+          "rarity": 14.3
+        }
+      ]
+    },
+    {
+      "id": "armas-19",
+      "question": "Cite uma arma com penetração de parede MÉDIA",
+      "hint": "Fuzis, pistolas e um sniper.",
+      "rarity_estimated": true,
+      "note": "Dump valorant-api.com/v1/weapons (weaponStats): wallPenetration = Medium. Depende do patch atual (balanceamento muda atributos); revalidar a cada patch. Fonte: https://valorant-api.com/v1/weapons (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "vandal",
+          "name": "Vandal",
+          "aliases": [],
+          "rarity": 16.7
+        },
+        {
+          "id": "bulldog",
+          "name": "Bulldog",
+          "aliases": [],
+          "rarity": 16.7
+        },
+        {
+          "id": "phantom",
+          "name": "Phantom",
+          "aliases": [],
+          "rarity": 16.7
+        },
+        {
+          "id": "bandit",
+          "name": "Bandit",
+          "aliases": [],
+          "rarity": 16.7
+        },
+        {
+          "id": "ghost",
+          "name": "Ghost",
+          "aliases": [],
+          "rarity": 16.7
+        },
+        {
+          "id": "marshal",
+          "name": "Marshal",
+          "aliases": [],
+          "rarity": 16.7
+        }
+      ]
+    },
+    {
+      "id": "armas-20",
+      "question": "Cite uma arma que é sacada em 0,75 segundo (equipa mais rápido)",
+      "hint": "Pistolas e submetralhadoras.",
+      "rarity_estimated": true,
+      "note": "Dump valorant-api.com/v1/weapons (weaponStats): equipTimeSeconds = 0.75. Depende do patch atual (balanceamento muda atributos); revalidar a cada patch. Fonte: https://valorant-api.com/v1/weapons (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "classic",
+          "name": "Classic",
+          "aliases": [],
+          "rarity": 16.7
+        },
+        {
+          "id": "bandit",
+          "name": "Bandit",
+          "aliases": [],
+          "rarity": 16.7
+        },
+        {
+          "id": "ghost",
+          "name": "Ghost",
+          "aliases": [],
+          "rarity": 16.7
+        },
+        {
+          "id": "shorty",
+          "name": "Shorty",
+          "aliases": [],
+          "rarity": 16.7
+        },
+        {
+          "id": "spectre",
+          "name": "Spectre",
+          "aliases": [],
+          "rarity": 16.7
+        },
+        {
+          "id": "stinger",
+          "name": "Stinger",
+          "aliases": [],
+          "rarity": 16.7
+        }
+      ]
     }
   ]
 }

@@ -723,6 +723,8 @@ main { flex: 1; width: 100%; max-width: 960px; margin: 0 auto; padding: 24px 16p
 
 /* ---------- apoie o projeto (Pix) ---------- */
 .footer-apoie { margin-bottom: 12px !important; }
+.footer-fontes { margin-top: 8px !important; font-size: 0.8rem; }
+.footer .footer-fontes a { font-weight: 400; }
 .footer a.apoie-footer { font-weight: 700; color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
 .footer a.apoie-footer:hover { text-decoration: none; color: #fff; }
 

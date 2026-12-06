@@ -1105,6 +1105,62 @@
           "rarity": 3
         }
       ]
+    },
+    {
+      "id": "agentes-18",
+      "question": "Cite um agente lançado em 2021 ou 2022",
+      "hint": "Pela data de lançamento do agente.",
+      "rarity_estimated": true,
+      "note": "Campo releasedate do Infobox agent de cada agente na Liquipedia: Astra 2021-03-02, Chamber 2021-11-16, Fade 2022-04-27, Harbor 2022-10-18, KAY/O 2021-06-22, Neon 2022-01-12, Yoru 2021-01-12 Fonte: https://liquipedia.net/valorant/Portal:Agents (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "astra",
+          "name": "Astra",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "chamber",
+          "name": "Chamber",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "fade",
+          "name": "Fade",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "harbor",
+          "name": "Harbor",
+          "aliases": [
+            "Harbour"
+          ],
+          "rarity": 14.3
+        },
+        {
+          "id": "kayo",
+          "name": "KAY/O",
+          "aliases": [
+            "Kaio",
+            "KO"
+          ],
+          "rarity": 14.3
+        },
+        {
+          "id": "neon",
+          "name": "Neon",
+          "aliases": [],
+          "rarity": 14.3
+        },
+        {
+          "id": "yoru",
+          "name": "Yoru",
+          "aliases": [],
+          "rarity": 14.3
+        }
+      ]
     }
   ]
 }
