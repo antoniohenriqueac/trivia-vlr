@@ -34,9 +34,13 @@ import {
   type RoomView,
   type ServerMessage,
   type Top5View,
+  type MapasLiveView,
   type TriviaSide,
   type TriviaView,
 } from '../online/live';
+import { animarPista, mapaDe, pistaHtml, pistaInteira, pontinhos, revelaHtml, urlAsset } from './mapas';
+import { minimapaHtml, montarMinimapa } from './minimapa';
+import { nomeExibido, type Ponto, type RodadaRevelada } from '../game/mapas';
 import { answersTable, copyLinkRow, esc, shareOrCopy, tierBadge, wireCopyLink } from './html';
 import { bandeira, linhaHtml, resumoJogador } from './jogador';
 import { nickForm, wireNickForm } from './ranking';
@@ -53,11 +57,12 @@ import { nickForm, wireNickForm } from './ranking';
  * para o desafio por link (sem ser ao vivo).
  */
 
-const HUE: Record<LiveMode, number> = { trivia: 352, jogador: 205, top5: 42 };
+const HUE: Record<LiveMode, number> = { trivia: 352, jogador: 205, top5: 42, mapas: 182 };
 const RULE: Record<LiveMode, string> = {
   trivia: 'Mesmas 7 perguntas e o mesmo relógio para os dois. Mais pontos vence; empate, quem respondeu mais rápido.',
   jogador: 'O mesmo pro player secreto para os dois (nunca o da diária). Menos palpites vence; empate, o mais rápido.',
   top5: 'A mesma lista embaralhada para os dois. Menos tentativas vence; empate, o mais rápido.',
+  mapas: 'As mesmas 5 fotos para os dois: marque no minimapa onde cada uma foi tirada (60 s por foto). Mais pontos vence; empate, o mais rápido.',
 };
 const HINT_PCT = Math.round((1 - HINT_MULTIPLIER) * 100);
 const KIND_LABEL: Record<RoomKind, string> = { live: '1x1 ao vivo', link: '1x1 por link' };
@@ -267,6 +272,10 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
   let t5Sel: number | null = null;
   let t5Count = -1;
   let t5Fb = '';
+  /** Mapas: palpite marcado (ainda não enviado) na foto atual, e a foto a que ele pertence. */
+  let mpPalpite: Ponto | null = null;
+  let mpCount = -1;
+  let mpEnviando = false;
   let jdFb = '';
   let confirmForfeit = false;
   let lastSync = 0;
@@ -403,6 +412,12 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     } else if (v?.mode === 'top5') {
       t5Fb = cap(m.error) + '.';
       draw(true);
+    } else if (v?.mode === 'mapas') {
+      const fb = mainEl.querySelector<HTMLElement>('[data-fb]');
+      if (fb) fb.innerHTML = msg;
+      mpEnviando = false;
+      const b = mainEl.querySelector<HTMLButtonElement>('[data-act="mp-pin"]');
+      if (b) b.disabled = !mpPalpite;
     } else if (v?.mode === 'jogador') {
       jdFb = cap(m.error) + '.';
       const fb = mainEl.querySelector<HTMLElement>('[data-fb]');
@@ -478,6 +493,10 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       const g = s.game as JogadorView;
       return `${base}|${g.me.guesses.length}|${g.me.done}|${confirmForfeit}`;
     }
+    if (s.mode === 'mapas') {
+      const g = s.game as MapasLiveView;
+      return `${base}|${g.me.rodadas.length}|${g.me.done}|${g.me.atual ? 1 : 0}|${confirmForfeit}`;
+    }
     const g = s.game as Top5View;
     return `${base}|${g.me.attempts.length}|${g.me.done}|${confirmForfeit}`;
   }
@@ -528,6 +547,13 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       const done = mine ? g.me : g.opp;
       return `<b>${n}</b>/${g.max} palpites${done.solved ? ' · acertou ✓' : done.done ? ' · acabaram' : ''}`;
     }
+    if (s.mode === 'mapas') {
+      const g = s.game as MapasLiveView;
+      const n = mine ? g.me.rodadas.length : g.opp.count;
+      const pts = mine ? g.me.score : g.opp.score;
+      const done = mine ? g.me.done : g.opp.done;
+      return `<b>${formatPoints(pts)}</b> pts · ${n}/${g.total} fotos${done ? ' · terminou ✓' : ''}`;
+    }
     const g = s.game as Top5View;
     const n = mine ? g.me.attempts.length : g.opp.count;
     const done = mine ? g.me : g.opp;
@@ -561,7 +587,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
         return `<div class="live-countdown"><p class="reveal-label">${s.link ? 'Seu jogo começa em' : 'Largada sincronizada'}</p>
           <p class="live-cd" data-cd>3</p><p class="muted">${esc(RULE[s.mode])}</p></div>`;
       case 'playing':
-        return `${s.mode === 'trivia' ? triviaHtml() : s.mode === 'jogador' ? jogadorHtml() : top5Html()}${forfeitHtml()}`;
+        return `${s.mode === 'trivia' ? triviaHtml() : s.mode === 'jogador' ? jogadorHtml() : s.mode === 'mapas' ? mapasLiveHtml() : top5Html()}${forfeitHtml()}`;
       case 'finished':
         return finishedHtml();
     }
@@ -991,6 +1017,85 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     });
   }
 
+  // ---------------------------------------------------------- Mapas
+
+  function mapasLiveHtml(): string {
+    const g = v!.game as MapasLiveView;
+    const n = g.me.rodadas.length;
+    if (mpCount !== n) {
+      mpCount = n;
+      mpPalpite = null;
+      mpEnviando = false;
+    }
+    const placar = `<p class="mp-status"><span>Foto <b>${Math.min(n + (g.me.atual ? 1 : 0), g.total)}</b> de ${g.total}</span>
+      ${pontinhos(g.total, g.me.rodadas, g.me.atual ? n : -1)}<span><b>${formatPoints(g.me.score)}</b> pts</span></p>`;
+    if (g.me.done) {
+      return `<div class="mapas live-mapas">${placar}<div class="reveal"><p class="reveal-label">Você terminou com ${formatPoints(g.me.score)} pts</p>
+        <p class="live-pulse" data-oppwait></p></div></div>`;
+    }
+    if (!g.me.atual) {
+      const r = g.me.rodadas[n - 1];
+      const mapa = mapaDe(r.mapa);
+      return `<div class="mapas live-mapas">${placar}
+        <div class="mp-jogo"><div class="mp-pista">${pistaHtml({ mapa: r.mapa, foto: r.foto })}</div>
+          <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
+            <div class="mp-acoes">${revelaHtml(r)}<button class="btn primary big mp-confirmar" data-act="mp-next">Próxima foto (${n + 1}/${g.total}) →</button></div>
+            <p class="fine">O relógio da próxima foto começa quando você abrir.</p><p class="live-pulse" data-oppwait></p></div></div></div>`;
+    }
+    const mapa = mapaDe(g.me.atual.mapa);
+    return `<div class="mapas live-mapas">${placar}
+      <div class="mp-jogo"><div class="mp-pista">${pistaHtml(g.me.atual)}
+          <div class="mp-tempo"><span class="mp-tempo-barra"><span data-mp-bar></span></span><b data-mp-sec></b></div></div>
+        <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
+          <div class="mp-acoes"><button class="btn primary big mp-confirmar" data-act="mp-pin" disabled>Clique no minimapa</button></div>
+          <p class="feedback" role="status" aria-live="polite" data-fb></p><p class="live-pulse" data-oppwait></p></div></div></div>`;
+  }
+
+  function wireMapasLive() {
+    const g = v!.game as MapasLiveView;
+    const el = mainEl.querySelector<HTMLElement>('[data-minimapa]');
+    if (!el) return;
+    const btn = mainEl.querySelector<HTMLButtonElement>('[data-act="mp-pin"]');
+    const enviar = () => {
+      if (!mpPalpite || mpEnviando) return;
+      mpEnviando = true;
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Conferindo…';
+      }
+      if (!move({ t: 'pin', round: g.me.rodadas.length, p: [mpPalpite.x, mpPalpite.y] })) mpEnviando = false;
+    };
+    const mm = montarMinimapa(el, {
+      onPalpite: g.me.atual
+        ? (p) => {
+            mpPalpite = p;
+            if (btn && !mpEnviando) {
+              btn.disabled = false;
+              btn.textContent = 'Confirmar palpite';
+            }
+          }
+        : undefined,
+      onConfirmar: enviar,
+    });
+    btn?.addEventListener('click', enviar);
+    if (!g.me.atual) {
+      const r = g.me.rodadas[g.me.rodadas.length - 1];
+      pistaInteira(mainEl);
+      mm.revelar(r, r.palpite ? [{ p: { x: r.palpite[0], y: r.palpite[1] }, tipo: 'palpite' }] : []);
+      const next = mainEl.querySelector<HTMLButtonElement>('[data-act="mp-next"]');
+      next?.addEventListener('click', () => {
+        next.disabled = true;
+        if (!move({ t: 'next' })) next.disabled = false;
+      });
+      next?.focus({ preventScroll: true });
+    } else {
+      animarPista(mainEl);
+      if (mpPalpite) mm.setPalpite(mpPalpite);
+      const f = mainEl.querySelector<HTMLImageElement>('[data-foto]');
+      if (f && !f.complete) f.decoding = 'sync';
+    }
+  }
+
   // ---------------------------------------------------------- resultado
 
   function finishedHtml(): string {
@@ -1013,10 +1118,10 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     const unit = s.mode === 'jogador' ? 'palpites' : 'tentativas';
     const side = (seat: number) => {
       const o = res.outcomes[seat];
-      const main =
-        s.mode === 'trivia' ? formatPoints(o.score) : o.solved ? String(o.attempts) : MISS_EMOJI;
+      const pontos = s.mode === 'trivia' || s.mode === 'mapas';
+      const main = pontos ? formatPoints(o.score) : o.solved ? String(o.attempts) : MISS_EMOJI;
       const sub =
-        s.mode === 'trivia'
+        pontos
           ? `pts · ${fmtDuration(o.timeMs)}`
           : o.solved
             ? `${unit} · ${fmtDuration(o.timeMs)}`
@@ -1065,7 +1170,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
   function scoreShort(seat: number): string {
     const s = v!;
     const o = s.result!.outcomes[seat];
-    if (s.mode === 'trivia') return `${formatPoints(o.score)} pts`;
+    if (s.mode === 'trivia' || s.mode === 'mapas') return `${formatPoints(o.score)} pts`;
     if (o.status === 'abandono' || o.status === 'desistiu') return '🏳️';
     return o.solved ? `${o.attempts}${s.mode === 'jogador' ? '/8' : '/4'}` : 'X';
   }
@@ -1085,6 +1190,24 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
         })
         .join('');
       return `<h2>Round a round</h2><ol class="res-list">${rows}</ol>`;
+    }
+    if (s.mode === 'mapas') {
+      const g = s.game as MapasLiveView;
+      const theirs = g.opp.rodadas ?? [];
+      const rows = g.me.rodadas
+        .map((r, i) => {
+          const o = theirs[i];
+          const linha = (nome: string, x: RodadaRevelada | undefined, won: boolean) =>
+            `<div class="duel-line${won ? ' won' : ''}"><span class="duel-who">${esc(nome)}</span>
+              <span class="duel-ans">${x ? (x.dist === null ? '<span class="muted">sem palpite</span>' : `a ${x.dist} px`) : '—'}</span>
+              <span class="res-pts">${formatPoints(x?.pontos ?? 0)}</span></div>`;
+          return `<li class="res-row"><div class="res-top"><span class="res-n">${i + 1}</span>
+            <span class="res-q">${esc(nomeExibido(r))} <span class="muted">· ${esc(mapaDe(r.mapa).nome)}</span></span></div>
+            ${linha(s.players[me()].nickname, r, r.pontos > (o?.pontos ?? 0))}
+            ${linha(oppName(), o, (o?.pontos ?? 0) > r.pontos)}</li>`;
+        })
+        .join('');
+      return `<h2>Foto a foto</h2><ol class="res-list">${rows}</ol>`;
     }
     if (s.mode === 'jogador') {
       const g = s.game as JogadorView;
@@ -1145,6 +1268,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     if (s.phase === 'playing' && s.game) {
       if (s.mode === 'trivia') wireTrivia();
       else if (s.mode === 'jogador') wireJogador();
+      else if (s.mode === 'mapas') wireMapasLive();
       else wireTop5();
     }
   }
@@ -1172,6 +1296,11 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       const g = s.game as TriviaView;
       const op = g.rounds[g.round]?.opp;
       el.innerHTML = op?.done ? `${name} já respondeu (+${formatPoints(op.points)} pts).` : `${name} ainda está pensando…`;
+    } else if (s.mode === 'mapas') {
+      const g = s.game as MapasLiveView;
+      el.innerHTML = g.opp.done
+        ? `${name} já terminou: ${formatPoints(g.opp.score)} pts.`
+        : `${name}: ${g.opp.count}/${g.total} fotos · ${formatPoints(g.opp.score)} pts`;
     } else {
       const g = s.game as JogadorView | Top5View;
       const unit = s.mode === 'jogador' ? 'palpite' : 'tentativa';
@@ -1207,6 +1336,22 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       }
       const next = mainEl.querySelector<HTMLElement>('[data-next]');
       if (next && g.revealUntil) next.textContent = String(Math.max(0, Math.ceil((g.revealUntil - now) / 1000)));
+    }
+    if (v.phase === 'playing' && v.mode === 'mapas' && v.game) {
+      const g = v.game as MapasLiveView;
+      const bar = mainEl.querySelector<HTMLElement>('[data-mp-bar]');
+      const sec = mainEl.querySelector<HTMLElement>('[data-mp-sec]');
+      if (bar && sec && g.me.roundAt !== null) {
+        const left = Math.max(0, g.me.roundAt + g.rodadaMs - now);
+        bar.style.width = `${(left / g.rodadaMs) * 100}%`;
+        sec.textContent = `${Math.ceil(left / 1000)}s`;
+        sec.closest('.mp-tempo')?.classList.toggle('mp-tempo-fim', left < 10_000);
+        // O servidor fecha a rodada no alarme; se ele atrasar, pede o estado.
+        if (left <= 0 && Date.now() - lastSync > 1500) {
+          lastSync = Date.now();
+          conn.send({ t: 'sync' });
+        }
+      }
     }
     if (v.phase === 'playing' && v.mode !== 'trivia' && v.endsAt) {
       const left = v.endsAt - now;

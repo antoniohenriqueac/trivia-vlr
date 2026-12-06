@@ -1,4 +1,8 @@
-// Gera src/data/mapas.json (dados de runtime do modo Mapas) a partir de:
+// Gera os dados de runtime do modo Mapas:
+//   server/data/mapas.json  GABARITO (posições, nomes das fotos) — fica SÓ no Worker, como as respostas da Trivia
+//   src/data/mapas.json     só a lista de mapas e minimapas (público, vai para o site)
+// e renomeia as fotos para nomes NEUTROS (public/mapas/f/<hash>.webp), para o nome do arquivo não
+// entregar o lugar. A partir de:
 //   scripts/mapas/locais-wiki.json       294 locais com foto (VALORANT Wiki), nx/ny já em 0..1, origem topo-esquerda
 //   scripts/mapas/callouts-oficiais.json callouts oficiais da valorant-api (nomes + posição pelo transform da API)
 //   scripts/mapas/nomes-pt-BR.json       nomes oficiais em pt-BR (valorant-api ?language=pt-BR), por mapa + nome em inglês
@@ -12,7 +16,8 @@
 //   mesmo nome quando existe (mais confiável); senão a posição da API, e só se ela cair em pixel visível do minimapa.
 // - nomePt: nome oficial em pt-BR (chave = mapa + nome em inglês; ver nomes-pt.mjs). Sem tradução → o inglês.
 // - Nada aqui aponta para a wiki ou para media.valorant-api.com: fotos e minimapas são cópias em public/mapas.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { inflateSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { buscarNomePt } from './nomes-pt.mjs';
@@ -116,21 +121,25 @@ for (const m of oficiais) {
   }
 }
 
+/** Nome neutro e estável da foto (o arquivo original em locais-wiki.json → public/mapas/f/<hash>.webp). */
+const neutro = (id) => `mapas/f/${createHash('sha256').update(`trivia-vlr|mapas|foto|${id}`).digest('hex').slice(0, 16)}.webp`;
+mkdirSync(`${root}public/mapas/f`, { recursive: true });
+
 for (const w of wiki) {
   const mapa = slug(w.map);
   if (!mapas.some((m) => m.id === mapa)) throw new Error(`mapa sem minimapa: ${w.map}`);
-  fotos.push({ id: w.id, mapa, nome: w.title, nomePt: pt(w.map, w.title), site: w.category === 'site' ? 1 : 0, foto: w.photo, x: r4(w.nx), y: r4(w.ny) });
+  const foto = neutro(w.id);
+  const original = `${root}public/${w.photo}`;
+  if (existsSync(original)) renameSync(original, `${root}public/${foto}`);
+  if (!existsSync(`${root}public/${foto}`)) throw new Error(`foto não encontrada: ${w.photo} / ${foto}`);
+  fotos.push({ id: w.id, mapa, nome: w.title, nomePt: pt(w.map, w.title), site: w.category === 'site' ? 1 : 0, foto, x: r4(w.nx), y: r4(w.ny) });
 }
 
-const out = {
-  _fonte:
-    'Gerado por scripts/mapas/gerar-runtime.mjs. Fotos e posições: VALORANT Wiki (CC BY-SA 3.0; screenshots da Riot Games). ' +
-    'Minimapas e nomes de callouts (inglês e pt-BR): valorant-api.com. Não edite à mão.',
-  mapas,
-  fotos,
-  callouts,
-};
-writeFileSync(`${root}src/data/mapas.json`, JSON.stringify(out) + '\n');
+const fonte =
+  'Gerado por scripts/mapas/gerar-runtime.mjs. Fotos e posições: VALORANT Wiki (CC BY-SA 3.0; screenshots da Riot Games). ' +
+  'Minimapas e nomes de callouts (inglês e pt-BR): valorant-api.com. Não edite à mão.';
+writeFileSync(`${root}server/data/mapas.json`, JSON.stringify({ _fonte: fonte, mapas, fotos, callouts }) + '\n');
+writeFileSync(`${root}src/data/mapas.json`, JSON.stringify({ _fonte: fonte, mapas }, null, 1) + '\n');
 console.log(`mapas: ${mapas.length} · fotos: ${fotos.length} · callouts: ${callouts.length} (wiki ${callouts.filter((c) => c.fonte === 'wiki').length}, api ${callouts.filter((c) => c.fonte === 'api').length})`);
 for (const a of avisos) console.log(`  aviso: ${a}`);
 for (const n of semPt) console.log(`  sem pt-BR (fica em inglês): ${n}`);

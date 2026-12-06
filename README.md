@@ -19,14 +19,31 @@ com **30 segundos** cada. Qualquer resposta válida pontua, mas **quanto mais ra
   página inicial em `#/trivia`.
 - **Mapas** (beta, `#/mapas`, estilo GeoGuessr): aparece a foto de um canto de um dos 13 mapas competitivos (o nome do
   mapa é mostrado) e o jogador clica no minimapa onde ela foi tirada; confirma e vê a posição certa, a linha até ela, a
-  distância e os pontos. 5 rodadas de mapas diferentes. Variante **Só o nome** (mostra o nome oficial do callout, ex.
-  "A Main", sem foto) e **diário de mapas** (`#/mapas/diario`): as mesmas 5 fotos para todo mundo, escolhidas com o
-  `pickDaily` da Trivia (o mapa faz o papel da categoria) e a mesma data de `America/Sao_Paulo`; uma tentativa, salva
-  só no navegador (não entra no ranking). Pontos: distância euclidiana no minimapa de 1024 px; até 15 px = 1.000, depois
-  `1000·(1−t)²` com `t = (d−15)/335`, 0 a partir de 350 px (`src/game/mapas.ts`). Roda todo no navegador, sem API.
-  Fotos (294, webp 1280×720, ~16,6 MB) em `public/mapas/fotos`, minimapas em `public/mapas/minimapas`; as posições de
-  runtime ficam em `src/data/mapas.json`, gerado por `node scripts/mapas/gerar-runtime.mjs` a partir de
-  `scripts/mapas/*.json` (o JSON só é baixado quando a pessoa abre o modo).
+  distância e os pontos. 5 rodadas de mapas diferentes. Pontos: distância euclidiana no minimapa de 1024 px; até 15 px =
+  1.000, depois `1000·(1−t)²` com `t = (d−15)/335`, 0 a partir de 350 px (`src/game/mapas.ts`, mesmo código no Worker).
+  - **Solo em dois jogos**, escolhidos em `#/mapas` antes de entrar: **Fotos** e **Callouts** (só o nome oficial do
+    spot, em pt-BR). Depois escolhe-se a **dificuldade** (`#/mapas/fotos`, `#/mapas/callouts`; o Difícil é o padrão)
+    e o jogo abre em `#/mapas/fotos/dificil`, `#/mapas/callouts/medio` etc. Difícil = zoom 3,5× num recorte sorteado
+    da foto, que começa desfocado, 30 s, pontos ×1,5; Médio = zoom 2×, 60 s, ×1,25; Fácil = foto inteira, sem tempo,
+    ×1 (Callouts: o tempo e o multiplicador). O recorte cabe sempre inteiro na foto e é sorteado pela semente da partida
+    + foto (fixo no resize); a foto não aceita pinça nem arrasto. O servidor devolve os pontos por distância e o
+    multiplicador é aplicado no cliente (o solo não vai para o ranking). Cada jogo/dificuldade tem o seu recorde.
+    Minimapa com zoom (+/−, roda, pinça) e arrasto (`src/ui/minimapa.ts`).
+  - **Diário** (`#/mapas/diario`): as mesmas 5 fotos para todo mundo, escolhidas no servidor com o `pickDaily` e o sal
+    secreto do calendário; uma tentativa, foto inteira e 60 s por rodada, sem multiplicador. Entra no **ranking** (modo `mapas_daily`, 0–5.000 → 0–1.000,
+    aba Mapas e Geral). Sem migração: `results.mode` é TEXT.
+  - **1x1** (`#/1x1/novo/mapas`, ao vivo ou por link): 5 fotos iguais para os dois, 60 s por rodada controlados pelo
+    servidor; a foto seguinte só aparece quando os dois avançam (`server/src/live/modes/mapas.ts`).
+  - **Chat da live** (`#/mapas/chat`): o streamer mostra a foto e o chat da Twitch (lido anonimamente, como no Streamer vs
+    Chat) responde `!r <callout>`; o texto é casado com os nomes oficiais (`src/game/mapas-chat.ts`), vale a última
+    resposta de cada pessoa e cada callout citado ganha os pontos da distância dele até o lugar certo. 10 rodadas, placar
+    só na tela, fora do ranking.
+  - **Gabarito no servidor:** as posições ficam em `server/data/mapas.json` (Worker); o site só tem a lista de mapas
+    (`src/data/mapas.json`) e recebe uma rodada por vez de `/api/play/mapas` (sem API o modo mostra um aviso). As fotos
+    (294, webp 1280×720, ~16,6 MB) ficam em `public/mapas/f/` com **nomes neutros** (hash), para o nome do arquivo não
+    entregar o lugar; minimapas em `public/mapas/minimapas`. Os dois JSON são gerados por
+    `node scripts/mapas/gerar-runtime.mjs` a partir de `scripts/mapas/*.json`, e o `bundle-guard` falha o build se
+    posições ou nomes de fotos vazarem para o bundle.
 - **Maior ou menor** (`#/maior-ou-menor`): um jogador com o valor de uma estatística à mostra e outro escondido —
   diga se o segundo é maior ou menor. A sequência do dia tem 10 comparações (errou, acabou); o modo livre vai até
   errar e guarda o recorde. Os temas ficam em `src/data/maiormenor.ts` (estatísticas de evento do VLR.gg, com a data
@@ -39,10 +56,10 @@ com **30 segundos** cada. Qualquer resposta válida pontua, mas **quanto mais ra
   compartilhamento em emojis. Os dados ficam em `src/data/players.ts` (com a data de corte no topo do arquivo).
 - **Partida diária** igual para todo mundo (definida pela data em `America/Sao_Paulo`).
 - **Modo ilimitado** e **jogar por categoria** (11 categorias).
-- **1x1 ao vivo** (`#/1x1`): crie uma sala de Trivia, Jogador do dia ou Top 5, mande o link e joguem ao mesmo tempo
+- **1x1 ao vivo** (`#/1x1`): crie uma sala de Trivia, Jogador do dia, Top 5 ou Mapas, mande o link e joguem ao mesmo tempo
   — o servidor (Durable Object por sala) valida cada jogada, mostra o progresso do oponente em tempo real, aguenta
   reconexão e conta abandono como derrota. Tem revanche e ranking próprio (aba **1x1** do ranking). Precisa da API.
-- **1x1 por link** (`#/1x1`, nos três modos): cada um joga quando puder, com o mesmo desafio e relógio próprio no servidor; o
+- **1x1 por link** (`#/1x1`, nos quatro modos): cada um joga quando puder, com o mesmo desafio e relógio próprio no servidor; o
   resultado sai quando o segundo termina. Vale por 7 dias, o desafio nunca é uma diária próxima, conta no ranking 1x1 e tem
   revanche num clique. "Meus desafios" mostra de quem é a vez. Precisa da API.
 - **Modo streamer** (beta, `#/stream`): o streamer joga a Trivia ao vivo e o chat vota nas respostas pelo link público
@@ -266,8 +283,8 @@ O campo `note` de cada pergunta indica a fonte usada. Obrigado a quem mantém es
 **Modo Mapas:** as fotos dos locais e as posições dos marcadores vêm do [VALORANT Wiki](https://wiki.playvalorant.com)
 (conteúdo do wiki sob [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/); as screenshots são da Riot Games).
 Os minimapas (displayIcon) e os nomes oficiais dos callouts vêm da [valorant-api.com](https://valorant-api.com). Tudo é
-cópia servida pelo próprio site (`public/mapas`), sem hotlink. Na variante "Só o nome", o nome é o oficial da API
-(`superRegion + region`) e a posição é a do marcador da wiki com o mesmo nome; quando não há, a da API (descartando
+cópia servida pelo próprio site (`public/mapas`), sem hotlink. No jogo Callouts, o nome é o oficial da API
+(`superRegion + region`, exibido em pt-BR a partir de `scripts/mapas/nomes-pt-BR.json`, por mapa + nome em inglês) e a posição é a do marcador da wiki com o mesmo nome; quando não há, a da API (descartando
 pontos que caem fora da área visível do minimapa).
 
 > Trivia VLR was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games

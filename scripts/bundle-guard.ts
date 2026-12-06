@@ -5,6 +5,7 @@ import type { Plugin } from 'vite';
 import { players } from '../server/data/players.ts';
 import { top5Rounds } from '../server/data/top5.ts';
 import { mmTemas } from '../server/data/maiormenor.ts';
+import mapasGabarito from '../server/data/mapas.json' with { type: 'json' };
 
 /**
  * Trava do build: o conteúdo dos jogos (perguntas, respostas, jogador secreto, Top 5 e
@@ -52,6 +53,8 @@ export function collectNeedles(): Needle[] {
   }
   for (const r of top5Rounds) for (const q of ['"', "'"]) out.push({ kind: 'id de rodada do Top 5', text: `${q}${r.id}${q}` });
   for (const t of mmTemas) for (const q of ['"', "'"]) out.push({ kind: 'id de tema do Maior ou menor', text: `${q}${t.id}${q}` });
+  // Mapas: o nome neutro de cada foto só existe no gabarito do servidor (o site recebe uma por rodada).
+  for (const f of (mapasGabarito as { fotos: { foto: string }[] }).fotos) out.push({ kind: 'foto do gabarito de Mapas', text: f.foto });
   return out;
 }
 

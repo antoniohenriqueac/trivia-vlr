@@ -158,7 +158,7 @@ describe('GET /api/stats/public', () => {
     expect(r.json.totals).toEqual({ matches: 0, dailyMatches: 0, duels: 0, players: 0 });
     expect(r.json.activePlayers).toEqual({ today: 0, last7Days: 0 });
     expect(r.json.record).toBeNull();
-    expect(r.json.todayByMode).toEqual({ trivia_daily: 0, jogador_do_dia: 0, top5: 0 });
+    expect(r.json.todayByMode).toEqual({ trivia_daily: 0, jogador_do_dia: 0, top5: 0, mapas_daily: 0 });
     expect(r.json.matchesPerDay).toHaveLength(STATS_DAYS);
     expect(r.json.matchesPerDay[0].date).toBe('2026-11-06');
     expect(r.json.matchesPerDay.at(-1)).toEqual({ date: '2026-12-05', daily: 0, duels: 0, total: 0 });
@@ -183,7 +183,7 @@ describe('GET /api/stats/public', () => {
     expect(s.totals).toEqual({ matches: 3 + 3, dailyMatches: 3, duels: 3, players: 4 });
     expect(s.activePlayers).toEqual({ today: 2, last7Days: 3 }); // hoje: A, B · 7 dias: A, B, C
     expect(s.record).toEqual({ date: '2026-12-04', players: 3 }); // 04/12: A, B (Trivia) + C (duelo)
-    expect(s.todayByMode).toEqual({ trivia_daily: 1, jogador_do_dia: 0, top5: 0 });
+    expect(s.todayByMode).toEqual({ trivia_daily: 1, jogador_do_dia: 0, top5: 0, mapas_daily: 0 });
     const byDate = Object.fromEntries(s.matchesPerDay.map((p: any) => [p.date, p]));
     expect(byDate['2026-12-04']).toEqual({ date: '2026-12-04', daily: 2, duels: 1, total: 3 });
     expect(byDate['2026-12-05']).toEqual({ date: '2026-12-05', daily: 1, duels: 1, total: 2 });
@@ -225,7 +225,7 @@ describe('GET /api/stats/public', () => {
     );
     expect(s.totals.matches).toBe(7);
     expect(s.record).toBeNull();
-    expect(s.todayByMode).toEqual({ trivia_daily: 0, jogador_do_dia: 0, top5: 3 });
+    expect(s.todayByMode).toEqual({ trivia_daily: 0, jogador_do_dia: 0, top5: 3, mapas_daily: 0 });
     expect(s.matchesPerDay.filter((p) => p.total > 0)).toEqual([{ date: '2026-12-05', daily: 3, duels: 2, total: 5 }]);
     expect(s.matchesPerDay.map((p) => p.date)).toEqual([...new Set(s.matchesPerDay.map((p) => p.date))]);
   });

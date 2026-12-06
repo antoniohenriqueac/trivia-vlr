@@ -1,3 +1,4 @@
+import type { RodadaPublica, RodadaRevelada } from '../game/mapas';
 import type { PublicAnswer, PublicPrompt } from './play';
 import type { PlayerCard } from '../data/players';
 import { API_URL, api, getAccount, onlineEnabled, type Period } from './api';
@@ -14,10 +15,10 @@ import { API_URL, api, getAccount, onlineEnabled, type Period } from './api';
  *   quando puder (prazo de 7 dias) e o resultado sai quando o segundo termina.
  */
 
-export type LiveMode = 'trivia' | 'jogador' | 'top5';
-export const LIVE_MODES: LiveMode[] = ['trivia', 'jogador', 'top5'];
-export const LIVE_MODE_LABEL: Record<LiveMode, string> = { trivia: 'Trivia', jogador: 'Jogador do dia', top5: 'Top 5' };
-export const LIVE_MODE_EMOJI: Record<LiveMode, string> = { trivia: '🎯', jogador: '🕵️', top5: '🏆' };
+export type LiveMode = 'trivia' | 'jogador' | 'top5' | 'mapas';
+export const LIVE_MODES: LiveMode[] = ['trivia', 'jogador', 'top5', 'mapas'];
+export const LIVE_MODE_LABEL: Record<LiveMode, string> = { trivia: 'Trivia', jogador: 'Jogador do dia', top5: 'Top 5', mapas: 'Mapas' };
+export const LIVE_MODE_EMOJI: Record<LiveMode, string> = { trivia: '🎯', jogador: '🕵️', top5: '🏆', mapas: '🗺️' };
 export const isLiveMode = (s: unknown): s is LiveMode => typeof s === 'string' && (LIVE_MODES as string[]).includes(s);
 
 /** Código da sala: 6 caracteres, sem 0/O/1/I/L. */
@@ -235,6 +236,14 @@ export interface Top5View {
   answer?: { k: string; nome: string; time: string; valor: string }[];
 }
 
+/** Mapas 1x1: as rodadas que você já respondeu (com a posição certa) e a atual (sem posição). */
+export interface MapasLiveView {
+  total: number;
+  rodadaMs: number;
+  me: { rodadas: RodadaRevelada[]; score: number; done: boolean; roundAt: number | null; atual: RodadaPublica | null };
+  opp: { count: number; score: number; done: boolean; rodadas?: RodadaRevelada[] };
+}
+
 export type ServerMessage =
   | RoomView
   | { t: 'reply'; id?: number; kind: 'ok' | 'miss' | 'suggest'; text?: string; answerId?: string; name?: string }
@@ -439,7 +448,7 @@ export function linkInviteText(nick: string, mode: LiveMode, url: string, score?
 export function soloScoreText(mode: LiveMode, s: SoloView): string {
   if (s.status !== 'done') return '';
   if (s.forfeited) return 'desistiu';
-  if (mode === 'trivia') return `${(s.score ?? 0).toLocaleString('pt-BR')} pts`;
+  if (mode === 'trivia' || mode === 'mapas') return `${(s.score ?? 0).toLocaleString('pt-BR')} pts`;
   const unit = mode === 'jogador' ? 'palpite' : 'tentativa';
   if (!s.solved) return mode === 'top5' ? `não acertou (${s.score ?? 0}/5 no lugar)` : 'não acertou';
   return `acertou em ${s.attempts} ${unit}${s.attempts === 1 ? '' : 's'}`;

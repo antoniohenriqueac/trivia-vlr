@@ -5,6 +5,8 @@ import type { D1Database, DurableObjectNamespace } from '@cloudflare/workers-typ
 import { serverPromptById } from './catalog';
 import { acceptsSubmissions, isClosed, isDateKey, periodRange, todayBRT, type Period } from './core/dates';
 import { MODES, MODE_NAMES, isMode, type GameMode } from './core/modes';
+import { mapasDoDiaServer } from './core/mapas';
+import { estadoMapas, normalizarMapas } from '../../src/game/mapas';
 import { validateNickname, withSuffix } from './core/nickname';
 import { checkJogador, checkTop5 } from './core/puzzles';
 import { leaderboardView } from './core/ranking';
@@ -289,6 +291,25 @@ export function createApp(opts: AppOptions = {}) {
           },
           answers,
         );
+      } else if (mode === 'mapas_daily') {
+        // Mapas: o envio são só os 5 palpites; o servidor recalcula distâncias e pontos com o gabarito.
+        const locais = mapasDoDiaServer(date, cal);
+        const raw = (body as { palpites?: unknown }).palpites;
+        const v = estadoMapas(locais, 'foto', raw);
+        if (!v.ok) return err(c, 422, v.error);
+        if (!v.view.done) return err(c, 422, `envie os ${locais.length} palpites`);
+        await insertResult(c.env.DB, {
+          playerId: player.id,
+          mode,
+          date,
+          score: normalizarMapas(v.view.score),
+          rawScore: v.view.score,
+          won: null,
+          attempts: null,
+          data: { ids: locais.map((l) => l.id), palpites: v.view.rodadas.map((r) => r.palpite), pontos: v.view.rodadas.map((r) => r.pontos) },
+          final: true,
+          now: t.getTime(),
+        });
       } else {
         const secretId = mode === 'jogador_do_dia' ? jogadorDoDiaServer(date, cal).id : top5DoDiaServer(date, cal).id;
         // Top 5: as tentativas chegam como letras dos itens na ordem inicial da rodada do dia.
@@ -414,7 +435,7 @@ export function createApp(opts: AppOptions = {}) {
     if (!player) return err(c, 401, 'crie um apelido antes de desafiar alguém');
     if (!(await writeLimit(c, 'live', 30, 3600))) return err(c, 429, 'muitas salas criadas deste IP, tente mais tarde');
     const body = (await c.req.json().catch(() => null)) as { mode?: unknown; kind?: unknown } | null;
-    if (!isLiveMode(body?.mode)) return err(c, 400, 'modo inválido (trivia, jogador ou top5)');
+    if (!isLiveMode(body?.mode)) return err(c, 400, 'modo inválido (trivia, jogador, top5 ou mapas)');
     const kind = body.kind ?? 'live';
     if (!isRoomKind(kind)) return err(c, 400, 'tipo inválido (live ou link)');
     for (let attempt = 0; attempt < 5; attempt++) {

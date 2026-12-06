@@ -25,7 +25,7 @@
 
 import type { Calendar } from '../core/calendar';
 
-export const LIVE_MODES = ['trivia', 'jogador', 'top5'] as const;
+export const LIVE_MODES = ['trivia', 'jogador', 'top5', 'mapas'] as const;
 export type LiveMode = (typeof LIVE_MODES)[number];
 export const isLiveMode = (s: unknown): s is LiveMode => typeof s === 'string' && (LIVE_MODES as readonly string[]).includes(s);
 
@@ -34,11 +34,13 @@ export const LIVE_RESULT_MODE: Record<LiveMode, string> = {
   trivia: '1x1_trivia',
   jogador: '1x1_jogador_do_dia',
   top5: '1x1_top5',
+  mapas: '1x1_mapas',
 };
 export const LIVE_MODE_NAMES: Record<LiveMode, string> = {
   trivia: 'Trivia',
   jogador: 'Jogador do dia',
   top5: 'Top 5',
+  mapas: 'Mapas',
 };
 
 /** Contagem regressiva entre "os dois prontos" e a largada. */

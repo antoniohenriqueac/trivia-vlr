@@ -1,3 +1,4 @@
+import type { MapasView, PalpiteRede, RodadaPublica, RodadaRevelada, Variante } from '../game/mapas';
 import type { Cor } from '../game/jogador';
 import type { Celula } from '../game/jogador';
 import type { MetricaId } from '../data/top5';
@@ -229,7 +230,7 @@ export async function jogadorPlayers(): Promise<PlayResult<PlayerOption[]>> {
   return { ok: true, data: playersCache };
 }
 
-export const newSeed = async (mode: 'jogador' | 'top5' | 'mm') => {
+export const newSeed = async (mode: 'jogador' | 'top5' | 'mm' | 'mapas' | 'mchat') => {
   const r = await call<{ seed: string }>(`/api/play/${mode}/livre`, {});
   return r.ok ? ({ ok: true, data: r.data.seed } as const) : r;
 };
@@ -237,6 +238,42 @@ export const newSeed = async (mode: 'jogador' | 'top5' | 'mm') => {
 export const jogadorState = (ref: GameRef, guesses: string[]) => call<JogadorState>('/api/play/jogador', { ...ref, guesses });
 export const top5State = (ref: GameRef, attempts: string[]) => call<Top5State>('/api/play/top5', { ...ref, attempts });
 export const mmState = (ref: GameRef, palpites: string[]) => call<MMState>('/api/play/mm', { ...ref, palpites });
+
+// ------------------------------------------------------------------ Mapas
+
+export type MapasRef = { date: string } | { seed: string; variante: Variante };
+export type MapasPlay = MapasView & { date?: string; number?: number };
+export const mapasState = (ref: MapasRef, palpites: PalpiteRede[]) => call<MapasPlay>('/api/play/mapas', { ...ref, palpites });
+
+let calloutsCache: Record<string, string[]> | null = null;
+let calloutsPtCache: Record<string, Record<string, string>> = {};
+/** Nomes oficiais dos callouts por mapa (públicos, sem posições), em inglês (a chave do chat). */
+export async function mapasCallouts(): Promise<PlayResult<Record<string, string[]>>> {
+  if (calloutsCache) return { ok: true, data: calloutsCache };
+  const r = await call<{ callouts: Record<string, string[]>; pt?: Record<string, Record<string, string>> }>('/api/play/mapas/callouts');
+  if (!r.ok) return r;
+  calloutsCache = r.data.callouts;
+  calloutsPtCache = r.data.pt ?? {};
+  return { ok: true, data: calloutsCache };
+}
+
+/** Inglês → pt-BR dos callouts de um mapa (vazio até `mapasCallouts()` carregar). */
+export const calloutsPt = (mapa: string): Record<string, string> => calloutsPtCache[mapa] ?? {};
+
+export interface ChatRodada {
+  total: number;
+  rodada: number;
+  atual: RodadaPublica;
+}
+export interface ChatRevelacao {
+  total: number;
+  rodada: number;
+  revelada: RodadaRevelada;
+  nomes: { nome: string; pontos: number; x: number | null; y: number | null }[];
+}
+export const mapasChatRodada = (seed: string, rodada: number) => call<ChatRodada>('/api/play/mapas/chat', { seed, rodada });
+export const mapasChatRevelar = (seed: string, rodada: number, nomes: string[]) =>
+  call<ChatRevelacao>('/api/play/mapas/chat', { seed, rodada, nomes });
 
 /** Semente do modo livre emitida pelo servidor (formato "modo.AAAAMMDD.…"); chaves antigas (Date.now) não valem mais. */
 export const isSeed = (key: string | undefined, mode: string) => typeof key === 'string' && key.startsWith(`${mode}.`);

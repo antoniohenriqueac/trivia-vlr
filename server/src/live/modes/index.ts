@@ -1,5 +1,6 @@
 import type { Registry } from '../engine';
 import { jogadorRules } from './jogador';
+import { mapasRules } from './mapas';
 import { top5Rules } from './top5';
 import { triviaRules } from './trivia';
 
@@ -11,4 +12,5 @@ export const RULES: Registry = {
   trivia: triviaRules,
   jogador: jogadorRules,
   top5: top5Rules,
+  mapas: mapasRules,
 };

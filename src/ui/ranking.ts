@@ -35,7 +35,8 @@ export function nickForm(id: string, cta: string): string {
         autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" required />
       <button class="btn primary" type="submit">${esc(cta)}</button>
     </form>
-    <p class="fine" role="status" data-rk-msg>Sem cadastro nem e-mail: o apelido fica salvo neste navegador.</p>`;
+    <p class="fine" role="status" data-rk-msg>Sem cadastro nem e-mail: a conta fica salva neste navegador. Já tem conta em
+      outro aparelho? <a href="#/conta">Entre com a sua chave de acesso</a>.</p>`;
 }
 
 export function wireNickForm(box: HTMLElement, onDone: () => void) {
@@ -81,7 +82,7 @@ export function nextChangeText(iso: string, now = new Date()): string {
   return `${when} às ${hm}`;
 }
 
-function wireRenameForm(box: HTMLElement, onDone: () => void) {
+export function wireRenameForm(box: HTMLElement, onDone: () => void) {
   const toggle = box.querySelector<HTMLButtonElement>('[data-rk-rename]');
   const wrap = box.querySelector<HTMLElement>('#rk-rename');
   const form = box.querySelector<HTMLFormElement>('[data-rk-rename-form]');
@@ -221,6 +222,7 @@ const TABS: { slug: string; mode: LeaderboardMode; label: string; duel?: true }[
   { slug: 'trivia', mode: 'trivia_daily', label: 'Trivia' },
   { slug: 'jogador', mode: 'jogador_do_dia', label: 'Jogador do dia' },
   { slug: 'top5', mode: 'top5', label: 'Top 5' },
+  { slug: 'mapas', mode: 'mapas_daily', label: 'Mapas' },
   // 1x1 ao vivo: ranking à parte (vitórias e taxa de vitória), que NÃO entra no Geral.
   { slug: '1x1', mode: 'all', label: '⚔️ 1x1', duel: true },
 ];
@@ -253,7 +255,8 @@ function row(e: LeaderboardEntry): string {
   </li>`;
 }
 
-export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug?: string, duelSlug?: string): () => void {
+/** `focoEu`: veio de "ver no ranking" (Minha conta) — rola até a sua linha e destaca. */
+export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug?: string, duelSlug?: string, focoEu = false): () => void {
   const { tab, per, duel } = rankingTabs(tabSlug, periodSlug, duelSlug);
   let alive = true;
   const tabsHtml = TABS.map(
@@ -272,7 +275,7 @@ export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug
   const explain = tab.duel
     ? 'Partidas do 1x1 (ao vivo e por link): ordem por vitórias, depois taxa de vitória. Abandono, desistência e tempo esgotado contam como derrota. Fica separado do Geral, que soma só as diárias.'
     : tab.mode === 'all'
-      ? 'Soma dos três jogos diários. Cada jogo vale de 0 a 1.000 pontos por dia, para nenhum dominar o outro.'
+      ? 'Soma dos quatro jogos diários. Cada jogo vale de 0 a 1.000 pontos por dia, para nenhum dominar o outro.'
       : tab.mode === 'trivia_daily'
         ? 'Pontos da Trivia diária com a raridade REAL: quanto menos gente deu a sua resposta, mais ela vale (0 a 1.000 por dia; 1.000 = 7.000 pts na partida).'
         : tab.mode === 'jogador_do_dia'
@@ -304,7 +307,8 @@ export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug
     accountBox.innerHTML = acc
       ? `<div class="rk-me">
           <p class="fine">Você joga como <b data-rk-me-nick>${esc(acc.nickname)}</b>.
-            <button class="link-btn" type="button" data-rk-rename aria-expanded="false" aria-controls="rk-rename">Trocar apelido</button></p>
+            <button class="link-btn" type="button" data-rk-rename aria-expanded="false" aria-controls="rk-rename">Trocar apelido</button>
+            · <a href="#/conta">Minha conta e chave de acesso</a></p>
           <div id="rk-rename" hidden>${renameForm(acc.nickname)}</div>
         </div>`
       : `<div class="rk-panel"><p class="rk-title">Entre no ranking</p>
@@ -336,6 +340,14 @@ export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug
       return;
     }
     board.innerHTML = renderBoard(r.data);
+    if (focoEu) {
+      focoEu = false;
+      const eu = board.querySelector<HTMLElement>('li.rk-row.rk-me');
+      if (eu) {
+        eu.classList.add('rk-flash');
+        eu.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      } else board.querySelector<HTMLElement>('.rk-mine, .fine')?.scrollIntoView({ block: 'center' });
+    }
   };
 
   drawAccount();
@@ -360,7 +372,7 @@ function renderBoard(b: Leaderboard): string {
     <p class="fine">${esc(range)} · ${formatPoints(b.totalPlayers)} jogador${b.totalPlayers === 1 ? '' : 'es'}${
       !b.provisional
         ? ''
-        : b.mode === 'jogador_do_dia' || b.mode === 'top5'
+        : b.mode === 'jogador_do_dia' || b.mode === 'top5' || b.mode === 'mapas_daily'
           ? ' · parcial (o dia ainda está aberto)'
           : ' · parcial (a raridade real da Trivia muda até o dia fechar)'
     }</p>

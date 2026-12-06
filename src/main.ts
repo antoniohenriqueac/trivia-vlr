@@ -32,12 +32,13 @@ import { mountTop5 } from './ui/top5';
 import { mountMaiorMenor } from './ui/maiormenor';
 import { RODADAS_DIARIA, computeMMStats } from './game/maiormenor';
 import { MAX_TENTATIVAS } from './game/top5';
-import { RODADAS_MAPAS } from './game/mapas';
+import { DIFICULDADES, RODADAS_MAPAS, isDificuldade, type Dificuldade, type Variante } from './game/mapas';
 import { modesMenu } from './ui/modes';
 import { hubStatsSlot, mountHubStats, mountNumbersPage } from './ui/numeros';
-import { gameName, navHtml } from './ui/nav';
+import { gameName, navHtml, subnavHtml } from './ui/nav';
 import { annotateTriviaRounds, annotateTriviaStats, mountRankingPage, mountRankingPanel } from './ui/ranking';
 import { mountApoie } from './ui/apoie';
+import { mountConta } from './ui/conta';
 import { liveInviteBox, mountLiveCreate, mountLiveLobby, mountLiveRoom } from './ui/live';
 import { LINK_DAYS } from './online/live';
 import { mountStreamHost, mountStreamLobby } from './ui/stream-host';
@@ -495,7 +496,7 @@ function viewChallengeHome() {
     <h1>⚔️ Desafio 1x1</h1>
     ${
       onlineEnabled()
-        ? `<div class="live-cta" style="--hue:352"><p class="live-cta-title">1x1 na Trivia, no Jogador do dia e no Top 5</p>
+        ? `<div class="live-cta" style="--hue:352"><p class="live-cta-title">1x1 na Trivia, no Jogador do dia, no Top 5 e nos Mapas</p>
             <p class="muted"><b>Ao vivo</b>: vocês largam juntos e veem o placar um do outro. <b>Por link</b>: cada um joga
               quando puder (até ${LINK_DAYS} dias) e o resultado aparece para os dois. Os dois contam no ranking do 1x1.</p>
             <a class="btn primary" href="#/1x1">Abrir o 1x1 <span aria-hidden="true">→</span></a></div>
@@ -714,16 +715,51 @@ function startMaiorMenor(mode: 'diaria' | 'livre') {
 
 // ---------------------------------------------------------------- Mapas (beta)
 
-/** O modo Mapas (e os ~70 KB de posições) vem num chunk separado, baixado só quando a pessoa abre o modo. */
-function startMapas(modo: 'solo' | 'diario') {
+type TelaMapas =
+  | { tela: 'jogos' | Variante }
+  | { tela: 'jogo'; variante: Variante; dificuldade: Dificuldade }
+  | { tela: 'diario' };
+
+/**
+ * Modo Mapas (chunk separado). Primeiro escolhe-se o jogo (#/mapas: Fotos ou Callouts), depois
+ * a dificuldade (#/mapas/fotos, #/mapas/callouts; o Difícil é o padrão) e só então entra-se
+ * no jogo (#/mapas/fotos/dificil…). O diário fica em #/mapas/diario.
+ */
+function startMapas(t0: TelaMapas) {
   const t = today();
-  setTitle(modo === 'diario' ? `Mapas · diário #${dailyNumber(t)}` : 'Mapas');
+  setTitle(
+    t0.tela === 'diario'
+      ? `Mapas · diário #${dailyNumber(t)}`
+      : t0.tela === 'jogo'
+        ? `Mapas · ${t0.variante === 'nome' ? 'Callouts' : 'Fotos'} (${DIFICULDADES[t0.dificuldade].nome})`
+        : t0.tela === 'jogos'
+          ? 'Mapas'
+          : `Mapas · ${t0.tela === 'nome' ? 'Callouts' : 'Fotos'}`,
+  );
   const seq = viewSeq;
   main.innerHTML = loadingHtml('Abrindo os mapas…');
   import('./ui/mapas')
-    .then(({ mountMapas }) => {
+    .then(({ mountMapas, mountMapasMenu }) => {
       if (!stillOn(seq)) return;
-      cleanup = mountMapas(main, store, { modo, today: t });
+      if (t0.tela === 'diario') cleanup = mountMapas(main, store, { modo: 'diario', today: t });
+      else if (t0.tela === 'jogo') cleanup = mountMapas(main, store, { modo: 'solo', variante: t0.variante, dificuldade: t0.dificuldade, today: t });
+      else cleanup = mountMapasMenu(main, store, { tela: t0.tela, today: t });
+    })
+    .catch(() => {
+      if (!stillOn(seq)) return;
+      showFailure(main, { offline: true, error: '' }, () => route());
+    });
+}
+
+/** Mapas no chat da live (`#/mapas/chat`), também em chunk separado. */
+function startMapasChat() {
+  setTitle('Mapas no chat');
+  const seq = viewSeq;
+  main.innerHTML = loadingHtml('Abrindo os mapas…');
+  import('./ui/mapas-chat')
+    .then(({ mountMapasChat }) => {
+      if (!stillOn(seq)) return;
+      cleanup = mountMapasChat(main);
     })
     .catch(() => {
       if (!stillOn(seq)) return;
@@ -967,18 +1003,28 @@ function viewHelp() {
     </ul>
     <a class="btn" href="#/maior-ou-menor">Jogar o Maior ou menor</a>
     <h2>Mapas (beta)</h2>
-    <p>Estilo GeoGuessr: aparece a <b>foto de um lugar</b> de um mapa competitivo (o nome do mapa é mostrado) e você
-      clica no minimapa onde acha que ela foi tirada. Confirme e veja a posição certa, a distância e os pontos.</p>
+    <p>Estilo GeoGuessr, em <b>dois jogos</b>: em <b>Fotos</b> aparece a foto de um lugar de um mapa competitivo (o nome do
+      mapa é mostrado); em <b>Callouts</b> aparece só o nome oficial do spot, em português. Clique no minimapa onde fica,
+      confirme e veja a posição certa, a distância e os pontos. Escolha o jogo e depois a dificuldade.</p>
     <ul>
       <li>Cada partida tem <b>${RODADAS_MAPAS} rodadas</b>, de mapas diferentes. Até <b>15 px</b> do lugar certo (no
         minimapa de 1024 px) vale <b>1.000</b>; depois os pontos caem até 0 a <b>350 px</b>.</li>
-      <li><b>Só o nome:</b> em vez da foto, aparece o nome oficial do callout (ex.: “A Main”, “Mid Top”).</li>
-      <li><b>Diário de mapas:</b> as mesmas ${RODADAS_MAPAS} fotos para todo mundo, viram à meia-noite de Brasília
-        junto com as outras diárias. Uma tentativa por dia, salva só neste navegador (não entra no ranking).</li>
+      <li><b>Callouts:</b> em vez da foto, aparece o nome oficial do spot em pt-BR (ex.: “A Principal”, “Meio Topo”).</li>
+      <li><b>Dificuldades</b> (escolhidas antes de entrar; o padrão é o Difícil, e cada uma tem o seu recorde):
+        <b>Difícil</b> = zoom de 3,5× num detalhe sorteado da foto, que começa desfocado, 30 s, pontos ×1,5;
+        <b>Médio</b> = zoom de 2× num recorte, 60 s, pontos ×1,25; <b>Fácil</b> = foto inteira, sem tempo, ×1. Em
+        Callouts vale o tempo e o multiplicador. A foto não pode ser ampliada nem arrastada; no minimapa dá para dar
+        zoom (+/−, roda do mouse ou pinça) e arrastar.</li>
+      <li><b>Diário de mapas:</b> as mesmas ${RODADAS_MAPAS} fotos para todo mundo (foto inteira, 60 s, sem multiplicador), viram à
+        meia-noite de Brasília junto com as outras diárias. Uma tentativa por dia; com apelido, entra no
+        <b>ranking</b> (aba Mapas e Geral).</li>
+      <li><b>1x1:</b> desafie alguém ao vivo ou por link: as mesmas fotos para os dois, 60 s por rodada.</li>
+      <li><b>Chat da live</b> (<a href="#/mapas/chat">#/mapas/chat</a>): o streamer mostra a foto e o chat da Twitch responde
+        <code>!r &lt;callout&gt;</code> (ex.: <code>!r a main</code> ou <code>!r a principal</code>); cada callout citado vale pela distância até o lugar certo.</li>
     </ul>
     <a class="btn" href="#/mapas">Jogar Mapas</a>
     <h2>Ranking global</h2>
-    <p>Escolha um apelido (sem cadastro nem e-mail) e suas <b>diárias</b> de Trivia, Jogador do dia e Top 5 entram no
+    <p>Escolha um apelido (sem cadastro nem e-mail) e suas <b>diárias</b> de Trivia, Jogador do dia, Top 5 e Mapas entram no
       ranking. O servidor confere cada partida — só vale o que ele recalcula. Modo livre, ilimitado, arquivo e categoria
       não contam.</p>
     <ul>
@@ -987,8 +1033,8 @@ function viewHelp() {
         raridade estimada. A pontuação muda ao longo do dia e fecha à meia-noite de Brasília (com 2h de tolerância
         para quem terminou em cima da hora).</li>
       <li><b>Cada jogo vale de 0 a 1.000 por dia</b>: Trivia = pontos ÷ 7; Jogador do dia = 1.000 − 100 por palpite a
-        mais; Top 5 = 1.000/800/600/400 conforme a tentativa (ou 50 por posição certa, se errar). O ranking
-        <b>Geral</b> soma os três.</li>
+        mais; Top 5 = 1.000/800/600/400 conforme a tentativa (ou 50 por posição certa, se errar); Mapas = pontos do
+        diário ÷ 5. O ranking <b>Geral</b> soma os quatro.</li>
       <li>Se o envio para o ranking falhar no fim da partida, ele fica guardado e é enviado depois.</li>
     </ul>
     <h2>Precisa de internet</h2>
@@ -1046,8 +1092,15 @@ function route() {
   document.documentElement.classList.toggle('overlay', isOverlay);
   const nav = document.querySelector<HTMLElement>('.nav')!;
   nav.innerHTML = navHtml(a, b);
-  nav.setAttribute('aria-label', gameName(a));
   nav.querySelector<HTMLElement>('[aria-current]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  // Barra do jogo: só dentro de um jogo, com o nome dele e as páginas dele.
+  const sub = document.querySelector<HTMLElement>('.subnav');
+  if (sub) {
+    const html = subnavHtml(a, b);
+    sub.innerHTML = html;
+    sub.hidden = !html;
+    sub.setAttribute('aria-label', gameName(a));
+  }
   if (!a) viewHub();
   else if (a === 'trivia' && !b) viewHome();
   else if (a === 'diaria') startDaily();
@@ -1059,8 +1112,12 @@ function route() {
   else if (a === 'maior-ou-menor' && b === 'livre' && !c) startMaiorMenor('livre');
   else if (a === 'top5' && !b) startTop5('diaria');
   else if (a === 'top5' && b === 'livre' && !c) startTop5('livre');
-  else if (a === 'mapas' && !b) startMapas('solo');
-  else if (a === 'mapas' && b === 'diario' && !c) startMapas('diario');
+  else if (a === 'mapas' && !b) startMapas({ tela: 'jogos' });
+  else if (a === 'mapas' && b === 'diario' && !c) startMapas({ tela: 'diario' });
+  else if (a === 'mapas' && (b === 'fotos' || b === 'callouts') && !c) startMapas({ tela: b === 'fotos' ? 'foto' : 'nome' });
+  else if (a === 'mapas' && (b === 'fotos' || b === 'callouts') && isDificuldade(c) && !d)
+    startMapas({ tela: 'jogo', variante: b === 'fotos' ? 'foto' : 'nome', dificuldade: c });
+  else if (a === 'mapas' && b === 'chat' && !c) startMapasChat();
   else if (a === 'jogador' && !b) startJogador('diaria');
   else if (a === 'jogador' && b === 'livre' && !c) startJogador('livre');
   else if (a === '1x1' && !b) {
@@ -1109,7 +1166,10 @@ function route() {
   else if (a === 'arquivo') viewArchive();
   else if (a === 'ranking') {
     setTitle('Ranking');
-    cleanup = mountRankingPage(main, b, c, d);
+    cleanup = mountRankingPage(main, b, c, d, /(^|&)eu(=|&|$)/.test(query));
+  } else if (a === 'conta' && !b) {
+    setTitle('Minha conta');
+    cleanup = mountConta(main);
   } else if (a === 'numeros' && !b) {
     setTitle('Números');
     cleanup = mountNumbersPage(main);
@@ -1119,6 +1179,7 @@ function route() {
     setTitle('Apoie o projeto');
     cleanup = mountApoie(main);
   } else viewNotFound();
+  document.querySelector('.me-chip')?.toggleAttribute('aria-current', a === 'conta');
   document.querySelectorAll<HTMLAnchorElement>('a[href="#/apoie"]').forEach((el) => {
     if (a === 'apoie') el.setAttribute('aria-current', 'page');
     else el.removeAttribute('aria-current');
@@ -1137,10 +1198,29 @@ function drawMeChip() {
     return;
   }
   chip.innerHTML = `<span class="me-chip-icon" aria-hidden="true">👤</span><span class="me-chip-nick">${esc(acc.nickname)}</span>`;
-  chip.setAttribute('aria-label', `Jogando como ${acc.nickname} — ver o ranking`);
-  chip.title = `Jogando como ${acc.nickname}`;
+  chip.setAttribute('aria-label', `Jogando como ${acc.nickname} — minha conta: posição no ranking, trocar apelido e chave de acesso`);
+  chip.title = `Jogando como ${acc.nickname} · minha conta`;
 }
 
+/** Créditos das fontes e o aviso "Legal Jibber Jabber" da Riot: num modal aberto pelo link do rodapé. */
+function setupCreditos() {
+  const dlg = document.querySelector<HTMLDialogElement>('#creditos');
+  if (!dlg) return;
+  document.querySelector('[data-creditos]')?.addEventListener('click', () => {
+    if (typeof dlg.showModal === 'function') dlg.showModal();
+    else dlg.setAttribute('open', '');
+  });
+  const fechar = () => (typeof dlg.close === 'function' ? dlg.close() : dlg.removeAttribute('open'));
+  dlg.querySelector('[data-creditos-fechar]')?.addEventListener('click', fechar);
+  // Clique fora da caixa (no fundo escurecido) fecha; Esc já fecha pelo próprio <dialog>.
+  dlg.addEventListener('click', (e) => {
+    if (e.target !== dlg) return;
+    const r = dlg.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) fechar();
+  });
+}
+
+setupCreditos();
 window.addEventListener('hashchange', route);
 window.addEventListener(ACCOUNT_EVENT, drawMeChip);
 // Outra aba criou/esqueceu o apelido.

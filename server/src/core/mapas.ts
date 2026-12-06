@@ -1,0 +1,43 @@
+import dadosJson from '../../data/mapas.json';
+import { addDays, hashString } from '../../../src/game/daily';
+import {
+  locaisDaVariante,
+  prng,
+  rodadasAleatorias,
+  rodadasDoDia,
+  RODADAS_MAPAS,
+  type DadosMapas,
+  type Local,
+  type LocalFoto,
+  type Variante,
+} from '../../../src/game/mapas';
+import { saltFor, type Calendar } from './calendar';
+
+/**
+ * Gabarito do modo Mapas: posições de cada foto/callout e o nome neutro de cada foto.
+ * Vive SÓ no Worker (server/data/mapas.json, gerado por scripts/mapas/gerar-runtime.mjs);
+ * o site recebe uma rodada por vez e a posição só depois do palpite.
+ */
+export const dadosMapas = dadosJson as unknown as DadosMapas;
+const porId = new Map<string, Local>([...dadosMapas.fotos, ...dadosMapas.callouts].map((l) => [l.id, l]));
+export const localById = (id: string) => porId.get(id);
+
+/** As 5 fotos da diária de mapas (com o sal secreto do calendário a partir de `cal.since`, como as outras diárias). */
+export function mapasDoDiaServer(date: string, cal: Calendar | null | undefined): LocalFoto[] {
+  const salt = saltFor(date, cal);
+  return rodadasDoDia(salt ? `${date}|${salt}` : date, dadosMapas.fotos);
+}
+
+/** Ids das fotos das diárias de ontem e hoje (os modos livres e o 1x1 não devem estragá-las). */
+export function fotosDasDiarias(today: string, cal: Calendar | null | undefined, ate = 0): string[] {
+  const out: string[] = [];
+  for (let d = -1; d <= ate; d++) out.push(...mapasDoDiaServer(addDays(today, d), cal).map((f) => f.id));
+  return out;
+}
+
+/** Partida do solo / do chat: sorteada pela semente assinada + sal (o cliente não escolhe nem prevê). */
+export function mapasLivre(seed: string, cal: Calendar, issued: string, variante: Variante, n = RODADAS_MAPAS): Local[] {
+  const evitar = variante === 'foto' ? fotosDasDiarias(issued, cal) : [];
+  const rand = prng(hashString(`mapas-livre|${cal.salt}|${seed}|${variante}`));
+  return rodadasAleatorias(locaisDaVariante(dadosMapas, variante), n, evitar, rand);
+}

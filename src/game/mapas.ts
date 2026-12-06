@@ -1,4 +1,4 @@
-import { pickDaily } from './daily';
+import { hashString, pickDaily } from './daily';
 
 /**
  * Regras do modo "Mapas" (estilo GeoGuessr): aparece a foto de um lugar (ou só o nome
@@ -81,71 +81,6 @@ export function pontosPorDistancia(d: number): number {
   return Math.round(PONTOS_MAX_RODADA * (1 - t) ** 2);
 }
 
-// ---------------------------------------------------------------- dificuldade (zoom na foto)
-
-/**
- * Dificuldade do solo com foto: quanto mais difícil, mais zoom num recorte aleatório da foto
- * (e mais pontos). O diário é sempre "facil".
- */
-export type Dificuldade = 'facil' | 'medio' | 'dificil';
-
-export const DIFICULDADES: Record<Dificuldade, { nome: string; zoom: number; mult: number }> = {
-  facil: { nome: 'Fácil', zoom: 1, mult: 1 },
-  medio: { nome: 'Médio', zoom: 2, mult: 1.25 },
-  dificil: { nome: 'Difícil', zoom: 3.5, mult: 1.5 },
-};
-
-export const ehDificuldade = (v: unknown): v is Dificuldade => typeof v === 'string' && Object.hasOwn(DIFICULDADES, v);
-
-/** Pontos da rodada já com o multiplicador da dificuldade (arredondado). */
-export function pontosComMultiplicador(base: number, mult: number): number {
-  return Math.round(base * mult);
-}
-
-/** Máximo da partida (solo) na dificuldade: 5 × 1000 × multiplicador. */
-export function maxPartida(dif: Dificuldade = 'facil', n = RODADAS_MAPAS): number {
-  return pontosComMultiplicador(n * PONTOS_MAX_RODADA, DIFICULDADES[dif].mult);
-}
-
-/**
- * Recorte da foto mostrado na rodada. `x`/`y` = canto superior esquerdo do recorte em frações
- * (0..1) da imagem; o recorte mede 1/zoom da largura e da altura. Sempre cabe inteiro na imagem:
- * 0 ≤ x ≤ 1 − 1/zoom (idem y). Em frações, o recorte acompanha qualquer tamanho de tela.
- */
-export interface Recorte {
-  zoom: number;
-  x: number;
-  y: number;
-}
-
-/** Sorteia o recorte (uma vez por rodada). zoom ≤ 1 → foto inteira. */
-export function sortearRecorte(zoom: number, rand: () => number = Math.random): Recorte {
-  const z = Number.isFinite(zoom) && zoom > 1 ? zoom : 1;
-  const folga = 1 - 1 / z;
-  const u = () => Math.min(1, Math.max(0, rand() || 0));
-  // Duas chamadas sempre, para a sequência do gerador não depender do zoom.
-  const a = u();
-  const b = u();
-  return { zoom: z, x: folga * a, y: folga * b };
-}
-
-/** Gerador pseudoaleatório com seed (mulberry32), para recortes reproduzíveis. */
-export function geradorComSeed(seed: number): () => number {
-  let t = seed >>> 0;
-  return () => {
-    t = (t + 0x6d2b79f5) >>> 0;
-    let r = Math.imul(t ^ (t >>> 15), 1 | t);
-    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
-    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** Estilo (em %) da imagem dentro do quadro 16:9: maior que o quadro e deslocada pelo recorte. */
-export function estiloRecorte(r: Recorte): { width: string; height: string; left: string; top: string } {
-  const pct = (n: number) => `${Math.round(n * 1e4) / 1e2}%`;
-  return { width: pct(r.zoom), height: pct(r.zoom), left: pct(-r.x * r.zoom), top: pct(-r.y * r.zoom) };
-}
-
 // ---------------------------------------------------------------- dados
 
 export interface MapaInfo {
@@ -155,7 +90,7 @@ export interface MapaInfo {
   minimapa: string;
 }
 
-/** Local com foto (VALORANT Wiki). */
+/** Local com foto (VALORANT Wiki). SÓ NO SERVIDOR: a posição é o gabarito. */
 export interface LocalFoto extends Ponto {
   id: string;
   mapa: string;
@@ -165,14 +100,15 @@ export interface LocalFoto extends Ponto {
   nomePt?: string;
   /** 1 = foto de spike site. */
   site: 0 | 1;
+  /** Caminho neutro da foto (public/mapas/f/<hash>.webp): o nome do arquivo não entrega o lugar. */
   foto: string;
 }
 
-/** Callout oficial (nome da valorant-api; posição da wiki quando existe o mesmo nome). */
+/** Callout oficial (nome da valorant-api; posição da wiki quando existe o mesmo nome). SÓ NO SERVIDOR. */
 export interface LocalCallout extends Ponto {
   id: string;
   mapa: string;
-  /** Nome oficial em inglês ("superRegion region"). */
+  /** Nome oficial em inglês ("superRegion region"). É a chave usada no chat da live. */
   nome: string;
   /** Nome oficial em pt-BR; ausente → usa `nome`. */
   nomePt?: string;
@@ -186,112 +122,289 @@ export interface DadosMapas {
 }
 
 export type Variante = 'foto' | 'nome';
+export const isVariante = (s: unknown): s is Variante => s === 'foto' || s === 'nome';
 
-/** Uma rodada: o id do local na lista da variante. */
 export type Local = LocalFoto | LocalCallout;
 
 /** Nome mostrado ao jogador: o oficial em pt-BR, ou o inglês se faltar a tradução. */
-export const nomeExibido = (l: { nome: string; nomePt?: string }): string => l.nomePt?.trim() || l.nome;
+export const nomeExibido = (l: { nome?: string; nomePt?: string }): string => l.nomePt?.trim() || l.nome || '';
+export const temFoto = (l: Local): l is LocalFoto => 'foto' in l;
 
 export function locaisDaVariante(dados: DadosMapas, v: Variante): Local[] {
   return v === 'foto' ? dados.fotos : dados.callouts;
 }
 
 /**
- * Rodadas da diária de mapas: mesma seleção (e mesma data em America/Sao_Paulo) da diária
- * da Trivia — `pickDaily` com o mapa no papel da categoria, então sai no máximo um local por
- * mapa e todo mundo recebe a mesma sequência. A diária é sempre "com foto".
+ * Rodadas da diária de mapas: a mesma `pickDaily` da Trivia, com o mapa no papel da
+ * categoria (no máximo um local por mapa). `chave` é a data — no servidor, data + sal
+ * secreto do calendário (core/dailies.ts), como nas outras diárias. Sempre "com foto".
  */
-export function rodadasDoDia(dateKey: string, dados: DadosMapas, n = RODADAS_MAPAS): LocalFoto[] {
-  const itens = dados.fotos.map((f) => ({ ...f, categoryId: f.mapa }));
-  return pickDaily(`mapas|${dateKey}`, itens, n).map((it) => dados.fotos.find((f) => f.id === it.id)!);
+export function rodadasDoDia(chave: string, fotos: LocalFoto[], n = RODADAS_MAPAS): LocalFoto[] {
+  const itens = fotos.map((f) => ({ id: f.id, categoryId: f.mapa }));
+  const porId = new Map(fotos.map((f) => [f.id, f]));
+  return pickDaily(`mapas|${chave}`, itens, n).map((it) => porId.get(it.id)!);
+}
+
+/** PRNG determinístico (mulberry32) a partir de uma semente numérica. */
+export function prng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
 /**
- * Rodadas do modo solo: `n` locais aleatórios, de mapas diferentes enquanto houver mapas
- * suficientes, evitando os ids em `evitar` (vistos há pouco) quando possível.
+ * `n` locais de mapas diferentes (enquanto houver mapas), fora de `evitar` quando der.
+ * Com `rand` determinístico (semente do servidor), a partida é reprodutível.
  */
 export function rodadasAleatorias<T extends Local>(locais: T[], n = RODADAS_MAPAS, evitar: string[] = [], rand: () => number = Math.random): T[] {
   const evitarSet = new Set(evitar);
   const frescos = locais.filter((l) => !evitarSet.has(l.id));
-  const pool = frescos.length >= n * 3 ? frescos : locais;
-  const embaralhado = [...pool];
-  for (let i = embaralhado.length - 1; i > 0; i--) {
+  const pool = (frescos.length >= n * 3 ? frescos : locais).slice().sort((a, b) => a.id.localeCompare(b.id));
+  for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
-    [embaralhado[i], embaralhado[j]] = [embaralhado[j], embaralhado[i]];
+    [pool[i], pool[j]] = [pool[j], pool[i]];
   }
   const out: T[] = [];
   const mapasUsados = new Set<string>();
-  for (const l of embaralhado) {
+  for (const l of pool) {
     if (out.length >= n) break;
     if (mapasUsados.has(l.mapa)) continue;
     mapasUsados.add(l.mapa);
     out.push(l);
   }
-  // Menos mapas do que rodadas: completa com o que sobrou.
-  for (const l of embaralhado) {
+  for (const l of pool) {
     if (out.length >= n) break;
     if (!out.includes(l)) out.push(l);
   }
   return out;
 }
 
-// ---------------------------------------------------------------- partida / estado salvo
+// ---------------------------------------------------------------- jogadas e o que o servidor mostra
 
-export interface RodadaMapas {
-  /** Id do local (foto ou callout). */
-  id: string;
-  /** Palpite normalizado (null = não respondeu). */
-  palpite: Ponto | null;
-  /** Distância em px de minimapa (arredondada). */
-  dist: number | null;
-  /** Pontos da rodada (já com o multiplicador da dificuldade). */
-  pontos: number;
-  /** Pontos só pela distância (0..1000), quando há multiplicador ≠ 1. */
-  base?: number;
-}
-
-/** Calcula o resultado de uma rodada (`mult` = multiplicador da dificuldade; 1 no diário). */
-export function avaliar(local: Ponto & { id: string }, palpite: Ponto, mult = 1): RodadaMapas {
-  const d = distancia(local, palpite);
-  const base = pontosPorDistancia(d);
-  const r: RodadaMapas = { id: local.id, palpite: { x: round4(palpite.x), y: round4(palpite.y) }, dist: Math.round(d), pontos: pontosComMultiplicador(base, mult) };
-  if (mult !== 1) r.base = base;
-  return r;
-}
-
-/** Pontos sem o multiplicador (para cores e quadradinhos, que usam a escala 0..1000). */
-export const pontosBase = (r: RodadaMapas) => r.base ?? r.pontos;
+/** Palpite como viaja na rede: [x, y] normalizados, ou null (tempo esgotado / pulou). */
+export type PalpiteRede = [number, number] | null;
 
 const round4 = (n: number) => Math.round(n * 10000) / 10000;
 
-export const totalMapas = (rodadas: RodadaMapas[]) => rodadas.reduce((s, r) => s + r.pontos, 0);
+/** Lê a lista de palpites do cliente. Erro = string. */
+export function lerPalpites(raw: unknown, max: number): PalpiteRede[] | string {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw)) return 'palpites inválidos';
+  if (raw.length > max) return 'palpites demais';
+  const out: PalpiteRede[] = [];
+  for (const p of raw) {
+    if (p === null) {
+      out.push(null);
+      continue;
+    }
+    if (!Array.isArray(p) || p.length !== 2) return 'palpite inválido';
+    const [x, y] = p;
+    if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) return 'palpite inválido';
+    if (x < 0 || x > 1 || y < 0 || y > 1) return 'palpite fora do minimapa';
+    out.push([round4(x), round4(y)]);
+  }
+  return out;
+}
 
-/** Diária de mapas terminada. */
+/** Rodada ainda em jogo, como o cliente a vê (sem posição). */
+export interface RodadaPublica {
+  mapa: string;
+  /** Variante "com foto": caminho neutro da foto. */
+  foto?: string;
+  /** Variante "só o nome": nome oficial do callout (inglês). */
+  nome?: string;
+  /** Variante "só o nome": o mesmo nome em pt-BR (é o que aparece na tela). */
+  nomePt?: string;
+}
+
+/** Rodada já respondida: agora com a posição certa. */
+export interface RodadaRevelada {
+  mapa: string;
+  /** Nome oficial em inglês (chave do chat). */
+  nome: string;
+  /** Nome oficial em pt-BR (o que aparece na tela). */
+  nomePt?: string;
+  foto?: string;
+  x: number;
+  y: number;
+  palpite: PalpiteRede;
+  /** Distância em px de minimapa (null = sem palpite). */
+  dist: number | null;
+  pontos: number;
+}
+
+export interface MapasView {
+  variante: Variante;
+  total: number;
+  rodadas: RodadaRevelada[];
+  atual: RodadaPublica | null;
+  score: number;
+  done: boolean;
+}
+
+export const rodadaPublica = (l: Local): RodadaPublica =>
+  temFoto(l) ? { mapa: l.mapa, foto: l.foto } : { mapa: l.mapa, nome: l.nome, ...(l.nomePt ? { nomePt: l.nomePt } : {}) };
+
+export function revelar(l: Local, p: PalpiteRede): RodadaRevelada {
+  const d = p ? distancia(l, { x: p[0], y: p[1] }) : null;
+  return {
+    mapa: l.mapa,
+    nome: l.nome,
+    ...(l.nomePt ? { nomePt: l.nomePt } : {}),
+    ...(temFoto(l) ? { foto: l.foto } : {}),
+    x: l.x,
+    y: l.y,
+    palpite: p,
+    dist: d === null ? null : Math.round(d),
+    pontos: d === null ? 0 : pontosPorDistancia(d),
+  };
+}
+
+/** O que o servidor devolve depois de cada jogada (puro: recebe as rodadas já sorteadas). */
+export function estadoMapas(locais: Local[], variante: Variante, rawPalpites: unknown): { ok: true; view: MapasView } | { ok: false; error: string } {
+  const palpites = lerPalpites(rawPalpites, locais.length);
+  if (typeof palpites === 'string') return { ok: false, error: palpites };
+  const rodadas = palpites.map((p, i) => revelar(locais[i], p));
+  const done = palpites.length >= locais.length;
+  return {
+    ok: true,
+    view: {
+      variante,
+      total: locais.length,
+      rodadas,
+      atual: done ? null : rodadaPublica(locais[palpites.length]),
+      score: rodadas.reduce((s, r) => s + r.pontos, 0),
+      done,
+    },
+  };
+}
+
+/** Pontos da diária no ranking: 0–5000 → 0–1000. */
+export const normalizarMapas = (raw: number) => Math.round(Math.max(0, Math.min(PONTOS_MAX_PARTIDA, raw)) / RODADAS_MAPAS);
+
+// ---------------------------------------------------------------- dificuldades
+
+/**
+ * Cada dificuldade é como um jogo à parte, escolhido ANTES de entrar (padrão: a máxima):
+ * muda o zoom num recorte sorteado da foto, o tempo por rodada, o desfoque inicial e o
+ * multiplicador dos pontos. No jogo de callouts (sem foto) valem o tempo e o multiplicador.
+ * O servidor calcula os pontos por distância (0–1000 por rodada); o multiplicador é do solo,
+ * aplicado no cliente (o solo não vai para o ranking). O diário e o 1x1 têm regras fixas
+ * (REGRAS_DIARIO): foto inteira, 60 s, sem multiplicador.
+ */
+export type Dificuldade = 'facil' | 'medio' | 'dificil';
+export const isDificuldade = (s: unknown): s is Dificuldade => s === 'facil' || s === 'medio' || s === 'dificil';
+
+export interface RegrasDificuldade {
+  nome: string;
+  desc: string;
+  /** Segundos por rodada (0 = sem limite). Acabou o tempo: vale o marcador que estiver no mapa (ou 0). */
+  tempo: number;
+  /** Zoom no recorte da foto (1 = foto inteira). */
+  zoom: number;
+  /** Desfoque inicial da foto (px), que some em `nitidezMs`. */
+  blur: number;
+  nitidezMs: number;
+  /** Multiplicador dos pontos no solo. */
+  mult: number;
+}
+
+export const DIFICULDADES: Record<Dificuldade, RegrasDificuldade> = {
+  facil: { nome: 'Fácil', desc: 'Foto inteira, sem tempo', tempo: 0, zoom: 1, blur: 0, nitidezMs: 0, mult: 1 },
+  medio: { nome: 'Médio', desc: 'Zoom de 2× num recorte da foto, 60 s por rodada', tempo: 60, zoom: 2, blur: 0, nitidezMs: 0, mult: 1.25 },
+  dificil: { nome: 'Difícil', desc: 'Zoom de 3,5× num detalhe da foto, que começa desfocado, 30 s por rodada', tempo: 30, zoom: 3.5, blur: 10, nitidezMs: 12_000, mult: 1.5 },
+};
+
+/** Regras fixas do diário e do 1x1 (iguais para todo mundo; valem para o ranking). */
+export const REGRAS_DIARIO: RegrasDificuldade = { nome: 'Diário', desc: 'Foto inteira, 60 s por rodada', tempo: 60, zoom: 1, blur: 0, nitidezMs: 0, mult: 1 };
+
+/** Dificuldade padrão: a máxima. */
+export const DIFICULDADE_PADRAO: Dificuldade = 'dificil';
+/** Ordem da tela de escolha (da padrão para a mais fácil). */
+export const ORDEM_DIFICULDADES: Dificuldade[] = ['dificil', 'medio', 'facil'];
+
+/** Pontos da rodada com o multiplicador (arredondado). */
+export const pontosComMultiplicador = (base: number, mult: number) => Math.round(base * mult);
+
+/** Máximo da partida solo na dificuldade: 5 × 1000 × multiplicador. */
+export const maxPartida = (dif: Dificuldade, n = RODADAS_MAPAS) => pontosComMultiplicador(n * PONTOS_MAX_RODADA, DIFICULDADES[dif].mult);
+
+/** Total do solo com o multiplicador (cada rodada arredondada). */
+export const totalComMultiplicador = (rodadas: { pontos: number }[], mult: number) => rodadas.reduce((s, r) => s + pontosComMultiplicador(r.pontos, mult), 0);
+
+/** Cada jogo solo tem o seu recorde: "fotos-dificil", "fotos-medio", "fotos-facil", "callouts-dificil"… */
+export const chaveJogo = (v: Variante, dif: Dificuldade) => `${v === 'nome' ? 'callouts' : 'fotos'}-${dif}`;
+
+/**
+ * Recorte da foto mostrado na rodada. `x`/`y` = canto superior esquerdo em frações (0..1) da
+ * imagem; o recorte mede 1/zoom da largura e da altura e sempre cabe inteiro na imagem
+ * (0 ≤ x, y ≤ 1 − 1/zoom). Em frações, acompanha qualquer tamanho de tela.
+ */
+export interface Recorte {
+  zoom: number;
+  x: number;
+  y: number;
+}
+
+/** Sorteia o recorte. zoom ≤ 1 (ou inválido) → foto inteira. */
+export function sortearRecorte(zoom: number, rand: () => number = Math.random): Recorte {
+  const z = Number.isFinite(zoom) && zoom > 1 ? zoom : 1;
+  const folga = 1 - 1 / z;
+  const u = () => Math.min(1, Math.max(0, rand() || 0));
+  const a = u();
+  const b = u();
+  return { zoom: z, x: folga * a, y: folga * b };
+}
+
+/** Alias de `prng` (nome usado nos testes do recorte). */
+export const geradorComSeed = (seed: number) => prng(seed);
+
+/**
+ * Recorte de uma rodada: determinístico pela partida (`sal`, ex.: a semente do solo) e pela
+ * foto — sorteado uma vez, igual em todo re-render e resize; partidas diferentes, recortes diferentes.
+ */
+export const recorteDaRodada = (foto: string, zoom: number, sal = '') => sortearRecorte(zoom, prng(hashString(`recorte|${sal}|${foto}`)));
+
+/** Estilo (em %) da imagem dentro do quadro 16:9: maior que o quadro e deslocada pelo recorte. */
+export function estiloRecorte(r: Recorte): { width: string; height: string; left: string; top: string } {
+  const pct = (n: number) => `${Math.round(n * 1e4) / 1e2}%`;
+  return { width: pct(r.zoom), height: pct(r.zoom), left: pct(-r.x * r.zoom), top: pct(-r.y * r.zoom) };
+}
+
+// ---------------------------------------------------------------- estado salvo no navegador
+
 export interface MapasRecord {
   key: string;
-  rodadas: RodadaMapas[];
+  palpites: PalpiteRede[];
+  /** Rodadas como o servidor revelou (para mostrar o resultado sem pedir de novo). */
+  rodadas: RodadaRevelada[];
   score: number;
   finishedAt: number;
 }
 
-/** Diária de mapas em andamento (as rodadas já respondidas ficam gravadas: recarregar não dá outra chance). */
+/** Diária em andamento: os palpites já mandados (recarregar não dá outra chance). */
 export interface MapasAndamento {
   key: string;
-  rodadas: RodadaMapas[];
+  palpites: PalpiteRede[];
 }
 
 export interface MapasState {
   dailies: Record<string, MapasRecord>;
   daily: MapasAndamento | null;
-  /** Locais vistos há pouco no solo (evita repetição). */
-  recentes: string[];
   soloJogadas: number;
+  /** Maior pontuação no solo em qualquer jogo (legado; vale a de cada jogo em `recordes`). */
   soloRecorde: number;
+  /** Recorde por jogo solo (chave de `chaveJogo`). */
+  recordes: Record<string, number>;
 }
 
 export function emptyMapas(): MapasState {
-  return { dailies: {}, daily: null, recentes: [], soloJogadas: 0, soloRecorde: 0 };
+  return { dailies: {}, daily: null, soloJogadas: 0, soloRecorde: 0, recordes: {} };
 }
 
 /** Quadradinho por rodada para compartilhar (sem spoiler). */
@@ -302,6 +415,8 @@ export function quadradoMapas(pontos: number): string {
   return '🟥';
 }
 
-export function gradeMapas(rodadas: RodadaMapas[]): string {
-  return rodadas.map((r) => quadradoMapas(pontosBase(r))).join('');
+export function gradeMapas(rodadas: { pontos: number }[]): string {
+  return rodadas.map((r) => quadradoMapas(r.pontos)).join('');
 }
+
+export const totalMapas = (rodadas: { pontos: number }[]) => rodadas.reduce((s, r) => s + r.pontos, 0);
