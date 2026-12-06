@@ -45,8 +45,14 @@
       <p>
         Desenvolvido por
         <a href="https://www.instagram.com/antoniohenriqueac/" target="_blank" rel="noopener" aria-label="OpalaTV no Instagram">OpalaTV</a>
+        · <button type="button" class="footer-creditos-btn" data-creditos aria-haspopup="dialog">Créditos e avisos</button>
       </p>
-      <p class="footer-fontes">
+      <dialog class="creditos-modal" id="creditos" aria-labelledby="creditos-titulo">
+        <div class="creditos-head">
+          <h2 id="creditos-titulo">Créditos e avisos</h2>
+          <button type="button" class="creditos-fechar" data-creditos-fechar aria-label="Fechar">×</button>
+        </div>
+        <p>
         Dados conferidos na
         <a href="https://liquipedia.net/valorant" target="_blank" rel="noopener">Liquipedia</a>
         (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>),
@@ -55,15 +61,16 @@
         Modo Mapas: fotos e posições do
         <a href="https://wiki.playvalorant.com" target="_blank" rel="noopener">VALORANT Wiki</a>
         (CC BY-SA 3.0; screenshots da Riot Games); minimapas e nomes de callouts da valorant-api.com.
-      </p>
-      <p class="footer-fontes" lang="en">
+        </p>
+        <p lang="en">
         Trivia VLR was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games.
         Riot Games does not endorse or sponsor this project.
-      </p>
-      <p class="footer-fontes">
+        </p>
+        <p>
         O Trivia VLR foi criado sob a política “Legal Jibber Jabber” da Riot Games, usando recursos de propriedade da
         Riot Games. A Riot Games não endossa nem patrocina este projeto.
-      </p>
+        </p>
+      </dialog>
     </footer>
     <script type="module" src="/src/main.ts"></script>
   </body>

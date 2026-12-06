@@ -725,6 +725,28 @@ main { flex: 1; width: 100%; max-width: 960px; margin: 0 auto; padding: 24px 16p
 .footer-apoie { margin-bottom: 12px !important; }
 .footer-fontes { margin-top: 8px !important; font-size: 0.8rem; }
 .footer .footer-fontes a { font-weight: 400; }
+/* Créditos e avisos legais: num modal aberto pelo link do rodapé */
+.footer-creditos-btn {
+  padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer;
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong);
+}
+.footer-creditos-btn:hover { color: var(--text); }
+.creditos-modal {
+  width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); overflow: auto; padding: 20px 22px 22px;
+  border: 1px solid var(--line-strong); border-radius: var(--r); background: linear-gradient(var(--surface), var(--surface)), var(--bg); color: var(--muted);
+  font-size: 0.88rem; line-height: 1.55; text-align: left;
+}
+.creditos-modal::backdrop { background: hsl(0 0% 0% / 0.6); backdrop-filter: blur(2px); }
+.creditos-modal p { margin: 0 0 10px !important; }
+.creditos-modal p:last-child { margin-bottom: 0 !important; }
+.creditos-modal a { font-weight: 600 !important; }
+.creditos-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.creditos-head h2 { margin: 0; font-size: 1.1rem; color: var(--text); }
+.creditos-fechar {
+  width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-3);
+  color: var(--text); font-size: 1.2rem; line-height: 1; cursor: pointer;
+}
+.creditos-fechar:hover { border-color: var(--line-strong); }
 .footer a.apoie-footer { font-weight: 700; color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
 .footer a.apoie-footer:hover { text-decoration: none; color: #fff; }
 

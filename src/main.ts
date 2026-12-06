@@ -1190,6 +1190,25 @@ function drawMeChip() {
   chip.title = `Jogando como ${acc.nickname}`;
 }
 
+/** Créditos das fontes e o aviso "Legal Jibber Jabber" da Riot: num modal aberto pelo link do rodapé. */
+function setupCreditos() {
+  const dlg = document.querySelector<HTMLDialogElement>('#creditos');
+  if (!dlg) return;
+  document.querySelector('[data-creditos]')?.addEventListener('click', () => {
+    if (typeof dlg.showModal === 'function') dlg.showModal();
+    else dlg.setAttribute('open', '');
+  });
+  const fechar = () => (typeof dlg.close === 'function' ? dlg.close() : dlg.removeAttribute('open'));
+  dlg.querySelector('[data-creditos-fechar]')?.addEventListener('click', fechar);
+  // Clique fora da caixa (no fundo escurecido) fecha; Esc já fecha pelo próprio <dialog>.
+  dlg.addEventListener('click', (e) => {
+    if (e.target !== dlg) return;
+    const r = dlg.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) fechar();
+  });
+}
+
+setupCreditos();
 window.addEventListener('hashchange', route);
 window.addEventListener(ACCOUNT_EVENT, drawMeChip);
 // Outra aba criou/esqueceu o apelido.
