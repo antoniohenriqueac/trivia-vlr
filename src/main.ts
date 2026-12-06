@@ -35,7 +35,7 @@ import { MAX_TENTATIVAS } from './game/top5';
 import { DIFICULDADES, RODADAS_MAPAS, isDificuldade, type Dificuldade, type Variante } from './game/mapas';
 import { modesMenu } from './ui/modes';
 import { hubStatsSlot, mountHubStats, mountNumbersPage } from './ui/numeros';
-import { gameName, navHtml } from './ui/nav';
+import { gameName, navHtml, subnavHtml } from './ui/nav';
 import { annotateTriviaRounds, annotateTriviaStats, mountRankingPage, mountRankingPanel } from './ui/ranking';
 import { mountApoie } from './ui/apoie';
 import { liveInviteBox, mountLiveCreate, mountLiveLobby, mountLiveRoom } from './ui/live';
@@ -1091,8 +1091,15 @@ function route() {
   document.documentElement.classList.toggle('overlay', isOverlay);
   const nav = document.querySelector<HTMLElement>('.nav')!;
   nav.innerHTML = navHtml(a, b);
-  nav.setAttribute('aria-label', gameName(a));
   nav.querySelector<HTMLElement>('[aria-current]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  // Barra do jogo: só dentro de um jogo, com o nome dele e as páginas dele.
+  const sub = document.querySelector<HTMLElement>('.subnav');
+  if (sub) {
+    const html = subnavHtml(a, b);
+    sub.innerHTML = html;
+    sub.hidden = !html;
+    sub.setAttribute('aria-label', gameName(a));
+  }
   if (!a) viewHub();
   else if (a === 'trivia' && !b) viewHome();
   else if (a === 'diaria') startDaily();

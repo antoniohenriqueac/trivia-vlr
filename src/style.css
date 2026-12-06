@@ -666,8 +666,28 @@ main { flex: 1; width: 100%; max-width: 960px; margin: 0 auto; padding: 24px 16p
 }
 
 /* ---------- Hub de jogos ---------- */
-.nav a.nav-hub { color: var(--text); background: color-mix(in srgb, var(--accent) 22%, transparent); margin-right: 4px; white-space: nowrap; }
-.nav a.nav-hub:hover { background: color-mix(in srgb, var(--accent) 34%, transparent); }
+/* Barra do jogo (abaixo do topo, só dentro de um jogo): nome do jogo + páginas dele */
+.subnav { width: 100%; border-bottom: 1px solid var(--line); background: rgba(11, 13, 18, 0.5); }
+.subnav[hidden] { display: none; }
+.subnav-in {
+  display: flex; align-items: center; gap: 6px 14px; padding: 8px max(16px, calc((100vw - 960px) / 2));
+  overflow-x: auto; scrollbar-width: none;
+}
+.subnav-in::-webkit-scrollbar { display: none; }
+.subnav-jogo { flex: none; color: var(--text); font: 700 0.95rem var(--display); text-decoration: none; white-space: nowrap; }
+.subnav-jogo:hover { color: var(--accent-2, var(--text)); }
+.subnav-links { display: flex; gap: 2px; padding-left: 14px; border-left: 1px solid var(--line); }
+.subnav-links a {
+  color: var(--muted); text-decoration: none; padding: 5px 11px; border-radius: 999px; font-weight: 600; font-size: 0.85rem;
+  white-space: nowrap; transition: color 0.15s, background 0.15s;
+}
+.subnav-links a:hover { color: var(--text); }
+.subnav-links a[aria-current] { color: var(--text); background: var(--surface-3); }
+@media (max-width: 480px) {
+  .subnav-in { padding: 6px 12px; gap: 10px; }
+  .subnav-links { padding-left: 10px; }
+  .subnav-links a { padding: 5px 8px; font-size: 0.8rem; }
+}
 .nav a { white-space: nowrap; }
 .hub .modes { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 26px; }
 .hub .mode { padding-top: 20px; padding-bottom: 20px; }
@@ -1058,7 +1078,7 @@ button.stream-bar:hover { border-color: var(--line-strong); }
 /* color-scheme "normal": com "dark" o navegador pinta o fundo da página e o OBS perde a transparência. */
 html.overlay { color-scheme: normal; background: transparent !important; }
 body.overlay { background: transparent !important; min-height: 0; }
-body.overlay::before, body.overlay .topbar, body.overlay .footer, body.overlay .skip { display: none !important; }
+body.overlay::before, body.overlay .topbar, body.overlay .subnav, body.overlay .footer, body.overlay .skip { display: none !important; }
 body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none !important; }
 .ov { position: fixed; left: 0; right: 0; padding: 32px 48px; display: flex; justify-content: center; font-size: 22px; }
 .ov-bottom { bottom: 0; }
