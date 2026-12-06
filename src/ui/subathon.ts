@@ -28,6 +28,7 @@ import {
 } from '../online/subathon';
 import { copyLinkRow, esc, tierBadge, wireCopyLink } from './html';
 import { withAccount } from './live';
+import { streamModesHtml } from './stream-modes';
 
 /**
  * Modo subathon — telas do STREAMER:
@@ -73,6 +74,7 @@ export function mountSubathonSetup(main: HTMLElement): () => void {
   let pool: PoolInfo | null = null;
   main.innerHTML = `<section class="card live-lobby sub-setup">
     <p class="eyebrow">Modo streamer · subathon · beta</p>
+    ${streamModesHtml('subathon')}
     <h1>⏱️ Subathon: Trivia em loop com o chat</h1>
     <p class="lead">Perguntas uma atrás da outra, horas a fio, sem você precisar clicar em nada. O chat da Twitch responde
       com um comando (<code>!r resposta</code>) e o overlay do OBS mostra a pergunta, a parcial, as respostas mais raras e o placar da sessão.</p>

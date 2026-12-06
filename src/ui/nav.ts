@@ -56,7 +56,7 @@ export function navItems(a: string | undefined, b?: string): NavItem[] {
     { href: '#/ranking', label: 'Ranking', current: a === 'ranking' },
     // 1x1: o ao vivo (#/1x1) e, na Trivia, o desafio por link (#/desafio) que continua como alternativa sem ser ao vivo.
     { href: '#/1x1', label: '1x1', aria: 'Desafio 1x1 ao vivo', current: a === '1x1' || a === 'desafio' },
-    { href: '#/stream', label: 'Streamer', aria: 'Modo streamer', current: a === 'stream' || a === 'subathon' },
+    { href: '#/stream', label: 'Streamer', aria: 'Modo streamer', current: a === 'stream' || a === 'subathon' || a === 'streamer-vs-chat' },
     { href: '#/estatisticas', label: 'Stats', current: a === 'estatisticas' },
     { href: '#/como-jogar', label: '?', aria: 'Como jogar', current: a === 'como-jogar' },
   ];

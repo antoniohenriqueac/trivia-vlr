@@ -1,3 +1,4 @@
+import { streamModesHtml } from './stream-modes';
 import { HINT_MULTIPLIER, formatPoints, tierFor } from '../game/scoring';
 import { forgetAccount, getAccount } from '../online/api';
 import type { ConnStatus, RoomSocket } from '../online/live';
@@ -74,6 +75,7 @@ export function mountStreamLobby(main: HTMLElement): () => void {
   let alive = true;
   main.innerHTML = `<section class="card live-lobby stream-lobby">
     <p class="eyebrow">Modo streamer · beta</p>
+    ${streamModesHtml('coop')}
     <h1>🎥 Jogue a Trivia com o seu chat</h1>
     <p class="lead">Você joga as 7 perguntas da Trivia ao vivo e o chat ajuda: cada viewer vota numa resposta pelo
       link da live (sem cadastro), e você vê os palpites mais votados antes de travar a resposta do time.</p>
@@ -85,6 +87,9 @@ export function mountStreamLobby(main: HTMLElement): () => void {
       <li>Não conta para nenhum ranking e é de graça.</li>
     </ul>
     <div data-create></div>
+    <a class="live-mine sub-entry" href="#/streamer-vs-chat"><span class="live-mine-emoji" aria-hidden="true">⚔️</span>
+      <span class="live-mine-body"><b>x1 contra o chat (beta)</b><span class="live-mine-kind">A mesma pergunta para você e para o chat da Twitch (<code>!r</code>). Placar Streamer x Chat, melhor de N, revanche.</span></span>
+      <span class="live-mine-st">configurar →</span></a>
     <a class="live-mine sub-entry" href="#/subathon"><span class="live-mine-emoji" aria-hidden="true">⏱️</span>
       <span class="live-mine-body"><b>Modo subathon (beta)</b><span class="live-mine-kind">Perguntas em loop por horas, o chat da Twitch responde com <code>!r</code> e o overlay mostra o placar.</span></span>
       <span class="live-mine-st">configurar →</span></a>

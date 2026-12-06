@@ -31,6 +31,11 @@ class_name = "StreamRoom"
 name = "SUBATHONS"
 class_name = "SubathonRoom"
 
+# x1 streamer vs chat: o streamer contra o chat da Twitch (classe VsRoom).
+[[durable_objects.bindings]]
+name = "VSROOMS"
+class_name = "VsRoom"
+
 [[migrations]]
 tag = "v1-salas-1x1"
 new_sqlite_classes = ["LiveRoom"]
@@ -45,6 +50,11 @@ new_sqlite_classes = ["StreamRoom"]
 [[migrations]]
 tag = "v3-salas-subathon"
 new_sqlite_classes = ["SubathonRoom"]
+
+# x1 streamer vs chat (também aplicada pelo `wrangler deploy`). As anteriores ficam intactas.
+[[migrations]]
+tag = "v4-salas-vs"
+new_sqlite_classes = ["VsRoom"]
 
 [vars]
 # Origens extras no CORS (separadas por vírgula). As de produção e localhost já são liberadas no código.

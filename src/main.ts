@@ -44,6 +44,8 @@ import { mountStreamViewer } from './ui/stream-viewer';
 import { mountStreamOverlay } from './ui/stream-overlay';
 import { mountSubathonPanel, mountSubathonSetup } from './ui/subathon';
 import { mountSubathonOverlay } from './ui/subathon-overlay';
+import { mountVsPanel, mountVsSetup } from './ui/vs';
+import { mountVsOverlay } from './ui/vs-overlay';
 import { ACCOUNT_EVENT, flushQueue, getAccount, onlineEnabled, queueResult } from './online/api';
 import { triviaPayload } from './online/payload';
 import {
@@ -1003,12 +1005,12 @@ function route() {
   cleanup = null;
   store = loadStore();
   // Parâmetros depois de "?" no hash (só os overlays usam: #/overlay/CODIGO?pos=top&tema=claro&qr=0 e
-  // #/subathon/overlay/CODIGO?k=CHAVE — tudo no fragmento, que o navegador nunca manda ao servidor).
+  // #/subathon/overlay/CODIGO?k=CHAVE e #/streamer-vs-chat/overlay/CODIGO?k=CHAVE — tudo no fragmento, que o navegador nunca manda ao servidor).
   const [path, query = ''] = location.hash.replace(/^#\/?/, '').split('?');
   const parts = path.split('/').filter(Boolean).map(decodeURIComponent);
   const [a, b, c, d] = parts;
   // Overlay do OBS: sem topo/rodapé e com fundo transparente.
-  const isOverlay = a === 'overlay' || (a === 'subathon' && b === 'overlay');
+  const isOverlay = a === 'overlay' || ((a === 'subathon' || a === 'streamer-vs-chat') && b === 'overlay');
   document.body.classList.toggle('overlay', isOverlay);
   document.documentElement.classList.toggle('overlay', isOverlay);
   const nav = document.querySelector<HTMLElement>('.nav')!;
@@ -1052,6 +1054,15 @@ function route() {
   } else if (a === 'subathon' && b && !c) {
     setTitle(`Subathon ${b.toUpperCase()}`);
     cleanup = mountSubathonPanel(main, b);
+  } else if (a === 'streamer-vs-chat' && !b) {
+    setTitle('x1 streamer vs chat');
+    cleanup = mountVsSetup(main);
+  } else if (a === 'streamer-vs-chat' && b === 'overlay' && c && !d) {
+    setTitle(`Overlay x1 ${c.toUpperCase()}`);
+    cleanup = mountVsOverlay(main, c, query);
+  } else if (a === 'streamer-vs-chat' && b && !c) {
+    setTitle(`x1 ${b.toUpperCase()}`);
+    cleanup = mountVsPanel(main, b);
   } else if (a === 'palpite' && b && !c) {
     setTitle(`Palpite · ${b.toUpperCase()}`);
     cleanup = mountStreamViewer(main, b);

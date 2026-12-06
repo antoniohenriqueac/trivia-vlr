@@ -14,6 +14,7 @@ import { LIVE_MODE_NAMES, LIVE_RESULT_MODE, isLiveMode, isRoomKind, type LiveMod
 import { isRoomCode } from './live/host';
 import { cleanTitle } from './stream/engine';
 import { DEFAULT_ROUND_MS, ROUND_CHOICES, cleanSettings, cycleMs, poolMinutes, subathonPool } from './subathon/engine';
+import { VS_DEFAULT_ROUNDS, VS_DEFAULT_ROUND_MS, VS_ROUNDS_CHOICES, VS_ROUND_CHOICES, cleanVsSettings } from './vs/engine';
 import { serverCategories } from './catalog';
 import {
   MIN_SAMPLE,
@@ -60,6 +61,8 @@ export interface Env {
   STREAMS?: DurableObjectNamespace;
   /** Durable Objects das salas do modo subathon (classe SubathonRoom). */
   SUBATHONS?: DurableObjectNamespace;
+  /** Durable Objects das salas do x1 streamer vs chat (classe VsRoom). */
+  VSROOMS?: DurableObjectNamespace;
   /** Origens extras permitidas no CORS, separadas por vírgula (opcional, em [vars]). */
   EXTRA_ORIGINS?: string;
 }
@@ -518,6 +521,10 @@ export function createApp(opts: AppOptions = {}) {
   // Trivia em loop com o chat da Twitch. NADA daqui escreve no D1 (nem ranking, nem
   // results/live_results/trivia_answers/stream_*): o placar da sessão vive só no Durable Object.
 
+  /** Perguntas liberadas por categoria (sem as diárias de ontem até daqui a 14 dias): subathon e x1 vs chat. */
+  const poolByCategory = (t: number, cal: Calendar | null) =>
+    serverCategories.map((x) => ({ id: x.id, name: x.name, emoji: x.emoji, available: subathonPool(t, cal, [x.id]).length }));
+
   const subCall = async (c: C, code: string, path: string, body?: unknown) => {
     const stub = c.env.SUBATHONS!.get(c.env.SUBATHONS!.idFromName(code));
     const res = await stub.fetch(`https://subathon/${path}`, {
@@ -542,12 +549,7 @@ export function createApp(opts: AppOptions = {}) {
     const cal = await loadCalendar(c.env.DB, new Date(t)).catch(() => null);
     const roundMs = Number(c.req.query('roundMs') ?? DEFAULT_ROUND_MS);
     const ms = (ROUND_CHOICES as readonly number[]).includes(roundMs) ? roundMs : DEFAULT_ROUND_MS;
-    const categories = serverCategories.map((x) => ({
-      id: x.id,
-      name: x.name,
-      emoji: x.emoji,
-      available: subathonPool(t, cal, [x.id]).length,
-    }));
+    const categories = poolByCategory(t, cal);
     const total = categories.reduce((n, x) => n + x.available, 0);
     c.header('Cache-Control', 'public, max-age=300');
     return c.json({ roundMs: ms, roundChoices: ROUND_CHOICES, cycleMs: cycleMs(ms), categories, total, minutes: poolMinutes(total, ms) });
@@ -597,6 +599,87 @@ export function createApp(opts: AppOptions = {}) {
     const key = typeof body?.key === 'string' ? body.key : '';
     if (!key) return err(c, 403, 'chave do overlay ausente');
     return streamRelay(c, await subCall(c, code, 'feeder', { key, ip: await ipKey(c) }));
+  });
+
+  // ---------------------------------------------------------------- x1 streamer vs chat (MVP)
+  // O streamer contra o chat da Twitch. NADA daqui escreve no D1 (nem ranking, nem
+  // results/live_results/trivia_answers/stream_*): o placar vive só no Durable Object.
+
+  const vsCall = async (c: C, code: string, path: string, body?: unknown) => {
+    const stub = c.env.VSROOMS!.get(c.env.VSROOMS!.idFromName(code));
+    const res = await stub.fetch(`https://vs/${path}`, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return { status: res.status, data: (await res.json().catch(() => ({}))) as Record<string, unknown> };
+  };
+
+  app.use('/api/vs/*', async (c, next) => {
+    if (!c.env.VSROOMS) return err(c, 503, 'x1 streamer vs chat indisponível agora');
+    return next();
+  });
+
+  /** Categorias liberadas e opções (tempo, rodadas) para a tela de configuração. */
+  app.get('/api/vs/pool', async (c) => {
+    const t = now().getTime();
+    const cal = await loadCalendar(c.env.DB, new Date(t)).catch(() => null);
+    const categories = poolByCategory(t, cal);
+    c.header('Cache-Control', 'public, max-age=300');
+    return c.json({
+      categories,
+      total: categories.reduce((n, x) => n + x.available, 0),
+      roundChoices: VS_ROUND_CHOICES,
+      roundMs: VS_DEFAULT_ROUND_MS,
+      roundsChoices: VS_ROUNDS_CHOICES,
+      rounds: VS_DEFAULT_ROUNDS,
+    });
+  });
+
+  /** Cria a sala (só conta com apelido). Devolve o ingresso do host e a chave do overlay (nunca vão em link). */
+  app.post('/api/vs/rooms', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'crie um apelido antes de criar o x1 contra o chat');
+    if (!(await writeLimit(c, 'vs', 10, 3600))) return err(c, 429, 'muitas salas de x1 criadas deste IP, tente mais tarde');
+    const settings = cleanVsSettings(await c.req.json().catch(() => null));
+    if (!settings.ok) return err(c, 400, settings.error);
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const code = newRoomCode();
+      const r = await vsCall(c, code, 'init', { code, settings: settings.settings, player: { playerId: player.id, nickname: player.nickname } });
+      if (r.status !== 409) return streamRelay(c, r);
+    }
+    return err(c, 409, 'não deu para criar a sala, tente de novo');
+  });
+
+  /** Ingresso novo de host (outro aparelho, recarregou) — só para a conta que criou. */
+  app.post('/api/vs/rooms/:code/host', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'token ausente ou inválido');
+    const code = c.req.param('code').toUpperCase();
+    if (!isRoomCode(code)) return err(c, 404, 'sala não encontrada');
+    return streamRelay(c, await vsCall(c, code, 'host', { player: { playerId: player.id, nickname: player.nickname } }));
+  });
+
+  app.get('/api/vs/rooms/:code', async (c) => {
+    const code = c.req.param('code').toUpperCase();
+    if (!isRoomCode(code)) return err(c, 404, 'sala não encontrada');
+    c.header('Cache-Control', 'no-store');
+    try {
+      return streamRelay(c, await vsCall(c, code, 'info'));
+    } catch (e) {
+      console.error('falha ao consultar sala de x1', e);
+      return err(c, 503, 'sala indisponível agora, tente em instantes');
+    }
+  });
+
+  /** Ingresso do overlay (quem lê o chat): exige a chave do overlay, no CORPO (nunca na URL). */
+  app.post('/api/vs/rooms/:code/feeder', async (c) => {
+    const code = c.req.param('code').toUpperCase();
+    if (!isRoomCode(code)) return err(c, 404, 'sala não encontrada');
+    const body = (await c.req.json().catch(() => null)) as { key?: unknown } | null;
+    const key = typeof body?.key === 'string' ? body.key : '';
+    if (!key) return err(c, 403, 'chave do overlay ausente');
+    return streamRelay(c, await vsCall(c, code, 'feeder', { key, ip: await ipKey(c) }));
   });
 
   /** Ranking do 1x1: vitórias e taxa de vitória. `mode` = all | trivia | jogador | top5. */

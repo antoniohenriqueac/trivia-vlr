@@ -1,9 +1,9 @@
 import type { Calendar } from '../core/calendar';
 import { validateNickname } from '../core/nickname';
-import { Signer, randomId, sha256 } from '../core/tickets';
+import { randomId, sha256 } from '../core/tickets';
 import { isRoomCode, type HostSocket } from '../live/host';
+import { FeederGate, SocketLimits, isFeederAlive, json, lastFeederSignal, rotateFeederKey, safeSend } from '../chat/feeder';
 import {
-  FEEDER_STALE_MS,
   START_DELAY_MS,
   batchWindow,
   cleanBatch,
@@ -72,31 +72,18 @@ export interface SubathonPlayer {
 export const MAX_MESSAGE_HOST = 2_048;
 /** Lote de até MAX_VOTERS votos (`[id, nome, texto, ts]`): cabe com folga. */
 export const MAX_MESSAGE_FEEDER = 640_000;
-export const MAX_STRIKES = 10;
-export const STRIKE_WINDOW_MS = 10_000;
-export const SYNC_COOLDOWN_MS = 1_000;
-/** Tentativas com a chave errada do overlay, por IP, por sala. */
-export const MAX_KEY_FAILS = 10;
-export const KEY_FAIL_WINDOW_MS = 10 * 60_000;
+// Limites comuns com o x1 streamer vs chat (server/src/chat/feeder.ts).
+export { KEY_FAIL_WINDOW_MS, MAX_KEY_FAILS, MAX_STRIKES, STRIKE_WINDOW_MS, SYNC_COOLDOWN_MS } from '../chat/feeder';
 /** Um socket de host a mais que isso é recusado (abas demais). */
 export const MAX_HOSTS = 5;
-
-const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
-
-interface Limit {
-  sync: number;
-  strikes: number;
-  strikeAt: number;
-}
 
 export class SubathonHost {
   private state: SubathonState | null = null;
   private loaded = false;
   private board: Board | null = null;
   private alarmAt: number | null = null;
-  private signer = new Signer();
-  private limits = new WeakMap<HostSocket, Limit>();
-  private keyFails = new Map<string, { n: number; at: number }>();
+  private gate = new FeederGate();
+  private limits = new SocketLimits();
 
   constructor(private p: SubathonPlatform) {}
 
@@ -116,17 +103,11 @@ export class SubathonHost {
   // ------------------------------------------------------------ overlay vivo?
 
   private feederSeen(): number | null {
-    let best: number | null = null;
-    for (const { ws, att } of this.p.sockets('feeder')) {
-      const t = this.p.lastSeen(ws, att);
-      if (best === null || t > best) best = t;
-    }
-    return best;
+    return lastFeederSignal(this.p.sockets('feeder'), (ws, att) => this.p.lastSeen(ws, att));
   }
 
   private feederAlive(now: number): boolean {
-    const seen = this.feederSeen();
-    return seen !== null && now - seen <= FEEDER_STALE_MS;
+    return isFeederAlive(this.feederSeen(), now);
   }
 
   // ------------------------------------------------------------ envio
@@ -149,7 +130,7 @@ export class SubathonHost {
 
   private hostState(s: SubathonState, now: number, board: Board | null) {
     const seen = this.feederSeen();
-    return hostView(s, now, board, { feederOnline: seen !== null && now - seen <= FEEDER_STALE_MS, feederSeen: seen });
+    return hostView(s, now, board, { feederOnline: isFeederAlive(seen, now), feederSeen: seen });
   }
 
   /** Salva, reagenda o alarme e manda o estado. */
@@ -247,21 +228,8 @@ export class SubathonHost {
   }
 
   /** Ingresso do overlay: exige a chave (comparada pelo hash), com limite de tentativas erradas por IP. */
-  private async issueFeeder(s: SubathonState, body: Record<string, unknown> | null, now: number): Promise<Response> {
-    const ip = typeof body?.ip === 'string' ? body.ip.slice(0, 80) : 'sem-ip';
-    const f = this.keyFails.get(ip);
-    if (f && now - f.at > KEY_FAIL_WINDOW_MS) this.keyFails.delete(ip);
-    if ((this.keyFails.get(ip)?.n ?? 0) >= MAX_KEY_FAILS) return json({ error: 'muitas tentativas com a chave errada, tente mais tarde' }, 429);
-    const key = typeof body?.key === 'string' ? body.key : '';
-    if (!key || key.length > 64 || (await sha256(key)) !== s.feederKeyHash) {
-      if (this.keyFails.size > 10_000) this.keyFails.clear();
-      const cur = this.keyFails.get(ip) ?? { n: 0, at: now };
-      this.keyFails.set(ip, { n: cur.n + 1, at: cur.at });
-      return json({ error: 'chave do overlay inválida — copie o link de novo no painel do subathon' }, 403);
-    }
-    const fid = randomId(9);
-    const payload = `f.${s.feederGen}.${fid}`;
-    return json({ code: s.code, role: 'feeder', ticket: `${payload}.${await this.signer.sign(s.secret, payload)}` }, 201);
+  private issueFeeder(s: SubathonState, body: Record<string, unknown> | null, now: number): Promise<Response> {
+    return this.gate.issue(s, body, now, 'chave do overlay inválida — copie o link de novo no painel do subathon');
   }
 
   /** Papel do dono do ingresso (para aceitar o WebSocket), ou null. */
@@ -269,13 +237,7 @@ export class SubathonHost {
     if (!ticket || ticket.length > 200) return null;
     const s = await this.room();
     if (!s || isExpired(s, this.p.now())) return null;
-    const m = /^f\.(\d{1,9})\.([A-Za-z0-9_-]{8,40})\.([A-Za-z0-9_-]+)$/.exec(ticket);
-    if (m) {
-      if (Number(m[1]) !== s.feederGen) return null;
-      if ((await this.signer.sign(s.secret, `f.${m[1]}.${m[2]}`)) !== m[3]) return null;
-      return { role: 'feeder', gen: s.feederGen, fid: m[2] };
-    }
-    return (await sha256(ticket)) === s.host.ticketHash ? { role: 'host' } : null;
+    return this.gate.authorize(s, ticket);
   }
 
   // ------------------------------------------------------------ WebSocket
@@ -317,11 +279,7 @@ export class SubathonHost {
     if (!msg || typeof msg !== 'object') return this.strike(ws);
     const id = typeof msg.id === 'number' ? msg.id : undefined;
     const now = this.p.now();
-    if (msg.t === 'sync') {
-      const l = this.limit(ws);
-      if (now - l.sync < SYNC_COOLDOWN_MS) return this.strike(ws);
-      l.sync = now;
-    }
+    if (msg.t === 'sync' && !this.limits.syncOk(ws, now)) return this.strike(ws);
     if (att.role === 'host') return this.hostMessage(ws, s, msg, id);
     if (att.gen !== s.feederGen) return ws.close(4401, 'chave do overlay trocada');
     this.p.attach(ws, { ...att, seen: now });
@@ -367,10 +325,7 @@ export class SubathonHost {
       }
       case 'rotate': {
         // Chave nova do overlay: a antiga (e os ingressos dela) deixa de valer na hora.
-        const key = randomId(18);
-        s.feederKeyHash = await sha256(key);
-        s.feederGen += 1;
-        s.updatedAt = now;
+        const key = await rotateFeederKey(s, now);
         for (const x of this.p.sockets('feeder')) x.ws.close(4401, 'chave do overlay trocada');
         await this.p.save(s);
         reply({ t: 'feederKey', key });
@@ -381,18 +336,8 @@ export class SubathonHost {
     }
   }
 
-  private limit(ws: HostSocket): Limit {
-    let l = this.limits.get(ws);
-    if (!l) this.limits.set(ws, (l = { sync: -Infinity, strikes: 0, strikeAt: -Infinity }));
-    return l;
-  }
-
   private strike(ws: HostSocket): void {
-    const now = this.p.now();
-    const l = this.limit(ws);
-    if (now - l.strikeAt > STRIKE_WINDOW_MS) l.strikes = 0;
-    l.strikeAt = now;
-    if (++l.strikes > MAX_STRIKES) ws.close(4429, 'mensagens demais');
+    this.limits.strike(ws, this.p.now());
   }
 
   async closed(_ws: HostSocket, att: SubathonAtt) {
@@ -430,13 +375,5 @@ export class SubathonHost {
   /** Para os testes. */
   get snapshot() {
     return this.state;
-  }
-}
-
-function safeSend(ws: HostSocket, data: string) {
-  try {
-    ws.send(data);
-  } catch {
-    /* conexão já fechando */
   }
 }

@@ -1,5 +1,6 @@
 import type { PublicAnswer, PublicPrompt } from './play';
-import { API_URL, api, getAccount, onlineEnabled } from './api';
+import { API_URL, api, onlineEnabled } from './api';
+import { savedRooms } from './saved-rooms';
 import { RoomSocket, isRoomCode, normalizeCode, type ConnStatus } from './live';
 
 /**
@@ -29,52 +30,15 @@ export const CHANNEL_RE = /^[a-z0-9_]{3,25}$/;
 
 // ------------------------------------------------------------------ localStorage
 
-const KEY = 'triviavlr:subathons';
-type Saved = Record<string, { ticket: string; playerId: string; at: number; channel?: string; key?: string }>;
-
-function read(): Saved {
-  try {
-    return (JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {}) as Saved;
-  } catch {
-    return {};
-  }
-}
-function write(all: Saved) {
-  for (const k of Object.keys(all).sort((a, b) => all[b].at - all[a].at).slice(10)) delete all[k];
-  try {
-    localStorage.setItem(KEY, JSON.stringify(all));
-  } catch {
-    /* modo privado */
-  }
-}
-function save(code: string, patch: Partial<Saved[string]>) {
-  const acc = getAccount();
-  if (!acc) return;
-  const all = read();
-  const cur = all[code]?.playerId === acc.playerId ? all[code] : undefined;
-  all[code] = { ticket: '', ...cur, ...patch, playerId: acc.playerId, at: Date.now() };
-  write(all);
-}
-function mine(code: string) {
-  const t = read()[code];
-  const acc = getAccount();
-  return t && acc && t.playerId === acc.playerId ? t : null;
-}
+const saved = savedRooms('triviavlr:subathons', isRoomCode);
+const save = saved.save;
+const mine = saved.mine;
 
 export const getSubathonTicket = (code: string) => mine(code)?.ticket || null;
 /** Chave do overlay guardada neste navegador (só de quem criou). */
 export const getFeederKey = (code: string) => mine(code)?.key ?? null;
 export const saveFeederKey = (code: string, key: string) => save(code, { key });
-
-export function mySubathons(): { code: string; channel: string; at: number }[] {
-  const acc = getAccount();
-  if (!acc) return [];
-  const all = read();
-  return Object.entries(all)
-    .filter(([code, t]) => t.playerId === acc.playerId && isRoomCode(code))
-    .map(([code, t]) => ({ code, channel: t.channel ?? '', at: t.at }))
-    .sort((a, b) => b.at - a.at);
-}
+export const mySubathons = saved.list;
 
 // ------------------------------------------------------------------ HTTP
 

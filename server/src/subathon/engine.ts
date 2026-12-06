@@ -59,8 +59,8 @@ export const BATCH_EARLY_MS = 2_000;
  * por [start, end]; a folga cobre só a diferença entre o relógio da Twitch e o do servidor).
  */
 export const VOTE_TS_SLACK_MS = 1_500;
-/** Overlay sem sinal (ping/mensagem) por mais que isso: a sala pausa sozinha. */
-export const FEEDER_STALE_MS = 60_000;
+/** Overlay sem sinal (ping/mensagem) por mais que isso: a sala pausa sozinha (comum com o x1 vs chat). */
+export { FEEDER_STALE_MS } from '../chat/feeder';
 /** Ao começar/retomar, a pergunta aparece depois disso ("prepare-se"). */
 export const START_DELAY_MS = 3_000;
 /** Diárias de ontem até daqui a 14 dias ficam fora (mesmo horizonte do modo streamer). */
@@ -201,12 +201,26 @@ export function cleanPrefix(raw: unknown): string | null {
   return p;
 }
 
-export function cleanSettings(raw: unknown): { ok: true; settings: SubathonSettings } | { ok: false; error: string } {
+/** "20, 30 ou 45 segundos" */
+const secondsList = (choices: readonly number[]) => {
+  const s = choices.map((ms) => String(ms / 1000));
+  return `${s.length > 1 ? `${s.slice(0, -1).join(', ')} ou ${s[s.length - 1]}` : s[0]} segundos`;
+};
+
+/**
+ * Configuração de uma sala que lê o chat (canal, tempo, comando, categorias, bots).
+ * Comum com o x1 streamer vs chat, que tem outras opções de tempo (`roundChoices`).
+ */
+export function cleanSettings(
+  raw: unknown,
+  roundChoices: readonly number[] = ROUND_CHOICES,
+  defaultRoundMs = DEFAULT_ROUND_MS,
+): { ok: true; settings: SubathonSettings } | { ok: false; error: string } {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const channel = cleanChannel(o.channel);
   if (!channel) return { ok: false, error: 'canal da Twitch inválido (3 a 25 letras, números ou _)' };
-  const roundMs = o.roundMs === undefined ? DEFAULT_ROUND_MS : Number(o.roundMs);
-  if (!(ROUND_CHOICES as readonly number[]).includes(roundMs)) return { ok: false, error: 'tempo por pergunta: 20, 30 ou 45 segundos' };
+  const roundMs = o.roundMs === undefined ? defaultRoundMs : Number(o.roundMs);
+  if (!roundChoices.includes(roundMs)) return { ok: false, error: `tempo por pergunta: ${secondsList(roundChoices)}` };
   const prefix = cleanPrefix(o.prefix);
   if (prefix === null) return { ok: false, error: `comando inválido (até ${MAX_PREFIX} caracteres, sem espaço)` };
   let categories = CATEGORY_IDS;
@@ -267,12 +281,20 @@ export function refillQueue(pool: readonly string[], recent: readonly string[], 
   return [...fresh, ...recent.filter((id) => inPool.has(id))];
 }
 
+/** O que a fila de perguntas precisa (subathon e x1 streamer vs chat usam a mesma fila). */
+export interface QueueState {
+  settings: { categories: string[] };
+  queue: string[];
+  pool: number;
+  recent: string[];
+}
+
 /**
  * Próxima pergunta da fila. Pula o que deixou de valer (o horizonte das diárias anda
  * a cada dia, e uma pergunta liberada ontem pode virar diária próxima hoje).
  * Fila vazia: recalcula o pool e reembaralha. Devolve null se não sobrou nada.
  */
-export function takeNext(s: SubathonState, now: number, cal: Calendar | null | undefined, rand: () => number): string | null {
+export function takeNext(s: QueueState, now: number, cal: Calendar | null | undefined, rand: () => number): string | null {
   const pool = subathonPool(now, cal, s.settings.categories);
   s.pool = pool.length;
   const allowed = new Set(pool);
@@ -287,7 +309,8 @@ export function takeNext(s: SubathonState, now: number, cal: Calendar | null | u
   return null;
 }
 
-function remember(s: SubathonState, id: string) {
+/** Guarda a pergunta nas recentes (vão para o fim da fila quando ela virar). */
+export function remember(s: QueueState, id: string) {
   s.recent = [...s.recent.filter((x) => x !== id), id].slice(-RECENT_AVOID);
 }
 
