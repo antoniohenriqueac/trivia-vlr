@@ -41,12 +41,12 @@ export function vidaHtml(
 ): string {
   const frac = max > 0 ? vida / max : 0;
   const nivel = frac <= 0.25 ? ' du-baixa' : frac <= 0.5 ? ' du-media' : '';
-  return `<div class="du-vida${opts.mine ? ' du-me' : ''}${vida <= 0 ? ' du-zerou' : ''}${opts.golpe ? ' du-golpe' : ''}${nivel}">
+  return `<div class="du-vida${opts.mine ? ' du-me' : ' du-opp'}${vida <= 0 ? ' du-zerou' : ''}${opts.golpe ? ' du-golpe' : ''}${nivel}">
       <span class="du-vida-nome"><span class="du-dot${opts.offline ? ' du-off' : ''}" title="${opts.offline ? 'Desconectado' : 'Conectado'}"></span>
         <span class="du-vida-nick">${esc(nome)}</span>${opts.mine ? ' <span class="you">você</span>' : ''}${
           opts.sequencia && opts.sequencia > 1 ? ` <span class="du-seq" title="Rodadas seguidas vencidas">🔥 ${opts.sequencia}</span>` : ''
         }</span>
-      <b class="du-vida-num">${opts.golpe ? `<small class="du-dano">−${formatPoints(opts.golpe)}</small> ` : ''}${formatPoints(vida)}</b>
+      <b class="du-vida-num">${opts.golpe ? `<small class="du-dano">−${formatPoints(opts.golpe)}</small> ` : ''}<span>${formatPoints(vida)}</span></b>
       <span class="du-vida-barra" role="meter" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${vida}" aria-label="Vida de ${esc(nome)}">
         <span style="width:${pct(vida, max)}%"></span></span>
       <span class="du-vida-st ${opts.statusClass ?? ''}" data-du-st="${opts.mine ? 'me' : 'opp'}">${opts.offline ? 'desconectado' : (opts.status ?? '')}</span>

@@ -1348,6 +1348,12 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .du-vida.du-baixa .du-vida-barra span { background: var(--accent); }
 .du-vida-st { grid-column: 1 / -1; font-size: 0.8rem; color: var(--muted); min-height: 1.2em; }
 .du-vida-st.du-st-ok { color: var(--t-comum); }
+/* O oponente é espelhado: NOME ── 6.000  VS  6.000 ── NOME (as barras esvaziam a partir do meio). */
+.du-vida.du-opp { grid-template-columns: auto minmax(0, 1fr); }
+.du-vida.du-opp .du-vida-num { order: -1; display: inline-flex; flex-direction: row-reverse; align-items: baseline; gap: 6px; }
+.du-vida.du-opp .du-vida-nome { flex-direction: row-reverse; }
+.du-vida.du-opp .du-vida-st { text-align: right; }
+.du-vida.du-opp .du-vida-barra span { margin-left: auto; }
 .du-vida.du-zerou { opacity: 0.6; }
 .du-dano { color: var(--accent-2); font: 700 0.85rem var(--font); }
 .du-vida.du-golpe { animation: du-golpe 0.5s ease-out; }
