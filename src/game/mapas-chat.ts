@@ -139,3 +139,101 @@ export function somarRodada(
 export function ordenarPlacar(placar: Map<string, LinhaPlacar>): LinhaPlacar[] {
   return [...placar.values()].sort((a, b) => b.pontos - a.pontos || b.cravadas - a.cravadas || a.nome.localeCompare(b.nome));
 }
+
+// ------------------------------------------------------------------ streamer contra o chat
+
+/**
+ * Pontos do chat na rodada (streamer contra o chat): vale o callout MAIS VOTADO. Empate de
+ * votos: o de mais pontos. Ninguém respondeu → callout null e 0 pontos.
+ */
+export function pontosDoChat(
+  contagem: { callout: string; votos: number }[],
+  pontosPorCallout: Map<string, number>,
+): { callout: string | null; votos: number; pontos: number } {
+  let melhor: { callout: string | null; votos: number; pontos: number } = { callout: null, votos: 0, pontos: 0 };
+  for (const c of contagem) {
+    const pontos = pontosPorCallout.get(c.callout) ?? 0;
+    if (c.votos > melhor.votos || (c.votos === melhor.votos && pontos > melhor.pontos)) melhor = { callout: c.callout, votos: c.votos, pontos };
+  }
+  return melhor;
+}
+
+export type LadoVs = 'streamer' | 'chat' | 'empate';
+
+/** Quem levou a rodada (quem não marcou vale 0). */
+export function vencedorRodada(streamer: number | null, chat: number | null): LadoVs {
+  const s = streamer ?? 0;
+  const c = chat ?? 0;
+  return s > c ? 'streamer' : c > s ? 'chat' : 'empate';
+}
+
+export interface PlacarVs {
+  streamer: { rodadas: number; pontos: number };
+  chat: { rodadas: number; pontos: number };
+  empates: number;
+}
+
+export const placarVsVazio = (): PlacarVs => ({ streamer: { rodadas: 0, pontos: 0 }, chat: { rodadas: 0, pontos: 0 }, empates: 0 });
+
+/** Soma uma rodada no placar (devolve um placar novo). */
+export function somarVs(p: PlacarVs, streamer: number | null, chat: number | null): PlacarVs {
+  const v = vencedorRodada(streamer, chat);
+  return {
+    streamer: { rodadas: p.streamer.rodadas + (v === 'streamer' ? 1 : 0), pontos: p.streamer.pontos + (streamer ?? 0) },
+    chat: { rodadas: p.chat.rodadas + (v === 'chat' ? 1 : 0), pontos: p.chat.pontos + (chat ?? 0) },
+    empates: p.empates + (v === 'empate' ? 1 : 0),
+  };
+}
+
+/** Quem ganhou a partida: mais rodadas; empate em rodadas → mais pontos. */
+export function vencedorPartida(p: PlacarVs): LadoVs {
+  if (p.streamer.rodadas !== p.chat.rodadas) return p.streamer.rodadas > p.chat.rodadas ? 'streamer' : 'chat';
+  return vencedorRodada(p.streamer.pontos, p.chat.pontos);
+}
+
+/**
+ * O que a página do streamer publica para a sobreposição do OBS (via sala do servidor, que só
+ * repassa). Nunca leva o palpite do streamer nem os callouts do chat enquanto a rodada está aberta.
+ */
+export interface EstadoLive {
+  v: 1;
+  fase: 'espera' | 'rodada' | 'revelacao' | 'fim';
+  vs: boolean;
+  rodada: number;
+  total: number;
+  /** Foto da rodada (mapa + nome neutro do arquivo). */
+  atual: { mapa: string; foto?: string } | null;
+  /** Fim do relógio (ms, relógio de quem publica); null = sem relógio. */
+  fimEm: number | null;
+  respostas: number;
+  streamerMarcou: boolean;
+  revelacao: {
+    mapa: string;
+    rotulo: string;
+    x: number;
+    y: number;
+    /** Callouts mais votados, já com o nome em pt-BR quando houver. */
+    top: { rotulo: string; votos: number; pontos: number; x: number | null; y: number | null }[];
+    streamer: { x: number; y: number; pontos: number } | null;
+    chat: { rotulo: string; votos: number; pontos: number } | null;
+    vencedor: LadoVs | null;
+    cravaram: number;
+  } | null;
+  placarVs: PlacarVs | null;
+  /** Top 5 do placar do chat. */
+  lideres: { nome: string; pontos: number }[];
+}
+
+/** Lê (com cuidado) um estado vindo da sala: algo estranho → null. */
+export function lerEstadoLive(x: unknown): EstadoLive | null {
+  if (!x || typeof x !== 'object') return null;
+  const e = x as Partial<EstadoLive>;
+  if (e.v !== 1 || !['espera', 'rodada', 'revelacao', 'fim'].includes(e.fase as string)) return null;
+  if (typeof e.rodada !== 'number' || typeof e.total !== 'number') return null;
+  return {
+    ...(e as EstadoLive),
+    respostas: Number(e.respostas) || 0,
+    lideres: Array.isArray(e.lideres) ? e.lideres.slice(0, 5) : [],
+    revelacao: e.revelacao && typeof e.revelacao === 'object' ? { ...e.revelacao, top: Array.isArray(e.revelacao.top) ? e.revelacao.top.slice(0, 5) : [] } : null,
+  };
+}
