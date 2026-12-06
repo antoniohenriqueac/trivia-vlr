@@ -18,6 +18,8 @@ export interface DueloHost {
   move(m: Record<string, unknown>): boolean;
   /** Pede o estado de novo (alarme do servidor atrasado). */
   sync(): void;
+  /** O oponente está conectado? (sem isso, o placar não mostra a conexão) */
+  oppOnline?(): boolean;
   /** Redesenha (mudou o estado local, não o do servidor). */
   redraw(): void;
   meName(): string;
@@ -27,15 +29,27 @@ export interface DueloHost {
 const toPonto = (p: PalpiteRede): Ponto | null => (p ? { x: p[0], y: p[1] } : null);
 const pct = (vida: number, max: number) => Math.max(0, Math.min(100, (vida / max) * 100));
 
-/** Barra de vida de um lado. `golpe` = dano que acabou de levar (pisca). */
-export function vidaHtml(nome: string, vida: number, max: number, opts: { mine?: boolean; golpe?: number; sequencia?: number } = {}): string {
-  return `<div class="du-vida${opts.mine ? ' du-me' : ''}${vida <= 0 ? ' du-zerou' : ''}${opts.golpe ? ' du-golpe' : ''}">
-      <span class="du-vida-nome">${esc(nome)}${opts.mine ? ' <span class="you">você</span>' : ''}${
-        opts.sequencia && opts.sequencia > 1 ? ` <span class="du-seq" title="Rodadas seguidas vencidas">🔥 ${opts.sequencia}</span>` : ''
-      }</span>
+/**
+ * Um lado do placar: nome e vida na mesma linha, a barra e, embaixo, o que ele está fazendo.
+ * `golpe` = dano que acabou de levar (pisca); `offline` = caiu a conexão.
+ */
+export function vidaHtml(
+  nome: string,
+  vida: number,
+  max: number,
+  opts: { mine?: boolean; golpe?: number; sequencia?: number; status?: string; statusClass?: string; offline?: boolean } = {},
+): string {
+  const frac = max > 0 ? vida / max : 0;
+  const nivel = frac <= 0.25 ? ' du-baixa' : frac <= 0.5 ? ' du-media' : '';
+  return `<div class="du-vida${opts.mine ? ' du-me' : ''}${vida <= 0 ? ' du-zerou' : ''}${opts.golpe ? ' du-golpe' : ''}${nivel}">
+      <span class="du-vida-nome"><span class="du-dot${opts.offline ? ' du-off' : ''}" title="${opts.offline ? 'Desconectado' : 'Conectado'}"></span>
+        <span class="du-vida-nick">${esc(nome)}</span>${opts.mine ? ' <span class="you">você</span>' : ''}${
+          opts.sequencia && opts.sequencia > 1 ? ` <span class="du-seq" title="Rodadas seguidas vencidas">🔥 ${opts.sequencia}</span>` : ''
+        }</span>
+      <b class="du-vida-num">${opts.golpe ? `<small class="du-dano">−${formatPoints(opts.golpe)}</small> ` : ''}${formatPoints(vida)}</b>
       <span class="du-vida-barra" role="meter" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${vida}" aria-label="Vida de ${esc(nome)}">
         <span style="width:${pct(vida, max)}%"></span></span>
-      <b class="du-vida-num">${formatPoints(vida)}${opts.golpe ? ` <small class="du-dano">−${formatPoints(opts.golpe)}</small>` : ''}</b>
+      <span class="du-vida-st ${opts.statusClass ?? ''}" data-du-st="${opts.mine ? 'me' : 'opp'}">${opts.offline ? 'desconectado' : (opts.status ?? '')}</span>
     </div>`;
 }
 
@@ -65,9 +79,16 @@ export function criarDuelo(h: DueloHost) {
 
   function placar(g: DueloView, ultima: DueloRodada | null): string {
     const golpe = (quem: 'me' | 'opp') => (ultima && ultima.alvo === quem ? ultima.dano : 0);
+    // Embaixo da barra: com a rodada aberta, quem já palpitou; fechada, os pontos de cada um.
+    const st = (quem: 'me' | 'opp') => {
+      if (ultima) return { status: `${formatPoints(quem === 'me' ? ultima.pontos : ultima.opp.pontos)} pts na rodada`, statusClass: ultima.alvo && ultima.alvo !== quem ? 'du-st-ok' : '' };
+      const ja = quem === 'me' ? g.atual?.euPalpitei : g.atual?.oppPalpitou;
+      return ja ? { status: '✓ já palpitou', statusClass: 'du-st-ok' } : { status: 'pensando…' };
+    };
     return `<div class="du-placar">
-        ${vidaHtml(h.meName(), g.vida.me, g.vidaMax, { mine: true, golpe: golpe('me'), sequencia: g.sequencia.me })}
-        ${vidaHtml(h.oppName(), g.vida.opp, g.vidaMax, { golpe: golpe('opp'), sequencia: g.sequencia.opp })}
+        ${vidaHtml(h.meName(), g.vida.me, g.vidaMax, { mine: true, golpe: golpe('me'), sequencia: g.sequencia.me, ...st('me') })}
+        <span class="du-vs" aria-hidden="true">VS</span>
+        ${vidaHtml(h.oppName(), g.vida.opp, g.vidaMax, { golpe: golpe('opp'), sequencia: g.sequencia.opp, offline: h.oppOnline?.() === false, ...st('opp') })}
       </div>
       <p class="mp-status"><span>Rodada <b>${g.round + 1}</b></span>
         <span class="du-mult" title="Dano = diferença de pontos × multiplicador. Cresce com rodadas seguidas vencidas e nas rodadas finais.">
@@ -204,6 +225,14 @@ export function criarDuelo(h: DueloHost) {
     const left = Math.max(0, g.roundEnd - now);
     bar.style.width = `${Math.min(100, (left / RODADA_DUELO_MS) * 100)}%`;
     sec.textContent = `${Math.ceil(left / 1000)}s`;
+    // O placar não é redesenhado a cada palpite: o "já palpitou" de cada lado é atualizado aqui.
+    for (const [quem, ja] of [['me', g.atual.euPalpitei], ['opp', g.atual.oppPalpitou]] as const) {
+      const el = h.root.querySelector<HTMLElement>(`[data-du-st="${quem}"]`);
+      if (!el || (quem === 'opp' && h.oppOnline?.() === false)) continue;
+      const txt = ja ? '✓ já palpitou' : 'pensando…';
+      if (el.textContent !== txt) el.textContent = txt;
+      el.classList.toggle('du-st-ok', ja);
+    }
     const pressa = g.atual.oppPalpitou !== g.atual.euPalpitei;
     sec.closest('.mp-tempo')?.classList.toggle('mp-tempo-fim', left < APRESSA_MS || pressa);
     const aviso = h.root.querySelector<HTMLElement>('[data-du-aviso]');

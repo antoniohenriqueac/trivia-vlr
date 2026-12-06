@@ -1331,16 +1331,23 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 /* Duelo de Mapas (ranked e 1x1): vida, multiplicador e aviso dos 10 s */
 /* Durante a partida o placar de vida já mostra os dois lados. */
 .live[data-mode="duelo"][data-phase="playing"] .live-vs { display: none; }
-.du-placar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 0; }
-.du-vida { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
-.du-vida.du-me { border-color: rgba(255, 77, 94, 0.45); }
-.du-vida-nome { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.du-vida-nome .you { --tc: var(--accent-2); }
-.du-seq { font-size: 0.78rem; color: var(--warn); }
-.du-vida-num { font: 800 1.15rem var(--display); font-variant-numeric: tabular-nums; }
+.du-placar { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; margin: 4px 0 0; }
+.du-vs { font: 800 0.72rem var(--display); letter-spacing: 0.08em; color: var(--muted); }
+.du-vida { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; padding: 10px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.du-vida.du-me { border-color: rgba(255, 77, 94, 0.45); background: linear-gradient(180deg, rgba(255, 77, 94, 0.08), transparent), var(--surface); }
+.du-vida-nome { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 700; }
+.du-vida-nick { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.du-vida-nome .you { --tc: var(--accent-2); flex: none; }
+.du-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--t-comum); }
+.du-dot.du-off { background: var(--muted); }
+.du-seq { flex: none; font-size: 0.78rem; color: var(--warn); }
+.du-vida-num { font: 800 1.25rem var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .du-vida-barra { grid-column: 1 / -1; height: 10px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
-.du-vida-barra span { display: block; height: 100%; border-radius: 99px; background: var(--t-comum); transition: width 0.6s ease-out; }
-.du-vida.du-me .du-vida-barra span { background: var(--accent); }
+.du-vida-barra span { display: block; height: 100%; border-radius: 99px; background: var(--t-comum); transition: width 0.6s ease-out, background-color 0.3s; }
+.du-vida.du-media .du-vida-barra span { background: var(--warn); }
+.du-vida.du-baixa .du-vida-barra span { background: var(--accent); }
+.du-vida-st { grid-column: 1 / -1; font-size: 0.8rem; color: var(--muted); min-height: 1.2em; }
+.du-vida-st.du-st-ok { color: var(--t-comum); }
 .du-vida.du-zerou { opacity: 0.6; }
 .du-dano { color: var(--accent-2); font: 700 0.85rem var(--font); }
 .du-vida.du-golpe { animation: du-golpe 0.5s ease-out; }
@@ -1352,7 +1359,7 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .du-golpe-txt.bad { color: var(--accent-2); }
 .du-golpe-txt small, .du-res-dano { color: var(--muted); font-weight: 500; }
 .du-res-dano { margin: 4px 0 0; }
-@media (max-width: 560px) { .du-placar { gap: 6px; } .du-vida { padding: 8px; } .du-vida-num { font-size: 1rem; } }
+@media (max-width: 560px) { .du-placar { gap: 5px; } .du-vida { padding: 8px 10px; gap: 4px 6px; } .du-vida-num { font-size: 0.9rem; } .du-vida-nome { font-size: 0.9rem; gap: 4px; } .du-vs { font-size: 0.6rem; } .du-vida-nome .you { display: none; } }
 @media (prefers-reduced-motion: reduce) { .du-vida.du-golpe { animation: none; } .du-vida-barra span { transition: none; } }
 .mp-stats h3 { margin: 18px 0 4px; font: 800 1.05rem var(--display); }
 .mp-st-lead { margin: 0 0 10px; font-size: 1.05rem; }
