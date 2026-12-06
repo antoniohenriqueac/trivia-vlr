@@ -352,7 +352,7 @@ export const DIFICULDADE_PADRAO: Dificuldade = 'dificil';
 /** Ordem da tela de escolha (da padrão para a mais fácil). */
 export const ORDEM_DIFICULDADES: Dificuldade[] = ['dificil', 'medio', 'facil'];
 /** Dificuldades de cada jogo: a Extrema (mapa escondido) só existe no jogo de fotos. */
-export const dificuldadesDe = (v: Variante): Dificuldade[] => (v === 'foto' ? [...ORDEM_DIFICULDADES, 'extrema'] : ORDEM_DIFICULDADES);
+export const dificuldadesDe = (v: Variante): Dificuldade[] => (v === 'foto' ? ['extrema', ...ORDEM_DIFICULDADES] : ORDEM_DIFICULDADES);
 
 /** Pontos da rodada com o multiplicador (arredondado). */
 export const pontosComMultiplicador = (base: number, mult: number) => Math.round(base * mult);
@@ -427,10 +427,33 @@ export interface MapasState {
   soloRecorde: number;
   /** Recorde por jogo solo (chave de `chaveJogo`). */
   recordes: Record<string, number>;
+  /** Diários de dias passados jogados pelo arquivo (não contam na sequência nem no ranking). */
+  arquivo: Record<string, MapasRecord>;
 }
 
 export function emptyMapas(): MapasState {
-  return { dailies: {}, daily: null, soloJogadas: 0, soloRecorde: 0, recordes: {} };
+  return { dailies: {}, daily: null, soloJogadas: 0, soloRecorde: 0, recordes: {}, arquivo: {} };
+}
+
+/** Dia anterior de uma chave AAAA-MM-DD (UTC puro, sem fuso). */
+const diaAntes = (k: string) => new Date(Date.parse(`${k}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * Sequência do diário de mapas: dias seguidos jogados NO PRÓPRIO DIA (`dailies`; o arquivo
+ * não conta). `atual` termina hoje, ou ontem se hoje ainda não foi jogado; `melhor` é a maior já feita.
+ */
+export function sequenciaMapas(dailies: Record<string, { rodadas?: unknown[] }>, today: string): { atual: number; melhor: number } {
+  const feitos = new Set(Object.keys(dailies).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && (dailies[k].rodadas?.length ?? 0) > 0 && k <= today));
+  let atual = 0;
+  for (let d = feitos.has(today) ? today : diaAntes(today); feitos.has(d); d = diaAntes(d)) atual++;
+  let melhor = 0;
+  for (const k of feitos) {
+    if (feitos.has(diaAntes(k))) continue; // só conta a partir do começo de cada sequência
+    let n = 0;
+    for (let d = k; feitos.has(d); d = new Date(Date.parse(`${d}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10)) n++;
+    melhor = Math.max(melhor, n);
+  }
+  return { atual, melhor };
 }
 
 /** Quadradinho por rodada para compartilhar (sem spoiler). */

@@ -720,7 +720,8 @@ function startMaiorMenor(mode: 'diaria' | 'livre') {
 type TelaMapas =
   | { tela: 'jogos' | Variante }
   | { tela: 'jogo'; variante: Variante; dificuldade: Dificuldade }
-  | { tela: 'diario' };
+  | { tela: 'diario'; data?: string }
+  | { tela: 'arquivo' };
 
 /**
  * Modo Mapas (chunk separado). Primeiro escolhe-se o jogo (#/mapas: Fotos ou Callouts), depois
@@ -731,7 +732,9 @@ function startMapas(t0: TelaMapas) {
   const t = today();
   setTitle(
     t0.tela === 'diario'
-      ? `Mapas · diário #${dailyNumber(t)}`
+      ? `Mapas · diário #${dailyNumber(t0.data ?? t)}`
+      : t0.tela === 'arquivo'
+        ? 'Mapas · arquivo de diários'
       : t0.tela === 'jogo'
         ? `Mapas · ${t0.variante === 'nome' ? 'Callouts' : 'Fotos'} (${DIFICULDADES[t0.dificuldade].nome})`
         : t0.tela === 'jogos'
@@ -741,9 +744,10 @@ function startMapas(t0: TelaMapas) {
   const seq = viewSeq;
   main.innerHTML = loadingHtml('Abrindo os mapas…');
   import('./ui/mapas')
-    .then(({ mountMapas, mountMapasMenu }) => {
+    .then(({ mountMapas, mountMapasArquivo, mountMapasMenu }) => {
       if (!stillOn(seq)) return;
-      if (t0.tela === 'diario') cleanup = mountMapas(main, store, { modo: 'diario', today: t });
+      if (t0.tela === 'diario') cleanup = mountMapas(main, store, { modo: 'diario', today: t, data: t0.data });
+      else if (t0.tela === 'arquivo') cleanup = mountMapasArquivo(main, store, { today: t });
       else if (t0.tela === 'jogo') cleanup = mountMapas(main, store, { modo: 'solo', variante: t0.variante, dificuldade: t0.dificuldade, today: t });
       else cleanup = mountMapasMenu(main, store, { tela: t0.tela, today: t });
     })
@@ -1021,7 +1025,10 @@ function viewHelp() {
         zoom (+/−, roda do mouse ou pinça) e arrastar.</li>
       <li><b>Diário de mapas:</b> as mesmas ${RODADAS_MAPAS} fotos para todo mundo (foto inteira, 60 s, sem multiplicador), viram à
         meia-noite de Brasília junto com as outras diárias. Uma tentativa por dia; com apelido, entra no
-        <b>ranking</b> (aba Mapas e Geral).</li>
+        <b>ranking</b> (aba Mapas e Geral). Jogar todo dia monta a sua <b>🔥 sequência</b>. No fim aparece em quantos
+        % dos jogadores você ficou na frente; depois que o dia vira, também onde todo mundo marcou cada foto.</li>
+      <li><b>Arquivo de diários</b> (<a href="#/mapas/arquivo">#/mapas/arquivo</a>): jogue os dias que você perdeu, com
+        as estatísticas e o mapa de calor de cada dia. Não vale para o ranking nem para a sequência.</li>
       <li><b>1x1:</b> desafie alguém ao vivo ou por link: as mesmas fotos para os dois, 60 s por rodada.</li>
       <li><b>Chat da live</b> (<a href="#/mapas/chat">#/mapas/chat</a>): o streamer mostra a foto e o chat da Twitch responde
         <code>!r &lt;callout&gt;</code> (ex.: <code>!r a main</code> ou <code>!r a principal</code>); cada callout citado vale pela distância até o lugar certo.</li>
@@ -1118,6 +1125,10 @@ function route() {
   else if (a === 'top5' && b === 'livre' && !c) startTop5('livre');
   else if (a === 'mapas' && !b) startMapas({ tela: 'jogos' });
   else if (a === 'mapas' && b === 'diario' && !c) startMapas({ tela: 'diario' });
+  // Diário de um dia passado (arquivo). Hoje/futuro/antes do lançamento: o diário de hoje ou o arquivo.
+  else if (a === 'mapas' && b === 'diario' && c && /^\d{4}-\d{2}-\d{2}$/.test(c) && !d)
+    startMapas(c < today() && c >= LAUNCH_DATE ? { tela: 'diario', data: c } : c >= today() ? { tela: 'diario' } : { tela: 'arquivo' });
+  else if (a === 'mapas' && b === 'arquivo' && !c) startMapas({ tela: 'arquivo' });
   else if (a === 'mapas' && (b === 'fotos' || b === 'callouts') && !c) startMapas({ tela: b === 'fotos' ? 'foto' : 'nome' });
   // A Extrema (mapa escondido) só existe em Fotos: em Callouts volta para a escolha da dificuldade.
   else if (a === 'mapas' && b === 'callouts' && c === 'extrema' && !d) startMapas({ tela: 'nome' });

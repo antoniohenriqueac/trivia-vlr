@@ -19,7 +19,7 @@ import { addDays, dailyNumber, LAUNCH_DATE } from '../../../src/game/daily';
 import { RODADAS_DIARIA, sequencia } from '../../../src/game/maiormenor';
 import { PROMPTS_PER_GAME } from '../../../src/game/scoring';
 import { ordemInicial } from '../../../src/game/top5';
-import { RODADAS_MAPAS, estadoMapas, isVariante, revelar, rodadaPublica, distancia, pontosPorDistancia, type Local } from '../../../src/game/mapas';
+import { PONTOS_MAX_PARTIDA, RODADAS_MAPAS, estadoMapas, isVariante, revelar, rodadaPublica, distancia, pontosPorDistancia, type Local } from '../../../src/game/mapas';
 import { dadosMapas, idsMapas, mapasDoDiaServer, mapasLivre } from '../core/mapas';
 
 /**
@@ -214,7 +214,8 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
       return { ok: true as const, cal: k, daily: null, seed: body.seed, issued };
     }
     const date = typeof body.date === 'string' ? body.date : '';
-    const rule = playableDate(date, now(), false);
+    // Mapas tem arquivo: qualquer diário desde o lançamento pode ser jogado (o ranking continua só no dia).
+    const rule = playableDate(date, now(), mode === 'mapas');
     if (!rule.ok) return rule;
     return { ok: true as const, cal: k, daily: date, seed: null, issued: date };
   }
@@ -282,6 +283,53 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
     const v = estadoMapas(locais, variante, body.palpites, oculto ? idsMapas : undefined);
     if (!v.ok) return error(c, 422, v.error);
     return c.json({ ...v.view, ...(r.daily ? { date: r.daily, number: dailyNumber(r.daily) } : {}) });
+  });
+
+  /**
+   * Estatísticas do diário de mapas (só de quem joga com apelido: é o que chega ao servidor).
+   * Sempre: quantos jogaram, histograma da pontuação (10 faixas de 500) e, com `score`,
+   * quantos fizeram menos. Só com o dia FECHADO (antes de hoje em Brasília): o lugar certo
+   * de cada rodada e até 300 palpites, para o mapa de calor — no dia corrente nada de posição.
+   */
+  app.get('/api/play/mapas/diario/stats', async (c) => {
+    const date = c.req.query('date') ?? '';
+    const today = todayBRT(now());
+    if (!isDateKey(date)) return error(c, 400, 'data inválida');
+    if (date > today || date < LAUNCH_DATE) return error(c, 404, 'não há diário nessa data');
+    const raw = Number(c.req.query('score'));
+    const score = c.req.query('score') !== undefined && Number.isInteger(raw) && raw >= 0 && raw <= PONTOS_MAX_PARTIDA ? raw : null;
+    const db = c.env.DB;
+    const where = "mode = 'mapas_daily' AND date = ?";
+    const faixas = await db
+      .prepare(`SELECT MIN(raw_score / 500, 9) AS f, COUNT(*) AS n FROM results WHERE ${where} GROUP BY f`)
+      .bind(date)
+      .all<{ f: number; n: number }>();
+    const histograma = Array.from({ length: 10 }, () => 0);
+    for (const r of faixas.results ?? []) histograma[Math.max(0, Math.min(9, Number(r.f)))] += Number(r.n);
+    const jogadores = histograma.reduce((a, b) => a + b, 0);
+    const abaixo =
+      score === null ? null : ((await db.prepare(`SELECT COUNT(*) AS n FROM results WHERE ${where} AND raw_score < ?`).bind(date, score).first<{ n: number }>())?.n ?? 0);
+    const fechado = date < today;
+    let rodadas: unknown = null;
+    if (fechado) {
+      const locais = mapasDoDiaServer(date, await cal(c));
+      const linhas = await db.prepare(`SELECT data FROM results WHERE ${where} ORDER BY id DESC LIMIT 300`).bind(date).all<{ data: string }>();
+      const pal: [number, number][][] = locais.map(() => []);
+      for (const l of linhas.results ?? []) {
+        try {
+          const d = JSON.parse(l.data) as { ids?: string[]; palpites?: unknown[] };
+          if (!Array.isArray(d.palpites) || d.ids?.join() !== locais.map((x) => x.id).join()) continue;
+          d.palpites.forEach((p, i) => {
+            if (Array.isArray(p) && typeof p[0] === 'number' && typeof p[1] === 'number' && pal[i]) pal[i].push([Math.round(p[0] * 1000) / 1000, Math.round(p[1] * 1000) / 1000]);
+          });
+        } catch {
+          /* linha antiga ou corrompida: ignora */
+        }
+      }
+      rodadas = locais.map((l, i) => ({ ...revelar(l, null), palpite: undefined, dist: undefined, pontos: undefined, palpites: pal[i] }));
+    }
+    c.header('Cache-Control', `public, max-age=${fechado ? 3600 : 60}`);
+    return c.json({ date, fechado, jogadores, histograma, abaixo, rodadas });
   });
 
   /**

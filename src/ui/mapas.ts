@@ -1,5 +1,5 @@
 import dadosJson from '../data/mapas.json';
-import { dailyNumber, formatDateBR, msUntilNextDaily } from '../game/daily';
+import { archiveDates, dailyNumber, formatDateBR, msUntilNextDaily } from '../game/daily';
 import {
   DIFICULDADES,
   DIFICULDADE_PADRAO,
@@ -14,6 +14,7 @@ import {
   nomeExibido,
   pontosComMultiplicador,
   recorteDaRodada,
+  sequenciaMapas,
   totalComMultiplicador,
   type Dificuldade,
   type MapaInfo,
@@ -31,6 +32,7 @@ import { onlineEnabled, queueResult } from '../online/api';
 import { mapasState, newSeed, type MapasPlay, type MapasRef } from '../online/play';
 import { esc, loadingHtml, shareOrCopy, showFailure } from './html';
 import { minimapaHtml, montarMinimapa, type Minimapa } from './minimapa';
+import { montarStatsMapas } from './mapas-stats';
 import { mountRankingPanel } from './ranking';
 
 /** Só a lista de mapas e minimapas fica no site; posições e fotos de cada rodada vêm do servidor. */
@@ -48,6 +50,8 @@ export interface MapasOptions {
   dificuldade?: Dificuldade;
   /** Data de hoje em America/Sao_Paulo (AAAA-MM-DD). */
   today: string;
+  /** Diário: dia a jogar (padrão: hoje). Antes de hoje = arquivo (fora do ranking e da sequência). */
+  data?: string;
 }
 
 /** Identidade de cada dificuldade nas telas de escolha (cada uma é como um jogo à parte, com recorde próprio). */
@@ -199,6 +203,12 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
     return () => {};
   }
   const st = store.mapas;
+  /** Dia do diário (hoje, ou um dia passado pelo arquivo). */
+  const dia = modo === 'diario' && opts.data && opts.data < today ? opts.data : today;
+  const arquivo = modo === 'diario' && dia < today;
+  /** Registro do diário desse dia: o jogado no próprio dia vale mais que o do arquivo. */
+  const registro = () => st.dailies[dia] ?? (arquivo ? st.arquivo?.[dia] : undefined);
+  let pararStats: () => void = () => {};
   const variante: Variante = modo === 'diario' ? 'foto' : (opts.variante ?? 'foto');
   // A Extrema (mapa escondido) só existe no jogo de fotos.
   const difPedida: Dificuldade = opts.dificuldade ?? DIFICULDADE_PADRAO;
@@ -223,18 +233,23 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
   let pararRelogio: () => void = () => {};
   let relogio: number | undefined;
   const persist = () => saveStore(store);
-  const ref = (): MapasRef => (modo === 'diario' ? { date: today } : { seed: seed!, variante, ...(oculto ? { oculto: true } : {}) });
+  const ref = (): MapasRef => (modo === 'diario' ? { date: dia } : { seed: seed!, variante, ...(oculto ? { oculto: true } : {}) });
   /** Sal do recorte: a semente da partida (cada partida sorteia recortes novos). */
-  const sal = () => (modo === 'diario' ? today : (seed ?? ''));
+  const sal = () => (modo === 'diario' ? dia : (seed ?? ''));
 
-  async function iniciar() {
+  async function iniciar(): Promise<void> {
     pararRelogio();
     revelada = false;
     palpite = null;
     mapaEscolhido = null;
     if (modo === 'diario') {
-      const feito = st.dailies[today];
+      const feito = registro();
       if (feito && feito.rodadas.length) return renderFim(feito.rodadas, feito.score);
+      if (arquivo) {
+        // Arquivo: a partida fica só na memória até terminar (recarregar recomeça o dia).
+        palpites = [];
+        return carregar();
+      }
       if (!st.daily || st.daily.key !== today) {
         st.daily = { key: today, palpites: feito ? feito.palpites : [] };
         persist();
@@ -251,7 +266,7 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
     await carregar();
   }
 
-  async function carregar() {
+  async function carregar(): Promise<void> {
     root.innerHTML = loadingHtml();
     const r = await mapasState(ref(), palpites);
     if (disposed) return;
@@ -267,8 +282,8 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
   function cabecalho(): string {
     if (modo === 'diario')
       return `<div class="mp-head">
-          <div><p class="eyebrow">Mapas · Diário</p><h1>📅 Diário de mapas #${dailyNumber(today)}</h1></div>
-          <a class="btn small" href="#/mapas">← Jogos de mapas</a>
+          <div><p class="eyebrow">Mapas · ${arquivo ? `Arquivo · ${formatDateBR(dia)}` : 'Diário'}</p><h1>📅 Diário de mapas #${dailyNumber(dia)}</h1></div>
+          <a class="btn small" href="${arquivo ? '#/mapas/arquivo' : '#/mapas'}">← ${arquivo ? 'Arquivo' : 'Jogos de mapas'}</a>
         </div>`;
     const e = ESTILO_DIFICULDADE[difSolo];
     return `<div class="mp-head">
@@ -291,7 +306,9 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
 
   function subtitulo(): string {
     if (modo !== 'solo') {
-      return `<p class="muted mp-sub">${formatDateBR(today)} · as mesmas ${RODADAS_MAPAS} fotos para todo mundo hoje · foto inteira, ${REGRAS_DIARIO.tempo} s por rodada · uma tentativa · vale para o ranking</p>`;
+      return arquivo
+        ? `<p class="muted mp-sub">Diário de ${formatDateBR(dia)} · foto inteira, ${REGRAS_DIARIO.tempo} s por rodada · arquivo: não vale para o ranking nem para a sequência</p>`
+        : `<p class="muted mp-sub">${formatDateBR(today)} · as mesmas ${RODADAS_MAPAS} fotos para todo mundo hoje · foto inteira, ${REGRAS_DIARIO.tempo} s por rodada · uma tentativa · vale para o ranking</p>`;
     }
     return `<p class="muted mp-sub">${esc(regrasTexto())}</p>`;
   }
@@ -426,7 +443,7 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
         : [palpite.x, palpite.y];
     const tentativa = [...palpites, novo];
     // Diário: grava ANTES de mandar (recarregar a página não devolve a rodada).
-    if (modo === 'diario' && st.daily) {
+    if (modo === 'diario' && !arquivo && st.daily) {
       st.daily.palpites = tentativa;
       persist();
     }
@@ -438,7 +455,7 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
       acoes();
       const el = root.querySelector<HTMLElement>('[data-acoes]');
       el?.insertAdjacentHTML('afterbegin', `<p class="mp-erro" role="alert">${r.offline ? 'Sem conexão com o servidor.' : esc(r.error)} Tente de novo.</p>`);
-      if (modo === 'diario') {
+      if (modo === 'diario' && !arquivo) {
         // O palpite já foi gravado: tentar de novo só reenvia.
         const btn = el?.querySelector<HTMLButtonElement>('[data-confirmar]');
         if (btn) {
@@ -463,7 +480,10 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
   function terminar() {
     if (!view) return;
     pararRelogio();
-    if (modo === 'diario') {
+    if (arquivo) {
+      st.arquivo = { ...(st.arquivo ?? {}), [dia]: { key: dia, palpites: [...palpites], rodadas: view.rodadas, score: view.score, finishedAt: Date.now() } };
+      persist();
+    } else if (modo === 'diario') {
       if (!st.dailies[today] || !st.dailies[today].rodadas.length) {
         st.dailies[today] = { key: today, palpites: [...palpites], rodadas: view.rodadas, score: view.score, finishedAt: Date.now() };
       }
@@ -485,7 +505,9 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
     mm?.destroy();
     mm = null;
     const diario = modo === 'diario';
-    const texto = diario ? shareMapasText({ key: today, score, max: PONTOS_MAX_PARTIDA, grid: gradeMapas(rs) }) : '';
+    const hoje = diario && !arquivo;
+    const texto = hoje ? shareMapasText({ key: today, score, max: PONTOS_MAX_PARTIDA, grid: gradeMapas(rs) }) : '';
+    const seqDias = hoje ? sequenciaMapas(st.dailies, today) : null;
     const m = diario ? 1 : mult;
     const linhas = rs
       .map(
@@ -502,8 +524,10 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
         ${diario ? '' : `<p class="mp-dif-res">Jogo: <b>${esc(nomeJogo(variante, difSolo))}</b> · ${esc(regrasTexto())}</p>`}
         <p class="squares" aria-hidden="true">${gradeMapas(rs)}</p>
         <p class="lead">${veredito(score, maximo)}${diario ? '' : ` Recorde em ${esc(nomeJogo(variante, difSolo))}: <b>${formatPoints(st.recordes?.[chave] ?? score)}</b>.`}</p>
+        ${seqDias && seqDias.atual ? `<p class="mp-seq">🔥 <b>${seqDias.atual}</b> ${seqDias.atual === 1 ? 'dia' : 'dias seguidos'} no diário${seqDias.melhor > seqDias.atual ? ` · recorde: ${seqDias.melhor}` : ''}</p>` : ''}
+        ${arquivo ? `<p class="muted">Arquivo · ${formatDateBR(dia)} · não vale para o ranking nem para a sequência.</p>` : ''}
         ${
-          diario
+          hoje
             ? `<div class="share">
                 <pre class="share-text" aria-label="Texto para compartilhar">${esc(texto)}</pre>
                 <button class="btn primary" data-act="share">Compartilhar resultado</button>
@@ -514,19 +538,25 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
             : ''
         }
         <div class="hero-actions">
-          ${diario ? '<a class="btn primary" href="#/mapas">Jogos de mapas</a>' : '<button class="btn primary" data-act="nova">Jogar de novo</button>'}
+          ${diario ? '<a class="btn primary" href="#/mapas">Jogos de mapas</a><a class="btn" href="#/mapas/arquivo">📚 Arquivo de diários</a>' : '<button class="btn primary" data-act="nova">Jogar de novo</button>'}
           ${diario ? '' : `<a class="btn" href="${raizJogo(variante)}">Trocar dificuldade</a>`}
           ${diario ? '' : `<a class="btn" href="#/mapas/diario">${st.dailies[today] ? 'Ver o diário de hoje' : 'Jogar o diário'}</a>`}
           <a class="btn" href="#/1x1/novo/mapas">⚔️ Desafiar no 1x1</a>
         </div>
       </section>
+      ${diario ? '<div data-mp-stats></div>' : ''}
       ${rs.length ? `<section class="card"><h2>Rodada a rodada</h2><ol class="res-list">${linhas}</ol></section>` : ''}
       ${creditosMapas()}`;
+    pararStats();
+    if (diario) {
+      const meus = registro()?.palpites ?? palpites;
+      pararStats = montarStatsMapas(root.querySelector('[data-mp-stats]'), { date: dia, score, meus });
+    }
     root.querySelector('[data-act="share"]')?.addEventListener('click', () => {
       void shareOrCopy(texto, root.querySelector<HTMLElement>('[data-share-status]')!);
     });
     root.querySelector('[data-act="nova"]')?.addEventListener('click', () => void iniciar());
-    if (diario) mountRankingPanel(root.querySelector('[data-rk-panel]'), 'mapas_daily', today);
+    if (hoje) mountRankingPanel(root.querySelector('[data-rk-panel]'), 'mapas_daily', today);
     const cd = root.querySelector<HTMLElement>('[data-countdown]');
     if (cd) {
       const tick = () => {
@@ -555,6 +585,7 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
   return () => {
     disposed = true;
     pararRelogio();
+    pararStats();
     mm?.destroy();
     root.removeEventListener('click', mesmoHash);
     if (relogio !== undefined) window.clearInterval(relogio);
@@ -593,6 +624,7 @@ export function mountMapasMenu(root: HTMLElement, store: Store, opts: MapasMenuO
   let corpo: string;
   if (opts.tela === 'jogos') {
     const feito = st.dailies[opts.today];
+    const seq = sequenciaMapas(st.dailies, opts.today);
     const bf = melhor('foto');
     const bc = melhor('nome');
     corpo = `<div class="mp-head"><div><p class="eyebrow">Mapas · Beta</p><h1>🗺️ Mapas</h1></div></div>
@@ -621,10 +653,20 @@ export function mountMapasMenu(root: HTMLElement, store: Store, opts: MapasMenuO
           emoji: '📅',
           nome: `Diário de mapas #${dailyNumber(opts.today)}`,
           desc: `As mesmas ${RODADAS_MAPAS} fotos para todo mundo hoje, inteiras, ${REGRAS_DIARIO.tempo} s por rodada. Uma tentativa; vale para o ranking.`,
-          status: feito ? `Hoje: ${formatPoints(feito.score)} pts ✓` : 'Diário de hoje disponível',
+          status: [feito ? `Hoje: ${formatPoints(feito.score)} pts ✓` : 'Diário de hoje disponível', seq.atual ? `🔥 ${seq.atual} ${seq.atual === 1 ? 'dia' : 'dias seguidos'}` : '']
+            .filter(Boolean)
+            .join(' · '),
           hue: 205,
           attrs: ' data-jogo="diario"',
           largo: true,
+        })}
+        ${cardMenu({
+          href: '#/mapas/arquivo',
+          emoji: '📚',
+          nome: 'Arquivo de diários',
+          desc: 'Jogue os diários que você perdeu e veja onde todo mundo marcou cada foto.',
+          status: `${archiveDates(opts.today).length} dias no arquivo`,
+          hue: 220,
         })}
         ${cardMenu({ href: '#/1x1/novo/mapas', emoji: '⚔️', nome: '1x1 de Mapas', desc: 'As mesmas fotos para os dois, ao vivo ou por link.', status: 'Desafie alguém', hue: 352 })}
         ${cardMenu({ href: '#/mapas/chat', emoji: '🎥', nome: 'Mapas no chat', desc: 'Para a live: você mostra a foto e o chat da Twitch responde o callout.', status: 'Para streamers', hue: 30 })}
@@ -666,6 +708,45 @@ export function mountMapasMenu(root: HTMLElement, store: Store, opts: MapasMenuO
   root.innerHTML = `<section class="card mapas mp-escolha">${corpo}</section>${creditosMapas()}`;
   // O padrão já vem com o foco (Fotos; Difícil): Enter entra direto.
   root.querySelector<HTMLElement>(opts.tela === 'jogos' ? '[data-jogo="fotos"]' : `[data-dificuldade="${DIFICULDADE_PADRAO}"]`)?.focus({ preventScroll: true });
+  return () => {};
+}
+
+/**
+ * Arquivo do diário de mapas (#/mapas/arquivo): os dias desde o lançamento, do mais recente
+ * ao mais antigo. Jogar um dia passado não vale para o ranking nem para a sequência; o
+ * resultado mostra as estatísticas e o mapa de calor daquele dia.
+ */
+export function mountMapasArquivo(root: HTMLElement, store: Store, opts: { today: string }): () => void {
+  const st = store.mapas;
+  const seq = sequenciaMapas(st.dailies, opts.today);
+  const dias = archiveDates(opts.today);
+  const linhas = dias.length
+    ? dias
+        .map((k) => {
+          const noDia = st.dailies[k];
+          const rec = noDia ?? st.arquivo?.[k];
+          const status = rec?.rodadas.length
+            ? `<span class="arc-score">${formatPoints(rec.score)} pts</span> <span class="arc-sq">${gradeMapas(rec.rodadas)}</span>${noDia ? '' : ' <span class="muted">· arquivo</span>'}`
+            : '<span class="muted">Não jogado</span>';
+          return `<li class="arc-row">
+              <div><b>#${dailyNumber(k)}</b> · ${formatDateBR(k)}</div>
+              <div class="arc-status">${status}</div>
+              <div class="arc-actions"><a class="btn small${rec?.rodadas.length ? '' : ' primary'}" href="#/mapas/diario/${k}">${rec?.rodadas.length ? 'Ver' : 'Jogar'}</a></div>
+            </li>`;
+        })
+        .join('')
+    : '<li class="muted">Ainda não há diários anteriores. Volte amanhã!</li>';
+  root.innerHTML = `<section class="card mapas">
+      <div class="mp-head">
+        <div><p class="eyebrow">Mapas · Diário</p><h1>📚 Arquivo de diários</h1></div>
+        <a class="btn small" href="#/mapas">← Jogos de mapas</a>
+      </div>
+      <p class="lead mp-lead">Jogue os diários que você perdeu. Valem só para você: não entram no ranking nem na sequência. No fim, veja
+        onde todo mundo marcou cada foto.</p>
+      <p class="mp-seq">${seq.atual ? `🔥 Sequência atual: <b>${seq.atual}</b> ${seq.atual === 1 ? 'dia' : 'dias'}` : 'Sem sequência no momento'}${seq.melhor ? ` · recorde: <b>${seq.melhor}</b>` : ''}
+        · <a href="#/mapas/diario">${st.dailies[opts.today] ? 'Ver o diário de hoje' : 'Jogar o diário de hoje'}</a></p>
+      <ol class="arc-list">${linhas}</ol>
+    </section>${creditosMapas()}`;
   return () => {};
 }
 

@@ -18,6 +18,7 @@ import {
   apiParaNorm,
   dificuldadesDe,
   isDificuldade,
+  sequenciaMapas,
   chaveJogo,
   recorteDaRodada,
   revelar,
@@ -500,5 +501,49 @@ describe('mapas: dificuldade Extrema (mapa escondido)', () => {
     if (!errado.ok) throw new Error(errado.error);
     expect(errado.view.rodadas[0]).toMatchObject({ dist: null, pontos: 0, mapaErrado: outro(l.mapa), mapa: l.mapa });
     expect(revelar(l, null)).toMatchObject({ pontos: 0, dist: null });
+  });
+});
+
+describe('mapas: sequência do diário', () => {
+  const r = { rodadas: [{}] };
+  const dias = (...ks: string[]) => Object.fromEntries(ks.map((k) => [k, r]));
+
+  it('conta os dias seguidos até hoje, ou até ontem se hoje ainda não foi jogado', () => {
+    expect(sequenciaMapas({}, '2026-12-06')).toEqual({ atual: 0, melhor: 0 });
+    expect(sequenciaMapas(dias('2026-12-04', '2026-12-05', '2026-12-06'), '2026-12-06')).toEqual({ atual: 3, melhor: 3 });
+    expect(sequenciaMapas(dias('2026-12-04', '2026-12-05'), '2026-12-06').atual).toBe(2);
+    // Buraco ontem: a sequência zerou, mas o recorde fica.
+    expect(sequenciaMapas(dias('2026-12-01', '2026-12-02', '2026-12-03', '2026-12-06'), '2026-12-06')).toEqual({ atual: 1, melhor: 3 });
+    expect(sequenciaMapas(dias('2026-12-01', '2026-12-02'), '2026-12-06')).toEqual({ atual: 0, melhor: 2 });
+  });
+
+  it('atravessa a virada de mês e ignora registros sem rodadas', () => {
+    expect(sequenciaMapas(dias('2026-11-30', '2026-12-01'), '2026-12-01').atual).toBe(2);
+    expect(sequenciaMapas({ '2026-12-06': { rodadas: [] }, '2026-12-05': r }, '2026-12-06').atual).toBe(1);
+  });
+
+  it('estado antigo ganha o arquivo vazio', () => {
+    expect(emptyMapas().arquivo).toEqual({});
+    const antigo = { version: 1, mapas: { dailies: {}, daily: null, soloJogadas: 2, soloRecorde: 10, recordes: {} } };
+    const m = loadStore({ getItem: () => JSON.stringify(antigo) }).mapas;
+    expect(m.arquivo).toEqual({});
+    expect(m.soloJogadas).toBe(2);
+  });
+});
+
+describe('mapas: estatísticas do diário (percentil e faixas)', async () => {
+  const { melhorQue, faixaDe } = await import('../src/ui/mapas-stats');
+  it('percentil arredonda para baixo e não passa de 100', () => {
+    expect(melhorQue(2, 3)).toBe(66);
+    expect(melhorQue(0, 10)).toBe(0);
+    expect(melhorQue(15, 10)).toBe(100);
+    expect(melhorQue(3, 0)).toBe(0);
+  });
+  it('faixas de 500 pontos, 5.000 cai na última', () => {
+    expect(faixaDe(0)).toBe(0);
+    expect(faixaDe(499)).toBe(0);
+    expect(faixaDe(500)).toBe(1);
+    expect(faixaDe(4999)).toBe(9);
+    expect(faixaDe(5000)).toBe(9);
   });
 });

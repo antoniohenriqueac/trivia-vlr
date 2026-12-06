@@ -260,6 +260,20 @@ export async function mapasCallouts(): Promise<PlayResult<Record<string, string[
 /** Inglês → pt-BR dos callouts de um mapa (vazio até `mapasCallouts()` carregar). */
 export const calloutsPt = (mapa: string): Record<string, string> => calloutsPtCache[mapa] ?? {};
 
+/** Estatísticas do diário de mapas (só de quem joga com apelido). Rodadas só com o dia fechado. */
+export interface MapasStats {
+  date: string;
+  fechado: boolean;
+  jogadores: number;
+  /** 10 faixas de 500 pontos (0–499, …, 4.500–5.000). */
+  histograma: number[];
+  /** Quantos fizeram menos que `score` (null sem score). */
+  abaixo: number | null;
+  rodadas: (Omit<RodadaRevelada, 'palpite' | 'dist' | 'pontos'> & { palpites: [number, number][] })[] | null;
+}
+export const mapasDiarioStats = (date: string, score?: number) =>
+  call<MapasStats>(`/api/play/mapas/diario/stats?date=${encodeURIComponent(date)}${score === undefined ? '' : `&score=${score}`}`);
+
 export interface ChatRodada {
   total: number;
   rodada: number;
