@@ -458,3 +458,25 @@ describe('mapas: nomes dos callouts em pt-BR', () => {
     }
   });
 });
+
+describe('avisos na foto: desfoque de propósito e zoom num detalhe', () => {
+  const rodada = () => ({ mapa: (publicoJson as { mapas: { id: string }[] }).mapas[0].id, foto: 'f/teste.webp' });
+
+  it('Difícil: avisa o desfoque (com o tempo) e explica o zoom', async () => {
+    const { pistaHtml } = await import('../src/ui/mapas');
+    const html = pistaHtml(rodada(), DIFICULDADES.dificil, 'sal');
+    expect(html).toContain('Desfocada de propósito · fica nítida em 12 s');
+    expect(html).toContain('Você vê só um detalhe da foto (zoom 3,5×)');
+    expect(html).toContain('onde a foto foi tirada');
+  });
+
+  it('Médio: só a explicação do zoom; diário (foto inteira): nenhum aviso', async () => {
+    const { pistaHtml } = await import('../src/ui/mapas');
+    const medio = pistaHtml(rodada(), DIFICULDADES.medio, 'sal');
+    expect(medio).toContain('data-dica-zoom');
+    expect(medio).not.toContain('data-aviso-desfoque');
+    const diario = pistaHtml(rodada(), REGRAS_DIARIO, 'sal');
+    expect(diario).not.toContain('data-dica-zoom');
+    expect(diario).not.toContain('data-aviso-desfoque');
+  });
+});

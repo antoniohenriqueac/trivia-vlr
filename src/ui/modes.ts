@@ -22,7 +22,7 @@ export interface GameMode {
   /** Matiz (0–360) do destaque do card. */
   hue: number;
   /** Modo do 1x1 deste jogo (botões "Ao vivo" e "Por link" no card). */
-  live?: 'trivia' | 'jogador' | 'top5';
+  live?: 'trivia' | 'jogador' | 'top5' | 'mapas';
   /** Situação de hoje, ex.: "Hoje: 4/8" ou "Diária #5 disponível". */
   status: (store: Store, today: string) => string;
 }
@@ -106,47 +106,47 @@ export const STREAM_MODE = {
 } as const;
 
 /**
- * Modo Mapas (beta, estilo GeoGuessr): card à parte como o do streamer. As posições
- * (gabarito) ficam no servidor, então o card só aparece com a API ativa.
+ * Modo Mapas (beta, estilo GeoGuessr). As posições (gabarito) ficam no servidor, então o card só
+ * aparece com a API ativa. Tem 1x1 (ao vivo e por link) como os outros jogos.
  */
 export const MAPAS_MODE = {
   id: 'mapas',
   href: '#/mapas',
   emoji: '🗺️',
   name: 'Mapas',
-  desc: 'Dois jogos: ache no minimapa onde a foto foi tirada (Fotos) ou onde fica o spot pelo nome (Callouts).',
+  desc: 'Ache no minimapa onde a foto foi tirada (Fotos) ou onde fica o spot pelo nome (Callouts).',
   badge: 'Beta',
-  status: 'Fotos ou Callouts em 3 dificuldades · diário com ranking, 1x1 e chat',
+  status: 'Diário com ranking · 3 dificuldades',
   hue: 182,
+  live: 'mapas',
 } as const;
 
 /** Situação do diário de mapas no card do hub. */
 function mapasStatus(store: Store, today: string): string {
   const rec = store.mapas.dailies[today];
-  return rec ? `Diário de hoje: ${formatPoints(rec.score)} pts ✓ · solo à vontade` : MAPAS_MODE.status;
+  return rec ? `Diário de hoje: ${formatPoints(rec.score)} pts ✓` : MAPAS_MODE.status;
 }
 
-function wideCard(m: typeof STREAM_MODE | typeof MAPAS_MODE, status: string = m.status): string {
-  return `<div class="mode-wrap mode-wide" style="--hue:${m.hue}"><a class="mode" href="${esc(m.href)}" data-mode="${m.id}">
-      <span class="mode-emoji" aria-hidden="true">${m.emoji}</span>
-      <span class="mode-body">
-        <span class="mode-name">${esc(m.name)} <span class="mode-badge">${esc(m.badge)}</span></span>
-        <span class="mode-desc">${esc(m.desc)}</span>
-        <span class="mode-status">${esc(status)}</span>
-      </span>
-      <span class="mode-go" aria-hidden="true">→</span>
-    </a></div>`;
+interface Card {
+  id: string;
+  href: string;
+  emoji: string;
+  name: string;
+  desc: string;
+  badge?: string;
+  hue: number;
+  live?: GameMode['live'];
+  status: string;
 }
 
-export function modesMenu(store: Store, today: string): string {
-  const live = onlineEnabled();
-  const cards = MODES.map(
-    (m) => `<div class="mode-wrap" style="--hue:${m.hue}"><a class="mode" href="${esc(m.href)}">
+/** Card de um jogo no hub; com a API ativa e 1x1 no jogo, ganha a barra "Desafiar 1x1". */
+function cardHtml(m: Card, live: boolean): string {
+  return `<div class="mode-wrap" style="--hue:${m.hue}"><a class="mode" href="${esc(m.href)}" data-mode="${m.id}">
       <span class="mode-emoji" aria-hidden="true">${m.emoji}</span>
       <span class="mode-body">
         <span class="mode-name">${esc(m.name)}${m.badge ? ` <span class="mode-badge">${esc(m.badge)}</span>` : ''}</span>
         <span class="mode-desc">${esc(m.desc)}</span>
-        <span class="mode-status">${esc(m.status(store, today))}</span>
+        <span class="mode-status">${esc(m.status)}</span>
       </span>
       <span class="mode-go" aria-hidden="true">→</span>
     </a>${
@@ -155,7 +155,13 @@ export function modesMenu(store: Store, today: string): string {
             <a class="mode-duel" href="#/1x1/novo/${m.live}" aria-label="Desafiar alguém no 1x1 ao vivo de ${esc(m.name)}">⚔️ Ao vivo</a>
             <a class="mode-duel" href="#/1x1/novo/${m.live}/link" aria-label="Desafiar alguém por link no ${esc(m.name)} (cada um joga quando puder)">⏳ Por link</a></div>`
         : ''
-    }</div>`,
-  ).join('');
-  return `<nav class="modes" aria-label="Jogos">${cards}${live ? wideCard(MAPAS_MODE, mapasStatus(store, today)) + wideCard(STREAM_MODE) : ''}</nav>`;
+    }</div>`;
+}
+
+/** Os jogos do hub, todos do mesmo tamanho: os 4 diários e, com a API ativa, Mapas e o Modo streamer. */
+export function modesMenu(store: Store, today: string): string {
+  const live = onlineEnabled();
+  const cards: Card[] = MODES.map((m) => ({ ...m, status: m.status(store, today) }));
+  if (live) cards.push({ ...MAPAS_MODE, status: mapasStatus(store, today) }, { ...STREAM_MODE });
+  return `<nav class="modes modes-hub" aria-label="Jogos">${cards.map((c) => cardHtml(c, live)).join('')}</nav>`;
 }
