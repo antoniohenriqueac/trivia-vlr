@@ -82,7 +82,7 @@ EXTRA_ORIGINS = ""
 # Ranked: login com Discord. O id do app é público; o segredo NÃO vai aqui:
 #     npx wrangler secret put DISCORD_CLIENT_SECRET
 # Enquanto os dois não existirem, o ranked aparece como "em breve" no site.
-DISCORD_CLIENT_ID = ""
+DISCORD_CLIENT_ID = "1579256765483057164"
 SITE_URL = "https://triviavlr.com.br"
 
 # Fecha os dias da Trivia (raridade congelada) às 02h30 de Brasília (05h30 UTC), depois da janela de graça.
