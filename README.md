@@ -9,13 +9,24 @@ com **30 segundos** cada. Qualquer resposta válida pontua, mas **quanto mais ra
 **1.000 por round** e **7.000 por partida**. Errou? Tente de novo até acertar ou o tempo acabar.
 
 > Projeto **fan-made**, gratuito, **não afiliado à Riot Games**. VALORANT e nomes relacionados são marcas da
-> Riot Games, Inc. O site não usa arte nem ícones oficiais.
+> Riot Games, Inc. Os jogos de trivia não usam arte oficial; o modo **Mapas** (beta) usa screenshots e minimapas do jogo
+> (ver [Fontes e créditos](#fontes-e-créditos)).
 
 ## Recursos
 
 - **Hub de jogos** (`#/`): a tela inicial lista todos os jogos com a situação de hoje. O menu do topo muda conforme
   o jogo aberto: mostra "Jogos" (volta ao hub) e só os links daquele jogo (`src/ui/nav.ts`). A Trivia tem a própria
   página inicial em `#/trivia`.
+- **Mapas** (beta, `#/mapas`, estilo GeoGuessr): aparece a foto de um canto de um dos 13 mapas competitivos (o nome do
+  mapa é mostrado) e o jogador clica no minimapa onde ela foi tirada; confirma e vê a posição certa, a linha até ela, a
+  distância e os pontos. 5 rodadas de mapas diferentes. Variante **Só o nome** (mostra o nome oficial do callout, ex.
+  "A Main", sem foto) e **diário de mapas** (`#/mapas/diario`): as mesmas 5 fotos para todo mundo, escolhidas com o
+  `pickDaily` da Trivia (o mapa faz o papel da categoria) e a mesma data de `America/Sao_Paulo`; uma tentativa, salva
+  só no navegador (não entra no ranking). Pontos: distância euclidiana no minimapa de 1024 px; até 15 px = 1.000, depois
+  `1000·(1−t)²` com `t = (d−15)/335`, 0 a partir de 350 px (`src/game/mapas.ts`). Roda todo no navegador, sem API.
+  Fotos (294, webp 1280×720, ~16,6 MB) em `public/mapas/fotos`, minimapas em `public/mapas/minimapas`; as posições de
+  runtime ficam em `src/data/mapas.json`, gerado por `node scripts/mapas/gerar-runtime.mjs` a partir de
+  `scripts/mapas/*.json` (o JSON só é baixado quando a pessoa abre o modo).
 - **Maior ou menor** (`#/maior-ou-menor`): um jogador com o valor de uma estatística à mostra e outro escondido —
   diga se o segundo é maior ou menor. A sequência do dia tem 10 comparações (errou, acabou); o modo livre vai até
   errar e guarda o recorde. Os temas ficam em `src/data/maiormenor.ts` (estatísticas de evento do VLR.gg, com a data
@@ -251,6 +262,19 @@ lançamento) foi levantada na [Liquipedia VALORANT](https://liquipedia.net/valor
 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Os fatos foram conferidos também no
 [VLR.gg](https://www.vlr.gg) e, para atributos de armas, coleções de skins e dados do jogo, na [valorant-api.com](https://valorant-api.com).
 O campo `note` de cada pergunta indica a fonte usada. Obrigado a quem mantém esses projetos.
+
+**Modo Mapas:** as fotos dos locais e as posições dos marcadores vêm do [VALORANT Wiki](https://wiki.playvalorant.com)
+(conteúdo do wiki sob [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/); as screenshots são da Riot Games).
+Os minimapas (displayIcon) e os nomes oficiais dos callouts vêm da [valorant-api.com](https://valorant-api.com). Tudo é
+cópia servida pelo próprio site (`public/mapas`), sem hotlink. Na variante "Só o nome", o nome é o oficial da API
+(`superRegion + region`) e a posição é a do marcador da wiki com o mesmo nome; quando não há, a da API (descartando
+pontos que caem fora da área visível do minimapa).
+
+> Trivia VLR was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games
+> does not endorse or sponsor this project.
+>
+> O Trivia VLR foi criado sob a política "Legal Jibber Jabber" da Riot Games, usando recursos de propriedade da Riot
+> Games. A Riot Games não endossa nem patrocina este projeto.
 
 ## Aviso legal
 
