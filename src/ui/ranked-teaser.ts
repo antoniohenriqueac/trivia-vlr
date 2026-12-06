@@ -24,6 +24,6 @@ export async function ativarCartazRanked(root: ParentNode) {
   if (!el || !(await rankedOpen()) || !el.isConnected) return;
   el.querySelector('.ranked-selo')!.textContent = 'Novo';
   el.querySelector('.ranked-titulo')!.textContent = 'O ranked chegou!';
-  el.querySelector('.ranked-frase')!.innerHTML = 'Duelo de Mapas valendo liga: de Ferro a Radiante. A chance é agora de sair do morango, <b>TCKU</b>! 🍓';
+  el.querySelector('.ranked-frase')!.innerHTML = 'Duelo de Mapas valendo liga: de Ferro ao Radiante. A chance é agora de sair do morango, <b>TCKU</b>! 🍓';
   el.insertAdjacentHTML('beforeend', '<p class="ranked-cta"><a class="btn primary big" href="#/ranked">Jogar ranked</a></p>');
 }

@@ -218,10 +218,10 @@ export async function annotateTriviaStats(root: HTMLElement, date: string) {
 
 // ------------------------------------------------------------------ página Ranking
 
-const TABS: { slug: string; mode: LeaderboardMode; label: string; duel?: true }[] = [
-  { slug: 'geral', mode: 'all', label: 'Geral' },
+const TABS: { slug: string; mode: LeaderboardMode; label: string; short?: string; duel?: true }[] = [
+  { slug: 'geral', mode: 'all', label: 'Geral', short: 'Geral (soma)' },
   { slug: 'trivia', mode: 'trivia_daily', label: 'Trivia' },
-  { slug: 'jogador', mode: 'jogador_do_dia', label: 'Jogador do dia' },
+  { slug: 'jogador', mode: 'jogador_do_dia', label: 'Jogador do dia', short: 'Jogador' },
   { slug: 'top5', mode: 'top5', label: 'Top 5' },
   { slug: 'mapas', mode: 'mapas_daily', label: 'Mapas' },
   // 1x1 ao vivo: ranking à parte (vitórias e taxa de vitória), que NÃO entra no Geral.
@@ -232,10 +232,10 @@ const DUEL_MODES: { slug: string; mode: LiveMode | 'all'; label: string }[] = [
   { slug: 'todos', mode: 'all', label: 'Todos os jogos' },
   ...LIVE_MODES.map((m) => ({ slug: m, mode: m, label: LIVE_MODE_LABEL[m] })),
 ];
-const PERIODS: { slug: string; period: Period; label: string }[] = [
+const PERIODS: { slug: string; period: Period; label: string; short?: string }[] = [
   { slug: 'hoje', period: 'day', label: 'Hoje' },
   { slug: 'semana', period: 'week', label: 'Semana' },
-  { slug: 'sempre', period: 'all', label: 'Desde o início' },
+  { slug: 'sempre', period: 'all', label: 'Desde o início', short: 'Sempre' },
 ];
 const tabOf = (mode: RankedMode) => TABS.find((t) => t.mode === mode && !t.duel)!.slug;
 
@@ -278,19 +278,26 @@ export function rankingVsRankedHtml(): string {
 export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug?: string, duelSlug?: string, focoEu = false): () => void {
   const { tab, per, duel } = rankingTabs(tabSlug, periodSlug, duelSlug);
   let alive = true;
-  const tabsHtml = TABS.map(
-    (t) =>
-      `<a class="rk-tab" href="#/ranking/${t.slug}/${per.slug}"${t === tab ? ' aria-current="page"' : ''}>${esc(t.label)}</a>`,
-  ).join('');
-  const perHtml = PERIODS.map(
-    (p) =>
-      `<a class="rk-chip" href="#/ranking/${tab.slug}/${p.slug}${tab.duel ? `/${duel.slug}` : ''}"${p === per ? ' aria-current="true"' : ''}>${esc(p.label)}</a>`,
-  ).join('');
-  const duelHtml = tab.duel
-    ? `<nav class="rk-chips" aria-label="Jogo do 1x1">${DUEL_MODES.map(
-        (d) => `<a class="rk-chip" href="#/ranking/1x1/${per.slug}/${d.slug}"${d === duel ? ' aria-current="true"' : ''}>${esc(d.label)}</a>`,
-      ).join('')}</nav>`
-    : '';
+  // Três escolhas, cada uma num controle segmentado com rótulo: tipo (Diárias | 1x1), jogo e período.
+  const seg = (rot: string, ops: { href: string; label: string; on: boolean }[], cls = '') =>
+    `<div class="rk-seg-grupo ${cls}"><span class="rk-seg-rot" aria-hidden="true">${rot}</span><nav class="rk-seg" aria-label="${rot}">${ops
+      .map((o) => `<a class="rk-seg-op" href="${o.href}"${o.on ? ' aria-current="true"' : ''}>${esc(o.label)}</a>`)
+      .join('')}</nav></div>`;
+  const tipoHtml = seg(
+    'Ranking de',
+    [
+      { href: `#/ranking/${tab.duel ? 'geral' : tab.slug}/${per.slug}`, label: '📅 Diárias', on: !tab.duel },
+      { href: `#/ranking/1x1/${per.slug}/${duel.slug}`, label: '⚔️ 1x1', on: !!tab.duel },
+    ],
+    'rk-seg-tipo',
+  );
+  const jogoHtml = tab.duel
+    ? seg('Jogo', DUEL_MODES.map((d) => ({ href: `#/ranking/1x1/${per.slug}/${d.slug}`, label: d.label, on: d === duel })))
+    : seg('Jogo', TABS.filter((t) => !t.duel).map((t) => ({ href: `#/ranking/${t.slug}/${per.slug}`, label: t.short ?? t.label, on: t === tab })));
+  const perHtml = seg(
+    'Período',
+    PERIODS.map((p) => ({ href: `#/ranking/${tab.slug}/${p.slug}${tab.duel ? `/${duel.slug}` : ''}`, label: p.short ?? p.label, on: p === per })),
+  );
   const explain = tab.duel
     ? 'Partidas do 1x1 (ao vivo e por link): ordem por vitórias, depois taxa de vitória. Abandono, desistência e tempo esgotado contam como derrota. Fica separado do Geral, que soma só as diárias.'
     : tab.mode === 'all'
@@ -302,12 +309,15 @@ export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug
           : 'São só 2 tentativas: acertar a ordem na 1ª vale 1.000 e na 2ª, 800. Errar vale 50 por posição certa na melhor tentativa.';
 
   main.innerHTML = `<section class="card">
-    <p class="eyebrow">Ranking das diárias</p>
+    <p class="eyebrow">${tab.duel ? 'Ranking do 1x1' : 'Ranking das diárias'}</p>
     <h1>🏆 Ranking</h1>
-    <p class="lead rk-lead">Os pontos dos jogos do dia. É só jogar a diária com um apelido que você entra — sem elo, sem liga.</p>
-    <nav class="rk-tabs" aria-label="Jogo">${tabsHtml}</nav>
-    <nav class="rk-chips" aria-label="Período">${perHtml}</nav>
-    ${duelHtml}
+    <p class="lead rk-lead">${
+      tab.duel
+        ? 'As vitórias nas partidas 1x1 contra amigos. É só jogar com um apelido que você entra — sem elo, sem liga.'
+        : 'Os pontos dos jogos do dia. É só jogar a diária com um apelido que você entra — sem elo, sem liga.'
+    }</p>
+    ${tipoHtml}
+    <div class="rk-filtros">${jogoHtml}${perHtml}</div>
     <p class="fine">${esc(explain)}${tab.duel ? ' <a href="#/1x1">Desafiar alguém →</a>' : ' Só as diárias contam — modo livre, ilimitado, arquivo e categoria ficam de fora.'}</p>
     <div data-rk-account></div>
     <div data-rk-board aria-live="polite"><p class="muted">Carregando…</p></div>

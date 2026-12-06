@@ -113,6 +113,45 @@ export async function rankedOpen(): Promise<boolean> {
 /** Começa o vínculo com o Discord: devolve a URL para onde mandar o navegador. */
 export const startDiscord = () => api<{ url: string }>('/api/auth/discord/start', { method: 'POST', body: {} });
 
+/**
+ * O login com Discord abre numa aba nova; a volta cai nela (#/ranked/discord/<motivo>). Pelo canal, a aba nova
+ * avisa a aba do Trivia que ficou esperando, que trata o resultado; aí a aba nova pode fechar.
+ */
+const CANAL_DISCORD = 'triviavlr-discord';
+type MsgCanal = { tipo: 'volta'; motivo: string; id: string } | { tipo: 'recebi'; id: string };
+
+/** Aba que começou o login: recebe o motivo da volta. Devolve a função que para de ouvir. */
+export function ouvirVoltaDiscord(onMotivo: (motivo: string) => void): () => void {
+  if (typeof BroadcastChannel === 'undefined') return () => {};
+  const ch = new BroadcastChannel(CANAL_DISCORD);
+  ch.onmessage = (e: MessageEvent<MsgCanal>) => {
+    const d = e.data;
+    if (d?.tipo !== 'volta' || typeof d.motivo !== 'string') return;
+    ch.postMessage({ tipo: 'recebi', id: d.id } satisfies MsgCanal);
+    onMotivo(d.motivo);
+  };
+  return () => ch.close();
+}
+
+/** Aba da volta: avisa a aba que esperava. `true` se alguma respondeu a tempo. */
+export function avisarVoltaDiscord(motivo: string, esperaMs = 800): Promise<boolean> {
+  if (typeof BroadcastChannel === 'undefined') return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const ch = new BroadcastChannel(CANAL_DISCORD);
+    const id = Math.random().toString(36).slice(2);
+    const fim = (ok: boolean) => {
+      window.clearTimeout(t);
+      ch.close();
+      resolve(ok);
+    };
+    const t = window.setTimeout(() => fim(false), esperaMs);
+    ch.onmessage = (e: MessageEvent<MsgCanal>) => {
+      if (e.data?.tipo === 'recebi' && e.data.id === id) fim(true);
+    };
+    ch.postMessage({ tipo: 'volta', motivo, id } satisfies MsgCanal);
+  });
+}
+
 /** O Discord já era de outra conta: a volta do login traz "entrar-<código>". */
 export const codigoDeLogin = (motivo: string | undefined) => (motivo?.startsWith('entrar-') ? motivo.slice(7) : null);
 
