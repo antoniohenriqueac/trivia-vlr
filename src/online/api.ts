@@ -110,11 +110,12 @@ function saveSent(r: ServerResult) {
 
 export type ApiResponse<T> = { ok: true; status: number; data: T } | { ok: false; status: number; error: string; data?: unknown };
 
-export async function api<T>(path: string, init: { method?: string; body?: unknown; auth?: boolean } = {}): Promise<ApiResponse<T>> {
+export async function api<T>(path: string, init: { method?: string; body?: unknown; auth?: boolean; token?: string } = {}): Promise<ApiResponse<T>> {
   if (!onlineEnabled()) return { ok: false, status: 0, error: 'ranking desativado' };
   const headers: Record<string, string> = {};
   const acc = getAccount();
-  if (init.auth !== false && acc) headers.Authorization = `Bearer ${acc.token}`;
+  const token = init.token ?? (init.auth !== false ? acc?.token : undefined);
+  if (token) headers.Authorization = `Bearer ${token}`;
   if (init.body !== undefined) headers['Content-Type'] = 'application/json';
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
@@ -146,6 +147,24 @@ export async function createAccount(nickname: string): Promise<{ ok: true; accou
   write(ACCOUNT_KEY, account);
   accountChanged();
   return { ok: true, account, changed: r.data.changed };
+}
+
+/** Formato da chave de acesso (o token Bearer: 43 caracteres base64url; aceita 20–100). */
+export const CHAVE_RE = /^[A-Za-z0-9_-]{20,100}$/;
+
+/**
+ * Entra numa conta que já existe usando a chave de acesso (o token) copiada de outro aparelho.
+ * O servidor confere a chave (GET /api/me) e devolve o apelido; a conta passa a ficar salva neste navegador.
+ */
+export async function loginWithKey(chave: string): Promise<{ ok: true; account: Account } | { ok: false; error: string }> {
+  const token = chave.trim().replace(/\s+/g, '');
+  if (!CHAVE_RE.test(token)) return { ok: false, error: 'essa chave não parece válida — copie a chave inteira' };
+  const r = await api<{ playerId: string; nickname: string }>('/api/me', { token });
+  if (!r.ok) return { ok: false, error: r.status === 401 ? 'chave não encontrada — confira se copiou certo' : r.error };
+  const account = { playerId: r.data.playerId, token, nickname: r.data.nickname };
+  write(ACCOUNT_KEY, account);
+  accountChanged();
+  return { ok: true, account };
 }
 
 export type RenameResult = { ok: true; account: Account; nextChangeAt: string } | { ok: false; error: string; nextChangeAt?: string };

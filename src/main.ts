@@ -38,6 +38,7 @@ import { hubStatsSlot, mountHubStats, mountNumbersPage } from './ui/numeros';
 import { gameName, navHtml, subnavHtml } from './ui/nav';
 import { annotateTriviaRounds, annotateTriviaStats, mountRankingPage, mountRankingPanel } from './ui/ranking';
 import { mountApoie } from './ui/apoie';
+import { mountConta } from './ui/conta';
 import { liveInviteBox, mountLiveCreate, mountLiveLobby, mountLiveRoom } from './ui/live';
 import { LINK_DAYS } from './online/live';
 import { mountStreamHost, mountStreamLobby } from './ui/stream-host';
@@ -1165,7 +1166,10 @@ function route() {
   else if (a === 'arquivo') viewArchive();
   else if (a === 'ranking') {
     setTitle('Ranking');
-    cleanup = mountRankingPage(main, b, c, d);
+    cleanup = mountRankingPage(main, b, c, d, /(^|&)eu(=|&|$)/.test(query));
+  } else if (a === 'conta' && !b) {
+    setTitle('Minha conta');
+    cleanup = mountConta(main);
   } else if (a === 'numeros' && !b) {
     setTitle('Números');
     cleanup = mountNumbersPage(main);
@@ -1175,6 +1179,7 @@ function route() {
     setTitle('Apoie o projeto');
     cleanup = mountApoie(main);
   } else viewNotFound();
+  document.querySelector('.me-chip')?.toggleAttribute('aria-current', a === 'conta');
   document.querySelectorAll<HTMLAnchorElement>('a[href="#/apoie"]').forEach((el) => {
     if (a === 'apoie') el.setAttribute('aria-current', 'page');
     else el.removeAttribute('aria-current');
@@ -1193,8 +1198,8 @@ function drawMeChip() {
     return;
   }
   chip.innerHTML = `<span class="me-chip-icon" aria-hidden="true">👤</span><span class="me-chip-nick">${esc(acc.nickname)}</span>`;
-  chip.setAttribute('aria-label', `Jogando como ${acc.nickname} — ver o ranking`);
-  chip.title = `Jogando como ${acc.nickname}`;
+  chip.setAttribute('aria-label', `Jogando como ${acc.nickname} — minha conta: posição no ranking, trocar apelido e chave de acesso`);
+  chip.title = `Jogando como ${acc.nickname} · minha conta`;
 }
 
 /** Créditos das fontes e o aviso "Legal Jibber Jabber" da Riot: num modal aberto pelo link do rodapé. */

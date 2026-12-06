@@ -35,7 +35,8 @@ export function nickForm(id: string, cta: string): string {
         autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" required />
       <button class="btn primary" type="submit">${esc(cta)}</button>
     </form>
-    <p class="fine" role="status" data-rk-msg>Sem cadastro nem e-mail: o apelido fica salvo neste navegador.</p>`;
+    <p class="fine" role="status" data-rk-msg>Sem cadastro nem e-mail: a conta fica salva neste navegador. Já tem conta em
+      outro aparelho? <a href="#/conta">Entre com a sua chave de acesso</a>.</p>`;
 }
 
 export function wireNickForm(box: HTMLElement, onDone: () => void) {
@@ -81,7 +82,7 @@ export function nextChangeText(iso: string, now = new Date()): string {
   return `${when} às ${hm}`;
 }
 
-function wireRenameForm(box: HTMLElement, onDone: () => void) {
+export function wireRenameForm(box: HTMLElement, onDone: () => void) {
   const toggle = box.querySelector<HTMLButtonElement>('[data-rk-rename]');
   const wrap = box.querySelector<HTMLElement>('#rk-rename');
   const form = box.querySelector<HTMLFormElement>('[data-rk-rename-form]');
@@ -254,7 +255,8 @@ function row(e: LeaderboardEntry): string {
   </li>`;
 }
 
-export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug?: string, duelSlug?: string): () => void {
+/** `focoEu`: veio de "ver no ranking" (Minha conta) — rola até a sua linha e destaca. */
+export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug?: string, duelSlug?: string, focoEu = false): () => void {
   const { tab, per, duel } = rankingTabs(tabSlug, periodSlug, duelSlug);
   let alive = true;
   const tabsHtml = TABS.map(
@@ -305,7 +307,8 @@ export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug
     accountBox.innerHTML = acc
       ? `<div class="rk-me">
           <p class="fine">Você joga como <b data-rk-me-nick>${esc(acc.nickname)}</b>.
-            <button class="link-btn" type="button" data-rk-rename aria-expanded="false" aria-controls="rk-rename">Trocar apelido</button></p>
+            <button class="link-btn" type="button" data-rk-rename aria-expanded="false" aria-controls="rk-rename">Trocar apelido</button>
+            · <a href="#/conta">Minha conta e chave de acesso</a></p>
           <div id="rk-rename" hidden>${renameForm(acc.nickname)}</div>
         </div>`
       : `<div class="rk-panel"><p class="rk-title">Entre no ranking</p>
@@ -337,6 +340,14 @@ export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug
       return;
     }
     board.innerHTML = renderBoard(r.data);
+    if (focoEu) {
+      focoEu = false;
+      const eu = board.querySelector<HTMLElement>('li.rk-row.rk-me');
+      if (eu) {
+        eu.classList.add('rk-flash');
+        eu.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      } else board.querySelector<HTMLElement>('.rk-mine, .fine')?.scrollIntoView({ block: 'center' });
+    }
   };
 
   drawAccount();

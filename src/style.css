@@ -1316,3 +1316,31 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
   .mp-jogo { grid-template-columns: 1fr; }
   .mp-nome-card { aspect-ratio: auto; min-height: 140px; }
 }
+
+/* ---------- Minha conta (#/conta) ---------- */
+.me-chip[aria-current] { color: #fff; background: var(--surface-3); border-color: rgba(255, 255, 255, 0.28); }
+.conta-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.conta-topo h1 { margin: 0; overflow-wrap: anywhere; }
+.conta-nick { flex: 1 1 260px; display: flex; flex-direction: column; align-items: flex-end; }
+.conta-nick > .fine { margin: 0; }
+.conta-nick #rk-rename { width: 100%; margin-top: 10px; }
+.conta-bloco { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.conta-bloco h2 { margin: 0 0 8px; font-size: 1.05rem; }
+.conta-bloco .muted { margin: 0 0 10px; }
+.conta-pos { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.conta-pos li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.conta-pos-per { font-weight: 700; min-width: 7.5em; }
+.conta-pos li a { margin-left: auto; font-size: 0.85rem; font-weight: 600; }
+.conta-chave { display: flex; flex-wrap: wrap; gap: 8px; }
+.conta-chave input {
+  flex: 1 1 240px; min-width: 0; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line-strong);
+  background: var(--bg); color: var(--text); font: 500 0.85rem ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.conta-passos { margin: 0 0 10px; padding-left: 1.3em; color: var(--muted); }
+.conta-passos li { margin: 2px 0; }
+.conta-outra summary { cursor: pointer; color: var(--muted); font-weight: 600; font-size: 0.88rem; }
+.conta-outra[open] summary { margin-bottom: 10px; }
+@media (max-width: 560px) { .conta-nick { align-items: stretch; } }
+/* Ranking: a sua linha, quando chega por "ver no ranking" */
+@keyframes rk-flash { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 30% { box-shadow: 0 0 0 3px var(--accent); } }
+.rk-row.rk-flash { animation: rk-flash 1.6s ease 2; }
