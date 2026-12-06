@@ -41,6 +41,11 @@ class_name = "VsRoom"
 name = "QUEUE"
 class_name = "MatchQueue"
 
+# Mapas no chat com sobreposição no OBS: só repassa o estado da página do streamer (classe MapasLiveRoom).
+[[durable_objects.bindings]]
+name = "MAPASLIVE"
+class_name = "MapasLiveRoom"
+
 [[migrations]]
 tag = "v1-salas-1x1"
 new_sqlite_classes = ["LiveRoom"]
@@ -61,9 +66,14 @@ new_sqlite_classes = ["SubathonRoom"]
 tag = "v4-salas-vs"
 new_sqlite_classes = ["VsRoom"]
 
+# Mapas no chat com sobreposição (também aplicada pelo `wrangler deploy`). As anteriores ficam intactas.
+[[migrations]]
+tag = "v5-salas-mapas-live"
+new_sqlite_classes = ["MapasLiveRoom"]
+
 # Fila do ranked (também aplicada pelo `wrangler deploy`). As anteriores ficam intactas.
 [[migrations]]
-tag = "v5-fila-ranked"
+tag = "v6-fila-ranked"
 new_sqlite_classes = ["MatchQueue"]
 
 [vars]

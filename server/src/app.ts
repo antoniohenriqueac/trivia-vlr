@@ -56,6 +56,7 @@ import { jogadorDoDiaServer, top5DoDiaServer, triviaDailyIds } from './core/dail
 import { playRoutes } from './routes/play';
 import { rankedRoutes } from './routes/ranked';
 import { closePendingRankedWeeks } from './ranked/store';
+import { semanalRoutes } from './routes/mapas-semanal';
 
 export interface Env {
   DB: D1Database;
@@ -74,6 +75,8 @@ export interface Env {
   DISCORD_CLIENT_SECRET?: string;
   /** Endereço do site, para onde o login com Discord volta (padrão: produção). */
   SITE_URL?: string;
+  /** Mapas no chat com sobreposição no OBS (só repasse de estado). */
+  MAPASLIVE?: DurableObjectNamespace;
   /** Origens extras permitidas no CORS, separadas por vírgula (opcional, em [vars]). */
   EXTRA_ORIGINS?: string;
 }
@@ -714,6 +717,51 @@ export function createApp(opts: AppOptions = {}) {
     return streamRelay(c, await vsCall(c, code, 'feeder', { key, ip: await ipKey(c) }));
   });
 
+  // ---------------------------------------------------------------- Mapas no chat: sobreposição do OBS
+  // Só repasse: a página do streamer publica o estado e a sobreposição recebe. Nada vai para o D1.
+
+  const mlCall = async (c: C, code: string, path: string, body?: unknown) => {
+    const stub = c.env.MAPASLIVE!.get(c.env.MAPASLIVE!.idFromName(code));
+    const res = await stub.fetch(`https://mapaslive/${path}`, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return { status: res.status, data: (await res.json().catch(() => ({}))) as Record<string, unknown> };
+  };
+
+  app.use('/api/mapaslive/*', async (c, next) => {
+    if (!c.env.MAPASLIVE) return err(c, 503, 'sobreposição do Mapas no chat indisponível agora');
+    return next();
+  });
+
+  /** Cria a sala. Devolve as duas chaves (streamer e sobreposição); nenhuma vai em link para o servidor. */
+  app.post('/api/mapaslive/rooms', async (c) => {
+    if (!(await writeLimit(c, 'mapaslive', 20, 3600))) return err(c, 429, 'muitas salas criadas deste IP, tente mais tarde');
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const code = newRoomCode();
+      const r = await mlCall(c, code, 'init', { code });
+      if (r.status !== 409) return streamRelay(c, r);
+    }
+    return err(c, 409, 'não deu para criar a sala, tente de novo');
+  });
+
+  /** Troca a chave (no CORPO, nunca na URL) por um ingresso de 60 s para o WebSocket. */
+  app.post('/api/mapaslive/rooms/:code/ticket', async (c) => {
+    const code = c.req.param('code').toUpperCase();
+    if (!isRoomCode(code)) return err(c, 404, 'sala não encontrada');
+    const body = (await c.req.json().catch(() => null)) as { key?: unknown } | null;
+    const key = typeof body?.key === 'string' ? body.key.slice(0, 200) : '';
+    if (!key) return err(c, 403, 'chave ausente');
+    return streamRelay(c, await mlCall(c, code, 'ticket', { key }));
+  });
+
+  app.get('/api/mapaslive/rooms/:code', async (c) => {
+    const code = c.req.param('code').toUpperCase();
+    if (!isRoomCode(code)) return err(c, 404, 'sala não encontrada');
+    return streamRelay(c, await mlCall(c, code, 'info'));
+  });
+
   /** Ranking do 1x1: vitórias e taxa de vitória. `mode` = all | trivia | jogador | top5. */
   app.get('/api/leaderboard/1x1', async (c) => {
     const t = now();
@@ -744,6 +792,12 @@ export function createApp(opts: AppOptions = {}) {
   rankedRoutes(app as never, { now, fetch: opts.fetch, originAllowed, writeLimit: (c, route, limit, windowSec) => writeLimit(c as never, route, limit, windowSec) });
 
   // ---------------------------------------------------------------- jogos (conteúdo só no servidor)
+
+  semanalRoutes(app as never, {
+    now,
+    memoryLimit: async (c, route, limit, windowMs) => memoryLimit(`${route}:${await ipKey(c as C)}`, limit, windowMs, now().getTime()),
+    writeLimit: (c, route, limit, windowSec, cost) => writeLimit(c as C, route, limit, windowSec, cost),
+  });
 
   playRoutes(app as never, {
     now,

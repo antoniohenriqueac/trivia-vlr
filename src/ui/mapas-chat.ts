@@ -1,13 +1,31 @@
 import { nomeExibido } from '../game/mapas';
-import { PREFIXO_PADRAO, RespostasChat, TEMPOS_CHAT, lerComando, ordenarPlacar, somarRodada, type LinhaPlacar } from '../game/mapas-chat';
+import {
+  PREFIXO_PADRAO,
+  RespostasChat,
+  TEMPOS_CHAT,
+  lerComando,
+  ordenarPlacar,
+  placarVsVazio,
+  pontosDoChat,
+  somarRodada,
+  somarVs,
+  vencedorPartida,
+  vencedorRodada,
+  type EstadoLive,
+  type LadoVs,
+  type LinhaPlacar,
+  type PlacarVs,
+} from '../game/mapas-chat';
 import { formatPoints } from '../game/scoring';
 import { onlineEnabled } from '../online/api';
 import { calloutsPt, mapasCallouts, mapasChatRevelar, mapasChatRodada, newSeed, type ChatRevelacao, type ChatRodada } from '../online/play';
 import { cleanChannel } from '../online/subathon';
+import { PublicadorMapas, criarSalaMapas, mapasOverlayUrl } from '../online/mapaslive';
 import { TwitchChat, type ChatStatus } from '../online/twitch-irc';
 import { esc, loadingHtml } from './html';
 import { creditosMapas, mapaDe, pistaHtml, pistaInteira, relogioRodada, urlAsset } from './mapas';
 import { minimapaHtml, montarMinimapa, type Marca, type Minimapa } from './minimapa';
+import type { Ponto } from '../game/mapas';
 
 /**
  * Mapas no chat da live (`#/mapas/chat`). O streamer mostra a foto na tela; o chat da Twitch
@@ -15,6 +33,10 @@ import { minimapaHtml, montarMinimapa, type Marca, type Minimapa } from './minim
  * resposta da rodada. No fim do tempo o servidor revela o lugar e quanto vale cada callout
  * citado (pela distância até o lugar certo); o placar soma tudo. Sem ranking e sem login:
  * o chat é lido de forma anônima, como no Streamer vs Chat.
+ *
+ * Opcional: sobreposição no OBS (sala de repasse no servidor) e "streamer contra o chat" —
+ * o streamer marca no minimapa, o chat vale pelo callout mais votado, e nenhum dos dois vê a
+ * resposta do outro até a revelação.
  */
 
 const PREF_KEY = 'trivia-vlr:mapas-chat';
@@ -22,6 +44,10 @@ interface Pref {
   canal: string;
   prefixo: string;
   segundos: number;
+  /** Streamer contra o chat (exige a sobreposição). */
+  vs: boolean;
+  /** Publicar na sobreposição do OBS. */
+  obs: boolean;
 }
 function lerPref(): Pref {
   try {
@@ -30,9 +56,11 @@ function lerPref(): Pref {
       canal: typeof p.canal === 'string' ? p.canal : '',
       prefixo: typeof p.prefixo === 'string' && p.prefixo.trim() ? p.prefixo : PREFIXO_PADRAO,
       segundos: TEMPOS_CHAT.includes(p.segundos as number) ? (p.segundos as number) : 30,
+      vs: p.vs === true,
+      obs: p.obs === true || p.vs === true,
     };
   } catch {
-    return { canal: '', prefixo: PREFIXO_PADRAO, segundos: 30 };
+    return { canal: '', prefixo: PREFIXO_PADRAO, segundos: 30, vs: false, obs: false };
   }
 }
 function gravarPref(p: Pref) {
@@ -55,6 +83,9 @@ export function mountMapasChat(root: HTMLElement): () => void {
   let chat: TwitchChat | null = null;
   let pararRelogio = () => {};
   let mm: Minimapa | null = null;
+  let sala: { code: string; hostKey: string; viewKey: string } | null = null;
+  let pub: PublicadorMapas | null = null;
+  let infoSala = 'conectando à sala…';
   const fim = () => {
     pararRelogio();
     mm?.destroy();
@@ -84,12 +115,23 @@ export function mountMapasChat(root: HTMLElement): () => void {
         <label>Tempo por rodada <select id="mc-tempo">${TEMPOS_CHAT.map(
           (s) => `<option value="${s}"${s === p.segundos ? ' selected' : ''}>${s} s</option>`,
         ).join('')}</select></label>
+        <label class="mp-chat-check"><input type="checkbox" id="mc-vs"${p.vs ? ' checked' : ''} /> <span><b>Streamer contra o chat</b> — você marca no
+          minimapa, o chat vale pelo callout mais votado. Ninguém vê a resposta do outro até o fim da rodada.</span></label>
+        <label class="mp-chat-check"><input type="checkbox" id="mc-obs"${p.obs || p.vs ? ' checked' : ''}${p.vs ? ' disabled' : ''} /> <span><b>Usar sobreposição no OBS</b> —
+          um link para a fonte de navegador, com fundo transparente. Com o streamer contra o chat ela é obrigatória: a live mostra a
+          sobreposição, não esta página.</span></label>
         <button class="btn primary" type="submit">Começar</button>
       </form>
       ${erro ? `<p class="mp-erro" role="alert">${esc(erro)}</p>` : ''}
       <p class="fine muted">O chat é lido sem login (só leitura). Partida de 10 rodadas, não entra no ranking. Dica: capture
         esta aba no OBS e deixe a lista de callouts aberta para o chat se guiar.</p>
     </section>${creditosMapas()}`;
+    const vsBox = root.querySelector<HTMLInputElement>('#mc-vs')!;
+    const obsBox = root.querySelector<HTMLInputElement>('#mc-obs')!;
+    vsBox.addEventListener('change', () => {
+      if (vsBox.checked) obsBox.checked = true;
+      obsBox.disabled = vsBox.checked;
+    });
     root.querySelector<HTMLFormElement>('[data-form]')!.addEventListener('submit', (e) => {
       e.preventDefault();
       const canal = cleanChannel(root.querySelector<HTMLInputElement>('#mc-canal')!.value);
@@ -97,7 +139,7 @@ export function mountMapasChat(root: HTMLElement): () => void {
       const prefixo = root.querySelector<HTMLInputElement>('#mc-prefixo')!.value.trim().toLowerCase() || PREFIXO_PADRAO;
       if (/\s/.test(prefixo)) return telaConfig('O comando não pode ter espaço.');
       const segundos = Number(root.querySelector<HTMLSelectElement>('#mc-tempo')!.value) || 30;
-      const pref = { canal, prefixo, segundos };
+      const pref = { canal, prefixo, segundos, vs: vsBox.checked, obs: vsBox.checked || obsBox.checked };
       gravarPref(pref);
       void comecar(pref);
     });
@@ -112,6 +154,60 @@ export function mountMapasChat(root: HTMLElement): () => void {
   let rodada: ChatRodada | null = null;
   let aberta = false;
   let statusChat: ChatStatus = 'conectando';
+  let placarVs: PlacarVs = placarVsVazio();
+  let palpiteStreamer: Ponto | null = null;
+  let fimEm: number | null = null;
+  let ultimoEstado: EstadoLive | null = null;
+
+  const lideres = () => ordenarPlacar(placar).slice(0, 5).map((l) => ({ nome: l.nome, pontos: l.pontos }));
+  /** Publica na sobreposição (se houver). `urgente` = sem esperar o limite de 1 por segundo. */
+  function publicar(e: Partial<EstadoLive>, urgente = true) {
+    if (!pub) return;
+    const base: EstadoLive = ultimoEstado ?? {
+      v: 1,
+      fase: 'espera',
+      vs: pref.vs,
+      rodada: 0,
+      total: 10,
+      atual: null,
+      fimEm: null,
+      respostas: 0,
+      streamerMarcou: false,
+      revelacao: null,
+      placarVs: null,
+      lideres: [],
+    };
+    ultimoEstado = { ...base, vs: pref.vs, placarVs: pref.vs ? placarVs : null, lideres: lideres(), ...e };
+    pub.publicar(ultimoEstado, urgente);
+  }
+
+  function salaHtml(): string {
+    if (!sala) return '';
+    const url = mapasOverlayUrl(sala.code, sala.viewKey);
+    return `<details class="card mp-obs" data-obs${ultimoEstado?.fase === 'espera' ? ' open' : ''}>
+      <summary>📺 Sobreposição do OBS <span class="muted" data-sala-info>· ${esc(infoSala)}</span></summary>
+      <p class="fine">No OBS: <b>Fonte de navegador</b> → cole o link (1280 × 720 ou maior). O fundo é transparente. Não mostre o link na live: ele
+        dá acesso à sobreposição.</p>
+      <div class="mp-obs-link"><input readonly value="${esc(url)}" aria-label="Link da sobreposição" data-obs-url />
+        <button class="btn" type="button" data-copiar>Copiar</button></div>
+    </details>`;
+  }
+
+  function ligarSala() {
+    const el = root.querySelector<HTMLElement>('[data-obs]');
+    if (!el) return;
+    const input = el.querySelector<HTMLInputElement>('[data-obs-url]')!;
+    el.querySelector('[data-copiar]')!.addEventListener('click', async (ev) => {
+      const b = ev.currentTarget as HTMLButtonElement;
+      try {
+        await navigator.clipboard.writeText(input.value);
+        b.textContent = 'Copiado!';
+      } catch {
+        input.select();
+        b.textContent = 'Use Ctrl+C';
+      }
+    });
+  }
 
   async function comecar(p: Pref) {
     pref = p;
@@ -119,9 +215,34 @@ export function mountMapasChat(root: HTMLElement): () => void {
     const [s, c] = await Promise.all([newSeed('mchat'), mapasCallouts()]);
     if (!vivo) return;
     if (!s.ok || !c.ok) return telaConfig('Não deu para falar com o servidor. Tente de novo.');
+    if (!p.obs && pub) {
+      pub.close();
+      pub = null;
+      sala = null;
+    }
+    if (p.obs && !sala) {
+      const r = await criarSalaMapas();
+      if (!vivo) return;
+      if (!r.ok) return telaConfig(`Não deu para criar a sala da sobreposição (${r.error || 'servidor fora do ar'}). Desmarque a sobreposição ou tente de novo.`);
+      sala = r.data;
+      pub = new PublicadorMapas(sala.code, sala.hostKey, ({ status, overlays, detail }) => {
+        infoSala =
+          status === 'online'
+            ? overlays
+              ? `${overlays} ${overlays === 1 ? 'sobreposição conectada' : 'sobreposições conectadas'}`
+              : 'nenhuma sobreposição aberta ainda'
+            : status === 'encerrada'
+              ? detail || 'sala encerrada'
+              : 'conectando à sala…';
+        const el = root.querySelector('[data-sala-info]');
+        if (el) el.textContent = `· ${infoSala}`;
+      });
+    }
     seed = s.data;
     callouts = c.data;
     placar = new Map();
+    placarVs = placarVsVazio();
+    ultimoEstado = null;
     chat?.close();
     chat = new TwitchChat(p.canal, {
       onStatus: (st) => {
@@ -141,7 +262,23 @@ export function mountMapasChat(root: HTMLElement): () => void {
         }
       },
     });
+    if (sala) return telaEspera();
     void abrirRodada(0);
+  }
+
+  /** Com sobreposição: tempo para colar o link no OBS antes da primeira rodada. */
+  function telaEspera() {
+    publicar({ fase: 'espera', rodada: 0, atual: null, revelacao: null });
+    root.innerHTML = `<section class="card mapas prose">
+      <p class="eyebrow">Mapas no chat${pref.vs ? ' · Streamer contra o chat' : ''}</p>
+      <h1>Prepare a sobreposição</h1>
+      <p class="lead">Coloque o link abaixo numa fonte de navegador do OBS e confira se ela aparece. ${
+        pref.vs ? 'Capture <b>só a sobreposição</b>: esta página mostra o seu marcador e não deve ir para a live.' : 'Depois é só começar.'
+      }</p>
+      <div class="mp-acoes"><button class="btn primary" type="button" data-ir>Começar a rodada 1</button></div>
+    </section>${salaHtml()}`;
+    ligarSala();
+    root.querySelector('[data-ir]')!.addEventListener('click', () => void abrirRodada(0));
   }
 
   async function abrirRodada(i: number) {
@@ -153,13 +290,17 @@ export function mountMapasChat(root: HTMLElement): () => void {
     rodada = r.data;
     respostas = new RespostasChat();
     aberta = true;
+    palpiteStreamer = null;
+    fimEm = Date.now() + pref.segundos * 1000;
     const mapa = mapaDe(r.data.atual.mapa);
     root.innerHTML = `<section class="card mapas mp-chat">
       <div class="mp-status">
         <span>Rodada <b>${i + 1}</b> de <b>${r.data.total}</b> · <b>${esc(mapa.nome)}</b></span>
         <span class="muted" data-chat-status>${STATUS[statusChat]}</span>
       </div>
-      <p class="mp-chat-cmd">Responda no chat: <code>${esc(pref.prefixo)} &lt;callout&gt;</code></p>
+      <p class="mp-chat-cmd">Responda no chat: <code>${esc(pref.prefixo)} &lt;callout&gt;</code>${
+        pref.vs ? ' · <b>Streamer:</b> marque no minimapa (as respostas do chat ficam escondidas até a revelação)' : ''
+      }</p>
       <div class="mp-jogo">
         <div class="mp-pista">${pistaHtml(r.data.atual)}<div class="mp-tempo" data-tempo></div></div>
         <div class="mp-lado">
@@ -170,8 +311,25 @@ export function mountMapasChat(root: HTMLElement): () => void {
           </div>
         </div>
       </div>
-    </section>${placarHtml()}`;
-    mm = montarMinimapa(root.querySelector<HTMLElement>('[data-minimapa]')!);
+    </section>${placarHtml()}${salaHtml()}`;
+    ligarSala();
+    mm = montarMinimapa(
+      root.querySelector<HTMLElement>('[data-minimapa]')!,
+      pref.vs
+        ? {
+            onPalpite: (p) => {
+              if (!aberta) return;
+              palpiteStreamer = p;
+              mm?.setPalpite(p);
+              const st = root.querySelector('[data-streamer]');
+              if (st) st.textContent = 'Seu palpite está marcado (pode trocar até o fim).';
+              publicar({ streamerMarcou: true });
+            },
+          }
+        : {},
+    );
+    if (!pref.vs) mm.travar(true);
+    publicar({ fase: 'rodada', rodada: i, total: r.data.total, atual: { mapa: r.data.atual.mapa, foto: r.data.atual.foto }, fimEm, respostas: 0, streamerMarcou: false, revelacao: null });
     desenharVotos();
     pararRelogio = relogioRodada(root.querySelector('[data-tempo]'), pref.segundos, () => void revelar(i));
     root.querySelector('[data-encerrar]')!.addEventListener('click', () => {
@@ -184,6 +342,12 @@ export function mountMapasChat(root: HTMLElement): () => void {
     const el = root.querySelector<HTMLElement>('[data-votos]');
     if (!el) return;
     const n = respostas.total;
+    if (ultimoEstado?.fase === 'rodada') publicar({ respostas: n }, false);
+    if (pref.vs) {
+      el.innerHTML = `<p><b>${n}</b> ${n === 1 ? 'pessoa respondeu' : 'pessoas responderam'}</p>
+        <p class="fine muted" data-streamer>${palpiteStreamer ? 'Seu palpite está marcado (pode trocar até o fim).' : 'Clique no minimapa para marcar o seu palpite.'}</p>`;
+      return;
+    }
     const top = respostas.contagem().slice(0, 5);
     el.innerHTML = `<p><b>${n}</b> ${n === 1 ? 'resposta' : 'respostas'}</p>${
       top.length ? `<ol class="mp-chat-lista">${top.map((t) => `<li>${esc(rodada ? (calloutsPt(rodada.atual.mapa)[t.callout] ?? t.callout) : t.callout)} <b>${t.votos}</b></li>`).join('')}</ol>` : ''
@@ -197,10 +361,12 @@ export function mountMapasChat(root: HTMLElement): () => void {
     const nomes = respostas.contagem().map((c) => c.callout).slice(0, 60);
     const btn = root.querySelector<HTMLButtonElement>('[data-encerrar]');
     if (btn) btn.disabled = true;
-    const r = await mapasChatRevelar(seed, i, nomes);
+    mm?.travar(true);
+    const r = await mapasChatRevelar(seed, i, nomes, pref.vs && palpiteStreamer ? [palpiteStreamer.x, palpiteStreamer.y] : null);
     if (!vivo) return;
     if (!r.ok) {
       aberta = true;
+      if (pref.vs) mm?.travar(false);
       if (btn) btn.disabled = false;
       const v = root.querySelector('[data-votos]');
       v?.insertAdjacentHTML('beforeend', `<p class="mp-erro">${esc(r.error || 'Falhou ao revelar.')} Tente de novo.</p>`);
@@ -208,10 +374,34 @@ export function mountMapasChat(root: HTMLElement): () => void {
     }
     const pts = new Map(r.data.nomes.map((n) => [n.nome, n.pontos]));
     somarRodada(placar, pessoas, pts);
-    mostrarRevelacao(r.data, pessoas.length, i);
+    let duelo: Duelo | null = null;
+    if (pref.vs) {
+      const chatR = pontosDoChat(respostas.contagem(), pts);
+      const streamer = palpiteStreamer ? (r.data.streamer?.pontos ?? 0) : null;
+      const chatPts = chatR.callout ? chatR.pontos : null;
+      placarVs = somarVs(placarVs, streamer, chatPts);
+      duelo = { streamer, chat: chatR, vencedor: vencedorRodada(streamer, chatPts) };
+    }
+    mostrarRevelacao(r.data, pessoas.length, i, duelo);
   }
 
-  function mostrarRevelacao(r: ChatRevelacao, nPessoas: number, i: number) {
+  interface Duelo {
+    streamer: number | null;
+    chat: { callout: string | null; votos: number; pontos: number };
+    vencedor: LadoVs;
+  }
+
+  const LADO: Record<LadoVs, string> = { streamer: 'Ponto do streamer!', chat: 'Ponto do chat!', empate: 'Empate na rodada' };
+
+  function dueloHtml(d: Duelo, nomePt: (en: string) => string): string {
+    return `<div class="mp-vs-rodada mp-vs-${d.vencedor}">
+        <p class="mp-vs-titulo">${LADO[d.vencedor]}</p>
+        <p><span>🎙️ Streamer</span> <b>${d.streamer === null ? 'não marcou' : `+${formatPoints(d.streamer)}`}</b></p>
+        <p><span>💬 Chat${d.chat.callout ? ` · ${esc(nomePt(d.chat.callout))} (${d.chat.votos})` : ''}</span> <b>${d.chat.callout ? `+${formatPoints(d.chat.pontos)}` : 'ninguém respondeu'}</b></p>
+      </div>`;
+  }
+
+  function mostrarRevelacao(r: ChatRevelacao, nPessoas: number, i: number, duelo: Duelo | null) {
     const rev = r.revelada;
     pararRelogio();
     const tempo = root.querySelector<HTMLElement>('[data-tempo]');
@@ -224,6 +414,7 @@ export function mountMapasChat(root: HTMLElement): () => void {
       .filter((n) => n.x !== null && n.y !== null && n.nome !== rev.nome)
       .slice(0, 8)
       .map((n) => ({ p: { x: n.x!, y: n.y! }, tipo: 'outro', rotulo: `${nomePt(n.nome)} (${votos.get(n.nome) ?? 0})` }));
+    if (duelo && palpiteStreamer) marcas.unshift({ p: palpiteStreamer, tipo: 'palpite', rotulo: 'Streamer' });
     mm?.revelar({ x: rev.x, y: rev.y }, marcas);
     const acertos = votos.get(rev.nome) ?? 0;
     const melhores = [...r.nomes].sort((a, b) => b.pontos - a.pontos).slice(0, 5);
@@ -233,6 +424,7 @@ export function mountMapasChat(root: HTMLElement): () => void {
         <p class="mp-revela-nome">${esc(nomeExibido(rev))} <span class="muted">· ${esc(mapaDe(rev.mapa).nome)}</span></p>
         <p class="mp-revela-num"><span><b>${acertos}</b> de ${nPessoas} cravaram</span></p>
       </div>
+      ${duelo ? dueloHtml(duelo, nomePt) : ''}
       ${
         melhores.length
           ? `<ol class="mp-chat-lista">${melhores
@@ -242,13 +434,41 @@ export function mountMapasChat(root: HTMLElement): () => void {
       }
       <button class="btn primary" type="button" data-prox>${ultima ? 'Ver placar final' : 'Próxima rodada'}</button>`;
     acoes.querySelector('[data-prox]')!.addEventListener('click', () => (ultima ? telaFinal() : void abrirRodada(i + 1)));
+    root.querySelector('[data-placar-vs]')?.remove();
     const pl = root.querySelector('[data-placar]');
     if (pl) pl.outerHTML = placarHtml();
+    publicar({
+      fase: 'revelacao',
+      fimEm: null,
+      respostas: nPessoas,
+      revelacao: {
+        mapa: rev.mapa,
+        rotulo: nomeExibido(rev),
+        x: rev.x,
+        y: rev.y,
+        top: melhores.map((m) => ({ rotulo: nomePt(m.nome), votos: votos.get(m.nome) ?? 0, pontos: m.pontos, x: m.x, y: m.y })),
+        streamer: duelo && palpiteStreamer ? { x: palpiteStreamer.x, y: palpiteStreamer.y, pontos: duelo.streamer ?? 0 } : null,
+        chat: duelo?.chat.callout ? { rotulo: nomePt(duelo.chat.callout), votos: duelo.chat.votos, pontos: duelo.chat.pontos } : null,
+        vencedor: duelo?.vencedor ?? null,
+        cravaram: acertos,
+      },
+    });
+  }
+
+  function placarVsHtml(final = false): string {
+    if (!pref.vs) return '';
+    const v = vencedorPartida(placarVs);
+    const titulo = final ? (v === 'streamer' ? '🎙️ O streamer venceu!' : v === 'chat' ? '💬 O chat venceu!' : 'Empate!') : 'Streamer × Chat';
+    return `<section class="card mp-vs-placar" data-placar-vs>
+      <h2>${titulo}</h2>
+      <p class="mp-vs-num"><span>🎙️ <b>${placarVs.streamer.rodadas}</b></span> <span class="muted">×</span> <span><b>${placarVs.chat.rodadas}</b> 💬</span></p>
+      <p class="fine muted">Rodadas ganhas${placarVs.empates ? ` · ${placarVs.empates} ${placarVs.empates === 1 ? 'empate' : 'empates'}` : ''} · pontos: streamer ${formatPoints(placarVs.streamer.pontos)}, chat ${formatPoints(placarVs.chat.pontos)}</p>
+    </section>`;
   }
 
   function placarHtml(final = false): string {
     const linhas = ordenarPlacar(placar).slice(0, final ? 20 : 10);
-    return `<section class="card mp-chat-placar" data-placar>
+    return `${placarVsHtml(final)}<section class="card mp-chat-placar" data-placar>
       <h2>${final ? 'Placar final' : 'Placar do chat'}</h2>
       ${
         linhas.length
@@ -272,7 +492,9 @@ export function mountMapasChat(root: HTMLElement): () => void {
       <h1>Fim de partida!</h1>
       <div class="mp-acoes"><button class="btn primary" type="button" data-de-novo>Jogar de novo</button>
         <a class="btn" href="#/mapas">Voltar aos Mapas</a></div>
-    </section>${placarHtml(true)}${creditosMapas()}`;
+    </section>${placarHtml(true)}${salaHtml()}${creditosMapas()}`;
+    ligarSala();
+    publicar({ fase: 'fim', fimEm: null, atual: null, revelacao: null });
     root.querySelector('[data-de-novo]')!.addEventListener('click', () => void comecar(pref));
   }
 
@@ -281,5 +503,6 @@ export function mountMapasChat(root: HTMLElement): () => void {
     vivo = false;
     fim();
     chat?.close();
+    pub?.close();
   };
 }

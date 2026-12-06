@@ -759,6 +759,37 @@ function startMapas(t0: TelaMapas) {
     });
 }
 
+/** Desafio semanal de mapas (`#/mapas/semanal`), em chunk separado. */
+function startMapasSemanal() {
+  setTitle('Mapas · desafio semanal');
+  const seq = viewSeq;
+  main.innerHTML = loadingHtml('Abrindo o desafio da semana…');
+  import('./ui/mapas-semanal')
+    .then(({ mountMapasSemanal }) => {
+      if (!stillOn(seq)) return;
+      cleanup = mountMapasSemanal(main, store);
+    })
+    .catch(() => {
+      if (!stillOn(seq)) return;
+      showFailure(main, { offline: true, error: '' }, () => route());
+    });
+}
+
+/** Sobreposição do OBS do Mapas no chat (`#/mapas/chat/overlay/CODIGO?k=`), em chunk separado. */
+function startMapasOverlay(code: string, query: string) {
+  setTitle(`Sobreposição Mapas ${code.toUpperCase()}`);
+  const seq = viewSeq;
+  import('./ui/mapas-overlay')
+    .then(({ mountMapasOverlay }) => {
+      if (!stillOn(seq)) return;
+      cleanup = mountMapasOverlay(main, code, query);
+    })
+    .catch(() => {
+      if (!stillOn(seq)) return;
+      showFailure(main, { offline: true, error: '' }, () => route());
+    });
+}
+
 /** Mapas no chat da live (`#/mapas/chat`), também em chunk separado. */
 function startMapasChat() {
   setTitle('Mapas no chat');
@@ -1034,7 +1065,10 @@ function viewHelp() {
         as estatísticas e o mapa de calor de cada dia. Não vale para o ranking nem para a sequência.</li>
       <li><b>1x1:</b> desafie alguém ao vivo ou por link: as mesmas fotos para os dois, 60 s por rodada.</li>
       <li><b>Chat da live</b> (<a href="#/mapas/chat">#/mapas/chat</a>): o streamer mostra a foto e o chat da Twitch responde
-        <code>!r &lt;callout&gt;</code> (ex.: <code>!r a main</code> ou <code>!r a principal</code>); cada callout citado vale pela distância até o lugar certo.</li>
+        <code>!r &lt;callout&gt;</code> (ex.: <code>!r a main</code> ou <code>!r a principal</code>); cada callout citado vale pela distância até o lugar certo. Opcional: sobreposição no OBS (link para fonte de navegador)
+        e <b>streamer contra o chat</b> (o streamer marca no minimapa; o chat vale pelo callout mais votado).</li>
+      <li><b>Desafio semanal</b> (<a href="#/mapas/semanal">#/mapas/semanal</a>): as mesmas 5 fotos a semana inteira, nas regras da
+        Extrema. Uma tentativa por apelido e ranking próprio (fora do Geral); as respostas e o mapa de calor saem quando a semana vira.</li>
     </ul>
     <a class="btn" href="#/mapas">Jogar Mapas</a>
     <h2>Ranking global</h2>
@@ -1101,7 +1135,8 @@ function route() {
   const parts = path.split('/').filter(Boolean).map(decodeURIComponent);
   const [a, b, c, d] = parts;
   // Overlay do OBS: sem topo/rodapé e com fundo transparente.
-  const isOverlay = a === 'overlay' || ((a === 'subathon' || a === 'streamer-vs-chat') && b === 'overlay');
+  const isOverlay =
+    a === 'overlay' || ((a === 'subathon' || a === 'streamer-vs-chat') && b === 'overlay') || (a === 'mapas' && b === 'chat' && c === 'overlay');
   document.body.classList.toggle('overlay', isOverlay);
   document.documentElement.classList.toggle('overlay', isOverlay);
   const nav = document.querySelector<HTMLElement>('.nav')!;
@@ -1138,6 +1173,8 @@ function route() {
   else if (a === 'mapas' && (b === 'fotos' || b === 'callouts') && isDificuldade(c) && !d)
     startMapas({ tela: 'jogo', variante: b === 'fotos' ? 'foto' : 'nome', dificuldade: c });
   else if (a === 'mapas' && b === 'chat' && !c) startMapasChat();
+  else if (a === 'mapas' && b === 'semanal' && !c) startMapasSemanal();
+  else if (a === 'mapas' && b === 'chat' && c === 'overlay' && d && !parts[4]) startMapasOverlay(d, query);
   else if (a === 'jogador' && !b) startJogador('diaria');
   else if (a === 'jogador' && b === 'livre' && !c) startJogador('livre');
   else if (a === 'ranked' && (!b || (b === 'discord' && c && !d))) {

@@ -57,7 +57,7 @@ export async function getResult(db: D1Database, playerId: string, mode: GameMode
 
 export async function getResultsOfDay(db: D1Database, playerId: string, date: string): Promise<ResultRow[]> {
   const r = await db
-    .prepare('SELECT mode, date, score, raw_score, won, attempts, data, final FROM results WHERE player_id = ? AND date = ?')
+    .prepare("SELECT mode, date, score, raw_score, won, attempts, data, final FROM results WHERE player_id = ? AND date = ? AND mode <> 'mapas_semanal'")
     .bind(playerId, date)
     .all<ResultRow>();
   return r.results;
@@ -193,7 +193,8 @@ export async function closePendingDays(db: D1Database, now: Date) {
  * a pontuação ao vivo (raridade real do momento).
  */
 export async function standings(db: D1Database, mode: GameMode | 'all', from: string, to: string, now: Date): Promise<Standing[]> {
-  const modeSql = mode === 'all' ? '' : ' AND r.mode = ?';
+  // O desafio semanal de mapas tem ranking próprio: fica fora do Geral.
+  const modeSql = mode === 'all' ? " AND r.mode <> 'mapas_semanal'" : ' AND r.mode = ?';
   const binds: unknown[] = mode === 'all' ? [from, to] : [from, to, mode];
   const rows = await db
     .prepare(

@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { RespostasChat, casarCallout, lerComando, normalizar, ordenarPlacar, somarRodada, type LinhaPlacar } from '../src/game/mapas-chat';
+import {
+  RespostasChat,
+  casarCallout,
+  lerComando,
+  lerEstadoLive,
+  normalizar,
+  ordenarPlacar,
+  placarVsVazio,
+  pontosDoChat,
+  somarRodada,
+  somarVs,
+  vencedorPartida,
+  vencedorRodada,
+  type LinhaPlacar,
+} from '../src/game/mapas-chat';
 
 const NOMES = ['A Main', 'A Site', 'A Lobby', 'Mid Top', 'Mid Bottom', 'Mid Courtyard', 'Defender Side Spawn', 'Attacker Side Spawn', 'B Garage'];
 
@@ -73,5 +87,38 @@ describe('mapas no chat', () => {
       ['ana', 1300, 1, 2],
       ['bia', 1000, 1, 1],
     ]);
+  });
+});
+
+describe('streamer contra o chat', () => {
+  const pts = new Map([
+    ['A Main', 400],
+    ['A Site', 900],
+    ['B Main', 100],
+  ]);
+  it('vale o callout mais votado; empate de votos fica com o de mais pontos; ninguém = 0', () => {
+    expect(pontosDoChat([{ callout: 'A Main', votos: 3 }, { callout: 'A Site', votos: 1 }], pts)).toEqual({ callout: 'A Main', votos: 3, pontos: 400 });
+    expect(pontosDoChat([{ callout: 'B Main', votos: 2 }, { callout: 'A Site', votos: 2 }], pts)).toEqual({ callout: 'A Site', votos: 2, pontos: 900 });
+    expect(pontosDoChat([], pts)).toEqual({ callout: null, votos: 0, pontos: 0 });
+  });
+
+  it('rodada e partida: quem não marcou vale 0; empate em rodadas decide nos pontos', () => {
+    expect(vencedorRodada(800, 400)).toBe('streamer');
+    expect(vencedorRodada(null, 10)).toBe('chat');
+    expect(vencedorRodada(null, null)).toBe('empate');
+    let p = placarVsVazio();
+    p = somarVs(p, 800, 400);
+    p = somarVs(p, 100, 900);
+    p = somarVs(p, 500, 500);
+    expect(p).toEqual({ streamer: { rodadas: 1, pontos: 1400 }, chat: { rodadas: 1, pontos: 1800 }, empates: 1 });
+    expect(vencedorPartida(p)).toBe('chat');
+  });
+
+  it('estado da sobreposição: rejeita lixo e corta listas longas', () => {
+    expect(lerEstadoLive(null)).toBeNull();
+    expect(lerEstadoLive({ v: 2, fase: 'rodada', rodada: 0, total: 10 })).toBeNull();
+    const e = lerEstadoLive({ v: 1, fase: 'rodada', rodada: 0, total: 10, lideres: Array(9).fill({ nome: 'x', pontos: 1 }) });
+    expect(e?.lideres).toHaveLength(5);
+    expect(e?.revelacao).toBeNull();
   });
 });
