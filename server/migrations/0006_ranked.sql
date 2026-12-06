@@ -19,6 +19,24 @@ CREATE TABLE oauth_states (
   expires_at  INTEGER NOT NULL
 );
 
+-- Chaves extras de uma conta: quem entra pelo Discord em outro aparelho ganha uma chave nova
+-- (a original fica só com o hash em `players`), e a chave de uma conta juntada passa a abrir a conta de destino.
+CREATE TABLE player_tokens (
+  token_hash  TEXT PRIMARY KEY,               -- SHA-256 do token Bearer
+  player_id   TEXT NOT NULL REFERENCES players(id),
+  created_at  INTEGER NOT NULL
+);
+CREATE INDEX player_tokens_player ON player_tokens (player_id);
+
+-- Login pendente: o Discord já era de OUTRA conta. O aparelho que pediu confirma (entrar, juntando
+-- ou não o histórico da conta em que estava) com um código de uso único e vida curta.
+CREATE TABLE discord_logins (
+  code_hash    TEXT PRIMARY KEY,
+  from_player  TEXT NOT NULL REFERENCES players(id),   -- conta do aparelho que pediu
+  to_player    TEXT NOT NULL REFERENCES players(id),   -- conta dona do Discord
+  expires_at   INTEGER NOT NULL
+);
+
 -- Situação de cada jogador no ranked. `rating` (Elo) é interno: serve à fila e à colocação.
 -- `league` fica NULL durante as partidas de colocação (md10); depois, 0 = Ferro … 8 = Radiante.
 CREATE TABLE ranked_players (

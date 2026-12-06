@@ -6,7 +6,11 @@ import {
   classeLiga,
   fmtAteVirada,
   getRankedMe,
+  codigoDeLogin,
+  discordLogin,
+  discordPending,
   mensagemDiscord,
+  type LoginPendente,
   nomeLiga,
   queueBeat,
   queueLeave,
@@ -47,7 +51,10 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   let relogio: number | undefined;
   let buscando = false;
   let me: RankedMe | null = null;
-  let aviso = motivoDiscord ? mensagemDiscord(motivoDiscord) : null;
+  /** O Discord já era de outra conta: código para entrar nela (e, se quiser, juntar o histórico). */
+  let entrar = codigoDeLogin(motivoDiscord);
+  let pendente: LoginPendente | null = null;
+  let aviso = motivoDiscord && !entrar ? mensagemDiscord(motivoDiscord) : null;
   // A volta do Discord não fica no endereço (recarregar não repete o aviso).
   if (motivoDiscord) history.replaceState(null, '', '#/ranked');
 
@@ -139,6 +146,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       withAccount(main.querySelector<HTMLElement>('[data-rk-conta]')!, '', 'Criar conta', () => void load());
       return;
     }
+    if (entrar && pendente) return drawEntrar(entrar, pendente);
     if (!me) {
       main.innerHTML = casca('<h1>🏅 Ranked</h1><p class="muted">Carregando a sua situação…</p>');
       return;
@@ -175,6 +183,51 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       ${grupoHtml(me)}
       ${regrasHtml()}`);
     wireFila();
+  }
+
+  /** Esse Discord já tem conta: entrar nela neste aparelho, levando ou não o histórico do apelido atual. */
+  function drawEntrar(code: string, p: LoginPendente) {
+    const tem = p.history > 0;
+    main.innerHTML = casca(`<h1>🏅 Esse Discord já tem conta</h1>
+      <p class="lead">O seu Discord está vinculado à conta <b>${esc(p.nickname)}</b>. Neste aparelho você está como <b>${esc(p.current)}</b>${
+        tem ? `, com ${p.history} resultado${p.history === 1 ? '' : 's'} no ranking` : ''
+      }.</p>
+      <div class="rk-fila">
+        ${tem ? `<button class="btn primary big" data-entrar="juntar">Entrar e juntar o histórico</button>` : ''}
+        <button class="btn ${tem ? '' : 'primary big'}" data-entrar="so">${tem ? 'Só entrar' : `Entrar como ${esc(p.nickname)}`}</button>
+        <button class="btn" data-entrar="nao">Agora não</button>
+        <p class="feedback" role="status" data-rk-fb></p></div>
+      ${
+        tem
+          ? `<p class="fine"><b>Juntar</b>: as diárias e os 1x1 de <b>${esc(p.current)}</b> passam para <b>${esc(p.nickname)}</b> e o apelido ${esc(p.current)} deixa de existir
+              (não dá para desfazer). Onde as duas contas jogaram a mesma diária, vale a de ${esc(p.nickname)}.
+              <b>Só entrar</b>: ${esc(p.current)} fica como está, mas sai deste aparelho — para voltar a ela, só com a chave de acesso (em <a href="#/conta">Conta</a>).
+              Se este aparelho ou a conta ${esc(p.current)} não são seus, não junte.</p>`
+          : ''
+      }`);
+    const fb = main.querySelector<HTMLElement>('[data-rk-fb]')!;
+    main.querySelectorAll<HTMLButtonElement>('[data-entrar]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        const modo = b.dataset.entrar;
+        if (modo === 'nao') {
+          entrar = pendente = null;
+          return void load();
+        }
+        if (modo === 'juntar' && !confirm(`Juntar o histórico de “${p.current}” em “${p.nickname}”? Não dá para desfazer.`)) return;
+        main.querySelectorAll<HTMLButtonElement>('[data-entrar]').forEach((x) => (x.disabled = true));
+        const r = await discordLogin(code, modo === 'juntar');
+        if (!alive) return;
+        if (!r.ok) {
+          main.querySelectorAll<HTMLButtonElement>('[data-entrar]').forEach((x) => (x.disabled = false));
+          fb.innerHTML = `<span class="bad">${esc(r.status === 0 ? 'Sem conexão com o servidor agora.' : r.error)}</span>`;
+          return;
+        }
+        entrar = pendente = null;
+        me = null;
+        aviso = { ok: true, text: r.data.merged ? `Pronto: você entrou como ${r.data.nickname} e o histórico foi juntado.` : `Pronto: você entrou como ${r.data.nickname}.` };
+        void load();
+      }),
+    );
   }
 
   function wireFila() {
@@ -226,6 +279,15 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   async function load() {
     draw();
     if (!getAccount()) return;
+    if (entrar && !pendente) {
+      const p = await discordPending(entrar);
+      if (!alive) return;
+      if (p.ok) pendente = p.data;
+      else {
+        entrar = null;
+        aviso = p.status === 0 ? mensagemDiscord('erro') : mensagemDiscord('expirou');
+      }
+    }
     const r = await getRankedMe();
     if (!alive) return;
     if (!r.ok) {

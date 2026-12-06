@@ -3,12 +3,30 @@ import type { D1Database, DurableObjectNamespace } from '@cloudflare/workers-typ
 import { LIGAS, MIN_PARTIDAS_SUBIR, fimDaSemana, ordenarGrupo, semanaDe, zonas } from '../core/leagues';
 import { PARTIDAS_COLOCACAO } from '../core/rating';
 import type { PlayerRow } from '../db';
-import { entryOf, groupRows, insertLink, lastClosedEntry, linkOf, linkOwner, rankedPlayer, saveOauthState, takeOauthState } from '../ranked/store';
+import {
+  addPlayerToken,
+  entryOf,
+  groupRows,
+  historyCount,
+  insertLink,
+  lastClosedEntry,
+  linkOf,
+  linkOwner,
+  mergePlayers,
+  peekDiscordLogin,
+  rankedPlayer,
+  saveDiscordLogin,
+  saveOauthState,
+  takeDiscordLogin,
+  takeOauthState,
+} from '../ranked/store';
 
 /**
  * Rotas do ranked:
  *   POST   /api/auth/discord/start     começa o vínculo com o Discord (devolve a URL de login)
  *   GET    /api/auth/discord/callback  volta do Discord: grava o vínculo e redireciona ao site
+ *   POST   /api/auth/discord/pending   o Discord já era de outra conta: mostra qual, antes de entrar
+ *   POST   /api/auth/discord/login     entra nessa conta neste aparelho (juntando ou não o histórico)
  *   GET    /api/ranked/status          público: o ranked está aberto? (Discord configurado)
  *   GET    /api/ranked/me              situação do jogador: liga, colocação, grupo da semana
  *   POST   /api/ranked/queue           entra/continua na fila (bater a cada ~2 s)
@@ -41,11 +59,20 @@ export interface RankedDeps {
 
 const PROVIDER = 'discord';
 const STATE_TTL_MS = 10 * 60_000;
+const LOGIN_TTL_MS = 10 * 60_000;
+const CODE_RE = /^[A-Za-z0-9_-]{20,100}$/;
 const DEFAULT_SITE = 'https://triviavlr.com.br';
 const discordOn = (env: RankedEnv) => !!env.DISCORD_CLIENT_ID && !!env.DISCORD_CLIENT_SECRET;
 
-function newState(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(24));
+const enc = new TextEncoder();
+/** Mesmo hash das chaves em `players.token_hash` (SHA-256 em hex). */
+async function sha256(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest('SHA-256', enc.encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function newState(bytesLen = 24): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(bytesLen));
   let bin = '';
   for (const b of bytes) bin += String.fromCharCode(b);
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -101,7 +128,14 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       const user = (await me.json()) as { id?: string; username?: string; global_name?: string | null };
       if (!user.id || !/^\d{5,30}$/.test(user.id)) return back('erro');
       const dono = await linkOwner(c.env.DB, PROVIDER, user.id);
-      if (dono) return back(dono === st.playerId ? 'ok' : 'em-uso');
+      if (dono === st.playerId) return back('ok');
+      if (dono) {
+        // Esse Discord já é de outra conta (outro aparelho, dados apagados…): a pessoa provou que é
+        // a dona. Volta com um código de uso único; o site pergunta se junta o histórico e entra.
+        const codigo = newState();
+        await saveDiscordLogin(c.env.DB, { codeHash: await sha256(codigo), from: st.playerId, to: dono, expiresAt: t + LOGIN_TTL_MS, now: t });
+        return back(`entrar-${codigo}`);
+      }
       const name = (user.global_name || user.username || '').slice(0, 64) || null;
       const ok = await insertLink(c.env.DB, { playerId: st.playerId, provider: PROVIDER, externalId: user.id, name, now: t });
       return back(ok ? 'ok' : 'em-uso');
@@ -109,6 +143,42 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       console.error('falha no login com Discord', e);
       return back('erro');
     }
+  });
+
+  /** Lê o código do corpo e confere que é do jogador do token. */
+  async function loginPendente(c: C, gastar: boolean) {
+    const player = c.get('player');
+    if (!player) return { erro: err(c, 401, 'token ausente ou inválido') };
+    const body = (await c.req.json().catch(() => null)) as { code?: unknown; merge?: unknown } | null;
+    const code = typeof body?.code === 'string' && CODE_RE.test(body.code) ? body.code : null;
+    if (!code) return { erro: err(c, 400, 'código inválido') };
+    const hash = await sha256(code);
+    const t = deps.now().getTime();
+    const olhar = await peekDiscordLogin(c.env.DB, hash, t);
+    // O código só serve ao aparelho (conta) que começou o login.
+    if (!olhar || olhar.from !== player.id) return { erro: err(c, 409, 'esse pedido de login expirou; entre com o Discord de novo') };
+    if (gastar && !(await takeDiscordLogin(c.env.DB, hash, t))) return { erro: err(c, 409, 'esse pedido de login expirou; entre com o Discord de novo') };
+    return { player, to: olhar.to, merge: body?.merge === true, t };
+  }
+
+  app.post('/api/auth/discord/pending', async (c) => {
+    const p = await loginPendente(c, false);
+    if ('erro' in p) return p.erro;
+    const alvo = await c.env.DB.prepare('SELECT nickname FROM players WHERE id = ?').bind(p.to).first<{ nickname: string }>();
+    if (!alvo) return err(c, 409, 'esse pedido de login expirou; entre com o Discord de novo');
+    return c.json({ nickname: alvo.nickname, current: p.player.nickname, history: await historyCount(c.env.DB, p.player.id) });
+  });
+
+  app.post('/api/auth/discord/login', async (c) => {
+    if (!(await deps.writeLimit(c, 'discord-login', 20, 3600))) return err(c, 429, 'muitas tentativas deste IP, tente mais tarde');
+    const p = await loginPendente(c, true);
+    if ('erro' in p) return p.erro;
+    const merged = p.merge ? await mergePlayers(c.env.DB, p.player.id, p.to, p.t) : false;
+    // Chave nova para este aparelho (a original da conta só existe em hash).
+    const token = newState(32);
+    await addPlayerToken(c.env.DB, await sha256(token), p.to, p.t);
+    const alvo = await c.env.DB.prepare('SELECT nickname FROM players WHERE id = ?').bind(p.to).first<{ nickname: string }>();
+    return c.json({ playerId: p.to, token, nickname: alvo?.nickname ?? '', merged });
   });
 
   // ---------------------------------------------------------------- situação

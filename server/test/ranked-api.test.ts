@@ -113,12 +113,65 @@ describe('vínculo com o Discord', () => {
     expect((await call('GET', '/api/ranked/me', { token: q.token })).json.discord.linked).toBe(false);
   });
 
-  it('um Discord serve a uma conta só; conta já vinculada não vincula de novo', async () => {
+  it('conta já vinculada não vincula de novo', async () => {
+    const a = await vinculado('Ana Clara', '111111');
+    expect((await call('POST', '/api/auth/discord/start', { token: a.token })).status).toBe(409);
+  });
+
+  /** Outro aparelho (conta `b`) entra com o Discord que já é da conta `a`: devolve o código de login. */
+  async function pedirLogin(bToken: string, discordId: string) {
+    const loc = (await vincular(bToken, discordId)).location!;
+    expect(loc).toMatch(/discord\/entrar-[A-Za-z0-9_-]{20,}$/);
+    return loc.split('entrar-')[1];
+  }
+  const diaria = (id: string, date: string, score: number) =>
+    db.raw.prepare("INSERT INTO results (player_id, mode, date, score, data, created_at) VALUES (?, 'top5', ?, ?, '{}', 1)").run(id, date, score);
+  const resultados = (id: string) => db.raw.prepare('SELECT date, score FROM results WHERE player_id = ? ORDER BY date').all(id);
+
+  it('Discord que já é de outra conta: entra nela neste aparelho, sem juntar', async () => {
     const a = await vinculado('Ana Clara', '111111');
     const b = await newPlayer('Beto Vlr');
-    expect((await vincular(b.token, '111111')).location).toMatch(/discord\/em-uso$/);
-    expect((await call('GET', '/api/ranked/me', { token: b.token })).json.discord.linked).toBe(false);
-    expect((await call('POST', '/api/auth/discord/start', { token: a.token })).status).toBe(409);
+    diaria(b.playerId, '2026-12-01', 500);
+    const code = await pedirLogin(b.token, '111111');
+    // O código só serve a quem pediu.
+    expect((await call('POST', '/api/auth/discord/pending', { token: a.token, body: { code } })).status).toBe(409);
+    const pend = await call('POST', '/api/auth/discord/pending', { token: b.token, body: { code } });
+    expect(pend.json).toEqual({ nickname: 'Ana Clara', current: 'Beto Vlr', history: 1 });
+    const login = await call('POST', '/api/auth/discord/login', { token: b.token, body: { code } });
+    expect(login.json).toMatchObject({ playerId: a.playerId, nickname: 'Ana Clara', merged: false });
+    // A chave nova abre a conta da Ana; a antiga dela continua valendo; o Beto fica como estava.
+    expect((await call('GET', '/api/me', { token: login.json.token })).json).toMatchObject({ playerId: a.playerId });
+    expect((await call('GET', '/api/me', { token: a.token })).json).toMatchObject({ playerId: a.playerId });
+    expect((await call('GET', '/api/me', { token: b.token })).json).toMatchObject({ playerId: b.playerId, nickname: 'Beto Vlr' });
+    expect(resultados(b.playerId)).toHaveLength(1);
+    // Uso único.
+    expect((await call('POST', '/api/auth/discord/login', { token: b.token, body: { code } })).status).toBe(409);
+  });
+
+  it('entrar juntando: o histórico do apelido passa para a conta do Discord', async () => {
+    const a = await vinculado('Ana Clara', '111111');
+    const b = await newPlayer('Beto Vlr');
+    diaria(a.playerId, '2026-12-01', 900);
+    diaria(b.playerId, '2026-12-01', 100); // mesmo dia: vale o da conta do Discord
+    diaria(b.playerId, '2026-12-02', 700);
+    const code = await pedirLogin(b.token, '111111');
+    const login = await call('POST', '/api/auth/discord/login', { token: b.token, body: { code, merge: true } });
+    expect(login.json).toMatchObject({ playerId: a.playerId, merged: true });
+    expect(resultados(a.playerId)).toEqual([
+      { date: '2026-12-01', score: 900 },
+      { date: '2026-12-02', score: 700 },
+    ]);
+    expect(resultados(b.playerId)).toHaveLength(0);
+    // A chave antiga do Beto agora abre a conta da Ana, e o apelido dele ficou livre.
+    expect((await call('GET', '/api/me', { token: b.token })).json).toMatchObject({ playerId: a.playerId, nickname: 'Ana Clara' });
+    expect((await newPlayer('Beto Vlr')).nickname).toBe('Beto Vlr');
+  });
+
+  it('conta com Discord próprio não é juntada em outra', async () => {
+    const { mergePlayers } = await import('../src/ranked/store');
+    const a = await vinculado('Ana Clara', '111111');
+    const b = await vinculado('Beto Vlr', '222222');
+    expect(await mergePlayers(db.db, b.playerId, a.playerId, 1)).toBe(false);
   });
 
   it('exige conta; sem configuração responde 503; usuário cancelou não vincula', async () => {

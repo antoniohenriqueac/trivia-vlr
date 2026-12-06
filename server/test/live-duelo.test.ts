@@ -173,9 +173,10 @@ describe('Duelo de Mapas', () => {
     expect(g.fechos).toHaveLength(MAX_RODADAS);
     const a = dueloRules.outcome(g, 0, t);
     const b = dueloRules.outcome(g, 1, t);
-    expect(a.key[0]).toBe(b.key[0]);
-    expect(a.key[1]).toBeGreaterThan(b.key[1]);
-    expect(dueloRules.reason(1, true)).toBe('tempo');
+    expect(a.key.slice(0, 2)).toEqual(b.key.slice(0, 2));
+    expect(a.key[2]).toBeGreaterThan(b.key[2]);
+    expect(dueloRules.reason(1, true)).toBe('pontos');
+    expect(dueloRules.reason(2, true)).toBe('tempo');
   });
 
   it('no motor da sala: larga, joga e decide; abandono é derrota', () => {

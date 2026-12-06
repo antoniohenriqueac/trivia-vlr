@@ -14,7 +14,16 @@ export interface PlayerRow {
 }
 
 export async function playerByTokenHash(db: D1Database, hash: string): Promise<PlayerRow | null> {
-  return db.prepare('SELECT id, nickname FROM players WHERE token_hash = ?').bind(hash).first<PlayerRow>();
+  // A chave original fica em `players`; as extras (login pelo Discord, conta juntada), em `player_tokens`.
+  return db
+    .prepare(
+      `SELECT id, nickname FROM players WHERE token_hash = ?1
+       UNION ALL
+       SELECT p.id, p.nickname FROM player_tokens t JOIN players p ON p.id = t.player_id WHERE t.token_hash = ?1
+       LIMIT 1`,
+    )
+    .bind(hash)
+    .first<PlayerRow>();
 }
 
 export async function nicknameTaken(db: D1Database, key: string): Promise<boolean> {

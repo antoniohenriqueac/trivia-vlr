@@ -1,4 +1,4 @@
-import { api, onlineEnabled } from './api';
+import { api, onlineEnabled, setAccount } from './api';
 import { saveTicket } from './live';
 
 /**
@@ -58,6 +58,26 @@ export async function rankedOpen(): Promise<boolean> {
 /** Começa o vínculo com o Discord: devolve a URL para onde mandar o navegador. */
 export const startDiscord = () => api<{ url: string }>('/api/auth/discord/start', { method: 'POST', body: {} });
 
+/** O Discord já era de outra conta: a volta do login traz "entrar-<código>". */
+export const codigoDeLogin = (motivo: string | undefined) => (motivo?.startsWith('entrar-') ? motivo.slice(7) : null);
+
+export interface LoginPendente {
+  /** Apelido da conta dona do Discord. */
+  nickname: string;
+  /** Apelido da conta deste aparelho. */
+  current: string;
+  /** Quantos resultados a conta deste aparelho tem (o que "juntar" levaria). */
+  history: number;
+}
+export const discordPending = (code: string) => api<LoginPendente>('/api/auth/discord/pending', { method: 'POST', body: { code } });
+
+/** Entra na conta do Discord neste aparelho; `merge` leva junto o histórico da conta atual. */
+export async function discordLogin(code: string, merge: boolean) {
+  const r = await api<{ playerId: string; token: string; nickname: string; merged: boolean }>('/api/auth/discord/login', { method: 'POST', body: { code, merge } });
+  if (r.ok) setAccount({ playerId: r.data.playerId, token: r.data.token, nickname: r.data.nickname });
+  return r;
+}
+
 /** Uma batida na fila. Quando vem a partida, o ingresso da sala já fica salvo. */
 export async function queueBeat() {
   const r = await api<QueueStatus>('/api/ranked/queue', { method: 'POST', body: {} });
@@ -84,7 +104,7 @@ export function mensagemDiscord(motivo: string): { ok: boolean; text: string } {
     case 'ok':
       return { ok: true, text: 'Discord vinculado! Agora é só buscar partida.' };
     case 'em-uso':
-      return { ok: false, text: 'Esse Discord já está vinculado a outra conta do Trivia VLR. Entre naquela conta (pela chave de acesso) ou use outro Discord.' };
+      return { ok: false, text: 'Esse Discord já está vinculado a outra conta do Trivia VLR. Entre com o Discord de novo para abrir aquela conta aqui.' };
     case 'cancelado':
       return { ok: false, text: 'O login com Discord foi cancelado.' };
     case 'expirou':

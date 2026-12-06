@@ -64,6 +64,80 @@ export async function takeOauthState(db: D1Database, state: string, now: number)
   return r && r.expiresAt >= now ? { playerId: r.playerId, returnTo: r.returnTo } : null;
 }
 
+// ------------------------------------------------------------------ entrar pelo Discord / juntar contas
+
+export async function saveDiscordLogin(db: D1Database, l: { codeHash: string; from: string; to: string; expiresAt: number; now: number }) {
+  await db.batch([
+    db.prepare('DELETE FROM discord_logins WHERE expires_at < ? OR from_player = ?').bind(l.now, l.from),
+    db.prepare('INSERT INTO discord_logins (code_hash, from_player, to_player, expires_at) VALUES (?, ?, ?, ?)').bind(l.codeHash, l.from, l.to, l.expiresAt),
+  ]);
+}
+
+/** Olha o login pendente sem gastar o código. */
+export async function peekDiscordLogin(db: D1Database, codeHash: string, now: number): Promise<{ from: string; to: string } | null> {
+  const r = await db.prepare('SELECT from_player AS "from", to_player AS "to", expires_at AS expiresAt FROM discord_logins WHERE code_hash = ?').bind(codeHash).first<{ from: string; to: string; expiresAt: number }>();
+  return r && r.expiresAt >= now ? { from: r.from, to: r.to } : null;
+}
+
+/** Gasta o código (uso único). */
+export async function takeDiscordLogin(db: D1Database, codeHash: string, now: number): Promise<{ from: string; to: string } | null> {
+  const r = await db
+    .prepare('DELETE FROM discord_logins WHERE code_hash = ? RETURNING from_player AS "from", to_player AS "to", expires_at AS expiresAt')
+    .bind(codeHash)
+    .first<{ from: string; to: string; expiresAt: number }>();
+  return r && r.expiresAt >= now ? { from: r.from, to: r.to } : null;
+}
+
+export async function addPlayerToken(db: D1Database, tokenHash: string, playerId: string, now: number) {
+  await db.prepare('INSERT INTO player_tokens (token_hash, player_id, created_at) VALUES (?, ?, ?)').bind(tokenHash, playerId, now).run();
+}
+
+/** Quantos resultados (diárias + 1x1) a conta tem: é o que um "juntar" traria. */
+export async function historyCount(db: D1Database, playerId: string): Promise<number> {
+  const r = await db
+    .prepare('SELECT (SELECT COUNT(*) FROM results WHERE player_id = ?1) + (SELECT COUNT(*) FROM live_results WHERE player_id = ?1) AS n')
+    .bind(playerId)
+    .first<{ n: number }>();
+  return Number(r?.n ?? 0);
+}
+
+/**
+ * Junta a conta `from` (só apelido) na conta `to` (a do Discord): diárias, respostas da Trivia,
+ * 1x1 e lives passam para `to`. Onde as duas têm resultado no mesmo dia e modo, vale o de `to`
+ * (o de `from` some). Partidas de uma contra a outra são descartadas. A conta `from` fica vazia,
+ * com o apelido liberado, e a chave dela passa a abrir `to` (os outros aparelhos dela seguem logados).
+ * Contas com ranked ou com Discord não podem ser a origem. Devolve false se recusou.
+ */
+export async function mergePlayers(db: D1Database, from: string, to: string, now: number): Promise<boolean> {
+  if (from === to) return false;
+  const preso = await db
+    .prepare('SELECT (SELECT COUNT(*) FROM player_links WHERE player_id = ?1) + (SELECT COUNT(*) FROM ranked_players WHERE player_id = ?1) AS n')
+    .bind(from)
+    .first<{ n: number }>();
+  if (Number(preso?.n ?? 0) > 0) return false;
+  const src = await db.prepare('SELECT token_hash AS h FROM players WHERE id = ?').bind(from).first<{ h: string }>();
+  if (!src) return false;
+  const vazio = `~${from}`;
+  await db.batch([
+    // Uma contra a outra: não vira partida contra si mesmo.
+    db.prepare('DELETE FROM live_results WHERE (player_id = ?1 AND opponent_id = ?2) OR (player_id = ?2 AND opponent_id = ?1)').bind(from, to),
+    // Respostas da Trivia só dos dias que `to` não jogou (junto com o resultado do dia, logo abaixo).
+    db.prepare('UPDATE OR IGNORE trivia_answers SET player_id = ?2 WHERE player_id = ?1 AND date NOT IN (SELECT date FROM results WHERE player_id = ?2 AND mode = \'trivia_daily\')').bind(from, to),
+    db.prepare('UPDATE OR IGNORE results SET player_id = ?2 WHERE player_id = ?1').bind(from, to),
+    db.prepare('DELETE FROM results WHERE player_id = ?').bind(from),
+    db.prepare('DELETE FROM trivia_answers WHERE player_id = ?').bind(from),
+    db.prepare('UPDATE live_results SET player_id = ?2 WHERE player_id = ?1').bind(from, to),
+    db.prepare('UPDATE live_results SET opponent_id = ?2 WHERE opponent_id = ?1').bind(from, to),
+    db.prepare('UPDATE stream_sessions SET host_id = ?2 WHERE host_id = ?1').bind(from, to),
+    db.prepare('UPDATE stream_sessions SET opponent_id = ?2 WHERE opponent_id = ?1').bind(from, to),
+    // A chave de `from` (e as extras dela) passam a abrir `to`; a casca fica sem chave e sem apelido.
+    db.prepare('UPDATE player_tokens SET player_id = ?2 WHERE player_id = ?1').bind(from, to),
+    db.prepare('INSERT OR IGNORE INTO player_tokens (token_hash, player_id, created_at) VALUES (?, ?, ?)').bind(src.h, to, now),
+    db.prepare('UPDATE players SET token_hash = ?2, nickname = ?3, nickname_key = ?2 WHERE id = ?1').bind(from, vazio, `conta juntada ${from.slice(0, 6)}`),
+  ]);
+  return true;
+}
+
 // ------------------------------------------------------------------ jogador
 
 export interface RankedPlayer {

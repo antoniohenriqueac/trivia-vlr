@@ -26,7 +26,7 @@ import { LATE_GRACE_MS } from './trivia';
  * o mapa escondido. O primeiro palpite corta o relógio do outro para APRESSA_MS. Fechada a
  * rodada, quem ficou mais longe perde vida: diferença de pontos × multiplicador (sequência
  * de rodadas vencidas × escalada da rodada). Acaba quando a vida de alguém zera ou em
- * MAX_RODADAS (vence quem tiver mais vida; empate, o mais rápido).
+ * MAX_RODADAS (vence quem tiver mais vida; empate, quem somou mais pontos; depois, o mais rápido).
  */
 
 export type DueloTipo = 'foto' | 'nome';
@@ -207,10 +207,11 @@ export const dueloRules: LiveRules<DueloGame> = {
     const mine = g.entries.map((r) => r[seat]);
     const timeMs = mine.reduce((s, e) => s + (e?.elapsedMs ?? 0), 0);
     const vida = g.vida[seat] ?? 0;
-    return { finished: g.over, solved: vida > 0, attempts: g.fechos.length, timeMs, score: vida, key: [vida, -timeMs] };
+    const pontos = g.fechos.reduce((s, f) => s + (f.pontos[seat] ?? 0), 0);
+    return { finished: g.over, solved: vida > 0, attempts: g.fechos.length, timeMs, score: vida, key: [vida, pontos, -timeMs] };
   },
 
-  reason: (index) => (index === 0 ? 'vida' : 'tempo'),
+  reason: (index) => (index === 0 ? 'vida' : index === 1 ? 'pontos' : 'tempo'),
 
   view(g, seat, finished): DueloView {
     const other = 1 - seat;
