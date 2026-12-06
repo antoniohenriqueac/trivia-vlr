@@ -1,0 +1,265 @@
+import { hashString } from '../../../../src/game/daily';
+import {
+  APRESSA_MS,
+  MAX_RODADAS,
+  REVELA_DUELO_MS,
+  RODADA_DUELO_MS,
+  RODADA_MAPA_OCULTO,
+  VIDA_INICIAL,
+  ZOOM_DETALHE,
+  danoDuelo,
+  multDuelo,
+  type DueloRodada,
+  type DueloView,
+} from '../../../../src/game/duelo';
+import { lerPalpites, prng, revelar, rodadaPublica, rodadasAleatorias, temFoto, type Local, type PalpiteRede } from '../../../../src/game/mapas';
+import { calloutById, dadosMapas, fotoById, fotosDasDiarias, idsMapas } from '../../core/mapas';
+import { todayBRT } from '../../core/dates';
+import type { LiveRules } from '../engine';
+import { LATE_GRACE_MS } from './trivia';
+
+/**
+ * Duelo de Mapas (a regra do ranked): rodadas sincronizadas, vida e dano.
+ *
+ * Cada rodada abre para os dois ao mesmo tempo, com o MESMO lugar: uma foto inteira, um
+ * detalhe da foto, só o nome de um callout ou (das rodadas finais em diante) uma foto com
+ * o mapa escondido. O primeiro palpite corta o relógio do outro para APRESSA_MS. Fechada a
+ * rodada, quem ficou mais longe perde vida: diferença de pontos × multiplicador (sequência
+ * de rodadas vencidas × escalada da rodada). Acaba quando a vida de alguém zera ou em
+ * MAX_RODADAS (vence quem tiver mais vida; empate, o mais rápido).
+ */
+
+export type DueloTipo = 'foto' | 'nome';
+
+export interface DueloItem {
+  id: string;
+  /** Fotos e callouts dividem ids: o tipo diz qual dos dois é. */
+  tipo: DueloTipo;
+  zoom: number;
+  oculto: boolean;
+}
+
+export interface DueloEntry {
+  p: PalpiteRede;
+  done: boolean;
+  /** Tempo até o palpite (ms); sem palpite = a rodada inteira. */
+  elapsedMs: number | null;
+}
+
+export interface DueloFecho {
+  pontos: number[];
+  /** Assento que levou o dano (null = empate). */
+  alvo: number | null;
+  dano: number;
+  mult: number;
+}
+
+export interface DueloGame {
+  sal: string;
+  itens: DueloItem[];
+  startsAt: number;
+  round: number;
+  roundStart: number;
+  roundEnd: number;
+  revealUntil: number | null;
+  /** entries[rodada][assento] */
+  entries: DueloEntry[][];
+  fechos: DueloFecho[];
+  vida: number[];
+  sequencia: number[];
+  over: boolean;
+}
+
+const emptyEntry = (): DueloEntry => ({ p: null, done: false, elapsedMs: null });
+
+/** Chave de um item em `evitar` / na lista de vistos: "f:<id>" (foto) ou "c:<id>" (callout). */
+export const chaveItem = (it: Pick<DueloItem, 'id' | 'tipo'>) => `${it.tipo === 'foto' ? 'f' : 'c'}:${it.id}`;
+
+export const localDoItem = (it: Pick<DueloItem, 'id' | 'tipo'>): Local => (it.tipo === 'foto' ? fotoById(it.id) : calloutById(it.id))!;
+
+/**
+ * Sorteio da partida: fotos e callouts misturados, mapas diferentes enquanto houver, fora das
+ * diárias de mapas e de `evitar` (chaves de `chaveItem`: o que os dois viram em partidas recentes).
+ * O mesmo lugar não aparece duas vezes (como foto e como callout) na mesma partida.
+ */
+export function dueloItens(seed: string, now: number, cal: Parameters<typeof fotosDasDiarias>[1], evitar: string[] = [], horizonDays = 1): DueloItem[] {
+  const fora = [...fotosDasDiarias(todayBRT(new Date(now)), cal, horizonDays).map((id) => `f:${id}`), ...evitar];
+  const rand = prng(hashString(`duelo|${seed}`));
+  // O sorteio trabalha com ids únicos ("f:"/"c:"); o id de verdade volta no item.
+  const pool: Local[] = [...dadosMapas.fotos.map((l) => ({ ...l, id: `f:${l.id}` })), ...dadosMapas.callouts.map((l) => ({ ...l, id: `c:${l.id}` }))];
+  const vistos = new Set<string>();
+  const locais = rodadasAleatorias(pool, MAX_RODADAS * 2, fora, rand)
+    .filter((l) => {
+      const base = l.id.slice(2);
+      if (vistos.has(base)) return false;
+      vistos.add(base);
+      return true;
+    })
+    .slice(0, MAX_RODADAS);
+  return locais.map((l, i) => {
+    const id = l.id.slice(2);
+    if (!temFoto(l)) return { id, tipo: 'nome', zoom: 1, oculto: false };
+    const oculto = i >= RODADA_MAPA_OCULTO;
+    // Metade das fotos vem como detalhe (recorte); com o mapa escondido, sempre a foto inteira.
+    const detalhe = rand() < 0.5;
+    return { id, tipo: 'foto', zoom: !oculto && detalhe ? ZOOM_DETALHE : 1, oculto };
+  });
+}
+
+const lastRound = (g: DueloGame) => g.round === g.itens.length - 1;
+
+function closeRound(g: DueloGame, at: number) {
+  const l = localDoItem(g.itens[g.round]);
+  const es = g.entries[g.round];
+  for (const e of es) {
+    if (!e.done) {
+      e.done = true;
+      e.elapsedMs = Math.max(0, g.roundEnd - g.roundStart);
+    }
+  }
+  const pontos = es.map((e) => revelar(l, e.p).pontos);
+  const fecho: DueloFecho = { pontos, alvo: null, dano: 0, mult: 1 };
+  if (pontos.length === 2 && pontos[0] !== pontos[1]) {
+    const v = pontos[0] > pontos[1] ? 0 : 1;
+    fecho.mult = multDuelo(g.round, g.sequencia[v]);
+    fecho.dano = danoDuelo(pontos[v], pontos[1 - v], fecho.mult);
+    fecho.alvo = 1 - v;
+    g.vida[1 - v] = Math.max(0, g.vida[1 - v] - fecho.dano);
+    g.sequencia[v] += 1;
+    g.sequencia[1 - v] = 0;
+  }
+  g.fechos[g.round] = fecho;
+  g.revealUntil = at + REVELA_DUELO_MS;
+  if (g.vida.some((v) => v <= 0) || lastRound(g)) g.over = true;
+}
+
+export const dueloRules: LiveRules<DueloGame> = {
+  mode: 'duelo',
+  maxMs: MAX_RODADAS * (RODADA_DUELO_MS + LATE_GRACE_MS + REVELA_DUELO_MS) + 10_000,
+
+  create({ seed, startsAt, seats, cal, pickAt, horizonDays, evitar }) {
+    return {
+      sal: hashString(`duelo-sal|${seed}`).toString(36),
+      itens: dueloItens(seed, pickAt ?? startsAt, cal, evitar, horizonDays),
+      startsAt,
+      round: 0,
+      roundStart: startsAt,
+      roundEnd: startsAt + RODADA_DUELO_MS,
+      revealUntil: null,
+      entries: [Array.from({ length: seats }, emptyEntry)],
+      fechos: [],
+      vida: Array.from({ length: seats }, () => VIDA_INICIAL),
+      sequencia: Array.from({ length: seats }, () => 0),
+      over: false,
+    };
+  },
+
+  move(g, seat, msg, now) {
+    if (msg.t !== 'pin') return { ok: false, error: 'jogada desconhecida' };
+    const e = g.entries[g.round]?.[seat];
+    if (!e || g.over) return { ok: false, error: 'a partida já acabou' };
+    if (msg.round !== g.round || g.revealUntil !== null || now < g.roundStart || now > g.roundEnd + LATE_GRACE_MS) {
+      return { ok: false, error: 'essa rodada já fechou' };
+    }
+    if (e.done) return { ok: false, error: 'você já palpitou nesta rodada' };
+    const item = g.itens[g.round];
+    const lido = lerPalpites([msg.p ?? null], 1, item.oculto && msg.p != null ? idsMapas : undefined);
+    if (typeof lido === 'string') return { ok: false, error: lido };
+    const at = Math.min(now, g.roundEnd);
+    e.p = lido[0];
+    e.done = true;
+    e.elapsedMs = at - g.roundStart;
+    if (g.entries[g.round].every((x) => x.done)) closeRound(g, now);
+    // Primeiro palpite: o outro tem só APRESSA_MS (nunca mais do que já tinha).
+    else g.roundEnd = Math.min(g.roundEnd, at + APRESSA_MS);
+    return { ok: true, changed: true, reply: { kind: 'ok' } };
+  },
+
+  tick(g, now) {
+    let changed = false;
+    for (let guard = 0; guard < 2 * g.itens.length + 2; guard++) {
+      if (g.revealUntil === null && now >= g.roundEnd + LATE_GRACE_MS) {
+        closeRound(g, g.roundEnd + LATE_GRACE_MS);
+        changed = true;
+      } else if (g.revealUntil !== null && !g.over && now >= g.revealUntil) {
+        g.roundStart = g.revealUntil;
+        g.roundEnd = g.roundStart + RODADA_DUELO_MS;
+        g.revealUntil = null;
+        g.round += 1;
+        g.entries.push(g.entries[0].map(emptyEntry));
+        changed = true;
+      } else break;
+    }
+    return changed;
+  },
+
+  wake(g) {
+    if (g.revealUntil === null) return g.roundEnd + LATE_GRACE_MS;
+    return g.over ? null : g.revealUntil;
+  },
+
+  isOver: (g) => g.over,
+
+  // O duelo não existe por link (precisa dos dois ao mesmo tempo): nunca é chamado.
+  combine: (games, base) => games[base]!,
+
+  outcome(g, seat) {
+    const mine = g.entries.map((r) => r[seat]);
+    const timeMs = mine.reduce((s, e) => s + (e?.elapsedMs ?? 0), 0);
+    const vida = g.vida[seat] ?? 0;
+    return { finished: g.over, solved: vida > 0, attempts: g.fechos.length, timeMs, score: vida, key: [vida, -timeMs] };
+  },
+
+  reason: (index) => (index === 0 ? 'vida' : 'tempo'),
+
+  view(g, seat, finished): DueloView {
+    const other = 1 - seat;
+    const closed = g.revealUntil !== null || finished;
+    const item = g.itens[g.round];
+    const es = g.entries[g.round] ?? [];
+    const rodadas: DueloRodada[] = g.fechos.map((f, i) => {
+      const l = localDoItem(g.itens[i]);
+      const me = revelar(l, g.entries[i][seat]?.p ?? null);
+      const op = revelar(l, g.entries[i][other]?.p ?? null);
+      return {
+        ...me,
+        zoom: g.itens[i].zoom,
+        oculto: g.itens[i].oculto,
+        opp: { palpite: op.palpite, dist: op.dist, pontos: op.pontos, ...(op.mapaErrado ? { mapaErrado: op.mapaErrado } : {}) },
+        alvo: f.alvo === null ? null : f.alvo === seat ? 'me' : 'opp',
+        dano: f.dano,
+        mult: f.mult,
+      };
+    });
+    return {
+      total: g.itens.length,
+      round: g.round,
+      roundStart: g.roundStart,
+      roundEnd: g.roundEnd,
+      revealUntil: g.revealUntil,
+      vidaMax: VIDA_INICIAL,
+      vida: { me: g.vida[seat] ?? 0, opp: g.vida[other] ?? 0 },
+      sequencia: { me: g.sequencia[seat] ?? 0, opp: g.sequencia[other] ?? 0 },
+      // Com a rodada fechada, o que interessa é o multiplicador da PRÓXIMA.
+      mult: { me: multDuelo(g.round + (closed ? 1 : 0), g.sequencia[seat] ?? 0), opp: multDuelo(g.round + (closed ? 1 : 0), g.sequencia[other] ?? 0) },
+      sal: g.sal,
+      // Do oponente, com a rodada aberta: só se já palpitou. O palpite aparece quando ela fecha.
+      atual: closed
+        ? null
+        : {
+            ...rodadaPublica(localDoItem(item), item.oculto),
+            zoom: item.zoom,
+            oculto: item.oculto,
+            euPalpitei: !!es[seat]?.done,
+            oppPalpitou: !!es[other]?.done,
+          },
+      rodadas,
+    };
+  },
+
+  summary: (g) => ({
+    itens: g.itens,
+    rodadas: g.entries.slice(0, g.fechos.length).map((r, i) => ({ palpites: r.map((e) => e.p), tempos: r.map((e) => e.elapsedMs), ...g.fechos[i] })),
+    vida: g.vida,
+  }),
+};

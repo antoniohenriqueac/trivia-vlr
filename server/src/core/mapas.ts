@@ -10,6 +10,7 @@ import {
   RODADAS_MAPAS,
   type DadosMapas,
   type Local,
+  type LocalCallout,
   type LocalFoto,
   type Variante,
 } from '../../../src/game/mapas';
@@ -25,6 +26,14 @@ const porId = new Map<string, Local>([...dadosMapas.fotos, ...dadosMapas.callout
 /** Ids dos mapas (o que vale como "mapa escolhido" na Extrema). */
 export const idsMapas: readonly string[] = dadosMapas.mapas.map((m) => m.id);
 export const localById = (id: string) => porId.get(id);
+/**
+ * Fotos e callouts dividem ids (o mesmo lugar pode ter foto E callout), e `localById` devolve o
+ * callout nesses casos. Quem mistura os dois tipos (o duelo) procura por tipo.
+ */
+const fotoPorId = new Map<string, LocalFoto>(dadosMapas.fotos.map((l) => [l.id, l]));
+const calloutPorId = new Map<string, LocalCallout>(dadosMapas.callouts.map((l) => [l.id, l]));
+export const fotoById = (id: string) => fotoPorId.get(id);
+export const calloutById = (id: string) => calloutPorId.get(id);
 
 /** As 5 fotos da diária de mapas (com o sal secreto do calendário a partir de `cal.since`, como as outras diárias). */
 export function mapasDoDiaServer(date: string, cal: Calendar | null | undefined): LocalFoto[] {

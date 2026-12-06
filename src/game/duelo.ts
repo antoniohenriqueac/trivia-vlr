@@ -1,0 +1,90 @@
+import type { PalpiteRede, RodadaPublica, RodadaRevelada } from './mapas';
+
+/**
+ * Duelo de Mapas (a regra do modo ranked): os dois veem o MESMO lugar ao mesmo tempo e
+ * marcam no minimapa. Quem chega mais perto tira vida do outro: o dano é a diferença de
+ * pontos da rodada vezes o multiplicador. O primeiro palpite aperta o relógio do outro
+ * (APRESSA_MS). Acaba quando a vida de alguém zera, ou em MAX_RODADAS.
+ *
+ * Aqui ficam só constantes, contas puras e os tipos do que o servidor mostra — nada de gabarito.
+ */
+
+export const VIDA_INICIAL = 6000;
+/** Tempo máximo de uma rodada, enquanto ninguém palpitou. */
+export const RODADA_DUELO_MS = 40_000;
+/** Depois do primeiro palpite, quanto tempo sobra para o outro. */
+export const APRESSA_MS = 10_000;
+/** Pausa entre rodadas, com os dois palpites e o dano na tela. */
+export const REVELA_DUELO_MS = 6_000;
+/** Teto de rodadas: chegou aqui, vence quem tiver mais vida. */
+export const MAX_RODADAS = 15;
+/** Até esta rodada (1-based) o multiplicador da rodada é ×1; depois sobe PASSO_RODADA por rodada. */
+export const RODADAS_SEM_ESCALADA = 5;
+export const PASSO_RODADA = 0.5;
+export const PASSO_SEQUENCIA = 0.5;
+export const TETO_SEQUENCIA = 3;
+/** Zoom das rodadas de "detalhe" (recorte da foto). */
+export const ZOOM_DETALHE = 2.5;
+/** A partir desta rodada (0-based) as fotos vêm com o mapa escondido. */
+export const RODADA_MAPA_OCULTO = 5;
+
+/** Multiplicador pela sequência: `vitorias` = rodadas seguidas que o jogador JÁ tinha vencido antes desta. */
+export const multSequencia = (vitorias: number) => Math.min(TETO_SEQUENCIA, 1 + PASSO_SEQUENCIA * Math.max(0, vitorias));
+
+/** Multiplicador da rodada (0-based): ×1 nas primeiras, depois cresce para a partida acabar. */
+export const multRodada = (rodada: number) => 1 + PASSO_RODADA * Math.max(0, rodada + 1 - RODADAS_SEM_ESCALADA);
+
+/** Multiplicador total de uma rodada vencida por quem tinha `vitorias` seguidas. */
+export const multDuelo = (rodada: number, vitorias: number) => multSequencia(vitorias) * multRodada(rodada);
+
+/** Dano da rodada: diferença de pontos × multiplicador (arredondado). */
+export const danoDuelo = (pontosVencedor: number, pontosPerdedor: number, mult: number) =>
+  Math.max(0, Math.round((pontosVencedor - pontosPerdedor) * mult));
+
+/** "×1,5" */
+export const fmtMult = (m: number) => `×${String(Math.round(m * 100) / 100).replace('.', ',')}`;
+
+// ---------------------------------------------------------------- o que o servidor mostra
+
+/** Rodada em jogo (sem posição). */
+export interface DueloAtual extends RodadaPublica {
+  /** 1 = foto inteira; maior = recorte (o mesmo para os dois, sorteado por `sal`). */
+  zoom: number;
+  /** Mapa escondido: o palpite precisa trazer o mapa escolhido. */
+  oculto: boolean;
+  euPalpitei: boolean;
+  oppPalpitou: boolean;
+}
+
+/** Rodada fechada: a resposta, os dois palpites e o dano. */
+export interface DueloRodada extends RodadaRevelada {
+  zoom: number;
+  oculto: boolean;
+  opp: Pick<RodadaRevelada, 'palpite' | 'dist' | 'pontos' | 'mapaErrado'>;
+  /** Quem levou o dano (null = empate na rodada). */
+  alvo: 'me' | 'opp' | null;
+  dano: number;
+  mult: number;
+}
+
+export interface DueloView {
+  total: number;
+  /** Rodada atual (0-based). */
+  round: number;
+  roundStart: number;
+  roundEnd: number;
+  /** Rodada fechada: mostrando a resposta até este instante. */
+  revealUntil: number | null;
+  vidaMax: number;
+  vida: { me: number; opp: number };
+  /** Rodadas seguidas vencidas por cada um. */
+  sequencia: { me: number; opp: number };
+  /** Multiplicador se EU vencer a rodada em jogo (ou a próxima, com a rodada fechada) / se o oponente vencer. */
+  mult: { me: number; opp: number };
+  /** Sal público do recorte das fotos (igual para os dois). */
+  sal: string;
+  atual: DueloAtual | null;
+  rodadas: DueloRodada[];
+}
+
+export type PalpiteDuelo = PalpiteRede;

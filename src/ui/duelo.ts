@@ -1,0 +1,265 @@
+import { APRESSA_MS, RODADA_DUELO_MS, fmtMult, type DueloRodada, type DueloView } from '../game/duelo';
+import { REGRAS_DIARIO, nomeExibido, type PalpiteRede, type Ponto } from '../game/mapas';
+import { formatPoints } from '../game/scoring';
+import { esc } from './html';
+import { MAPAS, mapaDe, pistaHtml, pistaInteira, urlAsset } from './mapas';
+import { minimapaHtml, montarMinimapa, type Marca, type Minimapa } from './minimapa';
+
+/**
+ * Tela do Duelo de Mapas (a partida do ranked; também jogável no 1x1 por código).
+ * O servidor manda a `DueloView`; aqui só se desenha e se manda o palpite. O estado local
+ * é o que ainda não foi enviado: o ponto marcado e, no mapa escondido, o mapa escolhido.
+ */
+
+export interface DueloHost {
+  /** Onde a partida é desenhada. */
+  root: HTMLElement;
+  /** Manda a jogada; false = sem conexão. */
+  move(m: Record<string, unknown>): boolean;
+  /** Pede o estado de novo (alarme do servidor atrasado). */
+  sync(): void;
+  /** Redesenha (mudou o estado local, não o do servidor). */
+  redraw(): void;
+  meName(): string;
+  oppName(): string;
+}
+
+const toPonto = (p: PalpiteRede): Ponto | null => (p ? { x: p[0], y: p[1] } : null);
+const pct = (vida: number, max: number) => Math.max(0, Math.min(100, (vida / max) * 100));
+
+/** Barra de vida de um lado. `golpe` = dano que acabou de levar (pisca). */
+export function vidaHtml(nome: string, vida: number, max: number, opts: { mine?: boolean; golpe?: number; sequencia?: number } = {}): string {
+  return `<div class="du-vida${opts.mine ? ' du-me' : ''}${vida <= 0 ? ' du-zerou' : ''}${opts.golpe ? ' du-golpe' : ''}">
+      <span class="du-vida-nome">${esc(nome)}${opts.mine ? ' <span class="you">você</span>' : ''}${
+        opts.sequencia && opts.sequencia > 1 ? ` <span class="du-seq" title="Rodadas seguidas vencidas">🔥 ${opts.sequencia}</span>` : ''
+      }</span>
+      <span class="du-vida-barra" role="meter" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${vida}" aria-label="Vida de ${esc(nome)}">
+        <span style="width:${pct(vida, max)}%"></span></span>
+      <b class="du-vida-num">${formatPoints(vida)}${opts.golpe ? ` <small class="du-dano">−${formatPoints(opts.golpe)}</small>` : ''}</b>
+    </div>`;
+}
+
+const distTexto = (r: Pick<DueloRodada, 'dist' | 'mapaErrado' | 'palpite'>) =>
+  r.mapaErrado ? `mapa errado (${esc(mapaDe(r.mapaErrado).nome)})` : r.dist === null ? 'sem palpite' : `a ${r.dist} px`;
+
+export function criarDuelo(h: DueloHost) {
+  let rodada = -1;
+  let palpite: Ponto | null = null;
+  let mapaEscolhido = '';
+  let enviando = false;
+  let mm: Minimapa | null = null;
+  let lastSync = 0;
+
+  const novaRodada = (g: DueloView) => {
+    if (rodada === g.round) return;
+    rodada = g.round;
+    palpite = null;
+    mapaEscolhido = '';
+    enviando = false;
+  };
+
+  /** Muda quando a área principal precisa ser redesenhada. */
+  function key(g: DueloView): string {
+    return `${g.round}|${g.revealUntil !== null}|${g.atual?.euPalpitei ? 1 : 0}|${mapaEscolhido}`;
+  }
+
+  function placar(g: DueloView, ultima: DueloRodada | null): string {
+    const golpe = (quem: 'me' | 'opp') => (ultima && ultima.alvo === quem ? ultima.dano : 0);
+    return `<div class="du-placar">
+        ${vidaHtml(h.meName(), g.vida.me, g.vidaMax, { mine: true, golpe: golpe('me'), sequencia: g.sequencia.me })}
+        ${vidaHtml(h.oppName(), g.vida.opp, g.vidaMax, { golpe: golpe('opp'), sequencia: g.sequencia.opp })}
+      </div>
+      <p class="mp-status"><span>Rodada <b>${g.round + 1}</b></span>
+        <span class="du-mult" title="Dano = diferença de pontos × multiplicador. Cresce com rodadas seguidas vencidas e nas rodadas finais.">
+          ${ultima ? 'Próxima rodada · se' : 'Se'} você vencer: <b>${fmtMult(g.mult.me)}</b> · se ${esc(h.oppName())} vencer: <b>${fmtMult(g.mult.opp)}</b></span></p>`;
+  }
+
+  function html(g: DueloView): string {
+    novaRodada(g);
+    if (g.revealUntil !== null || !g.atual) {
+      const r = g.rodadas[g.rodadas.length - 1];
+      if (!r) return '<p class="muted">Carregando a rodada…</p>';
+      const mapa = mapaDe(r.mapa);
+      const golpe =
+        r.alvo === null
+          ? 'Empate na rodada: ninguém perde vida.'
+          : r.alvo === 'opp'
+            ? `Você tirou <b>${formatPoints(r.dano)}</b> de vida de ${esc(h.oppName())}`
+            : `${esc(h.oppName())} tirou <b>${formatPoints(r.dano)}</b> da sua vida`;
+      const conta = r.alvo === null ? '' : ` <small>(${formatPoints(Math.abs(r.pontos - r.opp.pontos))} de diferença ${fmtMult(r.mult)})</small>`;
+      return `<div class="mapas live-mapas duelo">${placar(g, r)}
+        <div class="mp-jogo"><div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}</div>
+          <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
+            <div class="mp-acoes"><div class="mp-revela du-revela" role="status">
+              <p class="mp-revela-nome">${esc(nomeExibido(r))} <span class="muted">· ${esc(mapa.nome)}</span></p>
+              <p class="mp-revela-num"><span>Você: <b>${distTexto(r)}</b></span><span class="mp-revela-pts">${formatPoints(r.pontos)} pts</span></p>
+              <p class="mp-revela-num"><span>${esc(h.oppName())}: <b>${distTexto(r.opp)}</b></span><span class="mp-revela-pts">${formatPoints(r.opp.pontos)} pts</span></p>
+              <p class="du-golpe-txt${r.alvo === 'me' ? ' bad' : ''}">${golpe}${conta}</p>
+            </div></div>
+            <p class="live-pulse">Próxima rodada em <b data-du-next></b>…</p></div></div></div>`;
+    }
+    const a = g.atual;
+    const regras = { ...REGRAS_DIARIO, nome: 'Detalhe', zoom: a.zoom };
+    const idMapa = a.oculto ? mapaEscolhido : a.mapa;
+    const mapa = idMapa ? mapaDe(idMapa) : null;
+    const lado = a.euPalpitei
+      ? `<p class="mp-mapa">${mapa ? `Mapa: <b>${esc(mapa.nome)}</b>` : 'Mapa escondido'}</p>${mapa ? minimapaHtml(mapa, urlAsset(mapa.minimapa)) : ''}
+          <div class="mp-acoes"><button class="btn big mp-confirmar" disabled>Palpite enviado ✓</button></div>`
+      : !mapa
+        ? `<p class="mp-mapa">Mapa: <b>???</b></p>
+          <div class="mp-escolha-mapa" role="group" aria-label="Qual é o mapa?">
+            <p class="mp-escolha-tit">Mapa escondido: qual é o mapa? <small>(mapa errado vale 0)</small></p>
+            <div class="mp-mapas-grade">${MAPAS.map((m) => `<button type="button" class="btn mp-mapa-btn" data-du-mapa="${esc(m.id)}">${esc(m.nome)}</button>`).join('')}</div>
+          </div>`
+        : `<p class="mp-mapa">${a.oculto ? 'Seu palpite: ' : 'Mapa: '}<b>${esc(mapa.nome)}</b>${
+            a.oculto ? ' <button type="button" class="btn small ghost mp-trocar" data-du-trocar>Trocar mapa</button>' : ''
+          }</p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
+          <div class="mp-acoes"><button class="btn primary big mp-confirmar" data-act="du-pin" disabled>Clique no minimapa</button></div>`;
+    return `<div class="mapas live-mapas duelo">${placar(g, null)}
+      <div class="mp-jogo"><div class="mp-pista">${pistaHtml(a, regras, g.sal)}
+          <div class="mp-tempo"><span class="mp-tempo-barra"><span data-du-bar></span></span><b data-du-sec></b></div>
+          <p class="du-aviso" role="status" aria-live="polite" data-du-aviso></p></div>
+        <div class="mp-lado">${lado}<p class="feedback" role="status" aria-live="polite" data-fb></p></div></div></div>`;
+  }
+
+  function wire(g: DueloView) {
+    mm?.destroy();
+    mm = null;
+    const el = h.root.querySelector<HTMLElement>('[data-minimapa]');
+    if (g.revealUntil !== null || !g.atual) {
+      const r = g.rodadas[g.rodadas.length - 1];
+      if (!el || !r) return;
+      pistaInteira(h.root);
+      mm = montarMinimapa(el);
+      const marcas: Marca[] = [];
+      // Palpite em outro mapa (mapa escondido) não tem lugar neste minimapa.
+      const meu = r.mapaErrado ? null : toPonto(r.palpite);
+      const dele = r.opp.mapaErrado ? null : toPonto(r.opp.palpite);
+      if (dele) marcas.push({ p: dele, tipo: 'outro', rotulo: h.oppName() });
+      if (meu) marcas.push({ p: meu, tipo: 'palpite', rotulo: 'Você' });
+      mm.revelar(r, marcas);
+      return;
+    }
+    const a = g.atual;
+    h.root.querySelectorAll<HTMLButtonElement>('[data-du-mapa]').forEach((b) =>
+      b.addEventListener('click', () => {
+        mapaEscolhido = b.dataset.duMapa!;
+        palpite = null;
+        h.redraw();
+      }),
+    );
+    h.root.querySelector('[data-du-trocar]')?.addEventListener('click', () => {
+      mapaEscolhido = '';
+      palpite = null;
+      h.redraw();
+    });
+    if (!el) return;
+    const btn = h.root.querySelector<HTMLButtonElement>('[data-act="du-pin"]');
+    const enviar = () => {
+      if (!palpite || enviando || a.euPalpitei) return;
+      enviando = true;
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Enviando…';
+      }
+      const p = a.oculto ? [palpite.x, palpite.y, mapaEscolhido] : [palpite.x, palpite.y];
+      if (!h.move({ t: 'pin', round: g.round, p })) enviando = false;
+    };
+    mm = montarMinimapa(el, {
+      onPalpite: a.euPalpitei
+        ? undefined
+        : (p) => {
+            palpite = p;
+            if (btn && !enviando) {
+              btn.disabled = false;
+              btn.textContent = 'Confirmar palpite';
+            }
+          },
+      onConfirmar: enviar,
+    });
+    btn?.addEventListener('click', enviar);
+    if (palpite) {
+      mm.setPalpite(palpite);
+      if (btn && !enviando && !a.euPalpitei) {
+        btn.disabled = false;
+        btn.textContent = 'Confirmar palpite';
+      }
+    }
+    if (a.euPalpitei) mm.travar(true);
+    const f = h.root.querySelector<HTMLImageElement>('[data-foto]');
+    if (f && !f.complete) f.decoding = 'sync';
+  }
+
+  /** Relógio e avisos, pelo relógio do servidor (não redesenha a tela). */
+  function tick(g: DueloView, now: number) {
+    const next = h.root.querySelector<HTMLElement>('[data-du-next]');
+    if (next && g.revealUntil !== null) {
+      const left = g.revealUntil - now;
+      next.textContent = `${Math.max(0, Math.ceil(left / 1000))}s`;
+      if (left <= -1500) pedirEstado();
+    }
+    const bar = h.root.querySelector<HTMLElement>('[data-du-bar]');
+    const sec = h.root.querySelector<HTMLElement>('[data-du-sec]');
+    if (!bar || !sec || !g.atual) return;
+    const left = Math.max(0, g.roundEnd - now);
+    bar.style.width = `${Math.min(100, (left / RODADA_DUELO_MS) * 100)}%`;
+    sec.textContent = `${Math.ceil(left / 1000)}s`;
+    const pressa = g.atual.oppPalpitou !== g.atual.euPalpitei;
+    sec.closest('.mp-tempo')?.classList.toggle('mp-tempo-fim', left < APRESSA_MS || pressa);
+    const aviso = h.root.querySelector<HTMLElement>('[data-du-aviso]');
+    if (aviso) {
+      const txt = g.atual.euPalpitei
+        ? g.atual.oppPalpitou
+          ? ''
+          : `Você palpitou primeiro: ${h.oppName()} tem só ${Math.ceil(left / 1000)} s.`
+        : g.atual.oppPalpitou
+          ? `⚡ ${h.oppName()} já palpitou! Você tem ${Math.ceil(left / 1000)} s.`
+          : `Quem palpitar primeiro deixa só ${APRESSA_MS / 1000} s para o outro.`;
+      if (aviso.textContent !== txt) aviso.textContent = txt;
+      aviso.classList.toggle('du-aviso-pressa', g.atual.oppPalpitou && !g.atual.euPalpitei);
+    }
+    // O servidor fecha a rodada no alarme; se ele atrasar, pede o estado.
+    if (now >= g.roundEnd + 2500) pedirEstado();
+  }
+
+  function pedirEstado() {
+    if (Date.now() - lastSync < 1500) return;
+    lastSync = Date.now();
+    h.sync();
+  }
+
+  /** O servidor recusou a jogada: mostra o motivo e libera o botão. */
+  function onError(msg: string) {
+    const fb = h.root.querySelector<HTMLElement>('[data-fb]');
+    if (fb) fb.innerHTML = msg;
+    enviando = false;
+    const b = h.root.querySelector<HTMLButtonElement>('[data-act="du-pin"]');
+    if (b) {
+      b.disabled = !palpite;
+      b.textContent = palpite ? 'Confirmar palpite' : 'Clique no minimapa';
+    }
+  }
+
+  /** Lista rodada a rodada, para a tela de resultado. */
+  function resumoHtml(g: DueloView): string {
+    if (!g.rodadas.length) return '';
+    const linha = (nome: string, x: Pick<DueloRodada, 'dist' | 'mapaErrado' | 'palpite' | 'pontos'>, won: boolean) =>
+      `<div class="duel-line${won ? ' won' : ''}"><span class="duel-who">${esc(nome)}</span>
+        <span class="duel-ans">${x.palpite ? distTexto(x) : '<span class="muted">sem palpite</span>'}</span>
+        <span class="res-pts">${formatPoints(x.pontos)}</span></div>`;
+    const rows = g.rodadas
+      .map((r, i) => {
+        const dano =
+          r.alvo === null ? 'empate' : `${r.alvo === 'opp' ? esc(h.meName()) : esc(h.oppName())} tirou ${formatPoints(r.dano)} (${fmtMult(r.mult)})`;
+        return `<li class="res-row"><div class="res-top"><span class="res-n">${i + 1}</span>
+          <span class="res-q">${esc(nomeExibido(r))} <span class="muted">· ${esc(mapaDe(r.mapa).nome)}${r.oculto ? ' · mapa escondido' : r.zoom > 1 ? ' · detalhe' : r.foto ? '' : ' · callout'}</span></span></div>
+          ${linha(h.meName(), r, r.pontos > r.opp.pontos)}
+          ${linha(h.oppName(), r.opp, r.opp.pontos > r.pontos)}
+          <p class="fine du-res-dano">${dano}</p></li>`;
+      })
+      .join('');
+    return `<h2>Rodada a rodada</h2><ol class="res-list">${rows}</ol>`;
+  }
+
+  return { key, html, wire, tick, onError, resumoHtml, destroy: () => mm?.destroy() };
+}

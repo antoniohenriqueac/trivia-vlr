@@ -25,7 +25,7 @@
 
 import type { Calendar } from '../core/calendar';
 
-export const LIVE_MODES = ['trivia', 'jogador', 'top5', 'mapas'] as const;
+export const LIVE_MODES = ['trivia', 'jogador', 'top5', 'mapas', 'duelo'] as const;
 export type LiveMode = (typeof LIVE_MODES)[number];
 export const isLiveMode = (s: unknown): s is LiveMode => typeof s === 'string' && (LIVE_MODES as readonly string[]).includes(s);
 
@@ -35,13 +35,17 @@ export const LIVE_RESULT_MODE: Record<LiveMode, string> = {
   jogador: '1x1_jogador_do_dia',
   top5: '1x1_top5',
   mapas: '1x1_mapas',
+  duelo: '1x1_duelo',
 };
 export const LIVE_MODE_NAMES: Record<LiveMode, string> = {
   trivia: 'Trivia',
   jogador: 'Jogador do dia',
   top5: 'Top 5',
   mapas: 'Mapas',
+  duelo: 'Duelo de Mapas',
 };
+/** Modos que só existem ao vivo (rodadas sincronizadas): não dá para jogar por link. */
+export const LIVE_ONLY_MODES: readonly LiveMode[] = ['duelo'];
 
 /** Contagem regressiva entre "os dois prontos" e a largada. */
 export const COUNTDOWN_MS = 3_000;
@@ -157,9 +161,10 @@ export interface LiveRules<G = any> {
    * Cria o jogo. `seed` é único por partida: o servidor sorteia o desafio a partir dele.
    * `cal` = calendário secreto das diárias (o 1x1 nunca sorteia a diária de ninguém).
    * `pickAt`/`horizonDays`: a data de referência do sorteio e até quantos dias depois dela
-   * as diárias ficam de fora (padrão: a largada e 1 dia — ao vivo).
+   * as diárias ficam de fora (padrão: a largada e 1 dia — ao vivo). `evitar`: itens que os
+   * jogadores viram há pouco (só o duelo ranked usa).
    */
-  create(ctx: { seed: string; startsAt: number; seats: number; cal?: Calendar | null; pickAt?: number; horizonDays?: number }): G;
+  create(ctx: { seed: string; startsAt: number; seats: number; cal?: Calendar | null; pickAt?: number; horizonDays?: number; evitar?: string[] }): G;
   /**
    * Desafio por link: junta os jogos solo dos dois assentos num jogo de 2 assentos, com o
    * relógio do assento `base` (para reaproveitar `view`). `null` = ainda não começou.

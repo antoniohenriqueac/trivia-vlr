@@ -3,6 +3,7 @@ import { todayBRT } from '../core/dates';
 import { insertLiveResults } from '../db';
 import { loadCalendar } from '../core/calendar';
 import {
+  LIVE_ONLY_MODES,
   LIVE_RESULT_MODE,
   isExpired,
   isLink,
@@ -180,6 +181,7 @@ export class RoomHost {
       if (!body?.player || !body.code || !isRoomCode(body.code) || !isLiveMode(body.mode)) return json({ error: 'pedido inválido' }, 400);
       const kind = body.kind ?? 'live';
       if (!isRoomKind(kind)) return json({ error: 'pedido inválido' }, 400);
+      if (kind === 'link' && LIVE_ONLY_MODES.includes(body.mode)) return json({ error: 'esse modo só existe ao vivo' }, 400);
       const existing = await this.room();
       if (existing && !isExpired(existing, now)) return json({ error: 'código em uso' }, 409);
       const ticket = newTicket();

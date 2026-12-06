@@ -1327,6 +1327,33 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .mp-mapa-btn { width: 100%; justify-content: center; }
 .mp-trocar { margin-left: 6px; vertical-align: middle; }
 .mp-seq { margin: 6px 0 10px; font-weight: 600; }
+
+/* Duelo de Mapas (ranked e 1x1): vida, multiplicador e aviso dos 10 s */
+/* Durante a partida o placar de vida já mostra os dois lados. */
+.live[data-mode="duelo"][data-phase="playing"] .live-vs { display: none; }
+.du-placar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 0; }
+.du-vida { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.du-vida.du-me { border-color: rgba(255, 77, 94, 0.45); }
+.du-vida-nome { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.du-vida-nome .you { --tc: var(--accent-2); }
+.du-seq { font-size: 0.78rem; color: var(--warn); }
+.du-vida-num { font: 800 1.15rem var(--display); font-variant-numeric: tabular-nums; }
+.du-vida-barra { grid-column: 1 / -1; height: 10px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.du-vida-barra span { display: block; height: 100%; border-radius: 99px; background: var(--t-comum); transition: width 0.6s ease-out; }
+.du-vida.du-me .du-vida-barra span { background: var(--accent); }
+.du-vida.du-zerou { opacity: 0.6; }
+.du-dano { color: var(--accent-2); font: 700 0.85rem var(--font); }
+.du-vida.du-golpe { animation: du-golpe 0.5s ease-out; }
+@keyframes du-golpe { 0% { transform: translateX(0); } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 100% { transform: translateX(0); } }
+.du-mult b { color: var(--warn); }
+.du-aviso { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; min-height: 1.3em; }
+.du-aviso-pressa { color: var(--accent-2); font-weight: 700; }
+.du-golpe-txt { margin-top: 8px !important; font-weight: 600; }
+.du-golpe-txt.bad { color: var(--accent-2); }
+.du-golpe-txt small, .du-res-dano { color: var(--muted); font-weight: 500; }
+.du-res-dano { margin: 4px 0 0; }
+@media (max-width: 560px) { .du-placar { gap: 6px; } .du-vida { padding: 8px; } .du-vida-num { font-size: 1rem; } }
+@media (prefers-reduced-motion: reduce) { .du-vida.du-golpe { animation: none; } .du-vida-barra span { transition: none; } }
 .mp-stats h3 { margin: 18px 0 4px; font: 800 1.05rem var(--display); }
 .mp-st-lead { margin: 0 0 10px; font-size: 1.05rem; }
 .mp-st-lead b { color: var(--warn); font: 800 1.25rem var(--display); }

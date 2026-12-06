@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { localById } from '../src/core/mapas';
+import { fotoById as localById } from '../src/core/mapas';
 import { MAX_MS, RODADA_MS, RODADAS_1X1, mapasRules, type MapasGame } from '../src/live/modes/mapas';
 
 /** Mapas 1x1: mesmas fotos, relógio por foto, a próxima foto só sai quando o jogador abre. */
@@ -18,6 +18,13 @@ describe('Mapas 1x1', () => {
     expect(new Set(g.ids.map((id) => localById(id)!.mapa)).size).toBe(RODADAS_1X1);
     expect(novo().ids).toEqual(g.ids);
     expect(MAX_MS).toBeGreaterThan(RODADAS_1X1 * RODADA_MS);
+  });
+
+  it('toda rodada é uma foto, mesmo quando existe um callout com o mesmo id', () => {
+    for (let s = 0; s < 30; s++) {
+      const g = mapasRules.create({ seed: `s${s}`, startsAt: T0, seats: 2, cal: null });
+      expect((mapasRules.view(g, 0, false, T0) as any).me.atual.foto).toMatch(/\.webp$/);
+    }
   });
 
   it('a foto em jogo vem sem posição; o palpite revela só aquela e esconde a próxima até "next"', () => {

@@ -7,7 +7,7 @@ import {
   rodadasAleatorias,
   type PalpiteRede,
 } from '../../../../src/game/mapas';
-import { dadosMapas, fotosDasDiarias, localById } from '../../core/mapas';
+import { dadosMapas, fotoById, fotosDasDiarias } from '../../core/mapas';
 import { todayBRT } from '../../core/dates';
 import type { LiveRules } from '../engine';
 
@@ -45,7 +45,7 @@ export function liveMapasIds(seed: string, now: number, cal: Parameters<typeof f
 }
 
 const pontos = (g: MapasGame, seat: number) =>
-  (g.palpites[seat] ?? []).reduce((s, p, i) => s + revelar(localById(g.ids[i])!, p).pontos, 0);
+  (g.palpites[seat] ?? []).reduce((s, p, i) => s + revelar(fotoById(g.ids[i])!, p).pontos, 0);
 
 /** Rodadas cujo tempo acabou sem palpite viram `null` (0 pontos). */
 function vencer(g: MapasGame, seat: number, now: number): boolean {
@@ -119,7 +119,7 @@ export const mapasRules: LiveRules<MapasGame> = {
 
   view(g, seat, finished) {
     const other = 1 - seat;
-    const rev = (s: number) => (g.palpites[s] ?? []).map((p, i) => revelar(localById(g.ids[i])!, p));
+    const rev = (s: number) => (g.palpites[s] ?? []).map((p, i) => revelar(fotoById(g.ids[i])!, p));
     const mine = rev(seat);
     const n = mine.length;
     return {
@@ -131,7 +131,7 @@ export const mapasRules: LiveRules<MapasGame> = {
         done: g.doneAt[seat] !== null,
         roundAt: g.roundAt[seat],
         // A foto da próxima rodada só sai com o relógio dela correndo.
-        atual: g.doneAt[seat] === null && n < g.ids.length && g.roundAt[seat] !== null ? rodadaPublica(localById(g.ids[n])!) : null,
+        atual: g.doneAt[seat] === null && n < g.ids.length && g.roundAt[seat] !== null ? rodadaPublica(fotoById(g.ids[n])!) : null,
       },
       opp: {
         count: g.palpites[other]?.length ?? 0,

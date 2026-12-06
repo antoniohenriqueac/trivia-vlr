@@ -435,7 +435,7 @@ export function createApp(opts: AppOptions = {}) {
     if (!player) return err(c, 401, 'crie um apelido antes de desafiar alguém');
     if (!(await writeLimit(c, 'live', 30, 3600))) return err(c, 429, 'muitas salas criadas deste IP, tente mais tarde');
     const body = (await c.req.json().catch(() => null)) as { mode?: unknown; kind?: unknown } | null;
-    if (!isLiveMode(body?.mode)) return err(c, 400, 'modo inválido (trivia, jogador, top5 ou mapas)');
+    if (!isLiveMode(body?.mode)) return err(c, 400, 'modo inválido (trivia, jogador, top5, mapas ou duelo)');
     const kind = body.kind ?? 'live';
     if (!isRoomKind(kind)) return err(c, 400, 'tipo inválido (live ou link)');
     for (let attempt = 0; attempt < 5; attempt++) {
