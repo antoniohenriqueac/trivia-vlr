@@ -86,6 +86,12 @@ export const getAccount = (): Account | null => {
   return a && typeof a.token === 'string' && typeof a.nickname === 'string' ? a : null;
 };
 
+/** Troca a conta deste aparelho (login pelo Discord numa conta que já existia). */
+export function setAccount(account: Account) {
+  write(ACCOUNT_KEY, account);
+  accountChanged();
+}
+
 export function forgetAccount() {
   try {
     localStorage.removeItem(ACCOUNT_KEY);

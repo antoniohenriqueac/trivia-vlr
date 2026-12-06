@@ -50,7 +50,9 @@ import { mountVsPanel, mountVsSetup } from './ui/vs';
 import { mountVsOverlay } from './ui/vs-overlay';
 import { ACCOUNT_EVENT, flushQueue, getAccount, onlineEnabled, queueResult } from './online/api';
 import { triviaPayload } from './online/payload';
-import { rankedTeaserHtml } from './ui/ranked-teaser';
+import { ativarCartazRanked, rankedTeaserHtml } from './ui/ranked-teaser';
+import { emblemaHtml, ligaGuardada } from './online/ranked';
+import { mountRanked } from './ui/ranked';
 import {
   triviaCategories,
   triviaDailyAnswers,
@@ -101,6 +103,7 @@ function viewHub() {
       ${onlineEnabled() ? '<p class="hub-rank"><a class="btn" href="#/ranking">🏆 Ranking global</a></p>' : ''}
     </section>`;
   cleanup = mountHubStats(main);
+  void ativarCartazRanked(main);
 }
 
 function viewHome() {
@@ -1175,7 +1178,10 @@ function route() {
   else if (a === 'mapas' && b === 'chat' && c === 'overlay' && d && !parts[4]) startMapasOverlay(d, query);
   else if (a === 'jogador' && !b) startJogador('diaria');
   else if (a === 'jogador' && b === 'livre' && !c) startJogador('livre');
-  else if (a === '1x1' && !b) {
+  else if (a === 'ranked' && (!b || (b === 'discord' && c && !d))) {
+    setTitle('Ranked');
+    cleanup = mountRanked(main, b === 'discord' ? c : undefined);
+  } else if (a === '1x1' && !b) {
     setTitle('1x1 ao vivo');
     cleanup = mountLiveLobby(main);
   } else if (a === '1x1' && b === 'novo' && c) {
@@ -1252,7 +1258,8 @@ function drawMeChip() {
     chip.textContent = '';
     return;
   }
-  chip.innerHTML = `<span class="me-chip-icon" aria-hidden="true">👤</span><span class="me-chip-nick">${esc(acc.nickname)}</span>`;
+  const liga = ligaGuardada();
+  chip.innerHTML = `${liga !== undefined ? emblemaHtml(liga, 'me-chip-emblema') : '<span class="me-chip-icon" aria-hidden="true">👤</span>'}<span class="me-chip-nick">${esc(acc.nickname)}</span>`;
   chip.setAttribute('aria-label', `Jogando como ${acc.nickname} — minha conta: posição no ranking, trocar apelido e chave de acesso`);
   chip.title = `Jogando como ${acc.nickname} · minha conta`;
 }

@@ -54,6 +54,8 @@ import { ordemInicial } from '../../src/game/top5';
 import { loadCalendar, type Calendar } from './core/calendar';
 import { jogadorDoDiaServer, top5DoDiaServer, triviaDailyIds } from './core/dailies';
 import { playRoutes } from './routes/play';
+import { rankedRoutes } from './routes/ranked';
+import { closePendingRankedWeeks } from './ranked/store';
 import { semanalRoutes } from './routes/mapas-semanal';
 
 export interface Env {
@@ -66,6 +68,13 @@ export interface Env {
   SUBATHONS?: DurableObjectNamespace;
   /** Durable Objects das salas do x1 streamer vs chat (classe VsRoom). */
   VSROOMS?: DurableObjectNamespace;
+  /** Durable Object único da fila do ranked (classe MatchQueue). */
+  QUEUE?: DurableObjectNamespace;
+  /** Login com Discord (vínculo exigido pelo ranked): id público em [vars], segredo via `wrangler secret`. */
+  DISCORD_CLIENT_ID?: string;
+  DISCORD_CLIENT_SECRET?: string;
+  /** Endereço do site, para onde o login com Discord volta (padrão: produção). */
+  SITE_URL?: string;
   /** Mapas no chat com sobreposição no OBS (só repasse de estado). */
   MAPASLIVE?: DurableObjectNamespace;
   /** Origens extras permitidas no CORS, separadas por vírgula (opcional, em [vars]). */
@@ -75,6 +84,8 @@ export interface Env {
 export interface AppOptions {
   /** Relógio injetável (testes). */
   now?: () => Date;
+  /** `fetch` para serviços externos (o Discord), injetável nos testes. */
+  fetch?: typeof fetch;
 }
 
 type Vars = { player: PlayerRow | null };
@@ -140,7 +151,7 @@ export function createApp(opts: AppOptions = {}) {
     '/api/*',
     cors({
       origin: (origin, c) => (originAllowed(origin, c.env?.EXTRA_ORIGINS) ? origin : null),
-      allowMethods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
+      allowMethods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
       allowHeaders: ['Authorization', 'Content-Type'],
       maxAge: 86400,
     }),
@@ -438,7 +449,7 @@ export function createApp(opts: AppOptions = {}) {
     if (!player) return err(c, 401, 'crie um apelido antes de desafiar alguém');
     if (!(await writeLimit(c, 'live', 30, 3600))) return err(c, 429, 'muitas salas criadas deste IP, tente mais tarde');
     const body = (await c.req.json().catch(() => null)) as { mode?: unknown; kind?: unknown } | null;
-    if (!isLiveMode(body?.mode)) return err(c, 400, 'modo inválido (trivia, jogador, top5 ou mapas)');
+    if (!isLiveMode(body?.mode)) return err(c, 400, 'modo inválido (trivia, jogador, top5, mapas ou duelo)');
     const kind = body.kind ?? 'live';
     if (!isRoomKind(kind)) return err(c, 400, 'tipo inválido (live ou link)');
     for (let attempt = 0; attempt < 5; attempt++) {
@@ -776,6 +787,10 @@ export function createApp(opts: AppOptions = {}) {
     });
   });
 
+  // ---------------------------------------------------------------- ranked (Discord, fila, ligas)
+
+  rankedRoutes(app as never, { now, fetch: opts.fetch, originAllowed, writeLimit: (c, route, limit, windowSec) => writeLimit(c as never, route, limit, windowSec) });
+
   // ---------------------------------------------------------------- jogos (conteúdo só no servidor)
 
   semanalRoutes(app as never, {
@@ -885,7 +900,10 @@ async function describe(db: D1Database, playerId: string, row: ResultRow, t: Dat
   };
 }
 
-/** Tarefa agendada (cron): fecha os dias da Trivia que passaram do prazo. */
+/**
+ * Tarefa agendada (cron): fecha os dias da Trivia que passaram do prazo e as semanas do ranked
+ * que já viraram (o cron da segunda 00h00 faz a virada; o diário serve de reserva).
+ */
 /** Testes: esquece o cache do contador público. */
 export const resetStatsCache = () => {
   statsCache = null;
@@ -893,6 +911,7 @@ export const resetStatsCache = () => {
 
 export async function runScheduled(env: Env, now = new Date()) {
   const closed = await closePendingDays(env.DB, now);
+  await closePendingRankedWeeks(env.DB, now).catch((e) => console.error('falha na virada do ranked', e));
   await purgeRateLimits(env.DB, now.getTime());
   boardCache.clear();
   statsCache = null;

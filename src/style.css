@@ -1327,6 +1327,46 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .mp-mapa-btn { width: 100%; justify-content: center; }
 .mp-trocar { margin-left: 6px; vertical-align: middle; }
 .mp-seq { margin: 6px 0 10px; font-weight: 600; }
+
+/* Duelo de Mapas (ranked e 1x1): vida, multiplicador e aviso dos 10 s */
+/* Durante a partida o placar de vida já mostra os dois lados. */
+.live[data-mode="duelo"][data-phase="playing"] .live-vs { display: none; }
+.du-placar { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; margin: 4px 0 0; }
+.du-vs { font: 800 0.72rem var(--display); letter-spacing: 0.08em; color: var(--muted); }
+.du-vida { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; padding: 10px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.du-vida.du-me { border-color: rgba(255, 77, 94, 0.45); background: linear-gradient(180deg, rgba(255, 77, 94, 0.08), transparent), var(--surface); }
+.du-vida-nome { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 700; }
+.du-vida-nick { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.du-vida-nome .you { --tc: var(--accent-2); flex: none; }
+.du-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--t-comum); }
+.du-dot.du-off { background: var(--muted); }
+.du-seq { flex: none; font-size: 0.78rem; color: var(--warn); }
+.du-vida-num { font: 800 1.25rem var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.du-vida-barra { grid-column: 1 / -1; height: 10px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.du-vida-barra span { display: block; height: 100%; border-radius: 99px; background: var(--t-comum); transition: width 0.6s ease-out, background-color 0.3s; }
+.du-vida.du-media .du-vida-barra span { background: var(--warn); }
+.du-vida.du-baixa .du-vida-barra span { background: var(--accent); }
+.du-vida-st { grid-column: 1 / -1; font-size: 0.8rem; color: var(--muted); min-height: 1.2em; }
+.du-vida-st.du-st-ok { color: var(--t-comum); }
+/* O oponente é espelhado: NOME ── 6.000  VS  6.000 ── NOME (as barras esvaziam a partir do meio). */
+.du-vida.du-opp { grid-template-columns: auto minmax(0, 1fr); }
+.du-vida.du-opp .du-vida-num { order: -1; display: inline-flex; flex-direction: row-reverse; align-items: baseline; gap: 6px; }
+.du-vida.du-opp .du-vida-nome { flex-direction: row-reverse; }
+.du-vida.du-opp .du-vida-st { text-align: right; }
+.du-vida.du-opp .du-vida-barra span { margin-left: auto; }
+.du-vida.du-zerou { opacity: 0.6; }
+.du-dano { color: var(--accent-2); font: 700 0.85rem var(--font); }
+.du-vida.du-golpe { animation: du-golpe 0.5s ease-out; }
+@keyframes du-golpe { 0% { transform: translateX(0); } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 100% { transform: translateX(0); } }
+.du-mult b { color: var(--warn); }
+.du-aviso { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; min-height: 1.3em; }
+.du-aviso-pressa { color: var(--accent-2); font-weight: 700; }
+.du-golpe-txt { margin-top: 8px !important; font-weight: 600; }
+.du-golpe-txt.bad { color: var(--accent-2); }
+.du-golpe-txt small, .du-res-dano { color: var(--muted); font-weight: 500; }
+.du-res-dano { margin: 4px 0 0; }
+@media (max-width: 560px) { .du-placar { gap: 5px; } .du-vida { padding: 8px 10px; gap: 4px 6px; } .du-vida-num { font-size: 0.9rem; } .du-vida-nome { font-size: 0.9rem; gap: 4px; } .du-vs { font-size: 0.6rem; } .du-vida-nome .you { display: none; } }
+@media (prefers-reduced-motion: reduce) { .du-vida.du-golpe { animation: none; } .du-vida-barra span { transition: none; } }
 .mp-stats h3 { margin: 18px 0 4px; font: 800 1.05rem var(--display); }
 .mp-st-lead { margin: 0 0 10px; font-size: 1.05rem; }
 .mp-st-lead b { color: var(--warn); font: 800 1.25rem var(--display); }
@@ -1471,3 +1511,62 @@ body.mpo-claro .mpo { --mpo-bg: rgba(255, 255, 255, 0.92); --mpo-tx: #10131a; }
 .liga-imortal { color: #ff5a78; }
 .liga-radiante { color: #fff2a8; box-shadow: 0 0 12px rgba(255, 242, 168, 0.35); }
 .card + .ranked-teaser, .ranked-teaser + .card { margin-top: 18px; }
+.ranked-cta { margin: 16px 0 0; }
+
+/* Tela do ranked (#/ranked): liga, colocação, fila e grupo da semana */
+.ranked .ranked-ligas { justify-content: flex-start; margin: 14px 0; }
+.ranked-ligas li.liga-atual { box-shadow: 0 0 0 2px currentColor; background: rgba(255, 255, 255, 0.08); }
+.rk-aviso { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; font-weight: 600; border: 1px solid var(--line-strong); }
+.rk-aviso-ok { border-color: rgba(93, 219, 148, 0.5); background: rgba(93, 219, 148, 0.08); }
+.rk-aviso-erro { border-color: rgba(255, 122, 134, 0.5); background: rgba(255, 77, 94, 0.08); }
+.rk-liga { margin: 14px 0 0; padding: 16px 18px; border-radius: var(--r); border: 1px solid currentColor; background: rgba(0, 0, 0, 0.28); }
+.rk-liga p { margin: 0; }
+.rk-liga .muted { color: var(--muted); margin-top: 6px; }
+.rk-liga .muted b { color: var(--text); }
+.rk-liga-rot { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.rk-liga-nome { font: 800 clamp(1.8rem, 6vw, 2.6rem) var(--display); line-height: 1.1; }
+.rk-liga-nome small { font-size: 0.5em; color: var(--muted); }
+.rk-colocacao { color: var(--text); border-color: var(--line-strong); }
+.rk-pips { display: flex; gap: 5px; margin-top: 8px !important; }
+.rk-pip { flex: 1; max-width: 34px; height: 8px; border-radius: 99px; background: var(--surface-3); }
+.rk-pip-ok { background: var(--accent); }
+.rk-ultima { margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.rk-ultima-subiu { border-color: rgba(93, 219, 148, 0.5); }
+.rk-ultima-caiu { border-color: rgba(255, 122, 134, 0.45); }
+.rk-fila { margin: 16px 0 6px; display: grid; gap: 8px; justify-items: start; }
+.rk-fila-on { padding: 14px 16px; border-radius: var(--r); border: 1px solid rgba(255, 77, 94, 0.45); background: rgba(255, 77, 94, 0.07); }
+.rk-fila p { margin: 0; }
+.rk-fila-tit { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.rk-spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line-strong); border-top-color: var(--accent); animation: rk-spin 0.8s linear infinite; }
+@keyframes rk-spin { to { transform: rotate(360deg); } }
+.rk-tabela-wrap { overflow-x: auto; }
+.rk-tabela { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.rk-tabela th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line-strong); }
+.rk-tabela td { padding: 8px; border-bottom: 1px solid var(--line); }
+.rk-tabela .rk-num { text-align: right; white-space: nowrap; }
+.rk-tabela .rk-pos { width: 4.5em; color: var(--muted); white-space: nowrap; }
+.rk-tabela .rk-nick { overflow-wrap: anywhere; }
+.rk-tabela .rk-nick .you { --tc: var(--accent-2); }
+.rk-zona-sobe .rk-pos { color: var(--t-comum); font-weight: 700; }
+.rk-zona-cai .rk-pos { color: var(--accent-2); font-weight: 700; }
+.rk-eu td { background: rgba(255, 77, 94, 0.08); }
+.rk-regras { margin-top: 18px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+.rk-regras summary { cursor: pointer; font-weight: 700; }
+.rk-regras ul { margin: 10px 0 0; padding-left: 18px; color: var(--muted); display: grid; gap: 6px; }
+.rk-regras b { color: var(--text); }
+@media (prefers-reduced-motion: reduce) { .rk-spin { animation: none; } }
+
+/* Emblemas das ligas do ranked (public/ranked/ligas) */
+.liga-emblema { display: inline-block; width: 1.3em; height: 1.3em; object-fit: contain; vertical-align: -0.3em; flex: none; }
+.ranked-ligas li { display: inline-flex; align-items: center; gap: 5px; }
+.ranked-ligas .liga-emblema { width: 20px; height: 20px; margin-left: -4px; }
+.rk-liga-com { display: flex; align-items: center; gap: 16px; }
+.rk-emblema { width: 88px; height: 88px; filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.45)); }
+.du-emblema { width: 22px; height: 22px; }
+.me-chip-emblema { width: 20px; height: 20px; }
+.conta-elo { display: flex; align-items: center; gap: 14px; color: inherit; text-decoration: none; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+.conta-elo:hover { border-color: var(--line-strong); }
+.conta-elo p { margin: 2px 0 0; }
+.conta-elo-nome { font: 800 1.3rem var(--display); }
+.conta-emblema { width: 64px; height: 64px; }
+@media (max-width: 560px) { .rk-emblema { width: 64px; height: 64px; } .du-emblema { width: 18px; height: 18px; } }

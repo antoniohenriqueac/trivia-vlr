@@ -1,9 +1,15 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import { todayBRT } from '../core/dates';
 import { insertLiveResults } from '../db';
+import { applyRankedMatch } from '../ranked/store';
+import { chaveItem, type DueloItem } from './modes/duelo';
 import { loadCalendar } from '../core/calendar';
 import {
+  LIVE_ONLY_MODES,
   LIVE_RESULT_MODE,
+  RANKED_RESULT_MODE,
+  newRankedRoom,
+  tickRanked,
   isExpired,
   isLink,
   isLiveMode,
@@ -143,7 +149,7 @@ export class RoomHost {
             matchId: r.matchId,
             playerId: p.playerId,
             opponentId: s.seats[1 - i].playerId,
-            mode: LIVE_RESULT_MODE[s.mode],
+            mode: s.ranked ? RANKED_RESULT_MODE : LIVE_RESULT_MODE[s.mode],
             date,
             outcome: o.result,
             reason: r.reason,
@@ -152,7 +158,7 @@ export class RoomHost {
             attempts: o.attempts,
             timeMs: o.timeMs,
             data: {
-              kind: s.kind ?? 'live',
+              kind: s.ranked ? 'ranked' : (s.kind ?? 'live'),
               seat: i,
               matchNo: s.matchNo,
               startedAt: r.startedAt,
@@ -164,6 +170,17 @@ export class RoomHost {
           };
         }),
       );
+      if (s.ranked) {
+        // Rating, pontos da semana e itens vistos (idempotente pela partida).
+        const itens = ((r.summary as { itens?: DueloItem[] } | null)?.itens ?? []).slice(0, (r.summary as { rodadas?: unknown[] } | null)?.rodadas?.length ?? 0);
+        await applyRankedMatch(this.p.db, {
+          matchId: r.matchId,
+          players: [s.seats[0].playerId, s.seats[1].playerId],
+          winner: r.winner,
+          items: itens.map(chaveItem),
+          now: r.endedAt,
+        });
+      }
       r.saved = true;
     } catch (e) {
       console.error('falha ao gravar partida 1x1', e);
@@ -180,6 +197,7 @@ export class RoomHost {
       if (!body?.player || !body.code || !isRoomCode(body.code) || !isLiveMode(body.mode)) return json({ error: 'pedido inválido' }, 400);
       const kind = body.kind ?? 'live';
       if (!isRoomKind(kind)) return json({ error: 'pedido inválido' }, 400);
+      if (kind === 'link' && LIVE_ONLY_MODES.includes(body.mode)) return json({ error: 'esse modo só existe ao vivo' }, 400);
       const existing = await this.room();
       if (existing && !isExpired(existing, now)) return json({ error: 'código em uso' }, 409);
       const ticket = newTicket();
@@ -187,6 +205,19 @@ export class RoomHost {
       this.state = s;
       await this.commit(s);
       return json({ code: s.code, mode: s.mode, kind, seat: 0, ticket }, 201);
+    }
+    if (req.method === 'POST' && url.pathname === '/init-ranked') {
+      // Chamado só pela fila do ranked (nunca exposto pelo Worker): os dois já entram sentados.
+      const body = (await req.json().catch(() => null)) as { code?: string; mode?: string; players?: PlayerRef[]; evitar?: string[]; leagues?: unknown[] } | null;
+      if (!body?.code || !isRoomCode(body.code) || !isLiveMode(body.mode) || body.players?.length !== 2) return json({ error: 'pedido inválido' }, 400);
+      const existing = await this.room();
+      if (existing && !isExpired(existing, now)) return json({ error: 'código em uso' }, 409);
+      const tickets = [newTicket(), newTicket()];
+      const hashes = await Promise.all(tickets.map(sha256));
+      const s = newRankedRoom(body.code, body.mode, body.players.map((p, i) => ({ ...p, ticketHash: hashes[i] })), body.evitar ?? [], now, body.leagues);
+      this.state = s;
+      await this.commit(s);
+      return json({ code: s.code, mode: s.mode, tickets }, 201);
     }
     const s = await this.room();
     if (!s || isExpired(s, now)) return json({ error: 'sala não encontrada ou expirada' }, 404);
@@ -196,6 +227,7 @@ export class RoomHost {
         code: s.code,
         mode: s.mode,
         kind: s.kind ?? 'live',
+        ...(s.ranked ? { ranked: true } : {}),
         phase: s.phase,
         players: s.seats.map((p) => p.nickname),
         // Desafio por link: quem já jogou e quem ganhou (sem placar nem respostas), para a lista "Meus desafios".
@@ -235,7 +267,15 @@ export class RoomHost {
     const now = this.p.now();
     tick(s, now, this.rules);
     setConnected(s, seat, true, now);
+    await this.rankedTick(s, now);
     await this.commit(s);
+  }
+
+  /** Ranked: larga quando os dois conectam; depois do prazo, quem faltou perde. */
+  private async rankedTick(s: RoomState, now: number) {
+    if (!s.ranked || s.phase !== 'waiting') return;
+    const cal = this.p.db ? await loadCalendar(this.p.db, new Date(now)).catch(() => null) : null;
+    tickRanked(s, now, this.rules, cal);
   }
 
   async message(ws: HostSocket, seat: number, raw: string | ArrayBuffer) {
@@ -259,6 +299,10 @@ export class RoomHost {
         r = { ok: true, changed: true };
         break;
       case 'ready': {
+        if (s.ranked) {
+          r = { ok: false, error: 'no ranked a partida larga sozinha' };
+          break;
+        }
         // O calendário secreto vem do D1 (cacheado): o jogo sorteado não pode ser a diária de ninguém.
         const cal = this.p.db ? await loadCalendar(this.p.db, new Date(now)).catch(() => null) : null;
         tick(s, now, this.rules);
@@ -282,6 +326,7 @@ export class RoomHost {
       default:
         r = { ok: false, error: 'mensagem desconhecida' };
     }
+    await this.rankedTick(s, now);
     if (!r.ok) ws.send(JSON.stringify({ t: 'error', id, error: r.error }));
     else if (r.reply) ws.send(JSON.stringify({ t: 'reply', id, ...r.reply }));
     await this.commit(s);
@@ -314,6 +359,7 @@ export class RoomHost {
     s.seats.forEach((p, seat) => {
       if (p.connected && !live.has(seat)) setConnected(s, seat, false, now);
     });
+    await this.rankedTick(s, now);
     tick(s, now, this.rules);
     await this.commit(s);
   }

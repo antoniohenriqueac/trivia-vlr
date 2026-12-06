@@ -6,6 +6,7 @@ export { LiveRoom } from './live/room';
 export { StreamRoom } from './stream/room';
 export { SubathonRoom } from './subathon/room';
 export { VsRoom } from './vs/room';
+export { MatchQueue } from './ranked/queue-do';
 export { MapasLiveRoom } from './mapaslive/room';
 
 const app = createApp();

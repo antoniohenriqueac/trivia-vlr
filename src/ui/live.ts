@@ -7,6 +7,7 @@ import { forgetAccount, getAccount } from '../online/api';
 import {
   LINK_DAYS,
   LIVE_MODES,
+  LIVE_ONLY_MODES,
   LIVE_MODE_EMOJI,
   LIVE_MODE_LABEL,
   LiveConnection,
@@ -39,6 +40,8 @@ import {
   type TriviaSide,
   type TriviaView,
 } from '../online/live';
+import type { DueloView } from '../game/duelo';
+import { criarDuelo } from './duelo';
 import { animarPista, mapaDe, pistaHtml, pistaInteira, pontinhos, revelaHtml, urlAsset } from './mapas';
 import { minimapaHtml, montarMinimapa } from './minimapa';
 import { nomeExibido, type Ponto, type RodadaRevelada } from '../game/mapas';
@@ -58,12 +61,13 @@ import { nickForm, wireNickForm } from './ranking';
  * para o desafio por link (sem ser ao vivo).
  */
 
-const HUE: Record<LiveMode, number> = { trivia: 352, jogador: 205, top5: 42, mapas: 182 };
+const HUE: Record<LiveMode, number> = { trivia: 352, jogador: 205, top5: 42, mapas: 182, duelo: 275 };
 const RULE: Record<LiveMode, string> = {
   trivia: 'Mesmas 7 perguntas e o mesmo relógio para os dois. Mais pontos vence; empate, quem respondeu mais rápido.',
   jogador: 'O mesmo pro player secreto para os dois (nunca o da diária). Menos palpites vence; empate, o mais rápido.',
   top5: 'A mesma lista embaralhada para os dois. Menos tentativas vence; empate, o mais rápido.',
   mapas: 'As mesmas 5 fotos para os dois: marque no minimapa onde cada uma foi tirada (60 s por foto). Mais pontos vence; empate, o mais rápido.',
+  duelo: 'Cada um começa com 6.000 de vida. O mesmo lugar para os dois: quem marca mais perto tira vida do outro, e o primeiro palpite deixa só 10 s para o oponente. Vencer rodadas seguidas aumenta o dano.',
 };
 const HINT_PCT = Math.round((1 - HINT_MULTIPLIER) * 100);
 const KIND_LABEL: Record<RoomKind, string> = { live: '1x1 ao vivo', link: '1x1 por link' };
@@ -110,7 +114,7 @@ export function mountLiveLobby(main: HTMLElement): () => void {
       </span>
     </div><div class="mode-duels">
       <a class="mode-duel" href="#/1x1/novo/${m}" aria-label="Criar sala ao vivo de ${esc(LIVE_MODE_LABEL[m])}">⚔️ Ao vivo</a>
-      <a class="mode-duel" href="#/1x1/novo/${m}/link" aria-label="Criar desafio por link de ${esc(LIVE_MODE_LABEL[m])}">⏳ Por link</a>
+      ${LIVE_ONLY_MODES.includes(m) ? '' : `<a class="mode-duel" href="#/1x1/novo/${m}/link" aria-label="Criar desafio por link de ${esc(LIVE_MODE_LABEL[m])}">⏳ Por link</a>`}
     </div></div>`,
   ).join('');
   main.innerHTML = `<section class="card live-lobby">
@@ -215,6 +219,7 @@ export function mountLiveCreate(main: HTMLElement, mode: string, kind: RoomKind 
     return () => {};
   }
   const m = mode as LiveMode;
+  if (kind === 'link' && LIVE_ONLY_MODES.includes(m)) kind = 'live';
   let alive = true;
   const what = kind === 'link' ? 'o desafio' : 'a sala';
   main.innerHTML = `<section class="card live-lobby">
@@ -279,6 +284,8 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
   let mpEnviando = false;
   let jdFb = '';
   let confirmForfeit = false;
+  /** Duelo de Mapas: a tela mora em ./duelo (criada depois de `mainEl`). */
+  let duelo: ReturnType<typeof criarDuelo>;
   let lastSync = 0;
 
   main.innerHTML = `<section class="card live" aria-live="polite">
@@ -294,6 +301,17 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
   const mainEl = root.querySelector<HTMLElement>('[data-main]')!;
   const vsEl = root.querySelector<HTMLElement>('[data-vs]')!;
   const connEl = root.querySelector<HTMLElement>('[data-conn]')!;
+
+  duelo = criarDuelo({
+    root: mainEl,
+    move: (m) => move(m),
+    sync: () => void conn?.send({ t: 'sync' }),
+    redraw: () => draw(true),
+    meName: () => v?.players[v.you]?.nickname ?? 'Você',
+    oppName: () => oppName(),
+    oppOnline: () => v?.players[1 - (v?.you ?? 0)]?.connected !== false,
+    ligaDe: (quem) => (v?.ranked ? (v.leagues?.[quem === 'me' ? v.you : 1 - v.you] ?? null) : undefined),
+  });
 
   const NOT_FOUND =
     '<h1>Sala não encontrada</h1><p class="lead">Ela não existe ou expirou: salas ao vivo somem depois de 2 horas paradas; ' +
@@ -354,7 +372,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     }
     const host = info.data.players[0] ?? 'Alguém';
     const link = info.data.kind === 'link';
-    root.querySelector('[data-eyebrow]')!.textContent = `${KIND_LABEL[info.data.kind]} · ${LIVE_MODE_LABEL[info.data.mode]}`;
+    root.querySelector('[data-eyebrow]')!.textContent = `${info.data.ranked ? 'Ranked' : KIND_LABEL[info.data.kind]} · ${LIVE_MODE_LABEL[info.data.mode]}`;
     if (info.data.players.length >= 2) {
       return fail('<h1>Sala cheia</h1><p class="lead">Essa sala já tem dois jogadores. Se você é um deles, abra o link no aparelho em que entrou.</p>');
     }
@@ -413,6 +431,8 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     } else if (v?.mode === 'top5') {
       t5Fb = cap(m.error) + '.';
       draw(true);
+    } else if (v?.mode === 'duelo') {
+      duelo.onError(msg);
     } else if (v?.mode === 'mapas') {
       const fb = mainEl.querySelector<HTMLElement>('[data-fb]');
       if (fb) fb.innerHTML = msg;
@@ -452,9 +472,10 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
 
   function render() {
     if (!v) return;
-    root.querySelector('[data-eyebrow]')!.textContent = `${KIND_LABEL[v.kind]} · ${LIVE_MODE_LABEL[v.mode]}${v.matchNo > 1 ? ` · partida ${v.matchNo}` : ''}`;
+    root.querySelector('[data-eyebrow]')!.textContent = `${v.ranked ? 'Ranked' : KIND_LABEL[v.kind]} · ${LIVE_MODE_LABEL[v.mode]}${v.matchNo > 1 ? ` · partida ${v.matchNo}` : ''}`;
     root.dataset.mode = v.mode;
     root.dataset.kind = v.kind;
+    root.dataset.phase = v.phase;
     if (status === 'online') connEl.textContent = v.kind === 'link' ? 'conectado' : 'ao vivo';
     vsEl.innerHTML = vsHtml();
     draw(false);
@@ -494,6 +515,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       const g = s.game as JogadorView;
       return `${base}|${g.me.guesses.length}|${g.me.done}|${confirmForfeit}`;
     }
+    if (s.mode === 'duelo') return `${base}|${duelo.key(s.game as DueloView)}|${confirmForfeit}`;
     if (s.mode === 'mapas') {
       const g = s.game as MapasLiveView;
       return `${base}|${g.me.rodadas.length}|${g.me.done}|${g.me.atual ? 1 : 0}|${confirmForfeit}`;
@@ -548,6 +570,11 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       const done = mine ? g.me : g.opp;
       return `<b>${n}</b>/${g.max} palpites${done.solved ? ' · acertou ✓' : done.done ? ' · acabaram' : ''}`;
     }
+    if (s.mode === 'duelo') {
+      const g = s.game as DueloView;
+      const jogou = g.atual ? (mine ? g.atual.euPalpitei : g.atual.oppPalpitou) : false;
+      return `<b>${formatPoints(mine ? g.vida.me : g.vida.opp)}</b> de vida${s.phase === 'playing' && g.atual ? (jogou ? ' · palpitou ✓' : ' · pensando…') : ''}`;
+    }
     if (s.mode === 'mapas') {
       const g = s.game as MapasLiveView;
       const n = mine ? g.me.rodadas.length : g.opp.count;
@@ -583,12 +610,12 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       case 'created':
         return s.link ? linkWaitHtml() : createdHtml();
       case 'waiting':
-        return s.link ? linkWaitHtml() : waitingHtml();
+        return s.link ? linkWaitHtml() : s.ranked ? rankedWaitHtml() : waitingHtml();
       case 'ready':
         return `<div class="live-countdown"><p class="reveal-label">${s.link ? 'Seu jogo começa em' : 'Largada sincronizada'}</p>
           <p class="live-cd" data-cd>3</p><p class="muted">${esc(RULE[s.mode])}</p></div>`;
       case 'playing':
-        return `${s.mode === 'trivia' ? triviaHtml() : s.mode === 'jogador' ? jogadorHtml() : s.mode === 'mapas' ? mapasLiveHtml() : top5Html()}${forfeitHtml()}`;
+        return `${s.mode === 'trivia' ? triviaHtml() : s.mode === 'jogador' ? jogadorHtml() : s.mode === 'mapas' ? mapasLiveHtml() : s.mode === 'duelo' ? duelo.html(s.game as DueloView) : top5Html()}${forfeitHtml()}`;
       case 'finished':
         return finishedHtml();
     }
@@ -658,6 +685,16 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       ${inviteShare()}
       <p class="live-pulse"><span class="resume-dot" aria-hidden="true"></span> Aguardando o oponente entrar…</p>
       <p class="fine">A sala fica aberta por 2 horas. Pode fechar esta aba: o link traz você de volta.</p>
+    </div>`;
+  }
+
+  /** Ranked: a fila já juntou os dois; a partida larga sozinha quando os dois conectam. */
+  function rankedWaitHtml(): string {
+    return `<div class="live-wait">
+      <h1>Partida encontrada!</h1>
+      <p class="lead">Você contra <b>${esc(oppName())}</b>. ${esc(RULE[v!.mode])}</p>
+      <p class="live-pulse">Esperando ${esc(oppName())} entrar na sala… a partida começa sozinha.</p>
+      <p class="fine">Quem não aparecer em 30 s perde a partida. Durante a partida, ficar mais de 45 s sem conexão conta como derrota.</p>
     </div>`;
   }
 
@@ -1119,11 +1156,11 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     const unit = s.mode === 'jogador' ? 'palpites' : 'tentativas';
     const side = (seat: number) => {
       const o = res.outcomes[seat];
-      const pontos = s.mode === 'trivia' || s.mode === 'mapas';
+      const pontos = s.mode === 'trivia' || s.mode === 'mapas' || s.mode === 'duelo';
       const main = pontos ? formatPoints(o.score) : o.solved ? String(o.attempts) : MISS_EMOJI;
       const sub =
         pontos
-          ? `pts · ${fmtDuration(o.timeMs)}`
+          ? `${s.mode === 'duelo' ? 'de vida' : 'pts'} · ${fmtDuration(o.timeMs)}`
           : o.solved
             ? `${unit} · ${fmtDuration(o.timeMs)}`
             : s.mode === 'top5'
@@ -1139,7 +1176,10 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     const wantMe = s.rematch.includes(meSeat);
     const wantOpp = s.rematch.includes(oSeat);
     const oppGone = !s.players[oSeat]?.connected;
-    const rematch = s.link
+    const rematch = s.ranked
+      ? `<a class="btn primary big" href="#/ranked">Voltar ao ranked</a>
+         <p class="fine">O resultado já entrou na sua liga. Lá você busca a próxima partida.</p>`
+      : s.link
       ? `<button class="btn primary big" data-act="rematch">Revanche ⏳</button>
          <p class="fine">Vira um desafio novo para os dois — cada um joga quando puder.</p>`
       : wantMe
@@ -1148,10 +1188,10 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
           wantOpp ? `<p class="live-pulse"><b>${esc(oName)}</b> quer revanche!</p>` : oppGone ? `<p class="fine">${esc(oName)} saiu da sala.</p>` : ''
         }`;
     const shareText = [
-      `${s.link ? '⏳' : '⚔️'} Trivia VLR · ${KIND_LABEL[s.kind]} de ${LIVE_MODE_LABEL[s.mode]}`,
+      s.ranked ? '🏅 Trivia VLR · Ranked (Duelo de Mapas)' : `${s.link ? '⏳' : '⚔️'} Trivia VLR · ${KIND_LABEL[s.kind]} de ${LIVE_MODE_LABEL[s.mode]}`,
       `${res.winner === meSeat ? '🏆 ' : ''}${meName} ${scoreShort(meSeat)} × ${scoreShort(oSeat)} ${oName}${res.winner === oSeat ? ' 🏆' : ''}`,
-      'Me desafia também:',
-      `${location.href.split('#')[0]}#/1x1`,
+      s.ranked ? 'Vem pro ranked:' : 'Me desafia também:',
+      `${location.href.split('#')[0]}${s.ranked ? '#/ranked' : '#/1x1'}`,
     ].join('\n');
     return `<div class="live-result">
       <h1 class="duel-headline">${esc(headline)}</h1>
@@ -1163,7 +1203,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
         <button class="btn" data-act="share-result">Compartilhar resultado</button>
         <p class="fine" role="status" data-share-status>Sem spoiler: não mostra respostas.</p>
       </div>
-      <div class="hero-actions"><a class="btn" href="#/1x1">Novo desafio</a><a class="btn" href="#/ranking/1x1">Ranking 1x1</a><a class="btn" href="#/">Jogos</a></div>
+      <div class="hero-actions">${s.ranked ? '' : '<a class="btn" href="#/1x1">Novo desafio</a><a class="btn" href="#/ranking/1x1">Ranking 1x1</a>'}<a class="btn" href="#/">Jogos</a></div>
       ${revealHtml()}
     </div>`;
   }
@@ -1172,6 +1212,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     const s = v!;
     const o = s.result!.outcomes[seat];
     if (s.mode === 'trivia' || s.mode === 'mapas') return `${formatPoints(o.score)} pts`;
+    if (s.mode === 'duelo') return `${formatPoints(o.score)} ❤️`;
     if (o.status === 'abandono' || o.status === 'desistiu') return '🏳️';
     return o.solved ? `${o.attempts}/${s.mode === 'jogador' ? 8 : MAX_TENTATIVAS}` : 'X';
   }
@@ -1192,6 +1233,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
         .join('');
       return `<h2>Round a round</h2><ol class="res-list">${rows}</ol>`;
     }
+    if (s.mode === 'duelo') return duelo.resumoHtml(s.game as DueloView);
     if (s.mode === 'mapas') {
       const g = s.game as MapasLiveView;
       const theirs = g.opp.rodadas ?? [];
@@ -1270,6 +1312,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       if (s.mode === 'trivia') wireTrivia();
       else if (s.mode === 'jogador') wireJogador();
       else if (s.mode === 'mapas') wireMapasLive();
+      else if (s.mode === 'duelo') duelo.wire(s.game as DueloView);
       else wireTop5();
     }
   }
@@ -1354,7 +1397,8 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
         }
       }
     }
-    if (v.phase === 'playing' && v.mode !== 'trivia' && v.endsAt) {
+    if (v.phase === 'playing' && v.mode === 'duelo' && v.game) duelo.tick(v.game as DueloView, now);
+    if (v.phase === 'playing' && v.mode !== 'trivia' && v.mode !== 'duelo' && v.endsAt) {
       const left = v.endsAt - now;
       const el = mainEl.querySelector<HTMLElement>('[data-left]');
       if (el) el.textContent = fmtClock(left);
@@ -1373,6 +1417,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
   return () => {
     alive = false;
     window.clearInterval(timer);
+    duelo.destroy();
     conn?.close();
   };
 }

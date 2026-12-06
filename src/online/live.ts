@@ -15,10 +15,12 @@ import { API_URL, api, getAccount, onlineEnabled, type Period } from './api';
  *   quando puder (prazo de 7 dias) e o resultado sai quando o segundo termina.
  */
 
-export type LiveMode = 'trivia' | 'jogador' | 'top5' | 'mapas';
-export const LIVE_MODES: LiveMode[] = ['trivia', 'jogador', 'top5', 'mapas'];
-export const LIVE_MODE_LABEL: Record<LiveMode, string> = { trivia: 'Trivia', jogador: 'Jogador do dia', top5: 'Top 5', mapas: 'Mapas' };
-export const LIVE_MODE_EMOJI: Record<LiveMode, string> = { trivia: '🎯', jogador: '🕵️', top5: '🏆', mapas: '🗺️' };
+export type LiveMode = 'trivia' | 'jogador' | 'top5' | 'mapas' | 'duelo';
+export const LIVE_MODES: LiveMode[] = ['trivia', 'jogador', 'top5', 'mapas', 'duelo'];
+/** Modos de rodadas sincronizadas: só existem ao vivo (não dá para jogar por link). */
+export const LIVE_ONLY_MODES: LiveMode[] = ['duelo'];
+export const LIVE_MODE_LABEL: Record<LiveMode, string> = { trivia: 'Trivia', jogador: 'Jogador do dia', top5: 'Top 5', mapas: 'Mapas', duelo: 'Duelo de Mapas' };
+export const LIVE_MODE_EMOJI: Record<LiveMode, string> = { trivia: '🎯', jogador: '🕵️', top5: '🏆', mapas: '🗺️', duelo: '❤️‍🔥' };
 export const isLiveMode = (s: unknown): s is LiveMode => typeof s === 'string' && (LIVE_MODES as string[]).includes(s);
 
 /** Código da sala: 6 caracteres, sem 0/O/1/I/L. */
@@ -92,6 +94,8 @@ export interface RoomInfo {
   kind: RoomKind;
   phase: Phase;
   players: string[];
+  /** Partida do ranked (criada pela fila). */
+  ranked?: boolean;
   /** Só por link: quem já jogou, quem ganhou e o prazo (null depois do resultado). */
   played?: boolean[];
   winner?: number | null;
@@ -165,6 +169,10 @@ export interface RoomView<G = unknown> {
   result: { startedAt: number; endedAt: number; winner: number | null; reason: string; outcomes: LiveOutcome[] } | null;
   rematch: number[];
   kind: RoomKind;
+  /** Partida do ranked: larga sozinha quando os dois conectam, sem revanche. */
+  ranked?: boolean;
+  /** Ranked: liga de cada assento (null = na colocação). */
+  leagues?: (number | null)[];
   /** Só por link: prazo e a situação de cada um (o oponente sem spoiler). */
   link?: { expiresAt: number; me: SoloView; opp: SoloView | null };
 }
@@ -449,6 +457,7 @@ export function soloScoreText(mode: LiveMode, s: SoloView): string {
   if (s.status !== 'done') return '';
   if (s.forfeited) return 'desistiu';
   if (mode === 'trivia' || mode === 'mapas') return `${(s.score ?? 0).toLocaleString('pt-BR')} pts`;
+  if (mode === 'duelo') return `${(s.score ?? 0).toLocaleString('pt-BR')} de vida`;
   const unit = mode === 'jogador' ? 'palpite' : 'tentativa';
   if (!s.solved) return mode === 'top5' ? `não acertou (${s.score ?? 0}/5 no lugar)` : 'não acertou';
   return `acertou em ${s.attempts} ${unit}${s.attempts === 1 ? '' : 's'}`;
@@ -490,6 +499,8 @@ export function reasonText(reason: string, mode: LiveMode, winnerName: string | 
       return `${loserName ?? 'O oponente'} desistiu.`;
     case 'pontos':
       return `${winnerName} fez mais pontos.`;
+    case 'vida':
+      return `${winnerName} terminou com mais vida.`;
     case 'acerto':
       return `Só ${winnerName} acertou.`;
     case 'tentativas':
@@ -499,10 +510,11 @@ export function reasonText(reason: string, mode: LiveMode, winnerName: string | 
     case 'tempo_esgotado':
       return 'O relógio acabou para quem ainda não tinha terminado.';
     case 'tempo':
+      if (mode === 'duelo') return `Empate na vida — ${winnerName} palpitou mais rápido.`;
       return mode === 'trivia'
         ? `Empate nos pontos — ${winnerName} respondeu mais rápido.`
         : `Empate em ${unidade} — ${winnerName} foi mais rápido.`;
     default:
-      return mode === 'trivia' ? 'Mesma pontuação e mesmo tempo.' : 'Ninguém acertou — empate.';
+      return mode === 'trivia' ? 'Mesma pontuação e mesmo tempo.' : mode === 'duelo' ? 'Mesma vida e mesmo tempo.' : 'Ninguém acertou — empate.';
   }
 }

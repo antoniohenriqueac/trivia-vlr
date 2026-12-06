@@ -25,7 +25,7 @@
 
 import type { Calendar } from '../core/calendar';
 
-export const LIVE_MODES = ['trivia', 'jogador', 'top5', 'mapas'] as const;
+export const LIVE_MODES = ['trivia', 'jogador', 'top5', 'mapas', 'duelo'] as const;
 export type LiveMode = (typeof LIVE_MODES)[number];
 export const isLiveMode = (s: unknown): s is LiveMode => typeof s === 'string' && (LIVE_MODES as readonly string[]).includes(s);
 
@@ -35,13 +35,17 @@ export const LIVE_RESULT_MODE: Record<LiveMode, string> = {
   jogador: '1x1_jogador_do_dia',
   top5: '1x1_top5',
   mapas: '1x1_mapas',
+  duelo: '1x1_duelo',
 };
 export const LIVE_MODE_NAMES: Record<LiveMode, string> = {
   trivia: 'Trivia',
   jogador: 'Jogador do dia',
   top5: 'Top 5',
   mapas: 'Mapas',
+  duelo: 'Duelo de Mapas',
 };
+/** Modos que só existem ao vivo (rodadas sincronizadas): não dá para jogar por link. */
+export const LIVE_ONLY_MODES: readonly LiveMode[] = ['duelo'];
 
 /** Contagem regressiva entre "os dois prontos" e a largada. */
 export const COUNTDOWN_MS = 3_000;
@@ -51,6 +55,10 @@ export const ABANDON_MS = 45_000;
 export const ROOM_IDLE_MS = 2 * 3_600_000;
 /** Se gravar o resultado no D1 falhar, tenta de novo depois disso. */
 export const SAVE_RETRY_MS = 30_000;
+/** Ranked: tempo para os dois conectarem na sala depois que a fila os juntou. */
+export const RANKED_JOIN_MS = 30_000;
+/** Nome do modo das partidas ranked na tabela de resultados (fora do ranking do 1x1). */
+export const RANKED_RESULT_MODE = 'ranked_duelo';
 /** Desafio por link: prazo para os dois jogarem (e quanto tempo o resultado fica guardado). */
 export const LINK_TTL_MS = 7 * 86_400_000;
 /** Desafio por link: evita as diárias de ontem até LINK_HORIZON_DAYS dias depois da criação. */
@@ -140,6 +148,17 @@ export interface RoomState {
   solo?: Solo[];
   /** Desafio por link: quando a partida atual foi criada (sorteio do desafio e prazo). */
   matchAt?: number;
+  /**
+   * Sala do ranked (criada pela fila, com os dois já sentados): larga sozinha quando os dois
+   * conectam, não tem revanche e o resultado mexe no rating e nos pontos da semana.
+   */
+  ranked?: boolean;
+  /** Ranked: itens que os dois viram há pouco (o sorteio evita). */
+  evitar?: string[];
+  /** Ranked: até quando os dois precisam conectar; quem faltar perde. */
+  rankedDeadline?: number;
+  /** Ranked: liga de cada assento quando a sala foi criada (null = na colocação). */
+  leagues?: (number | null)[];
 }
 
 export const isLink = (s: RoomState) => s.kind === 'link';
@@ -157,9 +176,10 @@ export interface LiveRules<G = any> {
    * Cria o jogo. `seed` é único por partida: o servidor sorteia o desafio a partir dele.
    * `cal` = calendário secreto das diárias (o 1x1 nunca sorteia a diária de ninguém).
    * `pickAt`/`horizonDays`: a data de referência do sorteio e até quantos dias depois dela
-   * as diárias ficam de fora (padrão: a largada e 1 dia — ao vivo).
+   * as diárias ficam de fora (padrão: a largada e 1 dia — ao vivo). `evitar`: itens que os
+   * jogadores viram há pouco (só o duelo ranked usa).
    */
-  create(ctx: { seed: string; startsAt: number; seats: number; cal?: Calendar | null; pickAt?: number; horizonDays?: number }): G;
+  create(ctx: { seed: string; startsAt: number; seats: number; cal?: Calendar | null; pickAt?: number; horizonDays?: number; evitar?: string[] }): G;
   /**
    * Desafio por link: junta os jogos solo dos dois assentos num jogo de 2 assentos, com o
    * relógio do assento `base` (para reaproveitar `view`). `null` = ainda não começou.
@@ -216,6 +236,40 @@ export function newRoom(
   return s;
 }
 
+/** Sala do ranked: a fila já traz os dois jogadores; fica esperando os dois conectarem. */
+export function newRankedRoom(code: string, mode: LiveMode, players: { playerId: string; nickname: string; ticketHash: string }[], evitar: string[], now: number, leagues?: unknown[]): RoomState {
+  const s = newRoom(code, mode, players[0], now);
+  join(s, players[1], now);
+  s.ranked = true;
+  s.evitar = evitar;
+  s.rankedDeadline = now + RANKED_JOIN_MS;
+  s.leagues = [0, 1].map((i) => {
+    const l = leagues?.[i];
+    return typeof l === 'number' && Number.isInteger(l) && l >= 0 && l <= 8 ? l : null;
+  });
+  return s;
+}
+
+/**
+ * Ranked: os dois conectaram → larga (sem "pronto"). Passou do prazo e alguém não veio → derrota
+ * de quem faltou. Devolve true se mudou algo.
+ */
+export function tickRanked(s: RoomState, now: number, rules: Registry, cal?: Calendar | null): boolean {
+  if (!s.ranked || s.phase !== 'waiting') return false;
+  if (s.seats.every((p) => p.connected)) {
+    s.seats.forEach((p) => (p.ready = false));
+    setReady(s, 0, true, now, rules, cal);
+    setReady(s, 1, true, now, rules, cal);
+    return true;
+  }
+  if (s.rankedDeadline !== undefined && now >= s.rankedDeadline) {
+    const faltou = s.seats.flatMap((p, seat) => (p.connected ? [] : [{ seat, status: 'abandono' as const }]));
+    finish(s, now, rules, faltou);
+    return true;
+  }
+  return false;
+}
+
 export const seatOf = (s: RoomState, playerId: string) => s.seats.findIndex((x) => x.playerId === playerId);
 
 export type JoinResult = { ok: true; seat: number; rejoined: boolean } | { ok: false; status: 409; error: string };
@@ -263,7 +317,7 @@ export function setReady(s: RoomState, seat: number, ready: boolean, now: number
     // Largada sincronizada: o jogo é sorteado agora e começa para os dois no mesmo instante.
     s.phase = 'ready';
     s.startsAt = now + COUNTDOWN_MS;
-    s.game = rules[s.mode].create({ seed: matchId(s), startsAt: s.startsAt, seats: 2, cal });
+    s.game = rules[s.mode].create({ seed: matchId(s), startsAt: s.startsAt, seats: 2, cal, evitar: s.evitar });
     s.result = null;
   }
   return { ok: true, changed: true };
@@ -392,6 +446,7 @@ export function finish(s: RoomState, now: number, rules: Registry, forfeits: { s
  * com um jogo novo a sortear e os dois precisam confirmar "pronto" de novo.
  */
 export function requestRematch(s: RoomState, seat: number, now: number): OpResult {
+  if (s.ranked) return { ok: false, error: 'no ranked não há revanche: volte para a fila' };
   if (s.phase !== 'finished') return { ok: false, error: 'a revanche só vale depois do fim da partida' };
   if (s.seats.length < 2) return { ok: false, error: 'falta o oponente' };
   if (isLink(s)) {
@@ -440,6 +495,7 @@ export const linkDeadline = (s: RoomState) => (s.matchAt ?? s.createdAt) + LINK_
 export function nextWake(s: RoomState, rules: Registry): number {
   if (isLink(s)) return nextWakeLink(s, rules);
   const times: number[] = [s.updatedAt + ROOM_IDLE_MS];
+  if (s.ranked && s.phase === 'waiting' && s.rankedDeadline !== undefined) times.push(s.rankedDeadline);
   if (s.phase === 'ready' && s.startsAt !== null) times.push(s.startsAt);
   if (s.phase === 'ready' || s.phase === 'playing') {
     for (const p of s.seats) if (p.awaySince !== null) times.push(p.awaySince + ABANDON_MS);
@@ -472,6 +528,10 @@ export interface RoomView {
   result: Omit<MatchResult, 'saved' | 'summary' | 'matchId'> | null;
   rematch: number[];
   kind: RoomKind;
+  /** Partida do ranked (sem "pronto" nem revanche). */
+  ranked?: boolean;
+  /** Ranked: liga de cada assento (null = na colocação). */
+  leagues?: (number | null)[];
   /** Só no desafio por link: prazo e situação de cada um (sem spoiler). */
   link?: { expiresAt: number; me: SoloView; opp: SoloView | null };
 }
@@ -508,6 +568,7 @@ export function view(s: RoomState, seat: number, now: number, rules: Registry): 
       : null,
     rematch: s.rematch,
     kind: 'live',
+    ...(s.ranked ? { ranked: true, leagues: s.leagues ?? [null, null] } : {}),
   };
 }
 
