@@ -14,7 +14,8 @@ export function mountRankedLigas(main: HTMLElement, slug?: string): () => void {
 
   const casca = (corpo: string) => `<section class="card ranked rk-ligas-pg">
       <p class="eyebrow">Ranked · Ranking das ligas</p>
-      <h1>🏆 Ranking das ligas</h1>
+      <h1>🏅 Ranking das ligas</h1>
+      <p class="lead rk-lead">Quem está em cada elo do Ranked. Os pontos das diárias ficam no <a href="#/ranking">Ranking</a>, que é outra coisa.</p>
       ${corpo}
       <div class="hero-actions"><a class="btn primary" href="#/ranked">Jogar ranked</a><a class="btn" href="#/ranking">Ranking das diárias</a></div>
     </section>`;
