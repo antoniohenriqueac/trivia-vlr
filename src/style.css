@@ -1570,3 +1570,30 @@ body.mpo-claro .mpo { --mpo-bg: rgba(255, 255, 255, 0.92); --mpo-tx: #10131a; }
 .conta-elo-nome { font: 800 1.3rem var(--display); }
 .conta-emblema { width: 64px; height: 64px; }
 @media (max-width: 560px) { .rk-emblema { width: 64px; height: 64px; } .du-emblema { width: 18px; height: 18px; } }
+
+/* Ranking das ligas (#/ranked/ligas/<liga>) */
+.rk-ligas-nav { justify-content: flex-start; margin: 8px 0 4px; }
+.rk-ligas-nav a { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; border: 1px solid currentColor; background: rgba(0, 0, 0, 0.28); font-size: 0.78rem; font-weight: 700; text-decoration: none; }
+.rk-ligas-nav a:hover { background: rgba(255, 255, 255, 0.06); }
+.rk-ligas-nav a.liga-atual { box-shadow: 0 0 0 2px currentColor; background: rgba(255, 255, 255, 0.08); }
+.rk-ligas-nav .liga-emblema { width: 20px; height: 20px; margin-left: -4px; }
+.rk-ligas-nav small { color: var(--muted); font-weight: 600; margin-left: 2px; }
+.rk-ligas-pg .rk-liga { margin-bottom: 14px; }
+.rk-ligas-link { margin: 14px 0 0; }
+.rk-vazia { padding: 18px 0; }
+
+/* Ranked ≠ Ranking: item próprio no topo e o quadro que explica a diferença */
+.nav a.nav-ranked { color: #f0c24b; }
+.nav a.nav-ranked:hover { color: #ffd76e; }
+.nav a.nav-ranked[aria-current] { color: #1a1406; background: linear-gradient(135deg, #f7d774, #f0b43b); }
+.rk-lead { margin: 4px 0 12px; font-size: 1rem; }
+.rk-vs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; padding: 14px; }
+.rk-vs-lado { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+.rk-vs-lado p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.rk-vs-lado p b { color: var(--text); }
+.rk-vs-ranked { border-color: rgba(240, 194, 75, 0.45); background: linear-gradient(180deg, rgba(240, 194, 75, 0.08), transparent), var(--surface); }
+p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; color: var(--text); font: 800 1.05rem var(--display); }
+.rk-vs-tit .liga-emblema { width: 24px; height: 24px; }
+.rk-vs-aqui { font: 700 0.68rem var(--font); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); border: 1px solid var(--line-strong); border-radius: 999px; padding: 2px 7px; }
+.rk-vs-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px !important; }
+@media (max-width: 640px) { .rk-vs { grid-template-columns: 1fr; } }

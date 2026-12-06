@@ -3,10 +3,11 @@ import { esc } from './html';
 /**
  * Navegação em dois níveis, para o topo não mudar conforme a página:
  *
- * 1. Menu do topo (`navItems`): SEMPRE os mesmos itens — Jogos, Ranking, 1x1, Streamer, Stats e ajuda —
+ * 1. Menu do topo (`navItems`): SEMPRE os mesmos itens — Jogos, Ranked, Ranking, 1x1, Streamer, Stats e ajuda —
  *    e só um marcado (a seção em que a pessoa está; dentro de qualquer jogo, "Jogos").
  * 2. Barra do jogo (`subnavItems`): só aparece dentro de um jogo, logo abaixo do topo, com o nome do
- *    jogo e as páginas dele (ex.: Trivia → Início, Diária, Ilimitado, Arquivo).
+ *    jogo e as páginas dele (ex.: Trivia → Início, Diária, Ilimitado, Arquivo). O Ranked também tem a sua
+ *    (Jogar, Ligas), para não se misturar com o Ranking das diárias.
  */
 export type GameId = 'trivia' | 'jogador' | 'top5' | 'maior-menor' | 'mapas';
 
@@ -71,7 +72,9 @@ export function navItems(a: string | undefined, _b?: string): NavItem[] {
   const umX1 = a === '1x1' || a === 'desafio';
   return [
     { href: '#/', label: 'Jogos', aria: 'Todos os jogos', current: !umX1 && (!a || game !== null) },
-    { href: '#/ranking', label: 'Ranking', current: a === 'ranking' },
+    // Ranked (elo, Ferro a Radiante) ≠ Ranking (pontos das diárias): itens separados e com cara diferente.
+    { href: '#/ranked', label: 'Ranked', aria: 'Ranked: partidas valendo elo', current: a === 'ranked', cls: 'nav-ranked' },
+    { href: '#/ranking', label: 'Ranking', aria: 'Ranking das diárias', current: a === 'ranking' },
     // 1x1: o ao vivo (#/1x1) e o desafio por link da Trivia (#/desafio).
     { href: '#/1x1', label: '1x1', aria: 'Desafio 1x1', current: umX1 },
     { href: '#/stream', label: 'Streamer', aria: 'Modo streamer', current: a === 'stream' || a === 'subathon' || a === 'streamer-vs-chat' },
@@ -81,7 +84,7 @@ export function navItems(a: string | undefined, _b?: string): NavItem[] {
 }
 
 export interface Subnav {
-  game: GameId;
+  game: GameId | 'ranked';
   nome: string;
   emoji: string;
   home: string;
@@ -90,6 +93,18 @@ export interface Subnav {
 
 /** Barra do jogo (abaixo do topo): o nome do jogo e as páginas dele. `null` fora de um jogo e no desafio por link. */
 export function subnavItems(a: string | undefined, b?: string): Subnav | null {
+  if (a === 'ranked') {
+    return {
+      game: 'ranked',
+      nome: 'Ranked',
+      emoji: '🏅',
+      home: '#/ranked',
+      items: [
+        { href: '#/ranked', label: 'Jogar', aria: 'Ranked: jogar', current: b !== 'ligas' },
+        { href: '#/ranked/ligas', label: 'Ligas', aria: 'Ranked: ranking de cada liga', current: b === 'ligas' },
+      ],
+    };
+  }
   const game = gameOfRoute(a);
   if (!game || a === 'desafio') return null;
   let items: NavItem[];

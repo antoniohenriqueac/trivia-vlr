@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MAPAS_MODE, MODES } from '../src/ui/modes';
 import { gameOfRoute, navHtml, navItems, subnavHtml, subnavItems } from '../src/ui/nav';
 
-const TOPO = ['#/', '#/ranking', '#/1x1', '#/stream', '#/estatisticas', '#/como-jogar'];
+const TOPO = ['#/', '#/ranked', '#/ranking', '#/1x1', '#/stream', '#/estatisticas', '#/como-jogar'];
 const hrefs = (a?: string, b?: string) => navItems(a, b).map((i) => i.href);
 const atual = (a?: string, b?: string) => navItems(a, b).filter((i) => i.current).map((i) => i.href);
 const subAtual = (a?: string, b?: string) => subnavItems(a, b)?.items.filter((i) => i.current).map((i) => i.href);
@@ -10,6 +10,8 @@ const subAtual = (a?: string, b?: string) => subnavItems(a, b)?.items.filter((i)
 const ROTAS: [string | undefined, string | undefined][] = [
   [undefined, undefined],
   ['ranking', undefined],
+  ['ranked', undefined],
+  ['ranked', 'ligas'],
   ['1x1', 'K7M2QX'],
   ['estatisticas', undefined],
   ['como-jogar', undefined],
@@ -39,10 +41,21 @@ describe('menu do topo: sempre igual', () => {
     expect(atual(undefined)).toEqual(['#/']);
     for (const a of ['trivia', 'diaria', 'arquivo', 'jogador', 'top5', 'maior-ou-menor', 'mapas']) expect(atual(a)).toEqual(['#/']);
     expect(atual('ranking')).toEqual(['#/ranking']);
+    expect(atual('ranked')).toEqual(['#/ranked']);
+    expect(atual('ranked', 'ligas')).toEqual(['#/ranked']);
     expect(atual('1x1', 'K7M2QX')).toEqual(['#/1x1']);
     expect(atual('desafio', 'abc')).toEqual(['#/1x1']); // desafio por link da Trivia
     expect(atual('streamer-vs-chat')).toEqual(['#/stream']);
     expect(atual('estatisticas')).toEqual(['#/estatisticas']);
+  });
+});
+
+describe('barra do Ranked', () => {
+  it('Jogar e Ligas, separados do Ranking das diárias', () => {
+    expect(subnavItems('ranked')?.items.map((i) => i.href)).toEqual(['#/ranked', '#/ranked/ligas']);
+    expect(subAtual('ranked')).toEqual(['#/ranked']);
+    expect(subAtual('ranked', 'discord')).toEqual(['#/ranked']);
+    expect(subAtual('ranked', 'ligas')).toEqual(['#/ranked/ligas']);
   });
 });
 

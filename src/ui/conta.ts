@@ -109,7 +109,7 @@ export function mountConta(main: HTMLElement): () => void {
       <div class="conta-bloco" data-conta-ranked hidden></div>
 
       <div class="conta-bloco">
-        <h2>Suas posições no ranking geral</h2>
+        <h2>🏆 Ranking das diárias</h2>
         <ul class="conta-pos" data-conta-pos>${PERIODOS.map(
           (p) => `<li><span class="conta-pos-per">${p.label}</span><span class="muted" data-pos="${p.period}">…</span>
             <a href="${hrefMinhaPosicao(p.slug)}">ver no ranking →</a></li>`,

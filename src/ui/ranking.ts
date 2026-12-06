@@ -1,5 +1,5 @@
-import { ativarCartazRanked, rankedTeaserHtml } from './ranked-teaser';
 import { formatDateBR } from '../game/daily';
+import { emblemaHtml } from '../online/ranked';
 import { formatPoints, formatRarity } from '../game/scoring';
 import {
   createAccount,
@@ -256,6 +256,24 @@ function row(e: LeaderboardEntry): string {
   </li>`;
 }
 
+/**
+ * Quadro que separa as duas coisas: o Ranking (esta página, pontos das diárias) e o Ranked
+ * (duelos valendo elo, com ranking próprio por liga).
+ */
+export function rankingVsRankedHtml(): string {
+  return `<aside class="card rk-vs" aria-label="Ranking e Ranked são coisas diferentes">
+    <div class="rk-vs-lado">
+      <p class="rk-vs-tit">🏆 Ranking <span class="rk-vs-aqui">você está aqui</span></p>
+      <p>Pontos das <b>diárias</b> (Trivia, Jogador, Top 5, Mapas) e vitórias no 1x1. Todo mundo entra só jogando.</p>
+    </div>
+    <div class="rk-vs-lado rk-vs-ranked">
+      <p class="rk-vs-tit">${emblemaHtml(3)} Ranked</p>
+      <p>Duelo de Mapas <b>valendo elo</b>, de Ferro a Radiante, com liga semanal e ranking próprio. Precisa vincular o Discord.</p>
+      <p class="rk-vs-acoes"><a class="btn primary small" href="#/ranked">Jogar ranked</a><a class="btn small" href="#/ranked/ligas">Ranking das ligas</a></p>
+    </div>
+  </aside>`;
+}
+
 /** `focoEu`: veio de "ver no ranking" (Minha conta) — rola até a sua linha e destaca. */
 export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug?: string, duelSlug?: string, focoEu = false): () => void {
   const { tab, per, duel } = rankingTabs(tabSlug, periodSlug, duelSlug);
@@ -283,9 +301,10 @@ export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug
           ? 'Acertar o jogador em 1 palpite vale 1.000; cada palpite a mais tira 100 (8 palpites = 300). Errar vale 0.'
           : 'São só 2 tentativas: acertar a ordem na 1ª vale 1.000 e na 2ª, 800. Errar vale 50 por posição certa na melhor tentativa.';
 
-  main.innerHTML = `${rankedTeaserHtml()}<section class="card">
-    <p class="eyebrow">Ranking global</p>
+  main.innerHTML = `<section class="card">
+    <p class="eyebrow">Ranking das diárias</p>
     <h1>🏆 Ranking</h1>
+    <p class="lead rk-lead">Os pontos dos jogos do dia. É só jogar a diária com um apelido que você entra — sem elo, sem liga.</p>
     <nav class="rk-tabs" aria-label="Jogo">${tabsHtml}</nav>
     <nav class="rk-chips" aria-label="Período">${perHtml}</nav>
     ${duelHtml}
@@ -293,9 +312,8 @@ export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug
     <div data-rk-account></div>
     <div data-rk-board aria-live="polite"><p class="muted">Carregando…</p></div>
     ${tab.mode === 'mapas_daily' ? '<p class="fine">Tem também o <a href="#/mapas/semanal">🏆 Desafio semanal de mapas</a>, com ranking próprio (fora do Geral).</p>' : ''}
-  </section>`;
-
-  void ativarCartazRanked(main);
+  </section>
+  ${rankingVsRankedHtml()}`;
   const board = main.querySelector<HTMLElement>('[data-rk-board]')!;
   const accountBox = main.querySelector<HTMLElement>('[data-rk-account]')!;
 
