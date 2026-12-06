@@ -1107,3 +1107,47 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .ov .sub-board-pts { margin-left: 12px; }
 .ov-panel:has(> .ov-link:last-child) { grid-template-areas: 'head head' 'body body' 'link link'; }
 .ov-panel > .ov-link:last-child { grid-area: link; max-width: none; text-align: left; }
+
+/* ---------------------------------------------------------------- seletor do modo streamer */
+.stream-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 16px; }
+.stream-mode {
+  display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--text); text-decoration: none; line-height: 1.25;
+}
+.stream-mode small { color: var(--muted); font-size: 0.78rem; }
+.stream-mode-emoji { font-size: 1.2rem; }
+.stream-mode.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; background: var(--surface-2); }
+@media (max-width: 520px) { .stream-modes { grid-template-columns: 1fr; } .stream-mode { grid-template-columns: auto 1fr; align-items: center; column-gap: 8px; } .stream-mode small { grid-column: 2; } }
+
+/* ---------------------------------------------------------------- x1 streamer vs chat */
+.vs-score { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; font-weight: 700; }
+.vs-side { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.vs-side b { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-n { font: 700 1.6em var(--display); font-variant-numeric: tabular-nums; padding: 0 10px; border-radius: 10px; background: var(--surface-3); }
+.vs-s .vs-n { color: var(--accent-2); }
+.vs-c .vs-n { color: var(--t-comum); }
+.vs-x { opacity: 0.6; }
+.vs-panel > [data-main] .vs-score { margin: 4px 0 2px; font-size: 1.1rem; }
+.vs-result { display: grid; gap: 6px; margin: 6px 0; }
+.vs-round-win { margin: 0; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.85em; }
+.vs-w-streamer { color: var(--accent-2); }
+.vs-w-chat { color: var(--t-comum); }
+.vs-row { display: grid; grid-template-columns: minmax(70px, 14ch) 1fr auto; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); }
+.vs-row.win { border-color: var(--t-comum); }
+.vs-who { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-ans { min-width: 0; overflow-wrap: anywhere; }
+.vs-pts { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vs-final { font: 700 1.5em/1.2 var(--display); margin: 4px 0 8px; }
+.vs-final small { font: 600 0.6em var(--font); opacity: 0.8; margin-left: 8px; }
+.vs-q { font: 700 1.35rem/1.2 var(--display); margin: 4px 0 10px; }
+.vs-q.small { font-size: 1.05rem; opacity: 0.85; }
+.vs-answer { margin: 8px 0 4px; }
+.vs-sent { font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.vs-history { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 4px; }
+.vs-history li { display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px; align-items: baseline; }
+.vs-h-q { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-h-s, .vs-h-c { font-variant-numeric: tabular-nums; }
+.vs-history .win { font-weight: 800; color: var(--text); }
+.ov .vs-row { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.12); }
+.ov-claro .ov .vs-row, .ov-claro .vs-row { background: rgba(0, 0, 0, 0.04); border-color: rgba(0, 0, 0, 0.1); }
+.ov .vs-score { font-size: 1.1em; }

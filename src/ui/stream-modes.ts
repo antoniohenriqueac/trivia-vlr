@@ -1,0 +1,18 @@
+/**
+ * Seletor dos jeitos de jogar com o chat (topo do modo streamer): coop (StreamRoom),
+ * x1 contra o chat (VsRoom) e subathon (SubathonRoom). Puro.
+ */
+export type StreamModeId = 'coop' | 'vs' | 'subathon';
+
+const MODES: { id: StreamModeId; href: string; emoji: string; name: string; desc: string }[] = [
+  { id: 'coop', href: '#/stream', emoji: '🤝', name: 'Coop com o chat', desc: 'Você joga e o chat ajuda votando' },
+  { id: 'vs', href: '#/streamer-vs-chat', emoji: '⚔️', name: 'x1 contra o chat', desc: 'Você x o chat, placar por partida' },
+  { id: 'subathon', href: '#/subathon', emoji: '⏱️', name: 'Subathon', desc: 'Perguntas em loop, só o chat' },
+];
+
+export const streamModesHtml = (current: StreamModeId) =>
+  `<nav class="stream-modes" aria-label="Jeitos de jogar com o chat">${MODES.map(
+    (m) =>
+      `<a class="stream-mode${m.id === current ? ' on' : ''}" href="${m.href}"${m.id === current ? ' aria-current="page"' : ''}>
+        <span class="stream-mode-emoji" aria-hidden="true">${m.emoji}</span><b>${m.name}</b><small>${m.desc}</small></a>`,
+  ).join('')}</nav>`;
