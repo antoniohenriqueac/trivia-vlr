@@ -1016,7 +1016,8 @@ function viewHelp() {
       <li><b>Dificuldades</b> (escolhidas antes de entrar; o padrão é o Difícil, e cada uma tem o seu recorde):
         <b>Difícil</b> = zoom de 3,5× num detalhe sorteado da foto, que começa desfocado, 30 s, pontos ×1,5;
         <b>Médio</b> = zoom de 2× num recorte, 60 s, pontos ×1,25; <b>Fácil</b> = foto inteira, sem tempo, ×1. Em
-        Callouts vale o tempo e o multiplicador. A foto não pode ser ampliada nem arrastada; no minimapa dá para dar
+        Callouts vale o tempo e o multiplicador. Só em Fotos há a <b>Extrema</b>: o nome do mapa fica escondido, você
+        escolhe o mapa e depois marca o lugar (mapa errado vale 0); zoom de 2×, 60 s, pontos ×2. A foto não pode ser ampliada nem arrastada; no minimapa dá para dar
         zoom (+/−, roda do mouse ou pinça) e arrastar.</li>
       <li><b>Diário de mapas:</b> as mesmas ${RODADAS_MAPAS} fotos para todo mundo (foto inteira, 60 s, sem multiplicador), viram à
         meia-noite de Brasília junto com as outras diárias. Uma tentativa por dia; com apelido, entra no
@@ -1118,6 +1119,8 @@ function route() {
   else if (a === 'mapas' && !b) startMapas({ tela: 'jogos' });
   else if (a === 'mapas' && b === 'diario' && !c) startMapas({ tela: 'diario' });
   else if (a === 'mapas' && (b === 'fotos' || b === 'callouts') && !c) startMapas({ tela: b === 'fotos' ? 'foto' : 'nome' });
+  // A Extrema (mapa escondido) só existe em Fotos: em Callouts volta para a escolha da dificuldade.
+  else if (a === 'mapas' && b === 'callouts' && c === 'extrema' && !d) startMapas({ tela: 'nome' });
   else if (a === 'mapas' && (b === 'fotos' || b === 'callouts') && isDificuldade(c) && !d)
     startMapas({ tela: 'jogo', variante: b === 'fotos' ? 'foto' : 'nome', dificuldade: c });
   else if (a === 'mapas' && b === 'chat' && !c) startMapasChat();

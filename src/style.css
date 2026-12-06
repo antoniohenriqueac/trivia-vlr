@@ -1310,6 +1310,11 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .mp-revela-num { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); margin-top: 4px !important; }
 .mp-revela-num b { color: var(--text); }
 .mp-revela-pts { font: 700 1.05rem var(--display); color: var(--warn); font-variant-numeric: tabular-nums; }
+.mp-escolha-mapa { padding: 12px; border-radius: var(--r); border: 1px dashed var(--line-strong); background: var(--surface); }
+.mp-escolha-tit { margin: 0 0 10px; font: 800 1.1rem var(--display); }
+.mp-mapas-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+.mp-mapa-btn { width: 100%; justify-content: center; }
+.mp-trocar { margin-left: 6px; vertical-align: middle; }
 .mp-creditos p { margin: 0 0 8px; }
 .mp-creditos p:last-child { margin-bottom: 0; }
 .mp-chat-form { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 16px 0; }

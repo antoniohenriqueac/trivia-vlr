@@ -20,6 +20,8 @@ import { saltFor, type Calendar } from './calendar';
  */
 export const dadosMapas = dadosJson as unknown as DadosMapas;
 const porId = new Map<string, Local>([...dadosMapas.fotos, ...dadosMapas.callouts].map((l) => [l.id, l]));
+/** Ids dos mapas (o que vale como "mapa escolhido" na Extrema). */
+export const idsMapas: readonly string[] = dadosMapas.mapas.map((m) => m.id);
 export const localById = (id: string) => porId.get(id);
 
 /** As 5 fotos da diária de mapas (com o sal secreto do calendário a partir de `cal.since`, como as outras diárias). */
@@ -36,8 +38,9 @@ export function fotosDasDiarias(today: string, cal: Calendar | null | undefined,
 }
 
 /** Partida do solo / do chat: sorteada pela semente assinada + sal (o cliente não escolhe nem prevê). */
-export function mapasLivre(seed: string, cal: Calendar, issued: string, variante: Variante, n = RODADAS_MAPAS): Local[] {
+export function mapasLivre(seed: string, cal: Calendar, issued: string, variante: Variante, n = RODADAS_MAPAS, oculto = false): Local[] {
   const evitar = variante === 'foto' ? fotosDasDiarias(issued, cal) : [];
-  const rand = prng(hashString(`mapas-livre|${cal.salt}|${seed}|${variante}`));
+  // `oculto` (Extrema) entra no sorteio: a mesma semente pedida sem ele dá OUTRAS fotos (não serve para espiar o mapa).
+  const rand = prng(hashString(`mapas-livre|${cal.salt}|${seed}|${variante}${oculto ? '|oculto' : ''}`));
   return rodadasAleatorias(locaisDaVariante(dadosMapas, variante), n, evitar, rand);
 }

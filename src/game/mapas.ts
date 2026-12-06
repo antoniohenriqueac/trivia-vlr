@@ -186,13 +186,19 @@ export function rodadasAleatorias<T extends Local>(locais: T[], n = RODADAS_MAPA
 
 // ---------------------------------------------------------------- jogadas e o que o servidor mostra
 
-/** Palpite como viaja na rede: [x, y] normalizados, ou null (tempo esgotado / pulou). */
-export type PalpiteRede = [number, number] | null;
+/**
+ * Palpite como viaja na rede: [x, y] normalizados, ou null (tempo esgotado / pulou).
+ * Na dificuldade Extrema (mapa escondido) vai também o mapa escolhido: [x, y, mapaId].
+ */
+export type PalpiteRede = [number, number] | [number, number, string] | null;
 
 const round4 = (n: number) => Math.round(n * 10000) / 10000;
 
-/** Lê a lista de palpites do cliente. Erro = string. */
-export function lerPalpites(raw: unknown, max: number): PalpiteRede[] | string {
+/**
+ * Lê a lista de palpites do cliente. Erro = string. Com `mapasValidos` (mapa escondido),
+ * cada palpite TEM de trazer o mapa escolhido; sem ele, só [x, y] vale.
+ */
+export function lerPalpites(raw: unknown, max: number, mapasValidos?: readonly string[]): PalpiteRede[] | string {
   if (raw === undefined) return [];
   if (!Array.isArray(raw)) return 'palpites inválidos';
   if (raw.length > max) return 'palpites demais';
@@ -202,17 +208,21 @@ export function lerPalpites(raw: unknown, max: number): PalpiteRede[] | string {
       out.push(null);
       continue;
     }
-    if (!Array.isArray(p) || p.length !== 2) return 'palpite inválido';
-    const [x, y] = p;
+    if (!Array.isArray(p) || p.length !== (mapasValidos ? 3 : 2)) return 'palpite inválido';
+    const [x, y, m] = p;
     if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) return 'palpite inválido';
     if (x < 0 || x > 1 || y < 0 || y > 1) return 'palpite fora do minimapa';
-    out.push([round4(x), round4(y)]);
+    if (mapasValidos) {
+      if (typeof m !== 'string' || !mapasValidos.includes(m)) return 'mapa inválido';
+      out.push([round4(x), round4(y), m]);
+    } else out.push([round4(x), round4(y)]);
   }
   return out;
 }
 
 /** Rodada ainda em jogo, como o cliente a vê (sem posição). */
 export interface RodadaPublica {
+  /** Id do mapa; '' = escondido (dificuldade Extrema: o jogador escolhe o mapa). */
   mapa: string;
   /** Variante "com foto": caminho neutro da foto. */
   foto?: string;
@@ -233,9 +243,11 @@ export interface RodadaRevelada {
   x: number;
   y: number;
   palpite: PalpiteRede;
-  /** Distância em px de minimapa (null = sem palpite). */
+  /** Distância em px de minimapa (null = sem palpite ou mapa errado). */
   dist: number | null;
   pontos: number;
+  /** Mapa escondido: o mapa que o jogador escolheu, quando NÃO era o certo (vale 0). */
+  mapaErrado?: string;
 }
 
 export interface MapasView {
@@ -247,11 +259,13 @@ export interface MapasView {
   done: boolean;
 }
 
-export const rodadaPublica = (l: Local): RodadaPublica =>
-  temFoto(l) ? { mapa: l.mapa, foto: l.foto } : { mapa: l.mapa, nome: l.nome, ...(l.nomePt ? { nomePt: l.nomePt } : {}) };
+export const rodadaPublica = (l: Local, oculto = false): RodadaPublica =>
+  temFoto(l) ? { mapa: oculto ? '' : l.mapa, foto: l.foto } : { mapa: l.mapa, nome: l.nome, ...(l.nomePt ? { nomePt: l.nomePt } : {}) };
 
 export function revelar(l: Local, p: PalpiteRede): RodadaRevelada {
-  const d = p ? distancia(l, { x: p[0], y: p[1] }) : null;
+  // Mapa escondido: o palpite traz o mapa escolhido; mapa errado vale 0, sem distância.
+  const errado = p && p.length === 3 && p[2] !== l.mapa ? p[2] : null;
+  const d = p && !errado ? distancia(l, { x: p[0], y: p[1] }) : null;
   return {
     mapa: l.mapa,
     nome: l.nome,
@@ -262,12 +276,19 @@ export function revelar(l: Local, p: PalpiteRede): RodadaRevelada {
     palpite: p,
     dist: d === null ? null : Math.round(d),
     pontos: d === null ? 0 : pontosPorDistancia(d),
+    ...(errado ? { mapaErrado: errado } : {}),
   };
 }
 
 /** O que o servidor devolve depois de cada jogada (puro: recebe as rodadas já sorteadas). */
-export function estadoMapas(locais: Local[], variante: Variante, rawPalpites: unknown): { ok: true; view: MapasView } | { ok: false; error: string } {
-  const palpites = lerPalpites(rawPalpites, locais.length);
+export function estadoMapas(
+  locais: Local[],
+  variante: Variante,
+  rawPalpites: unknown,
+  /** Mapa escondido (Extrema): ids válidos de mapa; a rodada em jogo vai sem o mapa. */
+  oculto?: readonly string[],
+): { ok: true; view: MapasView } | { ok: false; error: string } {
+  const palpites = lerPalpites(rawPalpites, locais.length, oculto);
   if (typeof palpites === 'string') return { ok: false, error: palpites };
   const rodadas = palpites.map((p, i) => revelar(locais[i], p));
   const done = palpites.length >= locais.length;
@@ -277,7 +298,7 @@ export function estadoMapas(locais: Local[], variante: Variante, rawPalpites: un
       variante,
       total: locais.length,
       rodadas,
-      atual: done ? null : rodadaPublica(locais[palpites.length]),
+      atual: done ? null : rodadaPublica(locais[palpites.length], !!oculto),
       score: rodadas.reduce((s, r) => s + r.pontos, 0),
       done,
     },
@@ -297,8 +318,8 @@ export const normalizarMapas = (raw: number) => Math.round(Math.max(0, Math.min(
  * aplicado no cliente (o solo não vai para o ranking). O diário e o 1x1 têm regras fixas
  * (REGRAS_DIARIO): foto inteira, 60 s, sem multiplicador.
  */
-export type Dificuldade = 'facil' | 'medio' | 'dificil';
-export const isDificuldade = (s: unknown): s is Dificuldade => s === 'facil' || s === 'medio' || s === 'dificil';
+export type Dificuldade = 'facil' | 'medio' | 'dificil' | 'extrema';
+export const isDificuldade = (s: unknown): s is Dificuldade => s === 'facil' || s === 'medio' || s === 'dificil' || s === 'extrema';
 
 export interface RegrasDificuldade {
   nome: string;
@@ -312,12 +333,15 @@ export interface RegrasDificuldade {
   nitidezMs: number;
   /** Multiplicador dos pontos no solo. */
   mult: number;
+  /** Extrema: o nome do mapa não aparece; o jogador escolhe o mapa antes de marcar (mapa errado = 0). */
+  mapaOculto?: boolean;
 }
 
 export const DIFICULDADES: Record<Dificuldade, RegrasDificuldade> = {
   facil: { nome: 'Fácil', desc: 'Foto inteira, sem tempo', tempo: 0, zoom: 1, blur: 0, nitidezMs: 0, mult: 1 },
   medio: { nome: 'Médio', desc: 'Zoom de 2× num recorte da foto, 60 s por rodada', tempo: 60, zoom: 2, blur: 0, nitidezMs: 0, mult: 1.25 },
   dificil: { nome: 'Difícil', desc: 'Zoom de 3,5× num detalhe da foto, que começa desfocado, 30 s por rodada', tempo: 30, zoom: 3.5, blur: 10, nitidezMs: 12_000, mult: 1.5 },
+  extrema: { nome: 'Extrema', desc: 'Mapa escondido: descubra o mapa e o lugar. Zoom de 2×, 60 s por rodada', tempo: 60, zoom: 2, blur: 0, nitidezMs: 0, mult: 2, mapaOculto: true },
 };
 
 /** Regras fixas do diário e do 1x1 (iguais para todo mundo; valem para o ranking). */
@@ -327,6 +351,8 @@ export const REGRAS_DIARIO: RegrasDificuldade = { nome: 'Diário', desc: 'Foto i
 export const DIFICULDADE_PADRAO: Dificuldade = 'dificil';
 /** Ordem da tela de escolha (da padrão para a mais fácil). */
 export const ORDEM_DIFICULDADES: Dificuldade[] = ['dificil', 'medio', 'facil'];
+/** Dificuldades de cada jogo: a Extrema (mapa escondido) só existe no jogo de fotos. */
+export const dificuldadesDe = (v: Variante): Dificuldade[] => (v === 'foto' ? [...ORDEM_DIFICULDADES, 'extrema'] : ORDEM_DIFICULDADES);
 
 /** Pontos da rodada com o multiplicador (arredondado). */
 export const pontosComMultiplicador = (base: number, mult: number) => Math.round(base * mult);

@@ -92,6 +92,30 @@ describe('Mapas: solo (semente assinada)', () => {
     expect((await call('POST', '/api/play/mapas', { body: { seed: mm.json.seed, palpites: [] } })).status).toBe(400);
   });
 
+  it('Extrema: a rodada vem sem o mapa, o palpite traz o mapa e mapa errado vale 0', async () => {
+    const s = (await call('POST', '/api/play/mapas/livre')).json.seed;
+    const r0 = await call('POST', '/api/play/mapas', { body: { seed: s, variante: 'foto', oculto: true, palpites: [] } });
+    expect(r0.status).toBe(200);
+    expect(r0.json.atual.mapa).toBe('');
+    expect(r0.json.atual.foto).toMatch(/^mapas\/f\//);
+    const cal = await loadCalendar(env.DB, clock);
+    const issued = s.split('.')[1].replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3');
+    const locais = mapasLivre(s, cal, issued, 'foto', 5, true);
+    expect(r0.json.atual.foto).toBe((locais[0] as { foto: string }).foto);
+    // Pedir a mesma semente sem `oculto` dá outras fotos: não serve para espiar o mapa.
+    expect(mapasLivre(s, cal, issued, 'foto').map((l) => l.id)).not.toEqual(locais.map((l) => l.id));
+    const outro = dadosMapas.mapas.find((m) => m.id !== locais[0].mapa)!.id;
+    const certo = await call('POST', '/api/play/mapas', { body: { seed: s, variante: 'foto', oculto: true, palpites: [[locais[0].x, locais[0].y, locais[0].mapa]] } });
+    expect(certo.json.rodadas[0]).toMatchObject({ pontos: 1000, dist: 0, mapa: locais[0].mapa });
+    expect(certo.json.atual.mapa).toBe('');
+    const errado = await call('POST', '/api/play/mapas', { body: { seed: s, variante: 'foto', oculto: true, palpites: [[locais[0].x, locais[0].y, outro]] } });
+    expect(errado.json.rodadas[0]).toMatchObject({ pontos: 0, dist: null, mapaErrado: outro });
+    expect((await call('POST', '/api/play/mapas', { body: { seed: s, variante: 'foto', oculto: true, palpites: [[0.5, 0.5]] } })).status).toBe(422);
+    // A diária ignora o `oculto`.
+    const d = await call('POST', '/api/play/mapas', { body: { date: TODAY, oculto: true, palpites: [] } });
+    expect(d.json.atual.mapa).not.toBe('');
+  });
+
   it('o solo com foto evita as fotos das diárias de ontem e hoje', async () => {
     const cal = await loadCalendar(env.DB, clock);
     const diarias = new Set([...mapasDoDiaServer(TODAY, cal), ...mapasDoDiaServer('2026-12-04', cal)].map((x) => x.id));

@@ -16,6 +16,8 @@ import {
   ORDEM_DIFICULDADES,
   REGRAS_DIARIO,
   apiParaNorm,
+  dificuldadesDe,
+  isDificuldade,
   chaveJogo,
   recorteDaRodada,
   revelar,
@@ -456,5 +458,47 @@ describe('mapas: nomes dos callouts em pt-BR', () => {
       const t = readFileSync(f, 'utf8');
       expect(t, f).not.toMatch(/esc\((r|rev)\.nome\)/);
     }
+  });
+});
+
+describe('mapas: dificuldade Extrema (mapa escondido)', () => {
+  const locais = dados.fotos.slice(0, 5);
+  const ids = dados.mapas.map((m) => m.id);
+  const outro = (m: string) => ids.find((x) => x !== m)!;
+
+  it('só existe no jogo de fotos e vale 2×', () => {
+    expect(isDificuldade('extrema')).toBe(true);
+    expect(dificuldadesDe('foto')).toContain('extrema');
+    expect(dificuldadesDe('nome')).not.toContain('extrema');
+    expect(DIFICULDADES.extrema).toMatchObject({ mapaOculto: true, mult: 2, tempo: 60, zoom: 2 });
+    expect(maxPartida('extrema')).toBe(10_000);
+    expect(chaveJogo('foto', 'extrema')).toBe('fotos-extrema');
+  });
+
+  it('a rodada em jogo vai SEM o mapa', () => {
+    const v = estadoMapas(locais, 'foto', [], ids);
+    if (!v.ok) throw new Error(v.error);
+    expect(v.view.atual).toEqual({ mapa: '', foto: locais[0].foto });
+    expect(JSON.stringify(v.view.atual)).not.toContain(locais[0].mapa);
+  });
+
+  it('o palpite precisa trazer um mapa válido', () => {
+    expect(lerPalpites([[0.5, 0.5]], 5, ids)).toBe('palpite inválido');
+    expect(lerPalpites([[0.5, 0.5, 'nao-existe']], 5, ids)).toBe('mapa inválido');
+    expect(lerPalpites([[0.5, 0.5, ids[0]], null], 5, ids)).toEqual([[0.5, 0.5, ids[0]], null]);
+    // Sem mapa escondido, o formato de 3 itens não vale (diário e 1x1 intactos).
+    expect(lerPalpites([[0.5, 0.5, ids[0]]], 5)).toBe('palpite inválido');
+  });
+
+  it('mapa certo pontua pela distância; mapa errado vale 0', () => {
+    const l = locais[0];
+    const certo = estadoMapas(locais, 'foto', [[l.x, l.y, l.mapa]], ids);
+    if (!certo.ok) throw new Error(certo.error);
+    expect(certo.view.rodadas[0]).toMatchObject({ dist: 0, pontos: 1000 });
+    expect(certo.view.rodadas[0].mapaErrado).toBeUndefined();
+    const errado = estadoMapas(locais, 'foto', [[l.x, l.y, outro(l.mapa)]], ids);
+    if (!errado.ok) throw new Error(errado.error);
+    expect(errado.view.rodadas[0]).toMatchObject({ dist: null, pontos: 0, mapaErrado: outro(l.mapa), mapa: l.mapa });
+    expect(revelar(l, null)).toMatchObject({ pontos: 0, dist: null });
   });
 });

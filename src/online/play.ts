@@ -241,7 +241,7 @@ export const mmState = (ref: GameRef, palpites: string[]) => call<MMState>('/api
 
 // ------------------------------------------------------------------ Mapas
 
-export type MapasRef = { date: string } | { seed: string; variante: Variante };
+export type MapasRef = { date: string } | { seed: string; variante: Variante; oculto?: boolean };
 export type MapasPlay = MapasView & { date?: string; number?: number };
 export const mapasState = (ref: MapasRef, palpites: PalpiteRede[]) => call<MapasPlay>('/api/play/mapas', { ...ref, palpites });
 

@@ -19,8 +19,8 @@ import { addDays, dailyNumber, LAUNCH_DATE } from '../../../src/game/daily';
 import { RODADAS_DIARIA, sequencia } from '../../../src/game/maiormenor';
 import { PROMPTS_PER_GAME } from '../../../src/game/scoring';
 import { ordemInicial } from '../../../src/game/top5';
-import { estadoMapas, isVariante, revelar, rodadaPublica, distancia, pontosPorDistancia, type Local } from '../../../src/game/mapas';
-import { dadosMapas, mapasDoDiaServer, mapasLivre } from '../core/mapas';
+import { RODADAS_MAPAS, estadoMapas, isVariante, revelar, rodadaPublica, distancia, pontosPorDistancia, type Local } from '../../../src/game/mapas';
+import { dadosMapas, idsMapas, mapasDoDiaServer, mapasLivre } from '../core/mapas';
 
 /**
  * Rotas dos jogos (`/api/play/*`): o conteúdo e o gabarito ficam aqui no Worker e o site
@@ -276,8 +276,10 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
     const r = await resolve(c, 'mapas', body);
     if (!r.ok) return error(c, r.status, r.error);
     const variante = r.daily ? 'foto' : isVariante(body.variante) ? body.variante : 'foto';
-    const locais: Local[] = r.daily ? mapasDoDiaServer(r.daily, r.cal) : mapasLivre(r.seed!, r.cal, r.issued, variante);
-    const v = estadoMapas(locais, variante, body.palpites);
+    // Extrema (só no solo de fotos): o mapa não é enviado e o palpite traz o mapa escolhido.
+    const oculto = !r.daily && variante === 'foto' && body.oculto === true;
+    const locais: Local[] = r.daily ? mapasDoDiaServer(r.daily, r.cal) : mapasLivre(r.seed!, r.cal, r.issued, variante, RODADAS_MAPAS, oculto);
+    const v = estadoMapas(locais, variante, body.palpites, oculto ? idsMapas : undefined);
     if (!v.ok) return error(c, 422, v.error);
     return c.json({ ...v.view, ...(r.daily ? { date: r.daily, number: dailyNumber(r.daily) } : {}) });
   });
