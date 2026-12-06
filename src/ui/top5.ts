@@ -41,6 +41,16 @@ const gradeDe = (v: View) => v.attempts.map((a) => a.colors.map((c) => EMOJI_COR
  * a resposta com os valores só chega no fim. As tentativas ficam em `store.top5`
  * (sobrevivem a recarregar a página). Retorna uma função de limpeza (timers e listeners globais).
  */
+/** Aviso das tentativas, acima da lista: são poucas, então fica bem à vista. */
+export function avisoTentativasHtml(usadas: number): string {
+  const restam = MAX_TENTATIVAS - usadas;
+  if (restam <= 1)
+    return `<p class="t5-aviso t5-aviso-ultima" role="note"><span aria-hidden="true">🔥</span> <span><b>Última tentativa!</b>
+      Use as cores da tentativa anterior: verde já está no lugar, amarelo está a uma posição.</span></p>`;
+  return `<p class="t5-aviso" role="note"><span aria-hidden="true">⚠️</span> <span>Você tem <b>só ${MAX_TENTATIVAS} tentativas</b>.
+    Pense bem antes de conferir: depois da 1ª, as cores mostram o que já está certo.</span></p>`;
+}
+
 export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): () => void {
   const { mode, today } = opts;
   const t5 = store.top5;
@@ -71,9 +81,16 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
         t5.daily = { key: today, secretId: '', guesses: [] };
         persist();
       }
+      // Partida em andamento de quando eram 4 tentativas: as que passaram do limite não valem.
+      if (t5.daily.guesses.length > MAX_TENTATIVAS) {
+        t5.daily.guesses = t5.daily.guesses.slice(0, MAX_TENTATIVAS);
+        persist();
+      }
       return t5.daily;
     }
-    return t5.livre && isSeed(t5.livre.key, 'top5') && t5.livre.guesses.every(tentativaValida) ? t5.livre : null;
+    return t5.livre && isSeed(t5.livre.key, 'top5') && t5.livre.guesses.every(tentativaValida) && t5.livre.guesses.length <= MAX_TENTATIVAS
+      ? t5.livre
+      : null;
   }
 
   const refOf = (j: JogadorAndamento): GameRef => (mode === 'diaria' ? { date: today } : { seed: j.key });
@@ -91,7 +108,8 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
   async function carregar() {
     jogo = partida();
     if (!jogo) return novaLivre();
-    if (!jogo.guesses.every(tentativaValida)) return legado();
+    // Diária já terminada com mais tentativas do que o limite atual (de quando eram 4): só avisa.
+    if (!jogo.guesses.every(tentativaValida) || jogo.guesses.length > MAX_TENTATIVAS) return legado();
     root.innerHTML = loadingHtml();
     const r = await top5State(refOf(jogo), jogo.guesses);
     if (disposed) return;
@@ -152,7 +170,7 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
         <p class="t5-evento">${esc(v.evento)}</p>
         <h1 class="jd-title">${esc(v.titulo)}</h1>
         <p class="lead">Estes são os 5 primeiros em <b>${esc(v.explica)}</b>. Coloque na ordem certa, do
-          <b>1º</b> ao <b>5º</b>. Você tem <b>${MAX_TENTATIVAS} tentativas</b>.</p>
+          <b>1º</b> ao <b>5º</b>.</p>
         ${fim ? fimHtml(v) : jogoHtml(v)}
         ${historicoHtml(v)}
         <ul class="jd-legend" aria-label="Legenda">
@@ -213,10 +231,13 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
       })
       .join('');
     return `
+      ${avisoTentativasHtml(v.attempts.length)}
       <ol class="t5-list" aria-label="Sua ordem, do 1º ao 5º">${itens}</ol>
       <p class="feedback" role="status" aria-live="polite" data-fb>${aviso ? `<span class="bad">${esc(aviso)}</span>` : ''}</p>
       <div class="actions">
-        <button class="btn primary big" data-act="conferir">Conferir ordem
+        <button class="btn primary big" data-act="conferir">${
+          v.attempts.length + 1 >= MAX_TENTATIVAS ? 'Conferir — última tentativa' : 'Conferir ordem'
+        }
           <span class="t5-tent">${v.attempts.length + 1}/${MAX_TENTATIVAS}</span></button>
       </div>
       <p class="fine t5-dica">Toque em dois jogadores para trocá-los de lugar, use as setas ou arraste pelo ⠿.</p>`;

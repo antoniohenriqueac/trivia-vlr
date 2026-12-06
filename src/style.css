@@ -605,6 +605,13 @@ main { flex: 1; width: 100%; max-width: 960px; margin: 0 auto; padding: 24px 16p
 .t5-valor { flex: none; padding-right: 8px; font: 700 1.1rem var(--display); font-variant-numeric: tabular-nums; }
 .t5-tent { opacity: 0.8; font-weight: 600; font-size: 0.85em; }
 .t5-dica { margin: 10px 0 14px; }
+.t5-aviso {
+  display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 14px; padding: 12px 14px; border-radius: 12px;
+  border: 1px solid rgba(255, 200, 87, 0.45); background: rgba(255, 200, 87, 0.08); color: var(--text); line-height: 1.45;
+}
+.t5-aviso b { color: var(--warn); }
+.t5-aviso-ultima { border-color: rgba(255, 77, 94, 0.6); background: rgba(255, 77, 94, 0.1); }
+.t5-aviso-ultima b { color: var(--accent-2); }
 .t5 .actions .btn { width: 100%; }
 .t5-hist { list-style: none; padding: 0; margin: 0 0 14px; display: grid; gap: 4px; }
 .t5-hist li { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 0.85rem; }

@@ -229,9 +229,9 @@ describe('Jogador do dia e Top 5', () => {
     const b = await newPlayer('Bagunçado');
     const s = await call('POST', `/api/daily/${DATE}/submit`, {
       token: b.token,
-      body: { mode: 'top5', guesses: top5Letters(DATE, ['10234', '10243', '43210', '12340']) },
+      body: { mode: 'top5', guesses: top5Letters(DATE, ['10234', '10243']) },
     });
-    expect(s.json).toMatchObject({ won: false, attempts: 4, score: 150 });
+    expect(s.json).toMatchObject({ won: false, attempts: 2, score: 150 });
     expect((await call('POST', `/api/daily/${DATE}/submit`, { token: b.token, body: { mode: 'top5', guesses: top5Letters(DATE, ['01234']) } })).status).toBe(409);
   });
 

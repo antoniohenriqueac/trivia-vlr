@@ -984,7 +984,8 @@ function viewHelp() {
     <a class="btn" href="#/jogador">Jogar o Jogador do dia</a>
     <h2>Top 5</h2>
     <p>Todo dia, os <b>5 primeiros</b> de uma estatística em um evento do VCT (ACS, K/D, abates, first kills…)
-      aparecem embaralhados. Coloque na ordem certa em até <b>${MAX_TENTATIVAS} tentativas</b>.</p>
+      aparecem embaralhados. Coloque na ordem certa: você tem <b>só ${MAX_TENTATIVAS} tentativas</b>. Na 1ª, as cores mostram o que
+      já está certo; a 2ª é a última chance.</p>
     <ul>
       <li>Para trocar dois jogadores de lugar: toque em um e depois no outro, use as setas <b>↑ ↓</b> ou arraste pelo ⠿.</li>
       <li><b>🟩 Verde:</b> posição certa (o jogador trava ali). <b>🟨 Amarelo:</b> está a uma posição de distância.
