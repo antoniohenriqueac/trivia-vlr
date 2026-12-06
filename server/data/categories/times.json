@@ -1528,6 +1528,2244 @@
           "rarity": 4
         }
       ]
+    },
+    {
+      "id": "times-16",
+      "question": "Cite um time que disputou o VALORANT Champions 2021 (Berlim)",
+      "hint": "Vale qualquer um dos 16 times participantes.",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCT/2021/Champions); 16 times na lista, infobox diz 16. Fonte: https://liquipedia.net/valorant/VCT/2021/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "gambitesports",
+          "name": "Gambit Esports",
+          "aliases": [
+            "Gambit"
+          ],
+          "rarity": 4.1
+        },
+        {
+          "id": "sentinels",
+          "name": "Sentinels",
+          "aliases": [
+            "SEN"
+          ],
+          "rarity": 14.2
+        },
+        {
+          "id": "teamenvy",
+          "name": "Team Envy",
+          "aliases": [
+            "Envy"
+          ],
+          "rarity": 4.1
+        },
+        {
+          "id": "kruesports",
+          "name": "KRÜ Esports",
+          "aliases": [
+            "KRÜ",
+            "KRU"
+          ],
+          "rarity": 8.8
+        },
+        {
+          "id": "teamvikings",
+          "name": "Team Vikings",
+          "aliases": [
+            "Vikings"
+          ],
+          "rarity": 4.1
+        },
+        {
+          "id": "keydstars",
+          "name": "Keyd Stars",
+          "aliases": [
+            "Keyd",
+            "Vivo Keyd",
+            "Vivo Keyd Stars"
+          ],
+          "rarity": 4.1
+        },
+        {
+          "id": "acend",
+          "name": "Acend",
+          "aliases": [],
+          "rarity": 4.1
+        },
+        {
+          "id": "fnatic",
+          "name": "Fnatic",
+          "aliases": [
+            "FNC"
+          ],
+          "rarity": 14.9
+        },
+        {
+          "id": "visionstrikers",
+          "name": "Vision Strikers",
+          "aliases": [
+            "VS"
+          ],
+          "rarity": 2
+        },
+        {
+          "id": "crazyraccoon",
+          "name": "Crazy Raccoon",
+          "aliases": [
+            "CR"
+          ],
+          "rarity": 2.7
+        },
+        {
+          "id": "x10crit",
+          "name": "X10 CRIT",
+          "aliases": [
+            "X10",
+            "X10 Esports"
+          ],
+          "rarity": 1.4
+        },
+        {
+          "id": "teamsecret",
+          "name": "Team Secret",
+          "aliases": [
+            "Secret"
+          ],
+          "rarity": 4.1
+        },
+        {
+          "id": "cloud9",
+          "name": "Cloud9",
+          "aliases": [
+            "C9"
+          ],
+          "rarity": 8.1
+        },
+        {
+          "id": "teamliquid",
+          "name": "Team Liquid",
+          "aliases": [
+            "Liquid",
+            "TL"
+          ],
+          "rarity": 14.2
+        },
+        {
+          "id": "furiaesports",
+          "name": "FURIA Esports",
+          "aliases": [
+            "FURIA"
+          ],
+          "rarity": 6.8
+        },
+        {
+          "id": "fullsense",
+          "name": "FULL SENSE",
+          "aliases": [],
+          "rarity": 2.7
+        }
+      ]
+    },
+    {
+      "id": "times-17",
+      "question": "Cite um time que disputou o VALORANT Champions 2022 (Istambul)",
+      "hint": "Vale qualquer um dos 16 times participantes.",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCT/2022/Champions); 16 times na lista, infobox diz 16. Fonte: https://liquipedia.net/valorant/VCT/2022/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "opticgaming",
+          "name": "OpTic Gaming",
+          "aliases": [
+            "OpTic"
+          ],
+          "rarity": 1.9
+        },
+        {
+          "id": "xset",
+          "name": "XSET",
+          "aliases": [],
+          "rarity": 1.4
+        },
+        {
+          "id": "funplusphoenix",
+          "name": "FunPlus Phoenix",
+          "aliases": [
+            "FPX",
+            "FunPlus"
+          ],
+          "rarity": 5.2
+        },
+        {
+          "id": "fnatic",
+          "name": "Fnatic",
+          "aliases": [
+            "FNC"
+          ],
+          "rarity": 10.4
+        },
+        {
+          "id": "loud",
+          "name": "LOUD",
+          "aliases": [],
+          "rarity": 9.5
+        },
+        {
+          "id": "leviatan",
+          "name": "Leviatán",
+          "aliases": [
+            "LEV"
+          ],
+          "rarity": 6.6
+        },
+        {
+          "id": "drx",
+          "name": "DRX",
+          "aliases": [],
+          "rarity": 8.1
+        },
+        {
+          "id": "zetadivision",
+          "name": "ZETA DIVISION",
+          "aliases": [
+            "ZETA"
+          ],
+          "rarity": 4.3
+        },
+        {
+          "id": "paperrex",
+          "name": "Paper Rex",
+          "aliases": [
+            "PRX"
+          ],
+          "rarity": 11.8
+        },
+        {
+          "id": "xerxia",
+          "name": "XERXIA",
+          "aliases": [],
+          "rarity": 1.9
+        },
+        {
+          "id": "100thieves",
+          "name": "100 Thieves",
+          "aliases": [
+            "100T",
+            "Cem Ladrões"
+          ],
+          "rarity": 6.6
+        },
+        {
+          "id": "teamliquid",
+          "name": "Team Liquid",
+          "aliases": [
+            "Liquid",
+            "TL"
+          ],
+          "rarity": 10
+        },
+        {
+          "id": "kruesports",
+          "name": "KRÜ Esports",
+          "aliases": [
+            "KRÜ",
+            "KRU"
+          ],
+          "rarity": 6.2
+        },
+        {
+          "id": "furia",
+          "name": "FURIA",
+          "aliases": [
+            "FURIA Esports"
+          ],
+          "rarity": 5.2
+        },
+        {
+          "id": "edwardgaming",
+          "name": "EDward Gaming",
+          "aliases": [
+            "EDG",
+            "EDward"
+          ],
+          "rarity": 9.5
+        },
+        {
+          "id": "boomesports",
+          "name": "BOOM Esports",
+          "aliases": [
+            "BOOM"
+          ],
+          "rarity": 1.4
+        }
+      ]
+    },
+    {
+      "id": "times-18",
+      "question": "Cite um time que disputou o VALORANT Champions 2023 (Los Angeles)",
+      "hint": "Vale qualquer um dos 16 times participantes.",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCT/2023/Champions); 16 times na lista, infobox diz 16. Fonte: https://liquipedia.net/valorant/VCT/2023/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "loud",
+          "name": "LOUD",
+          "aliases": [],
+          "rarity": 8.7
+        },
+        {
+          "id": "nrg",
+          "name": "NRG",
+          "aliases": [],
+          "rarity": 6.9
+        },
+        {
+          "id": "evilgeniuses",
+          "name": "Evil Geniuses",
+          "aliases": [
+            "EG"
+          ],
+          "rarity": 5.2
+        },
+        {
+          "id": "kruesports",
+          "name": "KRÜ Esports",
+          "aliases": [
+            "KRÜ",
+            "KRU"
+          ],
+          "rarity": 5.6
+        },
+        {
+          "id": "fnatic",
+          "name": "Fnatic",
+          "aliases": [
+            "FNC"
+          ],
+          "rarity": 9.5
+        },
+        {
+          "id": "teamliquid",
+          "name": "Team Liquid",
+          "aliases": [
+            "Liquid",
+            "TL"
+          ],
+          "rarity": 9.1
+        },
+        {
+          "id": "futesports",
+          "name": "FUT Esports",
+          "aliases": [
+            "FUT"
+          ],
+          "rarity": 4.8
+        },
+        {
+          "id": "giants",
+          "name": "Giants",
+          "aliases": [
+            "GiantX"
+          ],
+          "rarity": 1.3
+        },
+        {
+          "id": "paperrex",
+          "name": "Paper Rex",
+          "aliases": [
+            "PRX"
+          ],
+          "rarity": 10.8
+        },
+        {
+          "id": "drx",
+          "name": "DRX",
+          "aliases": [],
+          "rarity": 7.4
+        },
+        {
+          "id": "t1",
+          "name": "T1",
+          "aliases": [],
+          "rarity": 6.9
+        },
+        {
+          "id": "zetadivision",
+          "name": "ZETA DIVISION",
+          "aliases": [
+            "ZETA"
+          ],
+          "rarity": 3.9
+        },
+        {
+          "id": "edwardgaming",
+          "name": "EDward Gaming",
+          "aliases": [
+            "EDG",
+            "EDward"
+          ],
+          "rarity": 8.7
+        },
+        {
+          "id": "bilibiligaming",
+          "name": "Bilibili Gaming",
+          "aliases": [
+            "BLG",
+            "Bilibili"
+          ],
+          "rarity": 3.5
+        },
+        {
+          "id": "funplusphoenix",
+          "name": "FunPlus Phoenix",
+          "aliases": [
+            "FPX",
+            "FunPlus"
+          ],
+          "rarity": 4.8
+        },
+        {
+          "id": "natusvincere",
+          "name": "Natus Vincere",
+          "aliases": [
+            "NAVI",
+            "Na'Vi"
+          ],
+          "rarity": 3
+        }
+      ]
+    },
+    {
+      "id": "times-19",
+      "question": "Cite um time que disputou o VALORANT Champions 2024 (Seul)",
+      "hint": "Vale qualquer um dos 16 times participantes.",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCT/2024/Champions); 16 times na lista, infobox diz 16. Fonte: https://liquipedia.net/valorant/VCT/2024/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "leviatan",
+          "name": "Leviatán",
+          "aliases": [
+            "LEV"
+          ],
+          "rarity": 6.4
+        },
+        {
+          "id": "g2esports",
+          "name": "G2 Esports",
+          "aliases": [
+            "G2"
+          ],
+          "rarity": 8.7
+        },
+        {
+          "id": "kruesports",
+          "name": "KRÜ Esports",
+          "aliases": [
+            "KRÜ",
+            "KRU"
+          ],
+          "rarity": 5.9
+        },
+        {
+          "id": "sentinels",
+          "name": "Sentinels",
+          "aliases": [
+            "SEN"
+          ],
+          "rarity": 9.6
+        },
+        {
+          "id": "edwardgaming",
+          "name": "EDward Gaming",
+          "aliases": [
+            "EDG",
+            "EDward"
+          ],
+          "rarity": 9.1
+        },
+        {
+          "id": "funplusphoenix",
+          "name": "FunPlus Phoenix",
+          "aliases": [
+            "FPX",
+            "FunPlus"
+          ],
+          "rarity": 5
+        },
+        {
+          "id": "traceesports",
+          "name": "Trace Esports",
+          "aliases": [
+            "Trace"
+          ],
+          "rarity": 2.7
+        },
+        {
+          "id": "bilibiligaming",
+          "name": "Bilibili Gaming",
+          "aliases": [
+            "BLG",
+            "Bilibili"
+          ],
+          "rarity": 3.7
+        },
+        {
+          "id": "fnatic",
+          "name": "Fnatic",
+          "aliases": [
+            "FNC"
+          ],
+          "rarity": 10
+        },
+        {
+          "id": "teamvitality",
+          "name": "Team Vitality",
+          "aliases": [
+            "Vitality",
+            "VIT"
+          ],
+          "rarity": 4.1
+        },
+        {
+          "id": "teamheretics",
+          "name": "Team Heretics",
+          "aliases": [
+            "Heretics",
+            "TH"
+          ],
+          "rarity": 5
+        },
+        {
+          "id": "futesports",
+          "name": "FUT Esports",
+          "aliases": [
+            "FUT"
+          ],
+          "rarity": 5
+        },
+        {
+          "id": "gengesports",
+          "name": "Gen.G Esports",
+          "aliases": [
+            "Gen.G"
+          ],
+          "rarity": 3.2
+        },
+        {
+          "id": "drx",
+          "name": "DRX",
+          "aliases": [],
+          "rarity": 7.8
+        },
+        {
+          "id": "paperrex",
+          "name": "Paper Rex",
+          "aliases": [
+            "PRX"
+          ],
+          "rarity": 11.4
+        },
+        {
+          "id": "talon",
+          "name": "TALON",
+          "aliases": [
+            "Talon Esports"
+          ],
+          "rarity": 2.3
+        }
+      ]
+    },
+    {
+      "id": "times-20",
+      "question": "Cite um time que disputou o VALORANT Champions 2025 (Paris)",
+      "hint": "Vale qualquer um dos 16 times participantes.",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCT/2025/Champions); 16 times na lista, infobox diz 16. Fonte: https://liquipedia.net/valorant/VCT/2025/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "g2esports",
+          "name": "G2 Esports",
+          "aliases": [
+            "G2"
+          ],
+          "rarity": 8.1
+        },
+        {
+          "id": "nrg",
+          "name": "NRG",
+          "aliases": [],
+          "rarity": 6.8
+        },
+        {
+          "id": "sentinels",
+          "name": "Sentinels",
+          "aliases": [
+            "SEN"
+          ],
+          "rarity": 8.9
+        },
+        {
+          "id": "mibr",
+          "name": "MIBR",
+          "aliases": [],
+          "rarity": 5.1
+        },
+        {
+          "id": "bilibiligaming",
+          "name": "Bilibili Gaming",
+          "aliases": [
+            "BLG",
+            "Bilibili"
+          ],
+          "rarity": 3.4
+        },
+        {
+          "id": "dragonrangergaming",
+          "name": "Dragon Ranger Gaming",
+          "aliases": [
+            "DRG",
+            "Dragon Ranger"
+          ],
+          "rarity": 3
+        },
+        {
+          "id": "edwardgaming",
+          "name": "EDward Gaming",
+          "aliases": [
+            "EDG",
+            "EDward"
+          ],
+          "rarity": 8.5
+        },
+        {
+          "id": "xlgesports",
+          "name": "XLG Esports",
+          "aliases": [
+            "XLG"
+          ],
+          "rarity": 3.4
+        },
+        {
+          "id": "teamliquid",
+          "name": "Team Liquid",
+          "aliases": [
+            "Liquid",
+            "TL"
+          ],
+          "rarity": 8.9
+        },
+        {
+          "id": "giantx",
+          "name": "GIANTX",
+          "aliases": [
+            "Giants"
+          ],
+          "rarity": 2.1
+        },
+        {
+          "id": "fnatic",
+          "name": "Fnatic",
+          "aliases": [
+            "FNC"
+          ],
+          "rarity": 9.4
+        },
+        {
+          "id": "teamheretics",
+          "name": "Team Heretics",
+          "aliases": [
+            "Heretics",
+            "TH"
+          ],
+          "rarity": 4.7
+        },
+        {
+          "id": "paperrex",
+          "name": "Paper Rex",
+          "aliases": [
+            "PRX"
+          ],
+          "rarity": 10.6
+        },
+        {
+          "id": "rexregumqeon",
+          "name": "Rex Regum Qeon",
+          "aliases": [
+            "RRQ"
+          ],
+          "rarity": 3
+        },
+        {
+          "id": "t1",
+          "name": "T1",
+          "aliases": [],
+          "rarity": 6.8
+        },
+        {
+          "id": "drx",
+          "name": "DRX",
+          "aliases": [],
+          "rarity": 7.2
+        }
+      ]
+    },
+    {
+      "id": "times-21",
+      "question": "Cite um time que disputou o LOCK//IN São Paulo 2023",
+      "hint": "Vale qualquer um dos 32 times participantes.",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCT/2023/LOCK IN); 32 times na lista, infobox diz 32. Fonte: https://liquipedia.net/valorant/VCT/2023/LOCK_IN (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "bblesports",
+          "name": "BBL Esports",
+          "aliases": [
+            "BBL"
+          ],
+          "rarity": 1.6
+        },
+        {
+          "id": "fnatic",
+          "name": "Fnatic",
+          "aliases": [
+            "FNC"
+          ],
+          "rarity": 5.9
+        },
+        {
+          "id": "futesports",
+          "name": "FUT Esports",
+          "aliases": [
+            "FUT"
+          ],
+          "rarity": 2.9
+        },
+        {
+          "id": "giants",
+          "name": "Giants",
+          "aliases": [
+            "GiantX"
+          ],
+          "rarity": 0.8
+        },
+        {
+          "id": "karminecorp",
+          "name": "Karmine Corp",
+          "aliases": [
+            "KC",
+            "Karmine"
+          ],
+          "rarity": 1.9
+        },
+        {
+          "id": "koi",
+          "name": "KOI",
+          "aliases": [
+            "Movistar KOI"
+          ],
+          "rarity": 1.1
+        },
+        {
+          "id": "natusvincere",
+          "name": "Natus Vincere",
+          "aliases": [
+            "NAVI",
+            "Na'Vi"
+          ],
+          "rarity": 1.9
+        },
+        {
+          "id": "teamheretics",
+          "name": "Team Heretics",
+          "aliases": [
+            "Heretics",
+            "TH"
+          ],
+          "rarity": 2.9
+        },
+        {
+          "id": "teamliquid",
+          "name": "Team Liquid",
+          "aliases": [
+            "Liquid",
+            "TL"
+          ],
+          "rarity": 5.6
+        },
+        {
+          "id": "teamvitality",
+          "name": "Team Vitality",
+          "aliases": [
+            "Vitality",
+            "VIT"
+          ],
+          "rarity": 2.4
+        },
+        {
+          "id": "100thieves",
+          "name": "100 Thieves",
+          "aliases": [
+            "100T",
+            "Cem Ladrões"
+          ],
+          "rarity": 3.7
+        },
+        {
+          "id": "cloud9",
+          "name": "Cloud9",
+          "aliases": [
+            "C9"
+          ],
+          "rarity": 3.2
+        },
+        {
+          "id": "evilgeniuses",
+          "name": "Evil Geniuses",
+          "aliases": [
+            "EG"
+          ],
+          "rarity": 3.2
+        },
+        {
+          "id": "furiaesports",
+          "name": "FURIA Esports",
+          "aliases": [
+            "FURIA"
+          ],
+          "rarity": 2.7
+        },
+        {
+          "id": "kruesports",
+          "name": "KRÜ Esports",
+          "aliases": [
+            "KRÜ",
+            "KRU"
+          ],
+          "rarity": 3.5
+        },
+        {
+          "id": "leviatan",
+          "name": "Leviatán",
+          "aliases": [
+            "LEV"
+          ],
+          "rarity": 3.7
+        },
+        {
+          "id": "loud",
+          "name": "LOUD",
+          "aliases": [],
+          "rarity": 5.3
+        },
+        {
+          "id": "mibr",
+          "name": "MIBR",
+          "aliases": [],
+          "rarity": 3.2
+        },
+        {
+          "id": "nrg",
+          "name": "NRG",
+          "aliases": [],
+          "rarity": 4.3
+        },
+        {
+          "id": "sentinels",
+          "name": "Sentinels",
+          "aliases": [
+            "SEN"
+          ],
+          "rarity": 5.6
+        },
+        {
+          "id": "detonationfocusme",
+          "name": "Detonation FocusMe",
+          "aliases": [
+            "DFM"
+          ],
+          "rarity": 1.3
+        },
+        {
+          "id": "drx",
+          "name": "DRX",
+          "aliases": [],
+          "rarity": 4.5
+        },
+        {
+          "id": "geng",
+          "name": "Gen.G",
+          "aliases": [],
+          "rarity": 0.8
+        },
+        {
+          "id": "globalesports",
+          "name": "Global Esports",
+          "aliases": [
+            "GE",
+            "Global"
+          ],
+          "rarity": 1.9
+        },
+        {
+          "id": "paperrex",
+          "name": "Paper Rex",
+          "aliases": [
+            "PRX"
+          ],
+          "rarity": 6.6
+        },
+        {
+          "id": "rexregumqeon",
+          "name": "Rex Regum Qeon",
+          "aliases": [
+            "RRQ"
+          ],
+          "rarity": 1.9
+        },
+        {
+          "id": "t1",
+          "name": "T1",
+          "aliases": [],
+          "rarity": 4.3
+        },
+        {
+          "id": "talon",
+          "name": "TALON",
+          "aliases": [
+            "Talon Esports"
+          ],
+          "rarity": 1.3
+        },
+        {
+          "id": "teamsecret",
+          "name": "Team Secret",
+          "aliases": [
+            "Secret"
+          ],
+          "rarity": 1.6
+        },
+        {
+          "id": "zetadivision",
+          "name": "ZETA DIVISION",
+          "aliases": [
+            "ZETA"
+          ],
+          "rarity": 2.4
+        },
+        {
+          "id": "edwardgaming",
+          "name": "EDward Gaming",
+          "aliases": [
+            "EDG",
+            "EDward"
+          ],
+          "rarity": 5.3
+        },
+        {
+          "id": "funplusphoenix",
+          "name": "FunPlus Phoenix",
+          "aliases": [
+            "FPX",
+            "FunPlus"
+          ],
+          "rarity": 2.9
+        }
+      ]
+    },
+    {
+      "id": "times-22",
+      "question": "Cite um time que disputou o VALORANT Masters Tóquio 2023",
+      "hint": "Vale qualquer um dos 12 times participantes.",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCT/2023/Masters); 12 times na lista, infobox diz 12. Fonte: https://liquipedia.net/valorant/VCT/2023/Masters (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "teamliquid",
+          "name": "Team Liquid",
+          "aliases": [
+            "Liquid",
+            "TL"
+          ],
+          "rarity": 11.1
+        },
+        {
+          "id": "fnatic",
+          "name": "Fnatic",
+          "aliases": [
+            "FNC"
+          ],
+          "rarity": 11.6
+        },
+        {
+          "id": "loud",
+          "name": "LOUD",
+          "aliases": [],
+          "rarity": 10.6
+        },
+        {
+          "id": "paperrex",
+          "name": "Paper Rex",
+          "aliases": [
+            "PRX"
+          ],
+          "rarity": 13.2
+        },
+        {
+          "id": "futesports",
+          "name": "FUT Esports",
+          "aliases": [
+            "FUT"
+          ],
+          "rarity": 5.8
+        },
+        {
+          "id": "natusvincere",
+          "name": "Natus Vincere",
+          "aliases": [
+            "NAVI",
+            "Na'Vi"
+          ],
+          "rarity": 3.7
+        },
+        {
+          "id": "nrg",
+          "name": "NRG",
+          "aliases": [],
+          "rarity": 8.5
+        },
+        {
+          "id": "evilgeniuses",
+          "name": "Evil Geniuses",
+          "aliases": [
+            "EG"
+          ],
+          "rarity": 6.3
+        },
+        {
+          "id": "drx",
+          "name": "DRX",
+          "aliases": [],
+          "rarity": 9
+        },
+        {
+          "id": "t1",
+          "name": "T1",
+          "aliases": [],
+          "rarity": 8.5
+        },
+        {
+          "id": "attackingsoulesports",
+          "name": "Attacking Soul Esports",
+          "aliases": [
+            "Attacking Soul"
+          ],
+          "rarity": 1.1
+        },
+        {
+          "id": "edwardgaming",
+          "name": "EDward Gaming",
+          "aliases": [
+            "EDG",
+            "EDward"
+          ],
+          "rarity": 10.6
+        }
+      ]
+    },
+    {
+      "id": "times-23",
+      "question": "Cite um time que disputou o VALORANT Masters Xangai 2024",
+      "hint": "Vale qualquer um dos 12 times participantes.",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCT/2024/Stage 2/Masters); 12 times na lista, infobox diz 12. Fonte: https://liquipedia.net/valorant/VCT/2024/Stage_2/Masters (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "100thieves",
+          "name": "100 Thieves",
+          "aliases": [
+            "100T",
+            "Cem Ladrões"
+          ],
+          "rarity": 7.9
+        },
+        {
+          "id": "edwardgaming",
+          "name": "EDward Gaming",
+          "aliases": [
+            "EDG",
+            "EDward"
+          ],
+          "rarity": 11.3
+        },
+        {
+          "id": "fnatic",
+          "name": "Fnatic",
+          "aliases": [
+            "FNC"
+          ],
+          "rarity": 12.4
+        },
+        {
+          "id": "paperrex",
+          "name": "Paper Rex",
+          "aliases": [
+            "PRX"
+          ],
+          "rarity": 14.1
+        },
+        {
+          "id": "g2esports",
+          "name": "G2 Esports",
+          "aliases": [
+            "G2"
+          ],
+          "rarity": 10.7
+        },
+        {
+          "id": "funplusphoenix",
+          "name": "FunPlus Phoenix",
+          "aliases": [
+            "FPX",
+            "FunPlus"
+          ],
+          "rarity": 6.2
+        },
+        {
+          "id": "teamheretics",
+          "name": "Team Heretics",
+          "aliases": [
+            "Heretics",
+            "TH"
+          ],
+          "rarity": 6.2
+        },
+        {
+          "id": "gengesports",
+          "name": "Gen.G Esports",
+          "aliases": [
+            "Gen.G"
+          ],
+          "rarity": 4
+        },
+        {
+          "id": "leviatan",
+          "name": "Leviatán",
+          "aliases": [
+            "LEV"
+          ],
+          "rarity": 7.9
+        },
+        {
+          "id": "dragonrangergaming",
+          "name": "Dragon Ranger Gaming",
+          "aliases": [
+            "DRG",
+            "Dragon Ranger"
+          ],
+          "rarity": 4
+        },
+        {
+          "id": "futesports",
+          "name": "FUT Esports",
+          "aliases": [
+            "FUT"
+          ],
+          "rarity": 6.2
+        },
+        {
+          "id": "t1",
+          "name": "T1",
+          "aliases": [],
+          "rarity": 9
+        }
+      ]
+    },
+    {
+      "id": "times-24",
+      "question": "Cite um time que disputou o VALORANT Masters Bangkok 2025",
+      "hint": "Vale qualquer um dos 8 times participantes.",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCT/2025/Stage 1/Masters); 8 times na lista, infobox diz 8. Fonte: https://liquipedia.net/valorant/VCT/2025/Stage_1/Masters (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "g2esports",
+          "name": "G2 Esports",
+          "aliases": [
+            "G2"
+          ],
+          "rarity": 14.7
+        },
+        {
+          "id": "sentinels",
+          "name": "Sentinels",
+          "aliases": [
+            "SEN"
+          ],
+          "rarity": 16.3
+        },
+        {
+          "id": "edwardgaming",
+          "name": "EDward Gaming",
+          "aliases": [
+            "EDG",
+            "EDward"
+          ],
+          "rarity": 15.5
+        },
+        {
+          "id": "traceesports",
+          "name": "Trace Esports",
+          "aliases": [
+            "Trace"
+          ],
+          "rarity": 4.7
+        },
+        {
+          "id": "teamvitality",
+          "name": "Team Vitality",
+          "aliases": [
+            "Vitality",
+            "VIT"
+          ],
+          "rarity": 7
+        },
+        {
+          "id": "teamliquid",
+          "name": "Team Liquid",
+          "aliases": [
+            "Liquid",
+            "TL"
+          ],
+          "rarity": 16.3
+        },
+        {
+          "id": "drx",
+          "name": "DRX",
+          "aliases": [],
+          "rarity": 13.2
+        },
+        {
+          "id": "t1",
+          "name": "T1",
+          "aliases": [],
+          "rarity": 12.4
+        }
+      ]
+    },
+    {
+      "id": "times-25",
+      "question": "Cite um time que disputou o VALORANT Masters Toronto 2025",
+      "hint": "Vale qualquer um dos 12 times participantes.",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCT/2025/Stage 2/Masters); 12 times na lista, infobox diz 12. Fonte: https://liquipedia.net/valorant/VCT/2025/Stage_2/Masters (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "g2esports",
+          "name": "G2 Esports",
+          "aliases": [
+            "G2"
+          ],
+          "rarity": 11.4
+        },
+        {
+          "id": "xlgesports",
+          "name": "XLG Esports",
+          "aliases": [
+            "XLG"
+          ],
+          "rarity": 4.8
+        },
+        {
+          "id": "fnatic",
+          "name": "Fnatic",
+          "aliases": [
+            "FNC"
+          ],
+          "rarity": 13.3
+        },
+        {
+          "id": "rexregumqeon",
+          "name": "Rex Regum Qeon",
+          "aliases": [
+            "RRQ"
+          ],
+          "rarity": 4.2
+        },
+        {
+          "id": "sentinels",
+          "name": "Sentinels",
+          "aliases": [
+            "SEN"
+          ],
+          "rarity": 12.7
+        },
+        {
+          "id": "mibr",
+          "name": "MIBR",
+          "aliases": [],
+          "rarity": 7.2
+        },
+        {
+          "id": "bilibiligaming",
+          "name": "Bilibili Gaming",
+          "aliases": [
+            "BLG",
+            "Bilibili"
+          ],
+          "rarity": 4.8
+        },
+        {
+          "id": "wolvesesports",
+          "name": "Wolves Esports",
+          "aliases": [
+            "Wolves"
+          ],
+          "rarity": 3
+        },
+        {
+          "id": "teamheretics",
+          "name": "Team Heretics",
+          "aliases": [
+            "Heretics",
+            "TH"
+          ],
+          "rarity": 6.6
+        },
+        {
+          "id": "teamliquid",
+          "name": "Team Liquid",
+          "aliases": [
+            "Liquid",
+            "TL"
+          ],
+          "rarity": 12.7
+        },
+        {
+          "id": "gengesports",
+          "name": "Gen.G Esports",
+          "aliases": [
+            "Gen.G"
+          ],
+          "rarity": 4.2
+        },
+        {
+          "id": "paperrex",
+          "name": "Paper Rex",
+          "aliases": [
+            "PRX"
+          ],
+          "rarity": 15.1
+        }
+      ]
+    },
+    {
+      "id": "times-26",
+      "question": "Cite um time que disputou o VALORANT Masters Santiago 2026",
+      "hint": "Vale qualquer um dos 12 times participantes.",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCT/2026/Stage 1/Masters); 12 times na lista, infobox diz 12. Fonte: https://liquipedia.net/valorant/VCT/2026/Stage_1/Masters (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "furia",
+          "name": "FURIA",
+          "aliases": [
+            "FURIA Esports"
+          ],
+          "rarity": 7
+        },
+        {
+          "id": "allgamers",
+          "name": "All Gamers",
+          "aliases": [
+            "AG"
+          ],
+          "rarity": 3.2
+        },
+        {
+          "id": "bblesports",
+          "name": "BBL Esports",
+          "aliases": [
+            "BBL"
+          ],
+          "rarity": 3.8
+        },
+        {
+          "id": "nongshimredforce",
+          "name": "Nongshim RedForce",
+          "aliases": [
+            "NS",
+            "Nongshim"
+          ],
+          "rarity": 3.2
+        },
+        {
+          "id": "g2esports",
+          "name": "G2 Esports",
+          "aliases": [
+            "G2"
+          ],
+          "rarity": 12.1
+        },
+        {
+          "id": "nrg",
+          "name": "NRG",
+          "aliases": [],
+          "rarity": 10.2
+        },
+        {
+          "id": "xlgesports",
+          "name": "XLG Esports",
+          "aliases": [
+            "XLG"
+          ],
+          "rarity": 5.1
+        },
+        {
+          "id": "edwardgaming",
+          "name": "EDward Gaming",
+          "aliases": [
+            "EDG",
+            "EDward"
+          ],
+          "rarity": 12.7
+        },
+        {
+          "id": "gentlemates",
+          "name": "Gentle Mates",
+          "aliases": [
+            "GM"
+          ],
+          "rarity": 3.2
+        },
+        {
+          "id": "teamliquid",
+          "name": "Team Liquid",
+          "aliases": [
+            "Liquid",
+            "TL"
+          ],
+          "rarity": 13.4
+        },
+        {
+          "id": "t1",
+          "name": "T1",
+          "aliases": [],
+          "rarity": 10.2
+        },
+        {
+          "id": "paperrex",
+          "name": "Paper Rex",
+          "aliases": [
+            "PRX"
+          ],
+          "rarity": 15.9
+        }
+      ]
+    },
+    {
+      "id": "times-27",
+      "question": "Cite um time que disputou o VALORANT Masters Londres 2026",
+      "hint": "Vale qualquer um dos 12 times participantes.",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCT/2026/Stage 2/Masters); 12 times na lista, infobox diz 12. Fonte: https://liquipedia.net/valorant/VCT/2026/Stage_2/Masters (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "g2esports",
+          "name": "G2 Esports",
+          "aliases": [
+            "G2"
+          ],
+          "rarity": 12.6
+        },
+        {
+          "id": "edwardgaming",
+          "name": "EDward Gaming",
+          "aliases": [
+            "EDG",
+            "EDward"
+          ],
+          "rarity": 13.2
+        },
+        {
+          "id": "teamheretics",
+          "name": "Team Heretics",
+          "aliases": [
+            "Heretics",
+            "TH"
+          ],
+          "rarity": 7.3
+        },
+        {
+          "id": "paperrex",
+          "name": "Paper Rex",
+          "aliases": [
+            "PRX"
+          ],
+          "rarity": 16.6
+        },
+        {
+          "id": "leviatan",
+          "name": "Leviatán",
+          "aliases": [
+            "LEV"
+          ],
+          "rarity": 9.3
+        },
+        {
+          "id": "nrg",
+          "name": "NRG",
+          "aliases": [],
+          "rarity": 10.6
+        },
+        {
+          "id": "xlgesports",
+          "name": "XLG Esports",
+          "aliases": [
+            "XLG"
+          ],
+          "rarity": 5.3
+        },
+        {
+          "id": "dragonrangergaming",
+          "name": "Dragon Ranger Gaming",
+          "aliases": [
+            "DRG",
+            "Dragon Ranger"
+          ],
+          "rarity": 4.6
+        },
+        {
+          "id": "teamvitality",
+          "name": "Team Vitality",
+          "aliases": [
+            "Vitality",
+            "VIT"
+          ],
+          "rarity": 6
+        },
+        {
+          "id": "futesports",
+          "name": "FUT Esports",
+          "aliases": [
+            "FUT"
+          ],
+          "rarity": 7.3
+        },
+        {
+          "id": "fullsense",
+          "name": "FULL SENSE",
+          "aliases": [],
+          "rarity": 2.6
+        },
+        {
+          "id": "globalesports",
+          "name": "Global Esports",
+          "aliases": [
+            "GE",
+            "Global"
+          ],
+          "rarity": 4.6
+        }
+      ]
+    },
+    {
+      "id": "times-28",
+      "question": "Cite um time que disputou o VALORANT Masters Reykjavik 2022",
+      "hint": "Vale qualquer um dos 12 times participantes.",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCT/2022/Stage 1/Masters); 12 times na lista, infobox diz 12. Fonte: https://liquipedia.net/valorant/VCT/2022/Stage_1/Masters (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "g2esports",
+          "name": "G2 Esports",
+          "aliases": [
+            "G2"
+          ],
+          "rarity": 12
+        },
+        {
+          "id": "theguard",
+          "name": "The Guard",
+          "aliases": [],
+          "rarity": 1.3
+        },
+        {
+          "id": "paperrex",
+          "name": "Paper Rex",
+          "aliases": [
+            "PRX"
+          ],
+          "rarity": 15.8
+        },
+        {
+          "id": "loud",
+          "name": "LOUD",
+          "aliases": [],
+          "rarity": 12.7
+        },
+        {
+          "id": "fnatic",
+          "name": "Fnatic",
+          "aliases": [
+            "FNC"
+          ],
+          "rarity": 13.9
+        },
+        {
+          "id": "teamliquid",
+          "name": "Team Liquid",
+          "aliases": [
+            "Liquid",
+            "TL"
+          ],
+          "rarity": 13.3
+        },
+        {
+          "id": "drx",
+          "name": "DRX",
+          "aliases": [],
+          "rarity": 10.8
+        },
+        {
+          "id": "opticgaming",
+          "name": "OpTic Gaming",
+          "aliases": [
+            "OpTic"
+          ],
+          "rarity": 2.5
+        },
+        {
+          "id": "xerxia",
+          "name": "XERXIA",
+          "aliases": [],
+          "rarity": 2.5
+        },
+        {
+          "id": "zetadivision",
+          "name": "ZETA DIVISION",
+          "aliases": [
+            "ZETA"
+          ],
+          "rarity": 5.7
+        },
+        {
+          "id": "kruesports",
+          "name": "KRÜ Esports",
+          "aliases": [
+            "KRÜ",
+            "KRU"
+          ],
+          "rarity": 8.2
+        },
+        {
+          "id": "ninjasinpyjamas",
+          "name": "Ninjas in Pyjamas",
+          "aliases": [],
+          "rarity": 1.3
+        }
+      ]
+    },
+    {
+      "id": "times-29",
+      "question": "Cite um time que disputou o VALORANT Masters Copenhague 2022",
+      "hint": "Vale qualquer um dos 12 times participantes.",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCT/2022/Stage 2/Masters); 12 times na lista, infobox diz 12. Fonte: https://liquipedia.net/valorant/VCT/2022/Stage_2/Masters (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "fnatic",
+          "name": "Fnatic",
+          "aliases": [
+            "FNC"
+          ],
+          "rarity": 16.1
+        },
+        {
+          "id": "xset",
+          "name": "XSET",
+          "aliases": [],
+          "rarity": 2.2
+        },
+        {
+          "id": "paperrex",
+          "name": "Paper Rex",
+          "aliases": [
+            "PRX"
+          ],
+          "rarity": 18.2
+        },
+        {
+          "id": "leviatan",
+          "name": "Leviatán",
+          "aliases": [
+            "LEV"
+          ],
+          "rarity": 10.2
+        },
+        {
+          "id": "funplusphoenix",
+          "name": "FunPlus Phoenix",
+          "aliases": [
+            "FPX",
+            "FunPlus"
+          ],
+          "rarity": 8
+        },
+        {
+          "id": "guildesports",
+          "name": "Guild Esports",
+          "aliases": [
+            "Guild"
+          ],
+          "rarity": 1.5
+        },
+        {
+          "id": "drx",
+          "name": "DRX",
+          "aliases": [],
+          "rarity": 12.4
+        },
+        {
+          "id": "opticgaming",
+          "name": "OpTic Gaming",
+          "aliases": [
+            "OpTic"
+          ],
+          "rarity": 2.9
+        },
+        {
+          "id": "xerxia",
+          "name": "XERXIA",
+          "aliases": [],
+          "rarity": 2.9
+        },
+        {
+          "id": "northeption",
+          "name": "Northeption",
+          "aliases": [],
+          "rarity": 1.5
+        },
+        {
+          "id": "loud",
+          "name": "LOUD",
+          "aliases": [],
+          "rarity": 14.6
+        },
+        {
+          "id": "kruesports",
+          "name": "KRÜ Esports",
+          "aliases": [
+            "KRÜ",
+            "KRU"
+          ],
+          "rarity": 9.5
+        }
+      ]
+    },
+    {
+      "id": "times-30",
+      "question": "Cite um time que disputou o VALORANT Masters Reykjavik 2021",
+      "hint": "Vale qualquer um dos 10 times participantes.",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VALORANT Champions Tour/2021/Stage 2/Masters); 10 times na lista, infobox diz 10. Fonte: https://liquipedia.net/valorant/VALORANT_Champions_Tour/2021/Stage_2/Masters (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "sentinels",
+          "name": "Sentinels",
+          "aliases": [
+            "SEN"
+          ],
+          "rarity": 22.1
+        },
+        {
+          "id": "version1",
+          "name": "Version1",
+          "aliases": [],
+          "rarity": 2.1
+        },
+        {
+          "id": "teamliquid",
+          "name": "Team Liquid",
+          "aliases": [
+            "Liquid",
+            "TL"
+          ],
+          "rarity": 22.1
+        },
+        {
+          "id": "fnatic",
+          "name": "Fnatic",
+          "aliases": [
+            "FNC"
+          ],
+          "rarity": 23.2
+        },
+        {
+          "id": "nuturngaming",
+          "name": "NUTURN Gaming",
+          "aliases": [
+            "NUTURN"
+          ],
+          "rarity": 2.1
+        },
+        {
+          "id": "teamvikings",
+          "name": "Team Vikings",
+          "aliases": [
+            "Vikings"
+          ],
+          "rarity": 6.3
+        },
+        {
+          "id": "sharksesports",
+          "name": "Sharks Esports",
+          "aliases": [
+            "Sharks"
+          ],
+          "rarity": 2.1
+        },
+        {
+          "id": "kruesports",
+          "name": "KRÜ Esports",
+          "aliases": [
+            "KRÜ",
+            "KRU"
+          ],
+          "rarity": 13.7
+        },
+        {
+          "id": "crazyraccoon",
+          "name": "Crazy Raccoon",
+          "aliases": [
+            "CR"
+          ],
+          "rarity": 4.2
+        },
+        {
+          "id": "x10esports",
+          "name": "X10 Esports",
+          "aliases": [
+            "X10"
+          ],
+          "rarity": 2.1
+        }
+      ]
+    },
+    {
+      "id": "times-31",
+      "question": "Cite um time que disputou o Kickoff VCT Américas 2024 (Los Angeles)",
+      "hint": "Vale qualquer um dos 11 times participantes.",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCT/2024/Americas League/Kickoff): 11 times. Depende da temporada/ano (rótulo no texto). Fonte: https://liquipedia.net/valorant/VCT/2024/Americas_League/Kickoff (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "loud",
+          "name": "LOUD",
+          "aliases": [],
+          "rarity": 12.3
+        },
+        {
+          "id": "nrg",
+          "name": "NRG",
+          "aliases": [],
+          "rarity": 9.8
+        },
+        {
+          "id": "evilgeniuses",
+          "name": "Evil Geniuses",
+          "aliases": [
+            "EG"
+          ],
+          "rarity": 7.4
+        },
+        {
+          "id": "cloud9",
+          "name": "Cloud9",
+          "aliases": [
+            "C9"
+          ],
+          "rarity": 7.4
+        },
+        {
+          "id": "leviatan",
+          "name": "Leviatán",
+          "aliases": [
+            "LEV"
+          ],
+          "rarity": 8.6
+        },
+        {
+          "id": "furiaesports",
+          "name": "FURIA Esports",
+          "aliases": [
+            "FURIA"
+          ],
+          "rarity": 6.1
+        },
+        {
+          "id": "sentinels",
+          "name": "Sentinels",
+          "aliases": [
+            "SEN"
+          ],
+          "rarity": 12.9
+        },
+        {
+          "id": "100thieves",
+          "name": "100 Thieves",
+          "aliases": [
+            "100T",
+            "Cem Ladrões"
+          ],
+          "rarity": 8.6
+        },
+        {
+          "id": "mibr",
+          "name": "MIBR",
+          "aliases": [],
+          "rarity": 7.4
+        },
+        {
+          "id": "kruesports",
+          "name": "KRÜ Esports",
+          "aliases": [
+            "KRÜ",
+            "KRU"
+          ],
+          "rarity": 8
+        },
+        {
+          "id": "g2esports",
+          "name": "G2 Esports",
+          "aliases": [
+            "G2"
+          ],
+          "rarity": 11.7
+        }
+      ]
+    },
+    {
+      "id": "times-32",
+      "question": "Cite um time que disputou o Kickoff VCT Pacífico 2025 (Seul)",
+      "hint": "Times da liga VCT Pacífico no Kickoff.",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCT/2025/Pacific League/Kickoff): 13 times. Depende da temporada/ano (rótulo no texto). Fonte: https://liquipedia.net/valorant/VCT/2025/Pacific_League/Kickoff (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026. Correção após verificação Claude (dez/2026): removida Bleed Esports (fora da liga antes do Kickoff 2025).",
+      "answers": [
+        {
+          "id": "detonationfocusme",
+          "name": "DetonatioN FocusMe",
+          "aliases": [
+            "DFM"
+          ],
+          "rarity": 4.3
+        },
+        {
+          "id": "drx",
+          "name": "DRX",
+          "aliases": [],
+          "rarity": 14.8
+        },
+        {
+          "id": "gengesports",
+          "name": "Gen.G Esports",
+          "aliases": [
+            "Gen.G"
+          ],
+          "rarity": 6.1
+        },
+        {
+          "id": "globalesports",
+          "name": "Global Esports",
+          "aliases": [
+            "GE",
+            "Global"
+          ],
+          "rarity": 6.1
+        },
+        {
+          "id": "paperrex",
+          "name": "Paper Rex",
+          "aliases": [
+            "PRX"
+          ],
+          "rarity": 21.7
+        },
+        {
+          "id": "rexregumqeon",
+          "name": "Rex Regum Qeon",
+          "aliases": [
+            "RRQ"
+          ],
+          "rarity": 6.1
+        },
+        {
+          "id": "t1",
+          "name": "T1",
+          "aliases": [],
+          "rarity": 13.9
+        },
+        {
+          "id": "talon",
+          "name": "TALON",
+          "aliases": [
+            "Talon Esports"
+          ],
+          "rarity": 4.3
+        },
+        {
+          "id": "teamsecret",
+          "name": "Team Secret",
+          "aliases": [
+            "Secret"
+          ],
+          "rarity": 5.2
+        },
+        {
+          "id": "zetadivision",
+          "name": "ZETA DIVISION",
+          "aliases": [
+            "ZETA"
+          ],
+          "rarity": 7.8
+        },
+        {
+          "id": "nongshimredforce",
+          "name": "Nongshim RedForce",
+          "aliases": [
+            "NS",
+            "Nongshim"
+          ],
+          "rarity": 4.3
+        },
+        {
+          "id": "boomesports",
+          "name": "BOOM Esports",
+          "aliases": [
+            "BOOM"
+          ],
+          "rarity": 2.6
+        }
+      ]
+    },
+    {
+      "id": "times-33",
+      "question": "Cite um time que disputou o Kickoff VCT EMEA 2026 (Berlim)",
+      "hint": "Times da liga VCT EMEA no Kickoff.",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCT/2026/EMEA League/Kickoff): 12 times. Depende da temporada/ano (rótulo no texto). Fonte: https://liquipedia.net/valorant/VCT/2026/EMEA_League/Kickoff (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "bblesports",
+          "name": "BBL Esports",
+          "aliases": [
+            "BBL"
+          ],
+          "rarity": 5.6
+        },
+        {
+          "id": "fnatic",
+          "name": "Fnatic",
+          "aliases": [
+            "FNC"
+          ],
+          "rarity": 20.4
+        },
+        {
+          "id": "futesports",
+          "name": "FUT Esports",
+          "aliases": [
+            "FUT"
+          ],
+          "rarity": 10.2
+        },
+        {
+          "id": "gentlemates",
+          "name": "Gentle Mates",
+          "aliases": [
+            "GM"
+          ],
+          "rarity": 4.6
+        },
+        {
+          "id": "giantx",
+          "name": "GIANTX",
+          "aliases": [
+            "Giants"
+          ],
+          "rarity": 4.6
+        },
+        {
+          "id": "karminecorp",
+          "name": "Karmine Corp",
+          "aliases": [
+            "KC",
+            "Karmine"
+          ],
+          "rarity": 6.5
+        },
+        {
+          "id": "natusvincere",
+          "name": "Natus Vincere",
+          "aliases": [
+            "NAVI",
+            "Na'Vi"
+          ],
+          "rarity": 6.5
+        },
+        {
+          "id": "teamheretics",
+          "name": "Team Heretics",
+          "aliases": [
+            "Heretics",
+            "TH"
+          ],
+          "rarity": 10.2
+        },
+        {
+          "id": "teamliquid",
+          "name": "Team Liquid",
+          "aliases": [
+            "Liquid",
+            "TL"
+          ],
+          "rarity": 19.4
+        },
+        {
+          "id": "teamvitality",
+          "name": "Team Vitality",
+          "aliases": [
+            "Vitality",
+            "VIT"
+          ],
+          "rarity": 8.3
+        },
+        {
+          "id": "pcificesports",
+          "name": "PCIFIC Esports",
+          "aliases": [
+            "PCIFIC"
+          ],
+          "rarity": 1.9
+        },
+        {
+          "id": "ulfesports",
+          "name": "ULF Esports",
+          "aliases": [
+            "ULF"
+          ],
+          "rarity": 1.9
+        }
+      ]
+    },
+    {
+      "id": "times-34",
+      "question": "Cite um time que disputou o Kickoff VCT China 2026 (Guangzhou)",
+      "hint": "Times da liga VCT China no Kickoff.",
+      "rarity_estimated": true,
+      "note": "Participants da Liquipedia (VCT/2026/China League/Kickoff): 13 times. Depende da temporada/ano (rótulo no texto). Fonte: https://liquipedia.net/valorant/VCT/2026/China_League/Kickoff (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026. Correção após verificação Claude (dez/2026): removido K1ra (jogador MVP, não time).",
+      "answers": [
+        {
+          "id": "allgamers",
+          "name": "All Gamers",
+          "aliases": [
+            "AG"
+          ],
+          "rarity": 5.6
+        },
+        {
+          "id": "bilibiligaming",
+          "name": "Bilibili Gaming",
+          "aliases": [
+            "BLG",
+            "Bilibili"
+          ],
+          "rarity": 8.9
+        },
+        {
+          "id": "edwardgaming",
+          "name": "EDward Gaming",
+          "aliases": [
+            "EDG",
+            "EDward"
+          ],
+          "rarity": 22.2
+        },
+        {
+          "id": "funplusphoenix",
+          "name": "FunPlus Phoenix",
+          "aliases": [
+            "FPX",
+            "FunPlus"
+          ],
+          "rarity": 12.2
+        },
+        {
+          "id": "jdgaming",
+          "name": "JD Gaming",
+          "aliases": [
+            "JDG",
+            "JD"
+          ],
+          "rarity": 5.6
+        },
+        {
+          "id": "novaesports",
+          "name": "Nova Esports",
+          "aliases": [
+            "Nova"
+          ],
+          "rarity": 4.4
+        },
+        {
+          "id": "titanesportsclub",
+          "name": "Titan Esports Club",
+          "aliases": [
+            "Titan"
+          ],
+          "rarity": 4.4
+        },
+        {
+          "id": "traceesports",
+          "name": "Trace Esports",
+          "aliases": [
+            "Trace"
+          ],
+          "rarity": 6.7
+        },
+        {
+          "id": "tyloo",
+          "name": "TYLOO",
+          "aliases": [],
+          "rarity": 5.6
+        },
+        {
+          "id": "wolvesesports",
+          "name": "Wolves Esports",
+          "aliases": [
+            "Wolves"
+          ],
+          "rarity": 5.6
+        },
+        {
+          "id": "xlgesports",
+          "name": "XLG Esports",
+          "aliases": [
+            "XLG"
+          ],
+          "rarity": 8.9
+        },
+        {
+          "id": "dragonrangergaming",
+          "name": "Dragon Ranger Gaming",
+          "aliases": [
+            "DRG",
+            "Dragon Ranger"
+          ],
+          "rarity": 7.8
+        }
+      ]
     }
   ]
 }

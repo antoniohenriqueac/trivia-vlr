@@ -1251,6 +1251,416 @@
           "rarity": 1.1
         }
       ]
+    },
+    {
+      "id": "campeonatos-24",
+      "question": "Cite um caster ou analista da transmissão oficial em inglês de algum VALORANT Champions (2021–2026)",
+      "hint": "Casters e analistas da transmissão em inglês.",
+      "rarity_estimated": true,
+      "note": "Seção Broadcast Talent (BroadcasterCard, lang=English, posições Commentator/Analyst/Commentator & Analyst) das páginas dos 6 Champions na Liquipedia. Exclui B-stream, guests e produtores. Fonte: https://liquipedia.net/valorant/VCT/2025/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026. Correção após verificação Claude (dez/2026): Doug=EsportsDoug, mimi=aEvilcat, Ryancentral=RyanCentral.",
+      "answers": [
+        {
+          "id": "aevilcat",
+          "name": "aEvilcat",
+          "aliases": [
+            "mimi"
+          ],
+          "rarity": 7.4
+        },
+        {
+          "id": "esportsdoug",
+          "name": "EsportsDoug",
+          "aliases": [
+            "Doug"
+          ],
+          "rarity": 7.4
+        },
+        {
+          "id": "tombizz",
+          "name": "Tombizz",
+          "aliases": [],
+          "rarity": 3.7
+        },
+        {
+          "id": "pansy",
+          "name": "Pansy",
+          "aliases": [],
+          "rarity": 3.7
+        },
+        {
+          "id": "hypoc",
+          "name": "hypoc",
+          "aliases": [],
+          "rarity": 3.7
+        },
+        {
+          "id": "mitchman",
+          "name": "MitchMan",
+          "aliases": [],
+          "rarity": 3.7
+        },
+        {
+          "id": "rivington",
+          "name": "Rivington",
+          "aliases": [],
+          "rarity": 3.7
+        },
+        {
+          "id": "ballatw",
+          "name": "Ballatw",
+          "aliases": [],
+          "rarity": 3.7
+        },
+        {
+          "id": "ryancentral",
+          "name": "Ryancentral",
+          "aliases": [],
+          "rarity": 3.7
+        },
+        {
+          "id": "paperthin",
+          "name": "Paperthin",
+          "aliases": [],
+          "rarity": 3.7
+        },
+        {
+          "id": "achilios",
+          "name": "Achilios",
+          "aliases": [],
+          "rarity": 3.7
+        },
+        {
+          "id": "potter",
+          "name": "potter",
+          "aliases": [],
+          "rarity": 3.7
+        },
+        {
+          "id": "ddk",
+          "name": "ddk",
+          "aliases": [],
+          "rarity": 3.7
+        },
+        {
+          "id": "jess",
+          "name": "Jess",
+          "aliases": [],
+          "rarity": 3.7
+        },
+        {
+          "id": "sgares",
+          "name": "sgares",
+          "aliases": [],
+          "rarity": 3.7
+        },
+        {
+          "id": "bren",
+          "name": "Bren",
+          "aliases": [],
+          "rarity": 3.7
+        },
+        {
+          "id": "sideshow",
+          "name": "Sideshow",
+          "aliases": [],
+          "rarity": 3.7
+        },
+        {
+          "id": "kaquka",
+          "name": "kaquka",
+          "aliases": [],
+          "rarity": 3.7
+        },
+        {
+          "id": "babybay",
+          "name": "Babybay",
+          "aliases": [],
+          "rarity": 3.7
+        },
+        {
+          "id": "steel",
+          "name": "steel",
+          "aliases": [],
+          "rarity": 3.7
+        },
+        {
+          "id": "dryad",
+          "name": "Dryad",
+          "aliases": [],
+          "rarity": 3.7
+        },
+        {
+          "id": "ender",
+          "name": "Ender",
+          "aliases": [],
+          "rarity": 3.7
+        },
+        {
+          "id": "uber",
+          "name": "Uber",
+          "aliases": [],
+          "rarity": 3.7
+        },
+        {
+          "id": "wyatt",
+          "name": "Wyatt",
+          "aliases": [],
+          "rarity": 3.7
+        },
+        {
+          "id": "mel",
+          "name": "meL",
+          "aliases": [],
+          "rarity": 3.7
+        }
+      ]
+    },
+    {
+      "id": "campeonatos-25",
+      "question": "Cite um apresentador (host) da transmissão oficial em inglês de algum VALORANT Champions (2021–2026)",
+      "hint": "Hosts e apresentadores de palco da transmissão em inglês.",
+      "rarity_estimated": true,
+      "note": "BroadcasterCard lang=English, posições Host/Stage Host, nos 6 Champions (Liquipedia). Fonte: https://liquipedia.net/valorant/VCT/2025/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026. Correção após verificação Claude (dez/2026): Yinsu = Yinsu Collins.",
+      "answers": [
+        {
+          "id": "yinsucollins",
+          "name": "Yinsu Collins",
+          "aliases": [
+            "Yinsu"
+          ],
+          "rarity": 16.6
+        },
+        {
+          "id": "dash",
+          "name": "Dash",
+          "aliases": [],
+          "rarity": 8.3
+        },
+        {
+          "id": "goldenboy",
+          "name": "Goldenboy",
+          "aliases": [],
+          "rarity": 8.3
+        },
+        {
+          "id": "chrissycostanza",
+          "name": "Chrissy Costanza",
+          "aliases": [],
+          "rarity": 8.3
+        },
+        {
+          "id": "chubbyninja",
+          "name": "ChubbyNinja",
+          "aliases": [],
+          "rarity": 8.3
+        },
+        {
+          "id": "mikafabs",
+          "name": "Mikafabs",
+          "aliases": [],
+          "rarity": 8.3
+        },
+        {
+          "id": "jennlee",
+          "name": "Jennlee",
+          "aliases": [],
+          "rarity": 8.3
+        },
+        {
+          "id": "bella",
+          "name": "Bella",
+          "aliases": [],
+          "rarity": 8.3
+        },
+        {
+          "id": "loupiote",
+          "name": "Loupiote",
+          "aliases": [],
+          "rarity": 8.3
+        },
+        {
+          "id": "echotsin",
+          "name": "Echotsin",
+          "aliases": [],
+          "rarity": 8.3
+        },
+        {
+          "id": "valora",
+          "name": "Valora",
+          "aliases": [],
+          "rarity": 8.3
+        }
+      ]
+    },
+    {
+      "id": "campeonatos-26",
+      "question": "Cite um narrador, comentarista, analista ou apresentador da transmissão oficial em português do VALORANT Champions 2025 (Paris)",
+      "hint": "Transmissão brasileira oficial.",
+      "rarity_estimated": true,
+      "note": "BroadcasterCard lang=Portuguese (Brazilian Host/Commentator/Analyst) em VCT/2025/Champions (Liquipedia). Sobrepõe parcialmente campeonatos-07 (que cobre todos os anos); aqui o recorte é um evento. Fonte: https://liquipedia.net/valorant/VCT/2025/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "tonello",
+          "name": "Tonello",
+          "aliases": [],
+          "rarity": 11.1
+        },
+        {
+          "id": "belle",
+          "name": "Belle",
+          "aliases": [],
+          "rarity": 11.1
+        },
+        {
+          "id": "xrm",
+          "name": "xrm",
+          "aliases": [],
+          "rarity": 11.1
+        },
+        {
+          "id": "vecet",
+          "name": "Vecet",
+          "aliases": [],
+          "rarity": 11.1
+        },
+        {
+          "id": "canedo",
+          "name": "Canedo",
+          "aliases": [],
+          "rarity": 11.1
+        },
+        {
+          "id": "naper",
+          "name": "napeR",
+          "aliases": [],
+          "rarity": 11.1
+        },
+        {
+          "id": "nyang",
+          "name": "Nyang",
+          "aliases": [],
+          "rarity": 11.1
+        },
+        {
+          "id": "tayhuhu",
+          "name": "Tayhuhu",
+          "aliases": [],
+          "rarity": 11.1
+        },
+        {
+          "id": "v1nny",
+          "name": "v1nNy",
+          "aliases": [],
+          "rarity": 11.1
+        }
+      ]
+    },
+    {
+      "id": "campeonatos-27",
+      "question": "Cite um narrador, comentarista, analista ou apresentador da transmissão oficial em português do VALORANT Champions 2026 (Xangai)",
+      "hint": "Transmissão brasileira oficial.",
+      "rarity_estimated": true,
+      "note": "BroadcasterCard lang=Portuguese (Brazilian Host/Commentator/Analyst) em VCT/2026/Champions (Liquipedia). Sobrepõe parcialmente campeonatos-07 (que cobre todos os anos); aqui o recorte é um evento. Fonte: https://liquipedia.net/valorant/VCT/2026/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "answers": [
+        {
+          "id": "melao",
+          "name": "Melão",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "tayhuhu",
+          "name": "Tayhuhu",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "canedo",
+          "name": "Canedo",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "vecet",
+          "name": "Vecet",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "xrm",
+          "name": "xrm",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "spacca",
+          "name": "spacca",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "naper",
+          "name": "napeR",
+          "aliases": [],
+          "rarity": 12.5
+        },
+        {
+          "id": "nyang",
+          "name": "Nyang",
+          "aliases": [],
+          "rarity": 12.5
+        }
+      ]
+    },
+    {
+      "id": "campeonatos-28",
+      "question": "Cite uma cidade que já sediou um Kickoff do VCT (2024–2026)",
+      "hint": "Kickoffs regionais com sede única.",
+      "rarity_estimated": true,
+      "note": "city do Infobox dos 12 Kickoffs (4 regiões × 2024–2026) na Liquipedia: OrderedDict({'Los Angeles': ['Americas 2024', 'Americas 2025', 'Americas 2026'], 'Berlin': ['EMEA 2024', 'EMEA 2025', 'EMEA 2026'], 'Seoul': ['Pacific 2024', 'Pacific 2025', 'Pacific 2026'], 'Shanghai': ['China 2024', 'China 2025'], 'Guangzhou': ['China 2026']}). Só 5 respostas (mínimo), considerar juntar com outro prompt. Fonte: https://liquipedia.net/valorant/VCT/2026/China_League/Kickoff (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026. Correção após verificação Claude (dez/2026): texto reescrito — Kickoff é regional, não 'internacional'.",
+      "answers": [
+        {
+          "id": "losangeles",
+          "name": "Los Angeles",
+          "aliases": [
+            "LA"
+          ],
+          "rarity": 40
+        },
+        {
+          "id": "berlim",
+          "name": "Berlim",
+          "aliases": [
+            "Berlin"
+          ],
+          "rarity": 25
+        },
+        {
+          "id": "seul",
+          "name": "Seul",
+          "aliases": [
+            "Seoul"
+          ],
+          "rarity": 15
+        },
+        {
+          "id": "xangai",
+          "name": "Xangai",
+          "aliases": [
+            "Shanghai"
+          ],
+          "rarity": 10
+        },
+        {
+          "id": "cantao",
+          "name": "Cantão",
+          "aliases": [
+            "Guangzhou",
+            "Guangzhou (Cantão)"
+          ],
+          "rarity": 10
+        }
+      ]
     }
   ]
 }

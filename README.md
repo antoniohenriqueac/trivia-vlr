@@ -244,6 +244,14 @@ Crie um projeto apontando para o repositório com:
 - Output directory: `dist`
 - Variável de ambiente: `BASE_PATH=/` (já é o padrão; o site fica na raiz do domínio `*.pages.dev`)
 
+## Fontes e créditos
+
+Parte das perguntas e respostas da Trivia (elencos, participantes, técnicos, casters, pools de mapas e datas de
+lançamento) foi levantada na [Liquipedia VALORANT](https://liquipedia.net/valorant), cujo conteúdo é licenciado sob
+[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Os fatos foram conferidos também no
+[VLR.gg](https://www.vlr.gg) e, para atributos de armas e dados do jogo, na [valorant-api.com](https://valorant-api.com).
+O campo `note` de cada pergunta indica a fonte usada. Obrigado a quem mantém esses projetos.
+
 ## Aviso legal
 
 Trivia VLR é um projeto de fã, gratuito e sem fins lucrativos. **Não é afiliado, endossado ou patrocinado pela
