@@ -15,6 +15,7 @@ import {
   pontosComMultiplicador,
   recorteDaRodada,
   registrarVista,
+  semanaDe,
   sequenciaMapas,
   totalComMultiplicador,
   type Dificuldade,
@@ -93,7 +94,7 @@ export const fmtX = (n: number) => `${String(Math.round(n * 100) / 100).replace(
 
 const fmtDist = (d: number | null) => (d === null ? 'sem palpite' : `${d} px`);
 /** Distância ou "mapa errado (Bind)" na Extrema. */
-const distTexto = (r: RodadaRevelada) => (r.mapaErrado ? `mapa errado (${mapaDe(r.mapaErrado).nome})` : fmtDist(r.dist));
+export const distTexto = (r: RodadaRevelada) => (r.mapaErrado ? `mapa errado (${mapaDe(r.mapaErrado).nome})` : fmtDist(r.dist));
 const toPonto = (p: PalpiteRede): Ponto | null => (p ? { x: p[0], y: p[1] } : null);
 
 /** Créditos e aviso da Riot (aparece no fim das telas do modo). */
@@ -148,6 +149,15 @@ export function pistaInteira(root: HTMLElement) {
 }
 
 /** Relógio da rodada (barra + segundos). `aoAcabar` roda uma vez. Retorna o "parar". */
+/** Extrema (mapa escondido): a grade "Qual é o mapa?" (botões com `data-mapa`). */
+export function escolhaMapaHtml(): string {
+  return `<p class="mp-mapa">Mapa: <b>???</b></p>
+    <div class="mp-escolha-mapa" role="group" aria-label="Qual é o mapa?">
+      <p class="mp-escolha-tit">Qual é o mapa?</p>
+      <div class="mp-mapas-grade">${MAPAS.map((m) => `<button type="button" class="btn mp-mapa-btn" data-mapa="${esc(m.id)}">${esc(m.nome)}</button>`).join('')}</div>
+    </div>`;
+}
+
 export function relogioRodada(el: HTMLElement | null, segundos: number, aoAcabar: () => void): () => void {
   if (!el || !segundos) return () => {};
   const fim = Date.now() + segundos * 1000;
@@ -376,12 +386,7 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
     // Revelada: sempre o mapa certo. Em jogo: o da rodada, ou (Extrema) o escolhido.
     const id = rodadaAtual ? rodadaAtual.mapa : oculto ? mapaEscolhido : view.atual!.mapa;
     if (!id) {
-      el.innerHTML = `<p class="mp-mapa">Mapa: <b>???</b></p>
-        <div class="mp-escolha-mapa" role="group" aria-label="Qual é o mapa?">
-          <p class="mp-escolha-tit">Qual é o mapa?</p>
-          <div class="mp-mapas-grade">${MAPAS.map((m) => `<button type="button" class="btn mp-mapa-btn" data-mapa="${esc(m.id)}">${esc(m.nome)}</button>`).join('')}</div>
-        </div>
-        <div class="mp-acoes" data-acoes></div>`;
+      el.innerHTML = `${escolhaMapaHtml()}<div class="mp-acoes" data-acoes></div>`;
       el.querySelectorAll<HTMLButtonElement>('[data-mapa]').forEach((b) =>
         b.addEventListener('click', () => {
           mapaEscolhido = b.dataset.mapa!;
@@ -642,6 +647,7 @@ export function mountMapasMenu(root: HTMLElement, store: Store, opts: MapasMenuO
   let corpo: string;
   if (opts.tela === 'jogos') {
     const feito = st.dailies[opts.today];
+    const semanal = st.semanal?.[semanaDe(opts.today)];
     const seq = sequenciaMapas(st.dailies, opts.today);
     const bf = melhor('foto');
     const bc = melhor('nome');
@@ -677,6 +683,15 @@ export function mountMapasMenu(root: HTMLElement, store: Store, opts: MapasMenuO
           hue: 205,
           attrs: ' data-jogo="diario"',
           largo: true,
+        })}
+        ${cardMenu({
+          href: '#/mapas/semanal',
+          emoji: '🏆',
+          nome: 'Desafio semanal',
+          desc: `As mesmas ${RODADAS_MAPAS} fotos a semana inteira, nas regras da Extrema (mapa escondido). Uma tentativa, ranking próprio; as respostas saem quando a semana vira.`,
+          status: semanal?.enviado ? `Esta semana: ${semanal.enviado.rank}º · ${formatPoints(semanal.enviado.raw)} pts ✓` : semanal?.palpites.length ? 'Em andamento' : 'Até domingo',
+          hue: 45,
+          attrs: ' data-jogo="semanal"',
         })}
         ${cardMenu({
           href: '#/mapas/arquivo',

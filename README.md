@@ -52,6 +52,17 @@ com **30 segundos** cada. Qualquer resposta válida pontua, mas **quanto mais ra
     Chat) responde `!r <callout>`; o texto é casado com os nomes oficiais (`src/game/mapas-chat.ts`), vale a última
     resposta de cada pessoa e cada callout citado ganha os pontos da distância dele até o lugar certo. 10 rodadas, placar
     só na tela, fora do ranking.
+    - **Sobreposição no OBS** (opcional): a página cria uma sala de repasse (`MapasLiveRoom`, Durable Object
+      `MAPASLIVE`, migração `v5-salas-mapas-live`) e dá o link `#/mapas/chat/overlay/CODIGO?k=CHAVE` (chave no
+      fragmento) para a fonte de navegador, com fundo transparente. A sala só repassa o estado publicado pela página
+      do streamer e expira 12 h depois da última publicação; sem o binding, as rotas respondem 503 e o modo funciona
+      sem sobreposição.
+    - **Streamer contra o chat**: o streamer marca no minimapa (pontuado no servidor) e o chat vale pelo callout mais
+      votado; durante a rodada ninguém vê a resposta do outro (a sobreposição mostra só "N responderam").
+  - **Desafio semanal** (`#/mapas/semanal`): as mesmas 5 fotos de segunda a domingo (Brasília), regras da Extrema
+    (mapa escondido, zoom 3,5×, 45 s, ×2). Uma tentativa por apelido; durante a semana só aparecem o total e a posição
+    (`/api/mapas/semanal/*`, modo `mapas_semanal` em `results`, fora do Geral). Quando a semana vira saem as respostas,
+    os seus palpites e o mapa de calor.
   - **Gabarito no servidor:** as posições ficam em `server/data/mapas.json` (Worker); o site só tem a lista de mapas
     (`src/data/mapas.json`) e recebe uma rodada por vez de `/api/play/mapas` (sem API o modo mostra um aviso). As fotos
     (294, webp 1280×720, ~16,6 MB) ficam em `public/mapas/f/` com **nomes neutros** (hash), para o nome do arquivo não

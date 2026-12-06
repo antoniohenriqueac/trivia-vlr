@@ -64,3 +64,12 @@ export function mapasLivre(seed: string, cal: Calendar, issued: string, variante
   const rand = prng(hashString(`mapas-livre|${cal.salt}|${seed}|${variante}${oculto ? '|oculto' : ''}`));
   return rodadasAleatorias(locaisDaVariante(dadosMapas, variante), n, evitar, rand);
 }
+
+/** Primeira semana do desafio semanal (segunda-feira). */
+export const SEMANAL_INICIO = '2026-11-30';
+
+/** As 5 fotos do desafio semanal (`semana` = segunda-feira). Chave diferente da do diário. */
+export function mapasDaSemana(semana: string, cal: Calendar | null | undefined): LocalFoto[] {
+  const salt = saltFor(semana, cal);
+  return rodadasDoDia(`semanal|${semana}${salt ? `|${salt}` : ''}`, dadosMapas.fotos);
+}

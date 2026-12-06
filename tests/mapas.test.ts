@@ -45,6 +45,7 @@ import {
   rodadasDoDia,
   wikiParaNorm,
   type DadosMapas,
+  semanaDe,
 } from '../src/game/mapas';
 import { emptyStore, loadStore } from '../src/game/storage';
 import { shareMapasText } from '../src/game/share';
@@ -603,5 +604,20 @@ describe('avisos na foto: desfoque de propósito e zoom num detalhe', () => {
     const diario = pistaHtml(rodada(), REGRAS_DIARIO, 'sal');
     expect(diario).not.toContain('data-dica-zoom');
     expect(diario).not.toContain('data-aviso-desfoque');
+  });
+});
+
+describe('mapas: desafio semanal', () => {
+  it('semanaDe: a segunda-feira da semana (domingo fica na semana anterior; vira o mês)', () => {
+    expect(semanaDe('2026-11-30')).toBe('2026-11-30');
+    expect(semanaDe('2026-12-05')).toBe('2026-11-30');
+    expect(semanaDe('2026-12-06')).toBe('2026-11-30');
+    expect(semanaDe('2026-12-07')).toBe('2026-12-07');
+    expect(semanaDe('2027-01-01')).toBe('2026-12-28');
+  });
+
+  it('estado salvo sem "semanal" (ou estragado) vira objeto vazio', () => {
+    expect(loadStore({ getItem: () => JSON.stringify({ ...emptyStore(), mapas: { dailies: {} } }) }).mapas.semanal).toEqual({});
+    expect(loadStore({ getItem: () => JSON.stringify({ ...emptyStore(), mapas: { semanal: [1] } }) }).mapas.semanal).toEqual({});
   });
 });

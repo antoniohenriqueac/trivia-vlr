@@ -48,7 +48,7 @@ function resumoHtml(s: MapasStats, score: number | null): string {
     <p class="mp-st-eixo fine muted"><span>0</span><span>2.500</span><span>5.000</span></p>`;
 }
 
-function calorHtml(s: MapasStats, meus: PalpiteRede[] | null): string {
+export function calorHtml(s: Pick<MapasStats, 'rodadas'>, meus: PalpiteRede[] | null): string {
   if (!s.rodadas) return '';
   const cards = s.rodadas
     .map((r, i) => {

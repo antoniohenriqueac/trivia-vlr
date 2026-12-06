@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
 import { loadCalendar } from '../src/core/calendar';
-import { dadosMapas, lerVistas, mapasDoDiaServer, mapasLivre } from '../src/core/mapas';
+import { dadosMapas, lerVistas, mapasDaSemana, mapasDoDiaServer, mapasLivre } from '../src/core/mapas';
 import { codigoFoto } from '../../src/game/mapas';
 import { CHAT_RODADAS } from '../src/routes/play';
 import { createTestDb } from './d1-sqlite';
@@ -235,5 +235,79 @@ describe('Mapas: arquivo e estatísticas do diário', () => {
     expect(r.json.rodadas[0]).toMatchObject({ mapa: locais[0].mapa, x: locais[0].x, y: locais[0].y });
     expect(r.json.rodadas[0].palpites).toHaveLength(2);
     expect(r.json.rodadas[1].palpites).toContainEqual([0, 0]);
+  });
+});
+
+describe('Mapas: desafio semanal', () => {
+  const SEMANA = '2026-11-30';
+  const certos = async () => (await mapasDaSemana(SEMANA, await loadCalendar(env.DB, clock))).map((l) => [l.x, l.y, l.mapa]);
+  const novo = async (nick: string) => (await call('POST', '/api/players', { body: { nickname: nick } })).json.token as string;
+
+  it('a rodada não traz mapa, posição nem nome; semana inválida ou futura = 404', async () => {
+    const locais = mapasDaSemana(SEMANA, await loadCalendar(env.DB, clock));
+    const r = await call('POST', '/api/play/mapas/semanal', { body: { semana: SEMANA, rodada: 0 } });
+    expect(r.status).toBe(200);
+    expect(r.json.atual).toEqual({ mapa: '', foto: locais[0].foto });
+    expect(temPosicao(r.json)).toBe(false);
+    expect((await call('POST', '/api/play/mapas/semanal', { body: { semana: '2026-12-01', rodada: 0 } })).status).toBe(404);
+    expect((await call('POST', '/api/play/mapas/semanal', { body: { semana: '2026-12-07', rodada: 0 } })).status).toBe(404);
+    // As fotos da semana não são as do diário.
+    expect(locais.map((l) => l.id)).not.toEqual(mapasDoDiaServer(SEMANA, await loadCalendar(env.DB, clock)).map((l) => l.id));
+  });
+
+  it('envio: exige apelido, 5 palpites com mapa, uma vez; devolve só total e posição; fora do Geral', async () => {
+    const palpites = await certos();
+    expect((await call('POST', `/api/mapas/semanal/${SEMANA}/submit`, { body: { palpites } })).status).toBe(401);
+    const a = await novo('Semanal1');
+    expect((await call('POST', `/api/mapas/semanal/${SEMANA}/submit`, { token: a, body: { palpites: palpites.slice(0, 4) } })).status).toBe(422);
+    expect((await call('POST', `/api/mapas/semanal/${SEMANA}/submit`, { token: a, body: { palpites: palpites.map((p) => [p[0], p[1]]) } })).status).toBe(422);
+    const r = await call('POST', `/api/mapas/semanal/${SEMANA}/submit`, { token: a, body: { palpites } });
+    expect(r.status).toBe(201);
+    expect(r.json).toEqual({ semana: SEMANA, raw: 10000, score: 1000, rank: 1, jogadores: 1 });
+    expect(temPosicao(r.json)).toBe(false);
+    expect((await call('POST', `/api/mapas/semanal/${SEMANA}/submit`, { token: a, body: { palpites } })).status).toBe(409);
+
+    const b = await novo('Semanal2');
+    const errado = palpites.map((p, i) => (i === 0 ? [p[0], p[1], p[2] === 'ascent' ? 'bind' : 'ascent'] : p));
+    const rb = await call('POST', `/api/mapas/semanal/${SEMANA}/submit`, { token: b, body: { palpites: errado } });
+    expect(rb.json).toMatchObject({ raw: 8000, rank: 2, jogadores: 2 });
+
+    const rk = await call('GET', `/api/mapas/semanal/${SEMANA}/ranking`, { token: b });
+    expect(rk.json.top.map((t: any) => [t.nickname, t.raw])).toEqual([
+      ['Semanal1', 10000],
+      ['Semanal2', 8000],
+    ]);
+    expect(rk.json.meu).toEqual({ raw: 8000, rank: 2 });
+    expect(rk.json.fechada).toBe(false);
+
+    const geral = await call('GET', '/api/leaderboard?mode=all&period=week');
+    expect(geral.status).toBe(200);
+    expect(JSON.stringify(geral.json)).not.toContain('Semanal1');
+    const info = await call('GET', '/api/mapas/semanal', { token: a });
+    expect(info.json).toMatchObject({ semana: SEMANA, jogadores: 2, meu: { raw: 10000, rank: 1 }, anterior: null });
+  });
+
+  it('revelação só com a semana fechada (com tolerância na virada); depois traz respostas, meus palpites e o calor', async () => {
+    const palpites = await certos();
+    const a = await novo('Revela1');
+    await call('POST', `/api/mapas/semanal/${SEMANA}/submit`, { token: a, body: { palpites } });
+    expect((await call('GET', `/api/mapas/semanal/${SEMANA}/revelacao`, { token: a })).status).toBe(403);
+    clock = new Date('2026-12-07T04:00:00Z'); // segunda 01:00 em Brasília: ainda na tolerância
+    expect((await call('GET', `/api/mapas/semanal/${SEMANA}/revelacao`)).status).toBe(403);
+    const tarde = await novo('Atrasado');
+    expect((await call('POST', `/api/mapas/semanal/${SEMANA}/submit`, { token: tarde, body: { palpites } })).status).toBe(201);
+    clock = new Date('2026-12-07T06:00:00Z');
+    const b = await novo('Atrasado2');
+    expect((await call('POST', `/api/mapas/semanal/${SEMANA}/submit`, { token: b, body: { palpites } })).status).toBe(422);
+    expect((await call('POST', '/api/play/mapas/semanal', { body: { semana: SEMANA, rodada: 0 } })).status).toBe(422);
+    const rv = await call('GET', `/api/mapas/semanal/${SEMANA}/revelacao`, { token: a });
+    expect(rv.status).toBe(200);
+    expect(rv.json.rodadas).toHaveLength(5);
+    expect(rv.json.rodadas[0].palpites).toHaveLength(2);
+    expect(rv.json.rodadas[0].acertaramMapa).toBe(2);
+    expect(rv.json.meus[0]).toMatchObject({ pontos: 1000 });
+    expect(rv.json.meu).toEqual({ raw: 10000, rank: 1 });
+    const info = await call('GET', '/api/mapas/semanal');
+    expect(info.json).toMatchObject({ semana: '2026-12-07', anterior: SEMANA });
   });
 });

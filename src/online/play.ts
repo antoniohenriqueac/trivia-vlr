@@ -272,6 +272,47 @@ export interface MapasStats {
   abaixo: number | null;
   rodadas: (Omit<RodadaRevelada, 'palpite' | 'dist' | 'pontos'> & { palpites: [number, number][] })[] | null;
 }
+// ------------------------------------------------------------------ desafio semanal de mapas
+
+export type RodadaCalor = NonNullable<MapasStats['rodadas']>[number];
+export interface SemanalInfo {
+  semana: string;
+  /** Quando a semana vira (ms). */
+  fimEm: number;
+  jogadores: number;
+  /** Semana anterior já revelada (ou null). */
+  anterior: string | null;
+  meu: { raw: number; score: number; rank: number } | null;
+}
+export interface SemanalRanking {
+  semana: string;
+  fechada: boolean;
+  jogadores: number;
+  top: { rank: number; nickname: string; raw: number }[];
+  meu: { raw: number; rank: number } | null;
+}
+export interface SemanalRevelacao {
+  semana: string;
+  jogadores: number;
+  rodadas: (RodadaCalor & { acertaramMapa: number })[];
+  meus: RodadaRevelada[] | null;
+  meu: { raw: number; rank: number } | null;
+}
+const semanalCall = async <T>(path: string, body?: unknown): Promise<PlayResult<T>> => {
+  if (!onlineEnabled()) return { ok: false, offline: true, status: 0, error: 'servidor do jogo não configurado' };
+  // Com o token (quando houver): o servidor devolve o "meu" de quem pede.
+  const r = await api<T>(path, body === undefined ? {} : { method: 'POST', body });
+  if (r.ok) return { ok: true, data: r.data };
+  return { ok: false, offline: r.status === 0 || r.status >= 500, status: r.status, error: r.error };
+};
+export const semanalInfo = () => semanalCall<SemanalInfo>('/api/mapas/semanal');
+export const semanalRodada = (semana: string, rodada: number) =>
+  call<{ semana: string; total: number; rodada: number; atual: RodadaPublica }>('/api/play/mapas/semanal', { semana, rodada });
+export const enviarSemanal = (semana: string, palpites: PalpiteRede[]) =>
+  semanalCall<{ semana: string; raw: number; score: number; rank: number; jogadores: number }>(`/api/mapas/semanal/${semana}/submit`, { palpites });
+export const rankingSemanal = (semana: string) => semanalCall<SemanalRanking>(`/api/mapas/semanal/${semana}/ranking`);
+export const revelacaoSemanal = (semana: string) => semanalCall<SemanalRevelacao>(`/api/mapas/semanal/${semana}/revelacao`);
+
 export const mapasDiarioStats = (date: string, score?: number) =>
   call<MapasStats>(`/api/play/mapas/diario/stats?date=${encodeURIComponent(date)}${score === undefined ? '' : `&score=${score}`}`);
 

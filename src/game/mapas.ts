@@ -432,10 +432,27 @@ export interface MapasState {
   arquivo: Record<string, MapasRecord>;
   /** Fotos já vistas (o código hex do nome neutro), da mais antiga para a mais recente; o solo evita repetir. */
   vistas: string[];
+  /** Desafio semanal, por semana (segunda-feira): palpites guardados a cada rodada e o resultado do envio. */
+  semanal: Record<string, SemanalLocal>;
+}
+
+export interface SemanalLocal {
+  palpites: PalpiteRede[];
+  /** Rodada que está em jogo e quando começou (recarregar não dá tempo novo). */
+  inicio?: { rodada: number; em: number };
+  enviado?: { raw: number; rank: number; jogadores: number };
 }
 
 export function emptyMapas(): MapasState {
-  return { dailies: {}, daily: null, soloJogadas: 0, soloRecorde: 0, recordes: {}, arquivo: {}, vistas: [] };
+  return { dailies: {}, daily: null, soloJogadas: 0, soloRecorde: 0, recordes: {}, arquivo: {}, vistas: [], semanal: {} };
+}
+
+/** Segunda-feira da semana de `dia` (AAAA-MM-DD): a chave do desafio semanal. */
+export function semanaDe(dia: string): string {
+  const [y, m, d] = dia.split('-').map(Number);
+  const t = Date.UTC(y, m - 1, d);
+  const dow = new Date(t).getUTCDay(); // 0 = domingo
+  return new Date(t - ((dow + 6) % 7) * 86_400_000).toISOString().slice(0, 10);
 }
 
 /**

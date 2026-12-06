@@ -1371,6 +1371,10 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .mp-vs-placar { text-align: center; }
 .mp-vs-num { font: 700 2rem var(--display); display: flex; justify-content: center; gap: 16px; margin: 6px 0; font-variant-numeric: tabular-nums; }
 
+.mp-sem-rk .res-list li { display: flex; justify-content: space-between; gap: 10px; }
+.mp-sem-eu { color: var(--warn); }
+.mp-guardado .lead { font: 700 1.4rem var(--display); }
+
 /* Sobreposição do OBS do Mapas no chat (#/mapas/chat/overlay/…): fundo transparente, cartão compacto. */
 .mpo { --mpo-bg: rgba(11, 13, 18, 0.88); --mpo-tx: #f3f5f9; padding: 16px; color: var(--mpo-tx); }
 body.mpo-claro .mpo { --mpo-bg: rgba(255, 255, 255, 0.92); --mpo-tx: #10131a; }

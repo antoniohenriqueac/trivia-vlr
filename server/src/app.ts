@@ -54,6 +54,7 @@ import { ordemInicial } from '../../src/game/top5';
 import { loadCalendar, type Calendar } from './core/calendar';
 import { jogadorDoDiaServer, top5DoDiaServer, triviaDailyIds } from './core/dailies';
 import { playRoutes } from './routes/play';
+import { semanalRoutes } from './routes/mapas-semanal';
 
 export interface Env {
   DB: D1Database;
@@ -776,6 +777,12 @@ export function createApp(opts: AppOptions = {}) {
   });
 
   // ---------------------------------------------------------------- jogos (conteúdo só no servidor)
+
+  semanalRoutes(app as never, {
+    now,
+    memoryLimit: async (c, route, limit, windowMs) => memoryLimit(`${route}:${await ipKey(c as C)}`, limit, windowMs, now().getTime()),
+    writeLimit: (c, route, limit, windowSec, cost) => writeLimit(c as C, route, limit, windowSec, cost),
+  });
 
   playRoutes(app as never, {
     now,
