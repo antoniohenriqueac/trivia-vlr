@@ -1344,3 +1344,36 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 /* Ranking: a sua linha, quando chega por "ver no ranking" */
 @keyframes rk-flash { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 30% { box-shadow: 0 0 0 3px var(--accent); } }
 .rk-row.rk-flash { animation: rk-flash 1.6s ease 2; }
+
+/* ---------- cartaz "Rankeds em breve" ---------- */
+
+.ranked-teaser {
+  position: relative; overflow: hidden; margin: 22px auto 0; padding: 20px 22px 18px; text-align: center;
+  border-radius: 18px; border: 1px solid rgba(255, 122, 134, 0.55);
+  background:
+    radial-gradient(120% 140% at 50% -30%, rgba(255, 77, 94, 0.38), transparent 62%),
+    linear-gradient(180deg, #1c1116, #12141b);
+  box-shadow: 0 0 0 1px rgba(255, 77, 94, 0.12), 0 14px 44px -18px var(--accent-glow);
+}
+.ranked-selo {
+  display: inline-block; margin: 0 0 8px; padding: 3px 10px; border-radius: 999px; background: var(--accent);
+  color: var(--accent-ink); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.ranked-titulo { margin: 0; font-size: clamp(1.6rem, 5vw, 2.3rem); font-weight: 800; line-height: 1.1; color: var(--text); }
+.ranked-frase { margin: 6px 0 14px; font-size: clamp(1rem, 3vw, 1.15rem); color: var(--text); }
+.ranked-frase b { color: var(--accent-2); }
+.ranked-ligas { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ranked-ligas li {
+  padding: 4px 10px; border-radius: 999px; border: 1px solid currentColor; background: rgba(0, 0, 0, 0.28);
+  font-size: 0.78rem; font-weight: 700;
+}
+.liga-ferro { color: #9aa0a8; }
+.liga-bronze { color: #c98a55; }
+.liga-prata { color: #d5dbe3; }
+.liga-ouro { color: #f0c24b; }
+.liga-platina { color: #4fd0d6; }
+.liga-diamante { color: #c58bff; }
+.liga-ascendente { color: #4fdc8a; }
+.liga-imortal { color: #ff5a78; }
+.liga-radiante { color: #fff2a8; box-shadow: 0 0 12px rgba(255, 242, 168, 0.35); }
+.card + .ranked-teaser, .ranked-teaser + .card { margin-top: 18px; }

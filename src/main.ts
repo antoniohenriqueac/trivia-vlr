@@ -50,6 +50,7 @@ import { mountVsPanel, mountVsSetup } from './ui/vs';
 import { mountVsOverlay } from './ui/vs-overlay';
 import { ACCOUNT_EVENT, flushQueue, getAccount, onlineEnabled, queueResult } from './online/api';
 import { triviaPayload } from './online/payload';
+import { rankedTeaserHtml } from './ui/ranked-teaser';
 import {
   triviaCategories,
   triviaDailyAnswers,
@@ -95,6 +96,7 @@ function viewHub() {
       <h1>Escolha o seu <em>jogo</em>.</h1>
       <p class="lead">Jogos diários de Valorant e VCT, em português. Cada um tem um desafio novo por dia —
         igual para todo mundo — e modos para jogar à vontade.</p>
+      ${rankedTeaserHtml()}
       ${modesMenu(store, t)}
       ${onlineEnabled() ? '<p class="hub-rank"><a class="btn" href="#/ranking">🏆 Ranking global</a></p>' : ''}
     </section>`;

@@ -1,3 +1,4 @@
+import { rankedTeaserHtml } from './ranked-teaser';
 import { formatDateBR } from '../game/daily';
 import { formatPoints, formatRarity } from '../game/scoring';
 import {
@@ -282,7 +283,7 @@ export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug
           ? 'Acertar o jogador em 1 palpite vale 1.000; cada palpite a mais tira 100 (8 palpites = 300). Errar vale 0.'
           : 'Acertar a ordem na 1ª/2ª/3ª/4ª tentativa vale 1.000/800/600/400. Errar vale 50 por posição certa na melhor tentativa.';
 
-  main.innerHTML = `<section class="card">
+  main.innerHTML = `${rankedTeaserHtml()}<section class="card">
     <p class="eyebrow">Ranking global</p>
     <h1>🏆 Ranking</h1>
     <nav class="rk-tabs" aria-label="Jogo">${tabsHtml}</nav>
