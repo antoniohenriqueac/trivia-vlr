@@ -32,6 +32,8 @@ import { withAccount } from './live';
 const chips = (atual: number | null = null) =>
   `<ul class="ranked-ligas" aria-label="Ligas">${LIGAS.map((l, i) => `<li class="${classeLiga(i)}${i === atual ? ' liga-atual' : ''}">${emblemaHtml(i)}${l}</li>`).join('')}</ul>`;
 
+const ligasLink = () => `<p class="rk-ligas-link"><a class="btn" href="#/ranked/ligas">🏆 Ranking de cada liga →</a></p>`;
+
 const regrasHtml = () => `<details class="rk-regras"><summary>Como funciona o ranked</summary>
   <ul>
     <li><b>A partida</b> é um Duelo de Mapas: cada um começa com ${formatPoints(VIDA_INICIAL)} de vida. Os dois veem o mesmo lugar e marcam no minimapa;
@@ -147,7 +149,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
     if (!alive) return;
     const acc = getAccount();
     if (!acc) {
-      main.innerHTML = casca(`<h1>🏅 Ranked</h1><p class="lead">Duelo de Mapas valendo liga, de Ferro a Radiante.</p>${chips()}<div data-rk-conta></div>${regrasHtml()}`);
+      main.innerHTML = casca(`<h1>🏅 Ranked</h1><p class="lead">Duelo de Mapas valendo liga, de Ferro a Radiante.</p>${chips()}<div data-rk-conta></div>${ligasLink()}${regrasHtml()}`);
       withAccount(main.querySelector<HTMLElement>('[data-rk-conta]')!, '', 'Criar conta', () => void load());
       return;
     }
@@ -168,6 +170,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
           <p class="feedback" role="status" data-rk-fb></p></div>
         <p class="fine">O Discord serve só para garantir uma conta por pessoa no ranked: guardamos o id e o nome do seu Discord, nada mais
           (sem e-mail, sem acesso a servidores ou mensagens). O seu apelido e os outros jogos continuam como estão.</p>
+        ${ligasLink()}
         ${regrasHtml()}`);
       main.querySelector<HTMLButtonElement>('[data-act="rk-discord"]')!.addEventListener('click', async (e) => {
         const b = e.currentTarget as HTMLButtonElement;
@@ -186,6 +189,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       <div data-rk-fila>${filaHtml()}</div>
       <p class="fine">Você joga como <b>${esc(acc.nickname)}</b>${me.discord.name ? ` (Discord: ${esc(me.discord.name)})` : ''} · ${me.record.wins} V · ${me.record.losses} D${me.record.draws ? ` · ${me.record.draws} E` : ''} no ranked.</p>
       ${grupoHtml(me)}
+      ${ligasLink()}
       ${regrasHtml()}`);
     wireFila();
   }

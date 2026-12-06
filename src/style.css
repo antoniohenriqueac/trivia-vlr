@@ -1570,3 +1570,14 @@ body.mpo-claro .mpo { --mpo-bg: rgba(255, 255, 255, 0.92); --mpo-tx: #10131a; }
 .conta-elo-nome { font: 800 1.3rem var(--display); }
 .conta-emblema { width: 64px; height: 64px; }
 @media (max-width: 560px) { .rk-emblema { width: 64px; height: 64px; } .du-emblema { width: 18px; height: 18px; } }
+
+/* Ranking das ligas (#/ranked/ligas/<liga>) */
+.rk-ligas-nav { justify-content: flex-start; margin: 8px 0 4px; }
+.rk-ligas-nav a { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; border: 1px solid currentColor; background: rgba(0, 0, 0, 0.28); font-size: 0.78rem; font-weight: 700; text-decoration: none; }
+.rk-ligas-nav a:hover { background: rgba(255, 255, 255, 0.06); }
+.rk-ligas-nav a.liga-atual { box-shadow: 0 0 0 2px currentColor; background: rgba(255, 255, 255, 0.08); }
+.rk-ligas-nav .liga-emblema { width: 20px; height: 20px; margin-left: -4px; }
+.rk-ligas-nav small { color: var(--muted); font-weight: 600; margin-left: 2px; }
+.rk-ligas-pg .rk-liga { margin-bottom: 14px; }
+.rk-ligas-link { margin: 14px 0 0; }
+.rk-vazia { padding: 18px 0; }

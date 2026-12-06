@@ -224,6 +224,36 @@ export async function groupRows(db: D1Database, groupId: number): Promise<GroupR
   return rows.results;
 }
 
+/**
+ * Classificação de uma liga inteira na semana (todos os grupos juntos): quem está na liga hoje, com os
+ * pontos da semana (sem partida na semana = 0). Mesma ordem do grupo (`ordenarGrupo`), feita no SQL.
+ */
+export async function leagueRows(db: D1Database, league: number, week: string, limit = 100): Promise<GroupRow[]> {
+  const rows = await db
+    .prepare(
+      `SELECT r.player_id AS playerId, p.nickname AS nickname, COALESCE(e.points, 0) AS points, COALESCE(e.games, 0) AS games,
+              COALESCE(e.wins, 0) AS wins, r.rating AS rating
+       FROM ranked_players r JOIN players p ON p.id = r.player_id
+       LEFT JOIN ranked_entries e ON e.player_id = r.player_id AND e.week = ?2
+       WHERE r.league = ?1
+       ORDER BY points DESC, wins DESC, rating DESC, games ASC, r.player_id ASC
+       LIMIT ?3`,
+    )
+    .bind(league, week, limit)
+    .all<GroupRow>();
+  return rows.results.map((r) => ({ ...r, points: Number(r.points), games: Number(r.games), wins: Number(r.wins), rating: Number(r.rating) }));
+}
+
+/** Quantos jogadores há em cada liga (índice = liga). */
+export async function leagueCounts(db: D1Database, ligas: number): Promise<number[]> {
+  const rows = await db
+    .prepare('SELECT league, COUNT(*) AS n FROM ranked_players WHERE league IS NOT NULL GROUP BY league')
+    .all<{ league: number; n: number }>();
+  const out = Array.from({ length: ligas }, () => 0);
+  for (const r of rows.results) if (r.league >= 0 && r.league < ligas) out[r.league] = Number(r.n);
+  return out;
+}
+
 /** A última semana fechada em que o jogador esteve num grupo (para mostrar "você subiu/caiu"). */
 export async function lastClosedEntry(db: D1Database, playerId: string, before: string): Promise<RankedEntry | null> {
   return db

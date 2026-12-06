@@ -260,10 +260,11 @@ function row(e: LeaderboardEntry): string {
 export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug?: string, duelSlug?: string, focoEu = false): () => void {
   const { tab, per, duel } = rankingTabs(tabSlug, periodSlug, duelSlug);
   let alive = true;
-  const tabsHtml = TABS.map(
-    (t) =>
-      `<a class="rk-tab" href="#/ranking/${t.slug}/${per.slug}"${t === tab ? ' aria-current="page"' : ''}>${esc(t.label)}</a>`,
-  ).join('');
+  const tabsHtml =
+    TABS.map(
+      (t) =>
+        `<a class="rk-tab" href="#/ranking/${t.slug}/${per.slug}"${t === tab ? ' aria-current="page"' : ''}>${esc(t.label)}</a>`,
+    ).join('') + '<a class="rk-tab" href="#/ranked/ligas">🏅 Ranked</a>';
   const perHtml = PERIODS.map(
     (p) =>
       `<a class="rk-chip" href="#/ranking/${tab.slug}/${p.slug}${tab.duel ? `/${duel.slug}` : ''}"${p === per ? ' aria-current="true"' : ''}>${esc(p.label)}</a>`,

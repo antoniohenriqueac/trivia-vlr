@@ -16,6 +16,7 @@ export const classeLiga = (i: number) => `liga-${(LIGAS[i] ?? 'Ferro').toLowerCa
  * Emblema da liga (os do Valorant, copiados da valorant-api.com para `public/ranked/ligas/`).
  * null = sem liga (ainda nas partidas de colocação).
  */
+export const slugLiga = (i: number) => SLUG_LIGA[i] ?? 'ferro';
 const SLUG_LIGA = ['ferro', 'bronze', 'prata', 'ouro', 'platina', 'diamante', 'ascendente', 'imortal', 'radiante'] as const;
 export const urlEmblema = (i: number | null | undefined) =>
   `${import.meta.env.BASE_URL}ranked/ligas/${(i === null || i === undefined ? undefined : SLUG_LIGA[i]) ?? 'sem-liga'}.webp`;
@@ -79,6 +80,19 @@ export interface RankedMe {
 export type QueueStatus =
   | { status: 'waiting'; waitedMs: number; inQueue: number; pollMs: number }
   | { status: 'matched'; code: string; ticket: string; opponent: string };
+
+export interface LeagueBoard {
+  week: string;
+  endsAt: number;
+  league: number;
+  /** Quantos jogadores há na liga. */
+  total: number;
+  /** Jogadores em cada liga (índice = liga). */
+  counts: number[];
+  rows: { rank: number; nickname: string; points: number; games: number; wins: number }[];
+}
+/** Ranking de uma liga na semana (público). */
+export const getLeagueBoard = (league: number) => api<LeagueBoard>(`/api/ranked/leaderboard?league=${league}`, { auth: false });
 
 export async function getRankedMe() {
   const r = await api<RankedMe>('/api/ranked/me');

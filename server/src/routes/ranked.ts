@@ -10,6 +10,8 @@ import {
   historyCount,
   insertLink,
   lastClosedEntry,
+  leagueCounts,
+  leagueRows,
   linkOf,
   linkOwner,
   mergePlayers,
@@ -28,6 +30,7 @@ import {
  *   POST   /api/auth/discord/pending   o Discord já era de outra conta: mostra qual, antes de entrar
  *   POST   /api/auth/discord/login     entra nessa conta neste aparelho (juntando ou não o histórico)
  *   GET    /api/ranked/status          público: o ranked está aberto? (Discord configurado)
+ *   GET    /api/ranked/leaderboard?league=N   público: classificação de uma liga na semana
  *   GET    /api/ranked/me              situação do jogador: liga, colocação, grupo da semana
  *   POST   /api/ranked/queue           entra/continua na fila (bater a cada ~2 s)
  *   DELETE /api/ranked/queue           sai da fila
@@ -187,6 +190,24 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
   app.get('/api/ranked/status', (c) => {
     c.header('Cache-Control', 'public, max-age=60');
     return c.json({ open: discordOn(c.env) && !!c.env.QUEUE && !!c.env.ROOMS });
+  });
+
+  /** Público: a liga inteira na semana (todos os grupos juntos), mais quantos jogadores há em cada liga. */
+  app.get('/api/ranked/leaderboard', async (c) => {
+    const raw = c.req.query('league') ?? '';
+    const league = /^\d$/.test(raw) ? Number(raw) : NaN;
+    if (!(league >= 0 && league < LIGAS.length)) return err(c, 400, 'liga inválida');
+    const week = semanaDe(deps.now());
+    const [rows, counts] = await Promise.all([leagueRows(c.env.DB, league, week), leagueCounts(c.env.DB, LIGAS.length)]);
+    c.header('Cache-Control', 'public, max-age=30');
+    return c.json({
+      week,
+      endsAt: fimDaSemana(week),
+      league,
+      total: counts[league],
+      counts,
+      rows: rows.map((r, i) => ({ rank: i + 1, nickname: r.nickname, points: r.points, games: r.games, wins: r.wins })),
+    });
   });
 
   app.get('/api/ranked/me', async (c) => {

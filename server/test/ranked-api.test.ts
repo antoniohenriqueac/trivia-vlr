@@ -288,3 +288,41 @@ describe('fila e partida ranked', () => {
     expect((await call('POST', `/api/live/rooms/${mb.code}/join`, { token: c.token })).status).toBe(409);
   });
 });
+
+describe('ranking das ligas', () => {
+  /** Jogador já colocado na liga, com (ou sem) pontos nesta semana. */
+  async function naLiga(nickname: string, league: number, semana?: { points: number; games: number; wins: number }, rating = 1000) {
+    const p = await newPlayer(nickname);
+    db.raw.prepare('INSERT INTO ranked_players (player_id, rating, games, league, placed_at, updated_at) VALUES (?, ?, 20, ?, 1, 1)').run(p.playerId, rating, league);
+    if (semana) {
+      const g = db.raw.prepare("INSERT INTO ranked_groups (week, league, size) VALUES ('2026-11-30', ?, 1)").run(league);
+      db.raw
+        .prepare("INSERT INTO ranked_entries (week, player_id, group_id, league, points, games, wins) VALUES ('2026-11-30', ?, ?, ?, ?, ?, ?)")
+        .run(p.playerId, g.lastInsertRowid, league, semana.points, semana.games, semana.wins);
+    }
+    return p;
+  }
+
+  it('lista só quem está na liga, pelos pontos da semana (sem partida = 0), e conta os jogadores de cada liga', async () => {
+    await naLiga('Ouro Parado', 3, undefined, 1300);
+    await naLiga('Ouro Forte', 3, { points: 90, games: 4, wins: 4 });
+    await naLiga('Ouro Medio', 3, { points: 90, games: 5, wins: 3 });
+    await naLiga('Prata Um', 2, { points: 200, games: 8, wins: 8 });
+    await naLiga('Radiante Um', 8);
+    const r = await call('GET', '/api/ranked/leaderboard?league=3');
+    expect(r.status).toBe(200);
+    expect(r.json).toMatchObject({ week: '2026-11-30', league: 3, total: 3, counts: [0, 0, 1, 3, 0, 0, 0, 0, 1] });
+    expect(r.json.rows).toEqual([
+      { rank: 1, nickname: 'Ouro Forte', points: 90, games: 4, wins: 4 },
+      { rank: 2, nickname: 'Ouro Medio', points: 90, games: 5, wins: 3 },
+      { rank: 3, nickname: 'Ouro Parado', points: 0, games: 0, wins: 0 },
+    ]);
+    // O rating não sai na resposta.
+    expect(JSON.stringify(r.json)).not.toMatch(/rating|1300/);
+    expect((await call('GET', '/api/ranked/leaderboard?league=0')).json).toMatchObject({ total: 0, rows: [] });
+  });
+
+  it('liga inválida é recusada', async () => {
+    for (const q of ['', '?league=9', '?league=-1', '?league=ouro']) expect((await call('GET', `/api/ranked/leaderboard${q}`)).status).toBe(400);
+  });
+});

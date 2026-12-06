@@ -52,6 +52,7 @@ import { ACCOUNT_EVENT, flushQueue, getAccount, onlineEnabled, queueResult } fro
 import { triviaPayload } from './online/payload';
 import { ativarCartazRanked, rankedTeaserHtml } from './ui/ranked-teaser';
 import { emblemaHtml, ligaGuardada } from './online/ranked';
+import { mountRankedLigas } from './ui/ranked-ligas';
 import { mountRanked } from './ui/ranked';
 import {
   triviaCategories,
@@ -1178,7 +1179,10 @@ function route() {
   else if (a === 'mapas' && b === 'chat' && c === 'overlay' && d && !parts[4]) startMapasOverlay(d, query);
   else if (a === 'jogador' && !b) startJogador('diaria');
   else if (a === 'jogador' && b === 'livre' && !c) startJogador('livre');
-  else if (a === 'ranked' && (!b || (b === 'discord' && c && !d))) {
+  else if (a === 'ranked' && b === 'ligas' && !d) {
+    setTitle('Ranking das ligas');
+    cleanup = mountRankedLigas(main, c);
+  } else if (a === 'ranked' && (!b || (b === 'discord' && c && !d))) {
     setTitle('Ranked');
     cleanup = mountRanked(main, b === 'discord' ? c : undefined);
   } else if (a === '1x1' && !b) {
