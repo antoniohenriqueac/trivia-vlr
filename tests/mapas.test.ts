@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import dadosJson from '../src/data/mapas.json';
+import dadosJson from '../server/data/mapas.json';
+import publicoJson from '../src/data/mapas.json';
 import locaisWiki from '../scripts/mapas/locais-wiki.json';
 import calloutsOficiais from '../scripts/mapas/callouts-oficiais.json';
 import {
@@ -9,12 +10,16 @@ import {
   RAIO_ZERO,
   RODADAS_MAPAS,
   apiParaNorm,
-  avaliar,
+  centroRecorte,
+  estadoMapas,
+  lerPalpites,
+  normalizarMapas,
   cliqueParaNorm,
   distancia,
   emptyMapas,
   gradeMapas,
   pontosPorDistancia,
+  prng,
   rodadasAleatorias,
   rodadasDoDia,
   wikiParaNorm,
@@ -51,8 +56,7 @@ describe('mapas: pontuação por distância', () => {
   it('distância em px de minimapa (normalizado × 1024) e avaliação da rodada', () => {
     expect(distancia({ x: 0, y: 0 }, { x: 1, y: 0 })).toBe(1024);
     expect(distancia({ x: 0.5, y: 0.5 }, { x: 0.5 + 30 / 1024, y: 0.5 + 40 / 1024 })).toBeCloseTo(50, 6);
-    const r = avaliar({ id: 'x', x: 0.5, y: 0.5 }, { x: 0.5 + 3 / 1024, y: 0.5 });
-    expect(r).toEqual({ id: 'x', palpite: { x: 0.5029, y: 0.5 }, dist: 3, pontos: 1000 });
+    expect(Math.round(distancia({ x: 0.5, y: 0.5 }, { x: 0.5 + 3 / 1024, y: 0.5 }))).toBe(3);
   });
 });
 
@@ -97,7 +101,72 @@ describe('mapas: conversão de coordenadas', () => {
   });
 });
 
-describe('mapas: dados de runtime (src/data/mapas.json)', () => {
+describe('mapas: o que o servidor mostra (estadoMapas)', () => {
+  const locais = dados.fotos.slice(0, 5);
+
+  it('sem palpites: só a 1ª rodada, sem posição nem nome', () => {
+    const v = estadoMapas(locais, 'foto', []);
+    expect(v.ok).toBe(true);
+    if (!v.ok) return;
+    expect(v.view.atual).toEqual({ mapa: locais[0].mapa, foto: locais[0].foto });
+    expect(JSON.stringify(v.view.atual)).not.toMatch(/"x"|"y"|nome/);
+    expect(v.view.rodadas).toEqual([]);
+    expect(v.view.done).toBe(false);
+  });
+
+  it('revela as rodadas respondidas com a posição e os pontos', () => {
+    const certo: [number, number] = [locais[0].x, locais[0].y];
+    const v = estadoMapas(locais, 'foto', [certo, null]);
+    if (!v.ok) throw new Error(v.error);
+    expect(v.view.rodadas[0]).toMatchObject({ nome: locais[0].nome, x: locais[0].x, y: locais[0].y, dist: 0, pontos: 1000 });
+    expect(v.view.rodadas[1]).toMatchObject({ palpite: null, dist: null, pontos: 0 });
+    expect(v.view.score).toBe(1000);
+    expect(v.view.atual?.foto).toBe(locais[2].foto);
+  });
+
+  it('variante só o nome manda o nome do callout, nunca foto/posição', () => {
+    const cs = dados.callouts.slice(0, 5);
+    const v = estadoMapas(cs, 'nome', []);
+    if (!v.ok) throw new Error(v.error);
+    expect(v.view.atual).toEqual({ mapa: cs[0].mapa, nome: cs[0].nome });
+  });
+
+  it('fim da partida e validação dos palpites', () => {
+    const v = estadoMapas(locais, 'foto', locais.map((l) => [l.x, l.y]));
+    if (!v.ok) throw new Error(v.error);
+    expect(v.view.done).toBe(true);
+    expect(v.view.atual).toBeNull();
+    expect(v.view.score).toBe(5000);
+    expect(normalizarMapas(v.view.score)).toBe(1000);
+    expect(normalizarMapas(2345)).toBe(469);
+    expect(lerPalpites('x', 5)).toBe('palpites inválidos');
+    expect(lerPalpites([[0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]], 5)).toBe('palpites demais');
+    expect(lerPalpites([[1.2, 0]], 5)).toBe('palpite fora do minimapa');
+    expect(lerPalpites([[0.1, 'a']], 5)).toBe('palpite inválido');
+    expect(lerPalpites([[0.123456, 0.5], null], 5)).toEqual([[0.1235, 0.5], null]);
+  });
+
+  it('recorte do Difícil: estável por foto e longe das bordas', () => {
+    const a = centroRecorte('mapas/f/abc.webp');
+    expect(centroRecorte('mapas/f/abc.webp')).toEqual(a);
+    expect(a.x).toBeGreaterThanOrEqual(0.25);
+    expect(a.x).toBeLessThanOrEqual(0.75);
+  });
+});
+
+describe('mapas: dados (gabarito em server/data, só a lista de mapas no site)', () => {
+  it('o JSON do site não tem posições, fotos nem callouts', () => {
+    const raw = readFileSync('src/data/mapas.json', 'utf8');
+    expect(Object.keys(publicoJson).sort()).toEqual(['_fonte', 'mapas']);
+    expect(raw).not.toMatch(/"x"|"y"|webp|"fotos"|"callouts"/);
+    expect(publicoJson.mapas).toHaveLength(13);
+  });
+
+  it('fotos com nome neutro (o arquivo não entrega o lugar)', () => {
+    for (const f of dados.fotos) expect(f.foto).toMatch(/^mapas\/f\/[0-9a-f]{16}\.webp$/);
+    expect(existsSync('public/mapas/fotos')).toBe(false);
+  });
+
   it('13 mapas, 294 fotos e um callout por nome oficial', () => {
     expect(dados.mapas).toHaveLength(13);
     expect(dados.fotos).toHaveLength(294);
@@ -137,12 +206,9 @@ describe('mapas: dados de runtime (src/data/mapas.json)', () => {
 
   it('toda foto e minimapa existem em public/ (cópia própria, sem hotlink)', () => {
     for (const m of dados.mapas) expect(existsSync(`public/${m.minimapa}`), m.minimapa).toBe(true);
-    for (const f of dados.fotos) {
-      expect(f.foto).toMatch(/^mapas\/fotos\/[a-z]+\/[a-z0-9-]+\.webp$/);
-      expect(existsSync(`public/${f.foto}`), f.foto).toBe(true);
-    }
-    const raw = readFileSync('src/data/mapas.json', 'utf8');
-    expect(raw).not.toMatch(/https?:\/\//);
+    for (const f of dados.fotos) expect(existsSync(`public/${f.foto}`), f.foto).toBe(true);
+    expect(readdirSync('public/mapas/f')).toHaveLength(dados.fotos.length);
+    expect(readFileSync('server/data/mapas.json', 'utf8')).not.toMatch(/https?:\/\//);
   });
 
   it('nenhum código de runtime aponta para a wiki, o fandom ou o CDN da valorant-api', () => {
@@ -158,9 +224,9 @@ describe('mapas: dados de runtime (src/data/mapas.json)', () => {
 
 describe('mapas: sorteio das rodadas', () => {
   it('diário: determinístico, 5 rodadas de mapas diferentes, muda com o dia', () => {
-    const a = rodadasDoDia('2026-12-06', dados);
-    const b = rodadasDoDia('2026-12-06', dados);
-    const c = rodadasDoDia('2026-12-07', dados);
+    const a = rodadasDoDia('2026-12-06', dados.fotos);
+    const b = rodadasDoDia('2026-12-06', dados.fotos);
+    const c = rodadasDoDia('2026-12-07', dados.fotos);
     expect(a.map((x) => x.id)).toEqual(b.map((x) => x.id));
     expect(a).toHaveLength(RODADAS_MAPAS);
     expect(new Set(a.map((x) => x.mapa)).size).toBe(RODADAS_MAPAS);
@@ -168,9 +234,9 @@ describe('mapas: sorteio das rodadas', () => {
     expect(a.every((x) => 'foto' in x)).toBe(true);
   });
 
-  it('solo: mapas variados e evita os recentes', () => {
-    let seed = 1;
-    const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  it('solo: mapas variados, evita os recentes, reprodutível com a mesma semente', () => {
+    const rand = prng(42);
+    expect(rodadasAleatorias(dados.fotos, 5, [], prng(7)).map((x) => x.id)).toEqual(rodadasAleatorias(dados.fotos, 5, [], prng(7)).map((x) => x.id));
     const recentes = dados.fotos.slice(0, 100).map((f) => f.id);
     const r = rodadasAleatorias(dados.fotos, 5, recentes, rand);
     expect(r).toHaveLength(5);
@@ -182,6 +248,22 @@ describe('mapas: sorteio das rodadas', () => {
 });
 
 describe('mapas: estado salvo e compartilhamento', () => {
+  it('estado da 1ª versão (só local) é convertido para palpites [x, y]', () => {
+    const antigo = emptyStore() as unknown as Record<string, unknown>;
+    antigo.mapas = {
+      dailies: { '2026-12-05': { key: '2026-12-05', rodadas: [{ id: 'a', palpite: { x: 0.1, y: 0.2 }, dist: 3, pontos: 1000 }], score: 1000, finishedAt: 5 } },
+      daily: { key: '2026-12-06', rodadas: [{ id: 'b', palpite: { x: 0.3, y: 0.4 } }, { id: 'c', palpite: null }] },
+      recentes: ['a'],
+      soloJogadas: 2,
+      soloRecorde: 3000,
+    };
+    const m = loadStore({ getItem: () => JSON.stringify(antigo) }).mapas;
+    expect(m.daily).toEqual({ key: '2026-12-06', palpites: [[0.3, 0.4], null] });
+    expect(m.dailies['2026-12-05']).toMatchObject({ palpites: [[0.1, 0.2]], rodadas: [], score: 1000 });
+    expect(m.soloRecorde).toBe(3000);
+    expect('recentes' in m).toBe(false);
+  });
+
   it('store antigo (sem mapas) carrega com o estado vazio', () => {
     const antigo = emptyStore() as unknown as Record<string, unknown>;
     delete antigo.mapas;
@@ -190,7 +272,7 @@ describe('mapas: estado salvo e compartilhamento', () => {
   });
 
   it('card sem spoiler', () => {
-    const rs = [1000, 700, 300, 0, 950].map((pontos, i) => ({ id: `l${i}`, palpite: null, dist: 0, pontos }));
+    const rs = [1000, 700, 300, 0, 950].map((pontos) => ({ pontos }));
     expect(gradeMapas(rs)).toBe('🟩🟨🟧🟥🟩');
     const t = shareMapasText({ key: '2026-12-06', score: 2950, max: 5000, grid: gradeMapas(rs) });
     expect(t).toContain('Mapas #6');

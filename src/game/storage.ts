@@ -135,10 +135,41 @@ export function loadStore(storage: Pick<Storage, 'getItem'> | null = safeStorage
     if (!raw) return emptyStore();
     const parsed = JSON.parse(raw) as Partial<Store>;
     if (parsed.version !== 1) return emptyStore();
-    return { ...emptyStore(), ...parsed, jogador: { ...emptyJogador(), ...(parsed.jogador ?? {}) }, top5: { ...emptyJogador(), ...(parsed.top5 ?? {}) }, maiorMenor: { ...emptyMM(), ...(parsed.maiorMenor ?? {}) }, mapas: { ...emptyMapas(), ...(parsed.mapas ?? {}) } } as Store;
+    return { ...emptyStore(), ...parsed, jogador: { ...emptyJogador(), ...(parsed.jogador ?? {}) }, top5: { ...emptyJogador(), ...(parsed.top5 ?? {}) }, maiorMenor: { ...emptyMM(), ...(parsed.maiorMenor ?? {}) }, mapas: migrarMapas(parsed.mapas) } as Store;
   } catch {
     return emptyStore();
   }
+}
+
+/**
+ * Estado do modo Mapas. A 1ª versão (só local) guardava `rodadas: [{ palpite: { x, y } }]`;
+ * agora o servidor confere tudo e guardamos só os palpites `[x, y]`.
+ */
+function migrarMapas(raw: unknown): MapasState {
+  const st = { ...emptyMapas(), ...((raw ?? {}) as Partial<MapasState>) };
+  type Antigo = { key?: string; rodadas?: { palpite?: { x: number; y: number } | null }[] };
+  const d = st.daily as unknown as (Antigo & { palpites?: unknown }) | null;
+  if (d && !Array.isArray(d.palpites)) {
+    st.daily = Array.isArray(d.rodadas) && typeof d.key === 'string'
+      ? { key: d.key, palpites: d.rodadas.map((r) => (r?.palpite ? [r.palpite.x, r.palpite.y] : null)) }
+      : null;
+  }
+  const dailies: MapasState['dailies'] = {};
+  for (const [k, rec] of Object.entries(st.dailies ?? {})) {
+    const r = rec as unknown as Antigo & { score?: number; finishedAt?: number; palpites?: unknown };
+    if (Array.isArray(r.palpites)) dailies[k] = rec;
+    else
+      dailies[k] = {
+        key: k,
+        palpites: (r.rodadas ?? []).map((x) => (x?.palpite ? [x.palpite.x, x.palpite.y] : null)),
+        rodadas: [],
+        score: r.score ?? 0,
+        finishedAt: r.finishedAt ?? 0,
+      };
+  }
+  st.dailies = dailies;
+  delete (st as { recentes?: unknown }).recentes;
+  return st;
 }
 
 export function saveStore(store: Store, storage: Pick<Storage, 'setItem'> | null = safeStorage()): void {

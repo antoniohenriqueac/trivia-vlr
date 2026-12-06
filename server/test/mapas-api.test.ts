@@ -1,0 +1,128 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { createApp } from '../src/app';
+import { loadCalendar } from '../src/core/calendar';
+import { dadosMapas, mapasDoDiaServer, mapasLivre } from '../src/core/mapas';
+import { CHAT_RODADAS } from '../src/routes/play';
+import { createTestDb } from './d1-sqlite';
+
+/**
+ * Modo Mapas no servidor: o gabarito (posições) só sai depois do palpite, a diária
+ * vem do sorteio com o sal do calendário, o solo/chat nascem de sementes assinadas e
+ * o envio ao ranking é recalculado aqui.
+ */
+
+const TODAY = '2026-12-05';
+let clock = new Date('2026-12-05T18:00:00Z');
+let env: { DB: ReturnType<typeof createTestDb>['db']; EXTRA_ORIGINS: string };
+let ipSeq = 0;
+const app = createApp({ now: () => clock });
+
+beforeEach(() => {
+  clock = new Date('2026-12-05T18:00:00Z');
+  env = { DB: createTestDb().db, EXTRA_ORIGINS: '' };
+});
+
+async function call(method: string, path: string, opts: { body?: unknown; token?: string } = {}) {
+  const headers: Record<string, string> = { 'CF-Connecting-IP': `10.7.${++ipSeq % 250}.1` };
+  if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
+  const res = await app.request(path, { method, headers, body: opts.body === undefined ? undefined : JSON.stringify(opts.body) }, env);
+  return { status: res.status, json: (await res.json().catch(() => null)) as any };
+}
+
+const temPosicao = (o: unknown) => /"x"|"y"/.test(JSON.stringify(o));
+
+describe('Mapas: diária', () => {
+  it('a rodada em jogo não traz posição nem nome; o palpite revela só a respondida', async () => {
+    const locais = mapasDoDiaServer(TODAY, await loadCalendar(env.DB, clock));
+    const r0 = await call('POST', '/api/play/mapas', { body: { date: TODAY, palpites: [] } });
+    expect(r0.status).toBe(200);
+    expect(r0.json).toMatchObject({ date: TODAY, total: 5, done: false, variante: 'foto', rodadas: [] });
+    expect(r0.json.atual).toEqual({ mapa: locais[0].mapa, foto: locais[0].foto });
+    expect(temPosicao(r0.json)).toBe(false);
+    expect(JSON.stringify(r0.json)).not.toContain(locais[0].nome);
+
+    const r1 = await call('POST', '/api/play/mapas', { body: { date: TODAY, palpites: [[locais[0].x, locais[0].y]] } });
+    expect(r1.json.rodadas[0]).toMatchObject({ x: locais[0].x, y: locais[0].y, pontos: 1000, nome: locais[0].nome });
+    expect(temPosicao(r1.json.atual)).toBe(false);
+  });
+
+  it('a diária ignora a variante pedida e recusa o futuro e palpites inválidos', async () => {
+    const r = await call('POST', '/api/play/mapas', { body: { date: TODAY, variante: 'nome', palpites: [] } });
+    expect(r.json.atual.foto).toBeTruthy();
+    expect((await call('POST', '/api/play/mapas', { body: { date: '2026-12-06', palpites: [] } })).status).toBe(404);
+    expect((await call('POST', '/api/play/mapas', { body: { date: TODAY, palpites: [[2, 0]] } })).status).toBe(422);
+  });
+
+  it('a partir de `since` o sorteio usa o sal secreto (o código público não acerta)', async () => {
+    const cal = await loadCalendar(env.DB, clock);
+    expect(mapasDoDiaServer(TODAY, cal).map((x) => x.id)).toEqual(mapasDoDiaServer(TODAY, null).map((x) => x.id));
+    expect(mapasDoDiaServer(cal.since, cal).map((x) => x.id)).not.toEqual(mapasDoDiaServer(cal.since, null).map((x) => x.id));
+  });
+
+  it('ranking: o servidor recalcula os pontos (0–1000), uma vez por dia', async () => {
+    const p = (await call('POST', '/api/players', { body: { nickname: 'Cartografo' } })).json;
+    const locais = mapasDoDiaServer(TODAY, await loadCalendar(env.DB, clock));
+    const palpites = [[locais[0].x, locais[0].y], null, [locais[2].x, locais[2].y], [0, 0], [locais[4].x, locais[4].y]];
+    const incompleto = await call('POST', `/api/daily/${TODAY}/submit`, { token: p.token, body: { mode: 'mapas_daily', palpites: palpites.slice(0, 3) } });
+    expect(incompleto.status).toBe(422);
+    const ok = await call('POST', `/api/daily/${TODAY}/submit`, { token: p.token, body: { mode: 'mapas_daily', palpites, score: 99999 } });
+    expect(ok.status).toBe(201);
+    const esperado = 3000 + (await call('POST', '/api/play/mapas', { body: { date: TODAY, palpites } })).json.rodadas[3].pontos;
+    expect(ok.json).toMatchObject({ mode: 'mapas_daily', modeName: 'Mapas', score: Math.round(esperado / 5), rank: 1 });
+    expect((await call('POST', `/api/daily/${TODAY}/submit`, { token: p.token, body: { mode: 'mapas_daily', palpites } })).status).toBe(409);
+    const board = await call('GET', `/api/leaderboard?mode=mapas_daily&period=day&date=${TODAY}`);
+    expect(board.json.entries[0]).toMatchObject({ nickname: 'Cartografo', score: Math.round(esperado / 5) });
+  });
+});
+
+describe('Mapas: solo (semente assinada)', () => {
+  it('com foto e só o nome; semente inventada não vale', async () => {
+    const s = await call('POST', '/api/play/mapas/livre');
+    expect(s.status).toBe(201);
+    const foto = await call('POST', '/api/play/mapas', { body: { seed: s.json.seed, variante: 'foto', palpites: [] } });
+    expect(foto.json.atual.foto).toMatch(/^mapas\/f\//);
+    const nome = await call('POST', '/api/play/mapas', { body: { seed: s.json.seed, variante: 'nome', palpites: [] } });
+    expect(nome.json.atual.nome).toBeTruthy();
+    expect(nome.json.atual.foto).toBeUndefined();
+    expect(temPosicao(nome.json)).toBe(false);
+    expect((await call('POST', '/api/play/mapas', { body: { seed: 'mapas.x', palpites: [] } })).status).toBe(400);
+    // Semente de outro modo também não.
+    const mm = await call('POST', '/api/play/mm/livre');
+    expect((await call('POST', '/api/play/mapas', { body: { seed: mm.json.seed, palpites: [] } })).status).toBe(400);
+  });
+
+  it('o solo com foto evita as fotos das diárias de ontem e hoje', async () => {
+    const cal = await loadCalendar(env.DB, clock);
+    const diarias = new Set([...mapasDoDiaServer(TODAY, cal), ...mapasDoDiaServer('2026-12-04', cal)].map((x) => x.id));
+    for (let i = 0; i < 30; i++) {
+      const ls = mapasLivre(`mapas.20261205.${i.toString(16).padStart(16, '0')}.x`, cal, TODAY, 'foto');
+      expect(ls.some((l) => diarias.has(l.id))).toBe(false);
+    }
+  });
+});
+
+describe('Mapas: chat da live', () => {
+  it('rodada sem resposta; com os nomes do chat, a resposta e os pontos de cada nome', async () => {
+    const s = await call('POST', '/api/play/mchat/livre');
+    const r0 = await call('POST', '/api/play/mapas/chat', { body: { seed: s.json.seed, rodada: 0 } });
+    expect(r0.json).toMatchObject({ total: CHAT_RODADAS, rodada: 0 });
+    expect(temPosicao(r0.json)).toBe(false);
+    const cal = await loadCalendar(env.DB, clock);
+    const loc = mapasLivre(s.json.seed, cal, TODAY, 'foto', CHAT_RODADAS)[0];
+    const outro = dadosMapas.callouts.find((c) => c.mapa === loc.mapa && c.nome !== loc.nome)!;
+    const rv = await call('POST', '/api/play/mapas/chat', { body: { seed: s.json.seed, rodada: 0, nomes: [loc.nome, outro.nome, 'Banana'] } });
+    expect(rv.json.revelada).toMatchObject({ nome: loc.nome, x: loc.x, y: loc.y });
+    const certo = rv.json.nomes[0];
+    expect(certo.pontos).toBe(dadosMapas.callouts.some((c) => c.mapa === loc.mapa && c.nome === loc.nome) ? 1000 : 0);
+    expect(rv.json.nomes[2]).toEqual({ nome: 'Banana', pontos: 0, x: null, y: null });
+    expect((await call('POST', '/api/play/mapas/chat', { body: { seed: s.json.seed, rodada: CHAT_RODADAS } })).status).toBe(404);
+  });
+
+  it('callouts por mapa: só nomes', async () => {
+    const r = await call('GET', '/api/play/mapas/callouts');
+    expect(Object.keys(r.json.callouts)).toHaveLength(13);
+    expect(r.json.callouts.ascent).toContain('A Main');
+    expect(temPosicao(r.json)).toBe(false);
+  });
+});

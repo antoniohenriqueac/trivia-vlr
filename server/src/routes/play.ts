@@ -19,6 +19,8 @@ import { addDays, dailyNumber, LAUNCH_DATE } from '../../../src/game/daily';
 import { RODADAS_DIARIA, sequencia } from '../../../src/game/maiormenor';
 import { PROMPTS_PER_GAME } from '../../../src/game/scoring';
 import { ordemInicial } from '../../../src/game/top5';
+import { estadoMapas, isVariante, revelar, rodadaPublica, distancia, pontosPorDistancia, type Local } from '../../../src/game/mapas';
+import { dadosMapas, mapasDoDiaServer, mapasLivre } from '../core/mapas';
 
 /**
  * Rotas dos jogos (`/api/play/*`): o conteúdo e o gabarito ficam aqui no Worker e o site
@@ -196,7 +198,7 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
 
   // ---------------------------------------------------------------- modos livres: semente
 
-  for (const mode of ['jogador', 'top5', 'mm'] as const) {
+  for (const mode of ['jogador', 'top5', 'mm', 'mapas', 'mchat'] as const) {
     app.post(`/api/play/${mode}/livre`, async (c) => {
       if (!(await deps.writeLimit(c, 'livre', NEW_GAME_LIMIT, 3600))) return error(c, 429, 'muitas partidas novas deste IP, tente mais tarde');
       return c.json({ seed: await newSeed(await cal(c), mode, todayBRT(now())) }, 201);
@@ -204,7 +206,7 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
   }
 
   /** De qual partida é a jogada: diária (`date`) ou livre (`seed` assinada). */
-  async function resolve(c: Context<Env>, mode: 'jogador' | 'top5' | 'mm', body: Record<string, unknown>) {
+  async function resolve(c: Context<Env>, mode: 'jogador' | 'top5' | 'mm' | 'mapas', body: Record<string, unknown>) {
     const k = await cal(c);
     if (typeof body.seed === 'string') {
       const issued = await checkSeed(k, body.seed, mode);
@@ -261,7 +263,64 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
     if (!v.ok) return error(c, 422, v.error);
     return c.json({ ...v.view, ...(r.daily ? { date: r.daily, number: dailyNumber(r.daily) } : {}) });
   });
+
+  // ---------------------------------------------------------------- Mapas
+
+  /**
+   * Partida de Mapas (diária ou solo). O cliente manda os palpites ([x, y] normalizados ou null)
+   * e recebe as rodadas já respondidas COM a posição certa e a próxima SEM posição.
+   * A diária é sempre "com foto"; o solo escolhe a variante (o sorteio muda com ela).
+   */
+  app.post('/api/play/mapas', async (c) => {
+    const body = await readBody(c);
+    const r = await resolve(c, 'mapas', body);
+    if (!r.ok) return error(c, r.status, r.error);
+    const variante = r.daily ? 'foto' : isVariante(body.variante) ? body.variante : 'foto';
+    const locais: Local[] = r.daily ? mapasDoDiaServer(r.daily, r.cal) : mapasLivre(r.seed!, r.cal, r.issued, variante);
+    const v = estadoMapas(locais, variante, body.palpites);
+    if (!v.ok) return error(c, 422, v.error);
+    return c.json({ ...v.view, ...(r.daily ? { date: r.daily, number: dailyNumber(r.daily) } : {}) });
+  });
+
+  /** Nomes oficiais dos callouts de cada mapa (públicos: aparecem na variante "só o nome"). Sem posições. */
+  app.get('/api/play/mapas/callouts', (c) => {
+    c.header('Cache-Control', 'public, max-age=3600');
+    const out: Record<string, string[]> = {};
+    for (const m of dadosMapas.mapas) out[m.id] = dadosMapas.callouts.filter((x) => x.mapa === m.id).map((x) => x.nome);
+    return c.json({ callouts: out });
+  });
+
+  /**
+   * Mapas no chat da live (o streamer mostra a foto, o chat responde `!r <callout>`).
+   * Sem `nomes`: a rodada (foto + mapa). Com `nomes` (callouts oficiais que o chat mandou):
+   * a resposta e os pontos de cada nome pela distância entre o callout citado e o lugar certo.
+   */
+  app.post('/api/play/mapas/chat', async (c) => {
+    const body = await readBody(c);
+    const k = await cal(c);
+    const issued = await checkSeed(k, body.seed, 'mchat');
+    if (!issued) return error(c, 400, 'partida inválida, comece outra');
+    const locais = mapasLivre(body.seed as string, k, issued, 'foto', CHAT_RODADAS);
+    const i = typeof body.rodada === 'number' && Number.isInteger(body.rodada) ? body.rodada : -1;
+    if (i < 0 || i >= locais.length) return error(c, 404, 'rodada inexistente');
+    const loc = locais[i];
+    if (body.nomes === undefined) return c.json({ total: locais.length, rodada: i, atual: rodadaPublica(loc) });
+    if (!Array.isArray(body.nomes) || body.nomes.length > 60 || !body.nomes.every((x) => typeof x === 'string')) {
+      return error(c, 400, 'nomes inválidos');
+    }
+    const doMapa = dadosMapas.callouts.filter((x) => x.mapa === loc.mapa);
+    const nomes = (body.nomes as string[]).map((nome) => {
+      const co = doMapa.find((x) => x.nome === nome);
+      if (!co) return { nome, pontos: 0, x: null, y: null };
+      const d = distancia(co, loc);
+      return { nome, pontos: pontosPorDistancia(d), x: co.x, y: co.y };
+    });
+    return c.json({ total: locais.length, rodada: i, revelada: revelar(loc, null), nomes });
+  });
 }
+
+/** Rodadas de uma partida de Mapas no chat. */
+export const CHAT_RODADAS = 10;
 
 function shuffle<T>(items: T[]): T[] {
   const arr = [...items];

@@ -106,8 +106,8 @@ export const STREAM_MODE = {
 } as const;
 
 /**
- * Modo Mapas (beta, estilo GeoGuessr): card à parte como o do streamer, mas sempre
- * visível — roda todo no navegador (fotos e minimapas em public/mapas), sem API.
+ * Modo Mapas (beta, estilo GeoGuessr): card à parte como o do streamer. As posições
+ * (gabarito) ficam no servidor, então o card só aparece com a API ativa.
  */
 export const MAPAS_MODE = {
   id: 'mapas',
@@ -116,7 +116,7 @@ export const MAPAS_MODE = {
   name: 'Mapas',
   desc: 'Veja a foto de um canto do mapa (ou só o nome do callout) e marque no minimapa onde ele fica.',
   badge: 'Beta',
-  status: 'Solo com foto ou só o nome · diário de mapas',
+  status: 'Solo, diário com ranking, 1x1 e modo chat',
   hue: 182,
 } as const;
 
@@ -157,5 +157,5 @@ export function modesMenu(store: Store, today: string): string {
         : ''
     }</div>`,
   ).join('');
-  return `<nav class="modes" aria-label="Jogos">${cards}${wideCard(MAPAS_MODE, mapasStatus(store, today))}${live ? wideCard(STREAM_MODE) : ''}</nav>`;
+  return `<nav class="modes" aria-label="Jogos">${cards}${live ? wideCard(MAPAS_MODE, mapasStatus(store, today)) + wideCard(STREAM_MODE) : ''}</nav>`;
 }

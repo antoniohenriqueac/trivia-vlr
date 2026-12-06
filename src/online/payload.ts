@@ -4,14 +4,15 @@ import type { GameRecord, JogadorRecord } from '../game/storage';
  * O que cada modo diário manda para o servidor. Só dados crus da partida —
  * nunca pontos, acerto ou "ganhei": o servidor recalcula tudo.
  */
-export type RankedMode = 'trivia_daily' | 'jogador_do_dia' | 'top5';
+export type RankedMode = 'trivia_daily' | 'jogador_do_dia' | 'top5' | 'mapas_daily';
 
-export const RANKED_MODES: RankedMode[] = ['trivia_daily', 'jogador_do_dia', 'top5'];
+export const RANKED_MODES: RankedMode[] = ['trivia_daily', 'jogador_do_dia', 'top5', 'mapas_daily'];
 
 export const MODE_LABEL: Record<RankedMode, string> = {
   trivia_daily: 'Trivia',
   jogador_do_dia: 'Jogador do dia',
   top5: 'Top 5',
+  mapas_daily: 'Mapas',
 };
 
 export interface TriviaPayload {
@@ -22,7 +23,12 @@ export interface GuessPayload {
   mode: 'jogador_do_dia' | 'top5';
   guesses: string[];
 }
-export type Payload = TriviaPayload | GuessPayload;
+/** Diário de mapas: só os 5 palpites ([x, y] normalizados ou null); o servidor recalcula os pontos. */
+export interface MapasPayload {
+  mode: 'mapas_daily';
+  palpites: ([number, number] | null)[];
+}
+export type Payload = TriviaPayload | GuessPayload | MapasPayload;
 
 /** Partidas da diária da Trivia que dá para enviar (precisam do texto e dos tempos de cada round). */
 export function triviaPayload(rec: GameRecord): TriviaPayload | null {

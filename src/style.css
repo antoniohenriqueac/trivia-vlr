@@ -1194,19 +1194,49 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .mp-minimapa {
   position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: var(--r); overflow: hidden; cursor: crosshair;
   background: radial-gradient(circle, rgba(255, 255, 255, 0.05), transparent 75%), var(--bg-2); border: 1px solid var(--line);
-  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
 }
+.mp-minimapa.mp-zoom { touch-action: none; cursor: grab; }
+.mp-minimapa.mp-travado { cursor: default; }
 .mp-minimapa:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
-.mp-minimapa img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; -webkit-user-drag: none; }
+.mp-mm-zoom { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform; }
+.mp-mm-zoom img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; -webkit-user-drag: none; }
 .mp-linha { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .mp-linha line { stroke: #fff; stroke-width: 2.5; stroke-dasharray: 6 5; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 2px #000); }
+.mp-linha line.mp-l-outro { stroke: #7cc4ff; stroke-width: 2; }
 .mp-pin {
-  position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; pointer-events: none;
+  position: absolute; width: 18px; height: 18px; border-radius: 50%; pointer-events: none;
+  transform: translate(-50%, -50%) scale(calc(1 / var(--z, 1)));
   border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55), 0 4px 10px rgba(0, 0, 0, 0.5);
 }
-.mp-pin[hidden] { display: none; }
-.mp-pin-palpite { background: var(--mp-palpite); }
-.mp-pin-certo { background: var(--mp-ok); width: 22px; height: 22px; margin: -11px 0 0 -11px; }
+.mp-pin-palpite { background: var(--mp-palpite, var(--warn)); }
+.mp-pin-certo { background: var(--mp-ok, #5ddb94); width: 22px; height: 22px; z-index: 2; }
+.mp-pin-outro { background: #3b8fe0; width: 14px; height: 14px; border-width: 2px; }
+.mp-pin-rot {
+  position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); white-space: nowrap;
+  font: 700 0.7rem var(--font); color: #fff; background: rgba(0, 0, 0, 0.72); padding: 1px 6px; border-radius: 6px;
+}
+.mp-mm-ctrl { position: absolute; right: 8px; top: 8px; display: grid; gap: 6px; z-index: 3; }
+.mp-mm-btn {
+  width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line-strong); background: rgba(11, 13, 18, 0.82);
+  color: var(--text); font: 700 1.15rem/1 var(--font); cursor: pointer; touch-action: manipulation;
+}
+.mp-mm-btn:hover { background: var(--surface-3); }
+.mp-opcoes { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 14px; }
+.mp-opcoes .mp-seg { margin-top: 0; }
+.mp-dif-desc { margin: 8px 0 0; }
+.mp-pista { position: relative; }
+.mp-foto img { transition: transform 0.5s ease; }
+.mp-desfoque img { filter: blur(var(--blur, 0)); transition: filter var(--nitidez, 0s) linear, transform 0.5s ease; }
+.mp-desfoque.mp-nitido img { filter: blur(0); }
+.mp-inteira img { transform: none !important; filter: none !important; }
+.mp-tempo { display: flex; align-items: center; gap: 10px; margin-top: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mp-tempo:empty { display: none; }
+.mp-tempo-barra { flex: 1; height: 6px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.mp-tempo-barra span { display: block; height: 100%; background: var(--mp-ok, #5ddb94); transition: width 0.25s linear; }
+.mp-tempo-fim .mp-tempo-barra span { background: var(--accent); }
+.mp-tempo-fim b { color: var(--accent-2); }
+.mp-erro { margin: 0; color: var(--accent-2); font-weight: 600; }
 .mp-acoes { margin-top: 12px; display: grid; gap: 10px; }
 .mp-confirmar { width: 100%; }
 .mp-revela { padding: 12px 14px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); }
@@ -1217,6 +1247,13 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .mp-revela-pts { font: 700 1.05rem var(--display); color: var(--warn); font-variant-numeric: tabular-nums; }
 .mp-creditos p { margin: 0 0 8px; }
 .mp-creditos p:last-child { margin-bottom: 0; }
+.mp-chat-form { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 16px 0; }
+.mp-chat-form label { display: grid; gap: 4px; font-weight: 600; }
+.mp-chat-form input, .mp-chat-form select { min-width: 0; }
+.mp-chat-cmd { margin: 0 0 12px; font: 700 1.1rem var(--display); }
+.mp-chat-votos p { margin: 0 0 6px; }
+.mp-chat-lista { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; font-variant-numeric: tabular-nums; }
+.mp-chat-lista b { color: var(--warn); }
 @media (max-width: 720px) {
   .mp-jogo { grid-template-columns: 1fr; }
   .mp-nome-card { aspect-ratio: auto; min-height: 140px; }
