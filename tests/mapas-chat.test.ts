@@ -3,6 +3,7 @@ import {
   RespostasChat,
   casarCallout,
   lerComando,
+  lerComandoMod,
   lerEstadoLive,
   normalizar,
   ordenarPlacar,
@@ -120,5 +121,28 @@ describe('streamer contra o chat', () => {
     const e = lerEstadoLive({ v: 1, fase: 'rodada', rodada: 0, total: 10, lideres: Array(9).fill({ nome: 'x', pontos: 1 }) });
     expect(e?.lideres).toHaveLength(5);
     expect(e?.revelacao).toBeNull();
+  });
+});
+
+describe('comandos de moderador e estado com pausa/dificuldade', () => {
+  it('lerComandoMod: só a palavra; maiúsculas e acento não importam', () => {
+    expect(lerComandoMod('!pular')).toBe('pular');
+    expect(lerComandoMod('  !PAUSAR ')).toBe('pausar');
+    expect(lerComandoMod('!voltar')).toBe('continuar');
+    expect(lerComandoMod('!continuar')).toBe('continuar');
+    expect(lerComandoMod('!próxima')).toBe('proxima');
+    expect(lerComandoMod('!fim')).toBe('fim');
+    expect(lerComandoMod('!pular agora')).toBeNull();
+    expect(lerComandoMod('pular')).toBeNull();
+    expect(lerComandoMod('!r a main')).toBeNull();
+  });
+
+  it('lerEstadoLive: pausa e dificuldade (dificuldade estranha é descartada)', () => {
+    const base = { v: 1, fase: 'rodada', rodada: 2, total: 10, lideres: [] };
+    const e = lerEstadoLive({ ...base, pausado: true, atual: { mapa: 'ascent', foto: 'mapas/f/x.webp', dif: 'dificil', sal: 'mchat.1' } });
+    expect(e?.pausado).toBe(true);
+    expect(e?.atual).toMatchObject({ dif: 'dificil', sal: 'mchat.1' });
+    expect(lerEstadoLive({ ...base, atual: { mapa: 'ascent', dif: 'extrema' } })?.atual?.dif).toBeUndefined();
+    expect(lerEstadoLive({ ...base, pausado: 'sim' })?.pausado).toBe(false);
   });
 });

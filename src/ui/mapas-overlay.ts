@@ -2,27 +2,66 @@ import { formatPoints } from '../game/scoring';
 import type { EstadoLive, LadoVs } from '../game/mapas-chat';
 import { onlineEnabled } from '../online/api';
 import { isRoomCode, normalizeCode, type ConnStatus } from '../online/live';
+import { DIFICULDADES, REGRAS_DIARIO } from '../game/mapas';
 import { assistirMapas, lerParamsOverlay } from '../online/mapaslive';
 import { esc } from './html';
-import { mapaDe, pistaHtml, urlAsset } from './mapas';
+import { animarPista, mapaDe, pistaHtml, urlAsset } from './mapas';
 
 /**
  * Sobreposição do OBS do Mapas no chat (`#/mapas/chat/overlay/<CÓDIGO>?k=<chave>&tema=`).
  * Só recebe o estado que a página do streamer publica na sala. Durante a rodada mostra a
  * foto, o relógio e "N responderam" — nunca o palpite do streamer nem os callouts do chat.
  * Na revelação: minimapa com o lugar certo (e o marcador do streamer, no contra o chat).
+ * Com `&v=placar&canto=…`: só um cartão pequeno de canto (rodada, relógio, placar), sem foto.
  */
 
 const VENCEU: Record<LadoVs, string> = { streamer: '🎙️ Ponto do streamer', chat: '💬 Ponto do chat', empate: 'Empate na rodada' };
+
+/** Relógio da rodada (ou "Pausado"); vazio quando não dá para confiar no relógio de quem publica. */
+function relogioHtml(e: EstadoLive, agora: number): string {
+  if (e.pausado) return '<span class="mpo-tempo mpo-pausa" data-mpo-tempo-pausa>⏸ Pausado</span>';
+  const resta = e.fimEm === null ? null : Math.max(0, e.fimEm - agora);
+  return resta !== null && resta < 10 * 60_000 ? `<span class="mpo-tempo" data-mpo-tempo>${Math.ceil(resta / 1000)} s</span>` : '';
+}
+
+const placarVsHtml = (e: EstadoLive) =>
+  e.vs && e.placarVs
+    ? `<div class="mpo-vs"><span>🎙️ <b>${e.placarVs.streamer.rodadas}</b></span><span class="mpo-x">×</span><span><b>${e.placarVs.chat.rodadas}</b> 💬</span></div>`
+    : '';
+
+/** Versão "só o placar": cartão compacto para um canto da tela. Nunca mostra foto nem minimapa. */
+export function overlayPlacarHtml(e: EstadoLive | null, agora = Date.now()): string {
+  if (!e) return `<div class="mpo-card mpo-placar"><b>🗺️ Mapas no chat</b><span class="muted">esperando o streamer…</span></div>`;
+  const vs = placarVsHtml(e);
+  const top3 = !e.vs && e.lideres.length
+    ? `<ol class="mpo-lideres">${e.lideres.slice(0, 3).map((l, i) => `<li><span>${i + 1}. ${esc(String(l.nome))}</span><b>${formatPoints(Number(l.pontos) || 0)}</b></li>`).join('')}</ol>`
+    : '';
+  if (e.fase === 'espera') return `<div class="mpo-card mpo-placar"><b>🗺️ Mapas no chat${e.vs ? ' · Streamer × Chat' : ''}</b><span class="muted">começa já já</span></div>`;
+  if (e.fase === 'fim') return `<div class="mpo-card mpo-placar"><b>Fim de partida!</b>${vs}${top3}</div>`;
+  const topo = `<div class="mpo-topo"><span>Rodada <b>${e.rodada + 1}</b>/${e.total}</span>${vs}</div>`;
+  if (e.fase === 'rodada') {
+    return `<div class="mpo-card mpo-placar">${topo}
+      <div class="mpo-rodape"><span><b>${e.respostas}</b> ${e.respostas === 1 ? 'respondeu' : 'responderam'}</span>${
+        e.vs ? `<span class="${e.streamerMarcou ? 'mpo-ok' : 'muted'}">${e.streamerMarcou ? '🎙️ ✓' : '🎙️ …'}</span>` : ''
+      }${relogioHtml(e, agora)}</div>${top3}</div>`;
+  }
+  const r = e.revelacao;
+  const destaque = !r
+    ? ''
+    : e.vs
+      ? `<p class="mpo-pl-linha">${r.vencedor ? `<b>${VENCEU[r.vencedor]}</b>` : ''}</p>`
+      : r.top[0]
+        ? `<p class="mpo-pl-linha"><span>💬 ${esc(String(r.top[0].rotulo))} (${r.top[0].votos})</span><b>+${formatPoints(Number(r.top[0].pontos) || 0)}</b></p>`
+        : '';
+  return `<div class="mpo-card mpo-placar">${topo}${r ? `<p class="mpo-pl-nome">${esc(String(r.rotulo))}</p>${destaque}` : ''}${top3}</div>`;
+}
 
 const pts = (x: number, y: number, cls: string, r = 0.02) =>
   Number.isFinite(x) && Number.isFinite(y) ? `<circle class="${cls}" cx="${x}" cy="${y}" r="${r}" />` : '';
 
 export function overlayMapasHtml(e: EstadoLive | null, agora = Date.now()): string {
   if (!e) return `<div class="mpo-card mpo-espera"><b>🗺️ Mapas no chat</b><span>esperando o streamer…</span></div>`;
-  const placar = e.vs && e.placarVs
-    ? `<div class="mpo-vs"><span>🎙️ <b>${e.placarVs.streamer.rodadas}</b></span><span class="mpo-x">×</span><span><b>${e.placarVs.chat.rodadas}</b> 💬</span></div>`
-    : '';
+  const placar = placarVsHtml(e);
   const lideres = e.lideres.length
     ? `<ol class="mpo-lideres">${e.lideres.map((l, i) => `<li><span>${i + 1}. ${esc(String(l.nome))}</span><b>${formatPoints(Number(l.pontos) || 0)}</b></li>`).join('')}</ol>`
     : '';
@@ -35,11 +74,11 @@ export function overlayMapasHtml(e: EstadoLive | null, agora = Date.now()): stri
   }
   const topo = `<div class="mpo-topo"><span>Rodada <b>${e.rodada + 1}</b>/${e.total}${e.atual?.mapa ? ` · <b>${esc(mapaDe(e.atual.mapa).nome)}</b>` : ''}</span>${placar}</div>`;
   if (e.fase === 'rodada' && e.atual) {
-    const resta = e.fimEm === null ? null : Math.max(0, e.fimEm - agora);
-    // Relógio de outra máquina muito diferente: melhor não mostrar.
-    const relogio = resta !== null && resta < 10 * 60_000 ? `<span class="mpo-tempo" data-mpo-tempo>${Math.ceil(resta / 1000)} s</span>` : '';
+    const relogio = relogioHtml(e, agora);
+    // O mesmo recorte da página do streamer: mesma dificuldade e mesmo sal.
+    const regras = e.atual.dif ? DIFICULDADES[e.atual.dif] : REGRAS_DIARIO;
     return `<div class="mpo-card mpo-rodada">${topo}
-      <div class="mpo-foto">${pistaHtml({ mapa: e.atual.mapa, foto: e.atual.foto })}</div>
+      <div class="mpo-foto">${pistaHtml({ mapa: e.atual.mapa, foto: e.atual.foto }, regras, typeof e.atual.sal === 'string' ? e.atual.sal : '')}</div>
       <div class="mpo-rodape"><span><b>${e.respostas}</b> ${e.respostas === 1 ? 'respondeu' : 'responderam'}</span>${
         e.vs ? `<span class="${e.streamerMarcou ? 'mpo-ok' : 'muted'}">${e.streamerMarcou ? 'Streamer já marcou ✓' : 'Streamer pensando…'}</span>` : ''
       }${relogio}</div></div>`;
@@ -75,7 +114,9 @@ const STATUS: Record<ConnStatus, string> = { conectando: 'conectando…', online
 
 export function mountMapasOverlay(root: HTMLElement, rawCode: string, query: string): () => void {
   const code = normalizeCode(rawCode);
-  const { key, tema } = lerParamsOverlay(query);
+  const { key, tema, v, canto } = lerParamsOverlay(query);
+  const html = v === 'placar' ? overlayPlacarHtml : overlayMapasHtml;
+  const classe = v === 'placar' ? `mpo mpo-canto mpo-canto-${canto}` : 'mpo';
   document.body.classList.toggle('mpo-claro', tema === 'claro');
   if (!onlineEnabled() || !isRoomCode(code) || !key) {
     root.innerHTML = `<div class="mpo"><div class="mpo-card mpo-espera"><b>Sobreposição do Mapas no chat</b><span>Link incompleto: copie de novo na página do Mapas no chat.</span></div></div>`;
@@ -90,11 +131,13 @@ export function mountMapasOverlay(root: HTMLElement, rawCode: string, query: str
     const conn = status.s === 'online' ? '' : `<p class="mpo-conn">${esc(status.detail || STATUS[status.s])}</p>`;
     if (nova !== chave || !root.querySelector('.mpo')) {
       chave = nova;
-      root.innerHTML = `<div class="mpo">${overlayMapasHtml(estado)}<div data-mpo-conn>${conn}</div></div>`;
-      root.querySelector('.mp-foto')?.classList.add('mp-nitido');
+      root.innerHTML = `<div class="${classe}">${html(estado)}<div data-mpo-conn>${conn}</div></div>`;
+      // Fora da rodada (revelação) a foto já está nítida; na rodada, o desfoque do Difícil some como na página.
+      if (estado?.fase === 'rodada') animarPista(root);
+      else root.querySelector('.mp-foto')?.classList.add('mp-nitido');
     } else {
       const div = document.createElement('div');
-      div.innerHTML = overlayMapasHtml(estado);
+      div.innerHTML = html(estado);
       const novoRodape = div.querySelector('.mpo-rodape');
       const rodape = root.querySelector('.mpo-rodape');
       if (novoRodape && rodape) rodape.replaceWith(novoRodape);

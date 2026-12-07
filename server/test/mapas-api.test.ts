@@ -179,6 +179,24 @@ describe('Mapas: chat da live', () => {
     expect(sem.json.streamer).toBeUndefined();
   });
 
+  it('filtro de mapas: só as fotos dos mapas pedidos; mapa inválido = 400; sem filtro, igual a antes', async () => {
+    const s = await call('POST', '/api/play/mchat/livre');
+    const mapas: string[] = [];
+    for (let i = 0; i < CHAT_RODADAS; i++) {
+      const r = await call('POST', '/api/play/mapas/chat', { body: { seed: s.json.seed, rodada: i, mapas: ['bind', 'ascent'] } });
+      expect(r.status).toBe(200);
+      mapas.push(r.json.atual.mapa);
+    }
+    expect(new Set(mapas).size).toBeLessThanOrEqual(2);
+    expect(mapas.every((m) => m === 'ascent' || m === 'bind')).toBe(true);
+    expect((await call('POST', '/api/play/mapas/chat', { body: { seed: s.json.seed, rodada: 0, mapas: ['atlantis'] } })).status).toBe(400);
+    const loc = mapasLivre(s.json.seed, await loadCalendar(env.DB, clock), TODAY, 'foto', CHAT_RODADAS)[0] as { foto: string };
+    const sem = await call('POST', '/api/play/mapas/chat', { body: { seed: s.json.seed, rodada: 0 } });
+    expect(sem.json.atual.foto).toBe(loc.foto);
+    const todos = await call('POST', '/api/play/mapas/chat', { body: { seed: s.json.seed, rodada: 0, mapas: dadosMapas.mapas.map((m) => m.id) } });
+    expect(todos.json.atual.foto).toBe(loc.foto);
+  });
+
   it('callouts por mapa: só nomes', async () => {
     const r = await call('GET', '/api/play/mapas/callouts');
     expect(Object.keys(r.json.callouts)).toHaveLength(13);

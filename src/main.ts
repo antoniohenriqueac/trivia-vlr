@@ -1068,7 +1068,9 @@ function viewHelp() {
       <li><b>1x1:</b> desafie alguém ao vivo ou por link: as mesmas fotos para os dois, 60 s por rodada.</li>
       <li><b>Chat da live</b> (<a href="#/mapas/chat">#/mapas/chat</a>): o streamer mostra a foto e o chat da Twitch responde
         <code>!r &lt;callout&gt;</code> (ex.: <code>!r a main</code> ou <code>!r a principal</code>); cada callout citado vale pela distância até o lugar certo. Opcional: sobreposição no OBS (link para fonte de navegador)
-        e <b>streamer contra o chat</b> (o streamer marca no minimapa; o chat vale pelo callout mais votado).</li>
+        e <b>streamer contra o chat</b> (o streamer marca no minimapa; o chat vale pelo callout mais votado). Dá para escolher a
+        dificuldade e os mapas, usar uma sobreposição só com o placar, e os moderadores controlam a partida com <code>!pular</code>,
+        <code>!pausar</code>, <code>!continuar</code>, <code>!proxima</code> e <code>!fim</code>.</li>
       <li><b>Desafio semanal</b> (<a href="#/mapas/semanal">#/mapas/semanal</a>): as mesmas 5 fotos a semana inteira, nas regras da
         Extrema. Uma tentativa por apelido e ranking próprio (fora do Geral); as respostas e o mapa de calor saem quando a semana vira.</li>
     </ul>

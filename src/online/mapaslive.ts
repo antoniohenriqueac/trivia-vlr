@@ -107,14 +107,36 @@ export function assistirMapas(code: string, key: string, onEstado: (e: EstadoLiv
 
 const base = (href: string) => href.split('#')[0];
 
+export const CANTOS = ['sup-dir', 'sup-esq', 'inf-dir', 'inf-esq'] as const;
+export type Canto = (typeof CANTOS)[number];
+export const NOME_CANTO: Record<Canto, string> = { 'sup-dir': 'Em cima, à direita', 'sup-esq': 'Em cima, à esquerda', 'inf-dir': 'Embaixo, à direita', 'inf-esq': 'Embaixo, à esquerda' };
+
+export interface ParamsOverlay {
+  key: string;
+  tema: 'escuro' | 'claro';
+  /** 'completa' (foto + revelação) ou 'placar' (cartão pequeno de canto, sem foto). */
+  v: 'completa' | 'placar';
+  canto: Canto;
+}
+
 /** Link da sobreposição: a chave fica no fragmento (#), que nunca vai para servidor nenhum. */
-export function mapasOverlayUrl(code: string, key: string, tema: 'escuro' | 'claro' = 'escuro', href = location.href) {
+export function mapasOverlayUrl(code: string, key: string, o: Partial<Omit<ParamsOverlay, 'key'>> = {}, href = location.href) {
   const q = new URLSearchParams({ k: key });
-  if (tema === 'claro') q.set('tema', 'claro');
+  if (o.tema === 'claro') q.set('tema', 'claro');
+  if (o.v === 'placar') {
+    q.set('v', 'placar');
+    q.set('canto', o.canto ?? 'inf-dir');
+  }
   return `${base(href)}#/${MAPASLIVE_ROUTE}/${code}?${q.toString()}`;
 }
 
-export function lerParamsOverlay(query: string) {
+export function lerParamsOverlay(query: string): ParamsOverlay {
   const q = new URLSearchParams(query.replace(/^\?/, ''));
-  return { key: (q.get('k') ?? '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64), tema: q.get('tema') === 'claro' ? ('claro' as const) : ('escuro' as const) };
+  const canto = q.get('canto');
+  return {
+    key: (q.get('k') ?? '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64),
+    tema: q.get('tema') === 'claro' ? 'claro' : 'escuro',
+    v: q.get('v') === 'placar' ? 'placar' : 'completa',
+    canto: (CANTOS as readonly string[]).includes(canto ?? '') ? (canto as Canto) : 'inf-dir',
+  };
 }
