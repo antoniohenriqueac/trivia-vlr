@@ -1,6 +1,6 @@
 import { formatDateBR } from '../game/daily';
 import { formatPoints } from '../game/scoring';
-import { getPublicStats, onlineEnabled, type PublicDay, type PublicStats } from '../online/api';
+import { getAccount, getPublicStats, onlineEnabled, type PublicDay, type PublicStats } from '../online/api';
 import { esc } from './html';
 
 /**
@@ -58,31 +58,26 @@ const num = (n: number) => `<b data-count="${n}">${formatPoints(n)}</b>`;
 
 // ---------------------------------------------------------------- faixa do hub
 
-/** Lugar da faixa no hub: começa escondido e só aparece se a API responder. */
-export const hubStatsSlot = () => (onlineEnabled() ? '<a class="pulse" href="#/numeros" data-hub-stats hidden></a>' : '');
+/** Só o dono do site vê os números: a linha no hub e a página #/numeros (o servidor também confere). */
+const OWNER_NICK = 'opalatv';
+export const isOwner = () => getAccount()?.nickname.toLowerCase() === OWNER_NICK;
+
+/** Linha discreta no rodapé do hub: começa escondida e só aparece se a API responder. */
+export const hubStatsSlot = () => (onlineEnabled() && isOwner() ? '<a class="pulse" href="#/numeros" data-hub-stats hidden></a>' : '');
 
 export function mountHubStats(root: HTMLElement): () => void {
   const slot = root.querySelector<HTMLAnchorElement>('[data-hub-stats]');
   if (!slot) return () => {};
   let alive = true;
-  let stop = () => {};
   void getPublicStats().then((r) => {
     if (!alive || !r.ok || r.data.totals.matches <= 0) return; // fora do ar (ou ainda sem partidas): some
     const s = r.data;
-    slot.innerHTML = `<span aria-hidden="true">🔥</span>
-      <span>${num(s.totals.matches)} ${s.totals.matches === 1 ? 'partida jogada' : 'partidas jogadas'}</span>
-      <span class="pulse-sep" aria-hidden="true">·</span>
-      <span>${num(s.activePlayers.today)} ${s.activePlayers.today === 1 ? 'jogador hoje' : 'jogadores hoje'}</span>
-      <span class="pulse-sep" aria-hidden="true">·</span>
-      <span>${num(s.totals.duels)} ${s.totals.duels === 1 ? 'duelo 1x1' : 'duelos 1x1'}</span>
-      <span class="pulse-go" aria-hidden="true">→</span>`;
+    slot.textContent = hubStatsText(s);
     slot.setAttribute('aria-label', `${hubStatsText(s)}. Ver os números do Trivia VLR`);
     slot.hidden = false;
-    stop = animateCounts(slot);
   });
   return () => {
     alive = false;
-    stop();
   };
 }
 

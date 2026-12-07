@@ -143,6 +143,13 @@ const boardCache = new Map<string, { at: number; value: Awaited<ReturnType<typeo
 const BOARD_TTL_MS = 30_000;
 
 /** Cache curto (por isolate) do contador público: no máximo uma consulta a cada 60 s. */
+/** Apelido (chave normalizada) de quem pode ver os números do site. */
+export const STATS_OWNER_KEY = 'opalatv';
+export const isStatsOwner = (nickname: string) => {
+  const v = validateNickname(nickname);
+  return v.ok && v.key === STATS_OWNER_KEY;
+};
+
 let statsCache: { at: number; today: string; value: PublicStats } | null = null;
 export const STATS_TTL_MS = 60_000;
 /** Troca de apelido: no máximo uma a cada 24h por jogador. */
@@ -273,8 +280,11 @@ export function createApp(opts: AppOptions = {}) {
 
   // ---------------------------------------------------------------- números públicos
 
-  /** Contador público de crescimento: só agregados, sem dados pessoais. Cache de 60 s. */
+  /** Contador de crescimento: só agregados, sem dados pessoais. Cache de 60 s. Só o dono do site vê. */
   app.get('/api/stats/public', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'entre com o seu apelido');
+    if (!isStatsOwner(player.nickname)) return err(c, 403, 'só o dono do site vê estes números');
     const t = now();
     const today = todayBRT(t);
     if (!statsCache || statsCache.today !== today || t.getTime() - statsCache.at >= STATS_TTL_MS) {
@@ -282,7 +292,7 @@ export function createApp(opts: AppOptions = {}) {
       const raw = await publicStats(c.env.DB, today, weekFrom, monthFrom);
       statsCache = { at: t.getTime(), today, value: buildPublicStats(raw, today, t) };
     }
-    c.header('Cache-Control', 'public, max-age=60');
+    c.header('Cache-Control', 'private, no-store');
     return c.json(statsCache.value);
   });
 

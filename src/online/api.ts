@@ -329,4 +329,5 @@ export interface PublicStats {
   matchesPerDay: PublicDay[];
 }
 
-export const getPublicStats = () => api<PublicStats>('/api/stats/public', { auth: false });
+/** Só o dono do site recebe os números (o servidor confere o apelido da conta). */
+export const getPublicStats = () => api<PublicStats>('/api/stats/public');

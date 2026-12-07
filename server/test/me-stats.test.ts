@@ -18,6 +18,7 @@ beforeEach(() => {
   clock = new Date('2026-12-05T18:00:00Z');
   env = { DB: createTestDb().db, EXTRA_ORIGINS: '' };
   resetStatsCache();
+  ownerToken = null;
 });
 
 async function call(method: string, path: string, opts: { token?: string; body?: unknown; ip?: string; origin?: string; headers?: Record<string, string> } = {}) {
@@ -33,6 +34,13 @@ async function newPlayer(nickname: string) {
   const r = await call('POST', '/api/players', { body: { nickname }, ip: `172.17.${++ipSeq % 250}.1` });
   expect(r.status).toBe(201);
   return r.json as { playerId: string; token: string; nickname: string };
+}
+
+/** O contador só responde ao dono do site (cria a conta dele na 1ª chamada do teste). */
+let ownerToken: string | null = null;
+async function stats() {
+  ownerToken ??= (await newPlayer('OPALATV')).token;
+  return call('GET', '/api/stats/public', { token: ownerToken });
 }
 
 const rename = (token: string, nickname: unknown, ip?: string) => call('PATCH', '/api/me', { token, body: { nickname }, ip });
@@ -152,10 +160,10 @@ describe('PATCH /api/me — trocar apelido', () => {
 
 describe('GET /api/stats/public', () => {
   it('banco vazio: zeros, 30 dias e sem recorde', async () => {
-    const r = await call('GET', '/api/stats/public');
+    const r = await stats();
     expect(r.status).toBe(200);
-    expect(r.headers.get('Cache-Control')).toBe('public, max-age=60');
-    expect(r.json.totals).toEqual({ matches: 0, dailyMatches: 0, duels: 0, players: 0 });
+    expect(r.headers.get('Cache-Control')).toBe('private, no-store');
+    expect(r.json.totals).toEqual({ matches: 0, dailyMatches: 0, duels: 0, players: 1 }); // só o dono
     expect(r.json.activePlayers).toEqual({ today: 0, last7Days: 0 });
     expect(r.json.record).toBeNull();
     expect(r.json.todayByMode).toEqual({ trivia_daily: 0, jogador_do_dia: 0, top5: 0, mapas_daily: 0 });
@@ -178,9 +186,9 @@ describe('GET /api/stats/public', () => {
     const d = await newPlayer('Duda Stats');
     await duel('d2', d.playerId, c.playerId, '2026-11-25');
 
-    const r = await call('GET', '/api/stats/public');
+    const r = await stats();
     const s = r.json;
-    expect(s.totals).toEqual({ matches: 3 + 3, dailyMatches: 3, duels: 3, players: 4 });
+    expect(s.totals).toEqual({ matches: 3 + 3, dailyMatches: 3, duels: 3, players: 5 });
     expect(s.activePlayers).toEqual({ today: 2, last7Days: 3 }); // hoje: A, B · 7 dias: A, B, C
     expect(s.record).toEqual({ date: '2026-12-04', players: 3 }); // 04/12: A, B (Trivia) + C (duelo)
     expect(s.todayByMode).toEqual({ trivia_daily: 1, jogador_do_dia: 0, top5: 0, mapas_daily: 0 });
@@ -199,12 +207,19 @@ describe('GET /api/stats/public', () => {
   });
 
   it('cache de 60 s: números novos só aparecem depois de um minuto', async () => {
-    expect((await call('GET', '/api/stats/public')).json.totals.players).toBe(0);
+    expect((await stats()).json.totals.players).toBe(1); // o dono
     await newPlayer('Novato');
     clock = new Date(clock.getTime() + 30_000);
-    expect((await call('GET', '/api/stats/public')).json.totals.players).toBe(0);
+    expect((await stats()).json.totals.players).toBe(1);
     clock = new Date(clock.getTime() + 31_000);
-    expect((await call('GET', '/api/stats/public')).json.totals.players).toBe(1);
+    expect((await stats()).json.totals.players).toBe(2);
+  });
+
+  it('só o dono vê: sem login 401, outro apelido 403', async () => {
+    expect((await call('GET', '/api/stats/public')).status).toBe(401);
+    const outro = await newPlayer('Curioso');
+    expect((await call('GET', '/api/stats/public', { token: outro.token })).status).toBe(403);
+    expect((await stats()).status).toBe(200);
   });
 
   it('buildPublicStats preenche os dias sem partida e ignora modos desconhecidos', () => {

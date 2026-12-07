@@ -143,6 +143,6 @@ describe('rotas do x1 streamer vs chat', () => {
     }
     expect((await call('GET', '/api/leaderboard?mode=all&period=all')).json.entries).toEqual([]);
     expect((await call('GET', '/api/leaderboard/1x1?period=all')).json.entries).toEqual([]);
-    expect(JSON.stringify((await call('GET', '/api/stats/public')).json)).not.toMatch(/Vs Completo|"vs"/);
+    expect(JSON.stringify((await call('GET', '/api/stats/public', { token: (await newPlayer('OPALATV')).token })).json)).not.toMatch(/Vs Completo|"vs"/);
   });
 });
