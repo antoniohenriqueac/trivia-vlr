@@ -31,6 +31,7 @@ import { streamModesHtml } from './stream-modes';
 import { withAccount } from './live';
 import { tickTimer, timerRowHtml } from './stream-viewer';
 import { resultHtml, scoreboardHtml } from './vs-overlay';
+import { confirmar } from './confirmar';
 
 /**
  * x1 STREAMER vs CHAT — telas do streamer:
@@ -341,8 +342,8 @@ export function mountVsPanel(main: HTMLElement, rawCode: string): () => void {
         drawOverlay();
       }),
     );
-    ovEl.querySelector('[data-act="rotate"]')?.addEventListener('click', () => {
-      if (getVsFeederKey(code) && !window.confirm('Gerar uma chave nova? O overlay que está no OBS para de funcionar até você colar o link novo.')) return;
+    ovEl.querySelector('[data-act="rotate"]')?.addEventListener('click', async () => {
+      if (getVsFeederKey(code) && !(await confirmar('Gerar uma chave nova? O overlay que está no OBS para de funcionar até você colar o link novo.', { ok: 'Gerar chave nova' }))) return;
       conn?.send({ t: 'rotate' });
     });
   };
@@ -374,9 +375,9 @@ export function mountVsPanel(main: HTMLElement, rawCode: string): () => void {
     histEl.innerHTML = vsHistoryHtml(v);
     actEl.innerHTML = vsActionsHtml(v);
     actEl.querySelectorAll<HTMLButtonElement>('[data-cmd]').forEach((b) =>
-      b.addEventListener('click', () => {
+      b.addEventListener('click', async () => {
         const cmd = b.dataset.cmd!;
-        if (cmd === 'end' && !window.confirm('Encerrar a partida agora? A pergunta aberta é cancelada e vale o placar atual.')) return;
+        if (cmd === 'end' && !(await confirmar('Encerrar a partida agora? A pergunta aberta é cancelada e vale o placar atual.', { ok: 'Encerrar', perigo: true }))) return;
         fbEl.textContent = '';
         conn?.send({ t: cmd });
       }),

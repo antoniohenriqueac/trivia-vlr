@@ -26,6 +26,7 @@ import {
 import { answersTable, copyLinkRow, esc, shareOrCopy, tierBadge, wireCopyLink } from './html';
 import { withAccount } from './live';
 import { summaryHtml, tallyBarsHtml, tickTimer, timerRowHtml } from './stream-viewer';
+import { confirmar } from './confirmar';
 
 /**
  * Modo streamer — telas do STREAMER:
@@ -471,20 +472,23 @@ export function mountStreamHost(main: HTMLElement, rawCode: string): () => void 
     modEl.innerHTML = `${moderationHtml(v.phase === 'open' ? tally : null, v.options.showNames)}
       <p class="fine">${v.banned ? `${v.banned} ${v.banned === 1 ? 'viewer banido' : 'viewers banidos'} · ` : ''}Pico de ${v.viewersPeak} viewers nesta partida.</p>`;
   }
-  modEl.addEventListener('click', (e) => {
+  modEl.addEventListener('click', async (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('button');
     if (!b) return;
     if (b.dataset.hide !== undefined) send({ t: 'hide', text: b.dataset.hide });
     else if (b.dataset.unhide !== undefined) send({ t: 'unhide', text: b.dataset.unhide });
-    else if (b.dataset.ban && confirm('Remover este viewer da sala? Ele perde o voto e não volta com o mesmo ingresso.')) send({ t: 'ban', vid: b.dataset.ban });
+    else if (b.dataset.ban) {
+      const vid = b.dataset.ban;
+      if (await confirmar('Remover este viewer da sala? Ele perde o voto e não volta com o mesmo ingresso.', { ok: 'Remover', perigo: true })) send({ t: 'ban', vid });
+    }
   });
 
   function wireMain() {
     mainEl.querySelectorAll<HTMLElement>('[data-act]').forEach((b) =>
-      b.addEventListener('click', () => {
+      b.addEventListener('click', async () => {
         const act = b.dataset.act!;
-        if (act === 'end' && !confirm('Encerrar a partida agora? O resumo da live aparece para todos.')) return;
-        if (act === 'pass' && !confirm('Passar esta pergunta? O time fica com 0 pontos nela.')) return;
+        if (act === 'end' && !(await confirmar('Encerrar a partida agora? O resumo da live aparece para todos.', { ok: 'Encerrar', perigo: true }))) return;
+        if (act === 'pass' && !(await confirmar('Passar esta pergunta? O time fica com 0 pontos nela.', { ok: 'Passar' }))) return;
         send({ t: act });
       }),
     );

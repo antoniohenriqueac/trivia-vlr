@@ -22,6 +22,7 @@ import {
 } from '../online/ranked';
 import { esc } from './html';
 import { withAccount } from './live';
+import { confirmar } from './confirmar';
 
 /**
  * Telas do ranked:
@@ -255,7 +256,8 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
           entrar = pendente = null;
           return void load();
         }
-        if (modo === 'juntar' && !confirm(`Juntar o histórico de “${p.current}” em “${p.nickname}”? Não dá para desfazer.`)) return;
+        if (modo === 'juntar' && !(await confirmar(`Juntar o histórico de “${p.current}” em “${p.nickname}”? Não dá para desfazer.`, { ok: 'Juntar', perigo: true }))) return;
+        if (!alive) return;
         main.querySelectorAll<HTMLButtonElement>('[data-entrar]').forEach((x) => (x.disabled = true));
         const r = await discordLogin(code, modo === 'juntar');
         if (!alive) return;

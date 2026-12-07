@@ -67,6 +67,7 @@ import {
   type PublicAnswer,
   type PublicPrompt,
 } from './online/play';
+import { confirmar } from './ui/confirmar';
 
 const main = document.getElementById('main')!;
 let store: Store = loadStore();
@@ -965,8 +966,8 @@ function viewStats() {
     <p class="fine">Tudo fica salvo só neste navegador (localStorage). Limpar os dados do site apaga as estatísticas.</p>
     <button class="btn ghost small" data-act="reset">Apagar meus dados</button>
   </section>`;
-  main.querySelector('[data-act="reset"]')!.addEventListener('click', () => {
-    if (!confirm('Apagar todas as estatísticas, sequências e partidas salvas?')) return;
+  main.querySelector('[data-act="reset"]')!.addEventListener('click', async () => {
+    if (!(await confirmar('Apagar todas as estatísticas, sequências e partidas salvas?', { ok: 'Apagar', perigo: true }))) return;
     try {
       localStorage.removeItem('krillion-br:v1');
     } catch {

@@ -29,6 +29,7 @@ import {
 import { copyLinkRow, esc, tierBadge, wireCopyLink } from './html';
 import { withAccount } from './live';
 import { streamModesHtml } from './stream-modes';
+import { confirmar } from './confirmar';
 
 /**
  * Modo subathon — telas do STREAMER:
@@ -301,8 +302,8 @@ export function mountSubathonPanel(main: HTMLElement, rawCode: string): () => vo
         drawOverlay();
       }),
     );
-    ovEl.querySelector('[data-act="rotate"]')?.addEventListener('click', () => {
-      if (getFeederKey(code) && !window.confirm('Gerar uma chave nova? O overlay que está no OBS para de funcionar até você colar o link novo.')) return;
+    ovEl.querySelector('[data-act="rotate"]')?.addEventListener('click', async () => {
+      if (getFeederKey(code) && !(await confirmar('Gerar uma chave nova? O overlay que está no OBS para de funcionar até você colar o link novo.', { ok: 'Gerar chave nova' }))) return;
       conn?.send({ t: 'rotate' });
     });
   };
