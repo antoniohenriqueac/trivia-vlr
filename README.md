@@ -106,7 +106,7 @@ com **30 segundos** cada. Qualquer resposta válida pontua, mas **quanto mais ra
 - **Ranking global** (`#/ranking`, opcional): apelido anônimo, ranking por jogo (Trivia, Jogador do dia, Top 5) e
   geral, com **raridade real** na Trivia. API em Cloudflare Worker + D1 (`server/`).
 - **Trocar apelido** (botão na página do Ranking): mesmo jogador, pontos e histórico ficam; uma troca a cada 24h.
-- **Números públicos** (`#/numeros`; linha discreta no rodapé do hub, visível só para o dono): partidas jogadas, jogadores, duelos 1x1 e partidas por dia.
+- **Números do site** (`#/numeros` e linha discreta no rodapé do hub — só para a conta OPALATV; a API responde 401/403 para os demais): partidas jogadas, jogadores, duelos 1x1 e partidas por dia.
   Só conta o que chegou ao servidor (diárias de quem tem apelido + 1x1 ao vivo). Sem API, a faixa some.
 - **Card de compartilhamento sem spoiler** (pontuação, acertos, quadradinhos de raridade, data/modo).
 - **Respostas protegidas no servidor**: perguntas, respostas, jogador secreto, Top 5 e Maior ou menor ficam só no

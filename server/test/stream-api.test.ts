@@ -141,7 +141,7 @@ describe('rotas do modo streamer', () => {
     expect(db.raw.prepare('SELECT COUNT(*) AS n FROM stream_sessions').get()).toEqual({ n: 1 });
     for (const t of ['results', 'live_results', 'trivia_answers']) expect(db.raw.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get()).toEqual({ n: 0 });
     // O contador público e os rankings não enxergam a live.
-    const stats = await call('GET', '/api/stats/public');
+    const stats = await call('GET', '/api/stats/public', { token: (await newPlayer('OPALATV')).token });
     expect(JSON.stringify(stats.json)).not.toMatch(/stream/);
     expect((await call('GET', '/api/leaderboard/1x1?period=all')).json.entries).toEqual([]);
     expect((await call('GET', '/api/leaderboard?mode=all&period=all')).json.entries).toEqual([]);

@@ -149,12 +149,12 @@ describe('trocar apelido: cliente da API', () => {
     expect(api.getAccount()?.nickname).toBe('Antigo');
   });
 
-  it('contador público sem token (não identifica quem pede)', async () => {
+  it('contador vai com o token (só o dono do site recebe os números)', async () => {
     const { api, fetchMock } = await setup({ status: 200, body: stats() });
     const r = await api.getPublicStats();
     expect(r.ok).toBe(true);
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('https://api.exemplo.dev/api/stats/public');
-    expect((init.headers as Record<string, string>).Authorization).toBeUndefined();
+    expect((init.headers as Record<string, string>).Authorization).toMatch(/^Bearer tok_/);
   });
 });

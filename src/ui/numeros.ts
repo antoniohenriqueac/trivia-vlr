@@ -58,9 +58,9 @@ const num = (n: number) => `<b data-count="${n}">${formatPoints(n)}</b>`;
 
 // ---------------------------------------------------------------- faixa do hub
 
-/** Só o dono do site vê a linha no hub (a página #/numeros continua acessível pelo link). */
+/** Só o dono do site vê os números: a linha no hub e a página #/numeros (o servidor também confere). */
 const OWNER_NICK = 'opalatv';
-const isOwner = () => getAccount()?.nickname.toLowerCase() === OWNER_NICK;
+export const isOwner = () => getAccount()?.nickname.toLowerCase() === OWNER_NICK;
 
 /** Linha discreta no rodapé do hub: começa escondida e só aparece se a API responder. */
 export const hubStatsSlot = () => (onlineEnabled() && isOwner() ? '<a class="pulse" href="#/numeros" data-hub-stats hidden></a>' : '');

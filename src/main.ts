@@ -34,7 +34,7 @@ import { RODADAS_DIARIA, computeMMStats } from './game/maiormenor';
 import { MAX_TENTATIVAS } from './game/top5';
 import { DIFICULDADES, RODADAS_MAPAS, isDificuldade, type Dificuldade, type Variante } from './game/mapas';
 import { modesMenu } from './ui/modes';
-import { hubStatsSlot, mountHubStats, mountNumbersPage } from './ui/numeros';
+import { hubStatsSlot, isOwner, mountHubStats, mountNumbersPage } from './ui/numeros';
 import { gameName, navHtml, subnavHtml } from './ui/nav';
 import { annotateTriviaRounds, annotateTriviaStats, mountRankingPage, mountRankingPanel } from './ui/ranking';
 import { mountApoie } from './ui/apoie';
@@ -1239,7 +1239,7 @@ function route() {
   } else if (a === 'conta' && (!b || (isProvider(b) && c && !d))) {
     setTitle('Minha conta');
     cleanup = mountConta(main, isProvider(b) ? b : undefined, c);
-  } else if (a === 'numeros' && !b) {
+  } else if (a === 'numeros' && !b && isOwner()) {
     setTitle('Números');
     cleanup = mountNumbersPage(main);
   } else if (a === 'estatisticas') viewStats();
