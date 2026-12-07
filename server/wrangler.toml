@@ -86,7 +86,7 @@ DISCORD_CLIENT_ID = "1579256765483057164"
 # Entrar com Google (opcional, em #/conta). O id do cliente é público; o segredo NÃO vai aqui:
 #     npx wrangler secret put GOOGLE_CLIENT_SECRET
 # Enquanto os dois não existirem, o botão do Google não aparece no site.
-GOOGLE_CLIENT_ID = ""
+GOOGLE_CLIENT_ID = "311053070849-7ucdp1frcu8ct01okv89ksijbqdstm3p.apps.googleusercontent.com"
 # Iterações do PBKDF2 nas senhas novas (máximo 100000, o teto do WebCrypto nos Workers).
 # Se os logins por senha estourarem o limite de CPU do plano gratuito (erro 1102), baixe este número.
 PASSWORD_ITERATIONS = "100000"
