@@ -32,6 +32,7 @@ import {
 import { emblemaHtml, getRankedMe, nomeLiga, rankedOpen } from '../online/ranked';
 import { esc } from './html';
 import { renameForm, wireRenameForm } from './ranking';
+import { confirmar } from './confirmar';
 
 /**
  * "Minha conta" (#/conta), aberta ao clicar no apelido no topo.
@@ -155,7 +156,7 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
       e.preventDefault();
       const input = form.querySelector('input')!;
       const atual = getAccount();
-      if (atual && !confirm(`Trocar a conta deste aparelho de “${atual.nickname}” para a da chave colada? Copie antes a chave de “${atual.nickname}” se ainda quiser usá-la.`)) return;
+      if (atual && !(await confirmar(`Trocar a conta deste aparelho de “${atual.nickname}” para a da chave colada? Copie antes a chave de “${atual.nickname}” se ainda quiser usá-la.`, { ok: 'Trocar de conta' }))) return;
       const btn = form.querySelector('button')!;
       btn.disabled = true;
       msg.textContent = 'Conferindo a chave…';
@@ -179,7 +180,7 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
       const f = new FormData(form);
       const merge = f.get('merge') === 'on';
       const atual = getAccount();
-      if (atual && !merge && !confirm(`Entrar em outra conta neste aparelho? “${atual.nickname}” sai daqui (para voltar a ela, você vai precisar da senha, do Google/Discord ou da chave).`)) return;
+      if (atual && !merge && !(await confirmar(`Entrar em outra conta neste aparelho? “${atual.nickname}” sai daqui (para voltar a ela, você vai precisar da senha, do Google/Discord ou da chave).`, { ok: 'Entrar na outra conta' }))) return;
       const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
       btn.disabled = true;
       msg.textContent = 'Entrando…';
@@ -355,10 +356,10 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
           : ''
       }`);
     main.querySelectorAll<HTMLButtonElement>('[data-entrar]').forEach((b) =>
-      b.addEventListener('click', () => {
+      b.addEventListener('click', async () => {
         const modo = b.dataset.entrar;
         if (modo === 'nao') return sair();
-        if (modo === 'juntar' && !confirm(`Juntar o histórico de “${pend.current}” em “${pend.nickname}”? Não dá para desfazer.`)) return;
+        if (modo === 'juntar' && !(await confirmar(`Juntar o histórico de “${pend.current}” em “${pend.nickname}”? Não dá para desfazer.`, { ok: 'Juntar', perigo: true }))) return;
         void entrarPorCodigo(p, code, modo === 'juntar', pend, casca);
       }),
     );
@@ -493,8 +494,8 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
         msg.textContent = 'Não deu para copiar automaticamente: a chave está selecionada, copie com Ctrl+C / Copiar.';
       }
     });
-    main.querySelector('[data-sair]')!.addEventListener('click', () => {
-      if (!confirm(`Sair de “${acc.nickname}” neste aparelho? Para voltar, você vai precisar da senha, do Google/Discord vinculado ou da chave de acesso.`)) return;
+    main.querySelector('[data-sair]')!.addEventListener('click', async () => {
+      if (!(await confirmar(`Sair de “${acc.nickname}” neste aparelho? Para voltar, você vai precisar da senha, do Google/Discord vinculado ou da chave de acesso.`, { titulo: 'Sair da conta', ok: 'Sair', perigo: true }))) return;
       aviso = null;
       forgetAccount();
       render();
