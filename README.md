@@ -59,6 +59,10 @@ com **30 segundos** cada. Qualquer resposta válida pontua, mas **quanto mais ra
       sem sobreposição.
     - **Streamer contra o chat**: o streamer marca no minimapa (pontuado no servidor) e o chat vale pelo callout mais
       votado; durante a rodada ninguém vê a resposta do outro (a sobreposição mostra só "N responderam").
+    - **Extras:** dificuldade (Fácil/Médio/Difícil: o mesmo recorte com zoom do solo, igual na página e na
+      sobreposição), só alguns mapas (`mapas` em `POST /api/play/mapas/chat`, que entra no sorteio da semente),
+      sobreposição só com o placar (`&v=placar&canto=sup-dir|sup-esq|inf-dir|inf-esq`) e comandos de moderador no chat
+      (`!pular`, `!pausar`/`!continuar`, `!proxima`, `!fim`; mod = tag `mod=1`, selo `broadcaster` ou o próprio canal).
   - **Desafio semanal** (`#/mapas/semanal`): as mesmas 5 fotos de segunda a domingo (Brasília), regras da Extrema
     (mapa escondido, zoom 3,5×, 45 s, ×2). Uma tentativa por apelido; durante a semana só aparecem o total e a posição
     (`/api/mapas/semanal/*`, modo `mapas_semanal` em `results`, fora do Geral). Quando a semana vira saem as respostas,

@@ -20,7 +20,7 @@ import { RODADAS_DIARIA, sequencia } from '../../../src/game/maiormenor';
 import { PROMPTS_PER_GAME } from '../../../src/game/scoring';
 import { ordemInicial } from '../../../src/game/top5';
 import { PONTOS_MAX_PARTIDA, RODADAS_MAPAS, estadoMapas, isVariante, lerPalpites, revelar, rodadaPublica, distancia, pontosPorDistancia, type Local } from '../../../src/game/mapas';
-import { dadosMapas, idsMapas, lerVistas, mapasDoDiaServer, mapasLivre } from '../core/mapas';
+import { dadosMapas, idsMapas, lerMapasFiltro, lerVistas, mapasDoDiaServer, mapasLivre } from '../core/mapas';
 
 /**
  * Rotas dos jogos (`/api/play/*`): o conteúdo e o gabarito ficam aqui no Worker e o site
@@ -358,7 +358,9 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
     const k = await cal(c);
     const issued = await checkSeed(k, body.seed, 'mchat');
     if (!issued) return error(c, 400, 'partida inválida, comece outra');
-    const locais = mapasLivre(body.seed as string, k, issued, 'foto', CHAT_RODADAS);
+    const mapas = lerMapasFiltro(body.mapas);
+    if (!mapas) return error(c, 400, 'lista de mapas inválida');
+    const locais = mapasLivre(body.seed as string, k, issued, 'foto', CHAT_RODADAS, false, [], mapas);
     const i = typeof body.rodada === 'number' && Number.isInteger(body.rodada) ? body.rodada : -1;
     if (i < 0 || i >= locais.length) return error(c, 404, 'rodada inexistente');
     const loc = locais[i];

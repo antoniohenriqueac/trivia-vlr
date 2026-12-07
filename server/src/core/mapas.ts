@@ -67,11 +67,34 @@ export function lerVistas(raw: unknown): string[] {
  * `vistas` (ids): fotos que o jogador já viu, evitadas como as diárias. O cliente manda a MESMA lista
  * em toda chamada da partida, então o sorteio é reprodutível.
  */
-export function mapasLivre(seed: string, cal: Calendar, issued: string, variante: Variante, n = RODADAS_MAPAS, oculto = false, vistas: string[] = []): Local[] {
+export function mapasLivre(
+  seed: string,
+  cal: Calendar,
+  issued: string,
+  variante: Variante,
+  n = RODADAS_MAPAS,
+  oculto = false,
+  vistas: string[] = [],
+  /** Só estes mapas (Mapas no chat); vazio = todos. Já validado com `lerMapasFiltro`. */
+  mapas: string[] = [],
+): Local[] {
   const evitar = variante === 'foto' ? [...fotosDasDiarias(issued, cal), ...vistas] : [];
-  // `oculto` (Extrema) entra no sorteio: a mesma semente pedida sem ele dá OUTRAS fotos (não serve para espiar o mapa).
-  const rand = prng(hashString(`mapas-livre|${cal.salt}|${seed}|${variante}${oculto ? '|oculto' : ''}`));
-  return rodadasAleatorias(locaisDaVariante(dadosMapas, variante), n, evitar, rand);
+  // `oculto` (Extrema) e o filtro de mapas entram no sorteio: a mesma semente com outro pedido sorteia outras fotos.
+  const filtro = mapas.length && mapas.length < idsMapas.length ? `|mapas:${mapas.join(',')}` : '';
+  const rand = prng(hashString(`mapas-livre|${cal.salt}|${seed}|${variante}${oculto ? '|oculto' : ''}${filtro}`));
+  const todos = locaisDaVariante(dadosMapas, variante);
+  const locais = filtro ? todos.filter((l) => mapas.includes(l.mapa)) : todos;
+  return rodadasAleatorias(locais, n, evitar, rand);
+}
+
+/**
+ * Filtro de mapas que o cliente manda: ids válidos, sem repetição, em ordem fixa.
+ * Ausente/vazio = todos ([]). Algo inválido = null (o pedido é recusado).
+ */
+export function lerMapasFiltro(raw: unknown): string[] | null {
+  if (raw === undefined || raw === null) return [];
+  if (!Array.isArray(raw) || raw.length > idsMapas.length * 2 || !raw.every((x) => typeof x === 'string' && idsMapas.includes(x))) return null;
+  return idsMapas.filter((id) => raw.includes(id));
 }
 
 /** Primeira semana do desafio semanal (segunda-feira). */

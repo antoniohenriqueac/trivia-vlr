@@ -158,27 +158,63 @@ export function escolhaMapaHtml(): string {
     </div>`;
 }
 
-export function relogioRodada(el: HTMLElement | null, segundos: number, aoAcabar: () => void): () => void {
-  if (!el || !segundos) return () => {};
-  const fim = Date.now() + segundos * 1000;
-  let parado = false;
+/**
+ * Relógio que dá para congelar (Mapas no chat: `!pausar` de moderador). Chamar o próprio
+ * relógio para de vez, como antes; `pausar`/`continuar` congelam e retomam com o tempo que restava.
+ */
+export interface Relogio {
+  (): void;
+  pausar(): void;
+  continuar(): void;
+  /** Quando acaba (ms, Date.now) — null se pausado ou parado. */
+  fimEm(): number | null;
+}
+
+export function relogioRodada(el: HTMLElement | null, segundos: number, aoAcabar: () => void): Relogio {
+  const total = segundos * 1000;
+  let fim = Date.now() + total;
+  let resta = total;
+  let parado = !el || !segundos;
+  let pausado = false;
+  let id: number | undefined;
+  const desenhar = (ms: number) => {
+    if (!el) return;
+    el.innerHTML = `<span class="mp-tempo-barra"><span style="width:${(ms / total) * 100}%"></span></span><b>${pausado ? '⏸ ' : ''}${Math.ceil(ms / 1000)}s</b>`;
+    el.classList.toggle('mp-tempo-fim', ms < 10_000);
+    el.classList.toggle('mp-tempo-pausa', pausado);
+  };
   const tick = () => {
-    if (parado) return;
-    const resta = Math.max(0, fim - Date.now());
-    el.innerHTML = `<span class="mp-tempo-barra"><span style="width:${(resta / (segundos * 1000)) * 100}%"></span></span><b>${Math.ceil(resta / 1000)}s</b>`;
-    el.classList.toggle('mp-tempo-fim', resta < 10_000);
-    if (resta <= 0) {
-      parado = true;
-      window.clearInterval(id);
+    if (parado || pausado) return;
+    const ms = Math.max(0, fim - Date.now());
+    desenhar(ms);
+    if (ms <= 0) {
+      parar();
       aoAcabar();
     }
   };
-  const id = window.setInterval(tick, 250);
-  tick();
-  return () => {
+  function parar() {
     parado = true;
     window.clearInterval(id);
+  }
+  if (!parado) {
+    id = window.setInterval(tick, 250);
+    tick();
+  }
+  const r = (() => parar()) as Relogio;
+  r.pausar = () => {
+    if (parado || pausado) return;
+    resta = Math.max(0, fim - Date.now());
+    pausado = true;
+    desenhar(resta);
   };
+  r.continuar = () => {
+    if (parado || !pausado) return;
+    pausado = false;
+    fim = Date.now() + resta;
+    tick();
+  };
+  r.fimEm = () => (parado || pausado ? null : fim);
+  return r;
 }
 
 /** Bloco "você errou por X" depois de confirmar (nome em pt-BR; `mult` = multiplicador do solo). */

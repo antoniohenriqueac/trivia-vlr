@@ -28,6 +28,26 @@ export function lerComando(texto: string, prefixo = PREFIXO_PADRAO): string | nu
   return resto ? resto.slice(0, 60) : null;
 }
 
+export type ComandoMod = 'pular' | 'pausar' | 'continuar' | 'fim' | 'proxima';
+const COMANDOS_MOD: Record<string, ComandoMod> = {
+  pular: 'pular',
+  pausar: 'pausar',
+  pause: 'pausar',
+  continuar: 'continuar',
+  voltar: 'continuar',
+  fim: 'fim',
+  proxima: 'proxima',
+};
+
+/**
+ * Comando de moderador: "!pular", "!pausar", "!continuar"/"!voltar", "!fim", "!proxima"/"!próxima".
+ * Só a palavra (sem texto depois); maiúsculas e acentos não importam. Quem pode usar é a página que decide.
+ */
+export function lerComandoMod(texto: string): ComandoMod | null {
+  const m = /^!(\S+)$/.exec(texto.trim());
+  return m ? (COMANDOS_MOD[normalizar(m[1])] ?? null) : null;
+}
+
 /** Apelidos comuns do chat → como aparecem nos nomes oficiais. */
 const SINONIMOS: [RegExp, string][] = [
   [/\bdef\b|\bdefensor\b|\bdefesa\b|\bct\b/g, 'defender side'],
@@ -195,14 +215,21 @@ export function vencedorPartida(p: PlacarVs): LadoVs {
  * O que a página do streamer publica para a sobreposição do OBS (via sala do servidor, que só
  * repassa). Nunca leva o palpite do streamer nem os callouts do chat enquanto a rodada está aberta.
  */
+/** Dificuldades do Mapas no chat (a Extrema fica de fora: o chat precisa saber o mapa). */
+export const DIFICULDADES_CHAT = ['facil', 'medio', 'dificil'] as const;
+export type DificuldadeChat = (typeof DIFICULDADES_CHAT)[number];
+export const isDificuldadeChat = (x: unknown): x is DificuldadeChat => (DIFICULDADES_CHAT as readonly unknown[]).includes(x);
+
 export interface EstadoLive {
   v: 1;
   fase: 'espera' | 'rodada' | 'revelacao' | 'fim';
   vs: boolean;
   rodada: number;
   total: number;
-  /** Foto da rodada (mapa + nome neutro do arquivo). */
-  atual: { mapa: string; foto?: string } | null;
+  /** Foto da rodada (mapa + nome neutro do arquivo); `dif` + `sal` reproduzem o mesmo recorte da página. */
+  atual: { mapa: string; foto?: string; dif?: DificuldadeChat; sal?: string } | null;
+  /** Relógio parado por um moderador (ou pelo streamer). */
+  pausado?: boolean;
   /** Fim do relógio (ms, relógio de quem publica); null = sem relógio. */
   fimEm: number | null;
   respostas: number;
@@ -233,6 +260,8 @@ export function lerEstadoLive(x: unknown): EstadoLive | null {
   return {
     ...(e as EstadoLive),
     respostas: Number(e.respostas) || 0,
+    pausado: e.pausado === true,
+    atual: e.atual && typeof e.atual === 'object' ? { ...e.atual, dif: isDificuldadeChat(e.atual.dif) ? e.atual.dif : undefined } : null,
     lideres: Array.isArray(e.lideres) ? e.lideres.slice(0, 5) : [],
     revelacao: e.revelacao && typeof e.revelacao === 'object' ? { ...e.revelacao, top: Array.isArray(e.revelacao.top) ? e.revelacao.top.slice(0, 5) : [] } : null,
   };

@@ -81,7 +81,18 @@ export const parseIrc = (data: string): IrcMessage[] =>
 
 /** O que interessa ao subathon, já interpretado. */
 export type ChatEvent =
-  | { kind: 'message'; id: string; userId: string; login: string; name: string; text: string; ts: number | null; channel: string }
+  | {
+      kind: 'message';
+      id: string;
+      userId: string;
+      login: string;
+      name: string;
+      text: string;
+      ts: number | null;
+      channel: string;
+      /** Moderador ou o próprio dono do canal (tag `mod=1`, selo `broadcaster` ou login = canal). */
+      mod: boolean;
+    }
   | { kind: 'ping'; arg: string }
   | { kind: 'reconnect' }
   /** Ban/timeout de uma pessoa (userId) ou do chat inteiro (null). */
@@ -116,6 +127,10 @@ export function toChatEvent(m: IrcMessage): ChatEvent | null {
         text,
         ts: Number.isFinite(ts) && ts > 0 ? ts : null,
         channel: (m.params[0] ?? '').replace(/^#/, ''),
+        mod:
+          m.tags.mod === '1' ||
+          /(^|,)broadcaster\//.test(m.tags.badges ?? '') ||
+          login === (m.params[0] ?? '').replace(/^#/, '').toLowerCase(),
       };
     }
     case 'CLEARCHAT':

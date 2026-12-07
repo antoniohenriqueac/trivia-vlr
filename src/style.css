@@ -1433,6 +1433,16 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .mp-sem-eu { color: var(--warn); }
 .mp-guardado .lead { font: 700 1.4rem var(--display); }
 
+.mp-chat-mapas { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); }
+.mp-chat-mapas legend { display: flex; align-items: center; gap: 10px; font-weight: 600; padding: 0 4px; }
+.mp-chat-mapas label { display: flex; gap: 6px; align-items: center; font-weight: 400; }
+.mp-chat-aviso { margin: 0 0 10px; padding: 6px 12px; border-radius: 999px; background: var(--surface-2); display: inline-block; font-weight: 600; }
+.mp-chat-aviso[hidden] { display: none; }
+.mp-chat-botoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.mp-obs-tit { margin: 12px 0 6px; }
+.mp-obs-link select { flex: none; }
+.mp-tempo-pausa .mp-tempo-barra span { background: var(--muted); }
+
 /* Sobreposição do OBS do Mapas no chat (#/mapas/chat/overlay/…): fundo transparente, cartão compacto. */
 .mpo { --mpo-bg: rgba(11, 13, 18, 0.88); --mpo-tx: #f3f5f9; padding: 16px; color: var(--mpo-tx); }
 body.mpo-claro .mpo { --mpo-bg: rgba(255, 255, 255, 0.92); --mpo-tx: #10131a; }
@@ -1463,6 +1473,21 @@ body.mpo-claro .mpo { --mpo-bg: rgba(255, 255, 255, 0.92); --mpo-tx: #10131a; }
 .mpo-lideres { border-top: 1px solid rgba(127, 127, 127, 0.3); padding-top: 8px; }
 .mpo-fim { display: inline-block; min-width: 320px; }
 .mpo-fim > b { font: 700 1.5rem var(--display); }
+.mpo-pausa { color: var(--muted); font-size: 1.2rem; }
+body.mpo-claro .mpo-pausa { color: #4a5263; }
+/* "Só o placar": cartão pequeno preso num canto. */
+.mpo-canto { position: fixed; padding: 16px; max-width: 360px; }
+.mpo-canto-sup-dir { top: 0; right: 0; }
+.mpo-canto-sup-esq { top: 0; left: 0; }
+.mpo-canto-inf-dir { bottom: 0; right: 0; }
+.mpo-canto-inf-esq { bottom: 0; left: 0; }
+.mpo-placar { display: flex; flex-direction: column; gap: 6px; width: 320px; max-width: 100%; padding: 12px 14px; }
+.mpo-placar .mpo-topo, .mpo-placar .mpo-rodape { margin: 0; font-size: 1rem; }
+.mpo-placar .mpo-vs { font-size: 1.2rem; }
+.mpo-placar .mpo-tempo { font-size: 1.3rem; }
+.mpo-placar .mpo-lideres { margin-top: 4px; padding-top: 6px; font-size: 0.95rem; }
+.mpo-pl-nome { margin: 0; font: 700 1.15rem var(--display); }
+.mpo-pl-linha { display: flex; justify-content: space-between; gap: 10px; margin: 0; }
 .mpo-conn { display: inline-block; margin: 8px 0 0; padding: 4px 10px; border-radius: 999px; background: var(--mpo-bg); font-size: 0.85rem; opacity: 0.8; }
 @media (max-width: 720px) {
   .mp-jogo { grid-template-columns: 1fr; }

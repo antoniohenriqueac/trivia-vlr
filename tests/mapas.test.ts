@@ -621,3 +621,35 @@ describe('mapas: desafio semanal', () => {
     expect(loadStore({ getItem: () => JSON.stringify({ ...emptyStore(), mapas: { semanal: [1] } }) }).mapas.semanal).toEqual({});
   });
 });
+
+describe('relógio da rodada: pausar e continuar', () => {
+  it('pausado não anda nem acaba; ao continuar, segue com o tempo que restava', async () => {
+    const { vi } = await import('vitest');
+    vi.useFakeTimers();
+    const g = globalThis as unknown as { window?: unknown };
+    const antes = g.window;
+    g.window = globalThis;
+    try {
+      const { relogioRodada } = await import('../src/ui/mapas');
+      const el = { innerHTML: '', classList: { toggle: () => {} } } as unknown as HTMLElement;
+      let acabou = 0;
+      const r = relogioRodada(el, 10, () => acabou++);
+      vi.advanceTimersByTime(4000);
+      r.pausar();
+      expect(r.fimEm()).toBeNull();
+      vi.advanceTimersByTime(60_000);
+      expect(acabou).toBe(0);
+      expect(el.innerHTML).toContain('6s');
+      r.continuar();
+      expect(r.fimEm()).toBe(Date.now() + 6000);
+      vi.advanceTimersByTime(5000);
+      expect(acabou).toBe(0);
+      vi.advanceTimersByTime(1500);
+      expect(acabou).toBe(1);
+      r();
+    } finally {
+      g.window = antes;
+      vi.useRealTimers();
+    }
+  });
+});

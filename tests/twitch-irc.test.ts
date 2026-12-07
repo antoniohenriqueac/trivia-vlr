@@ -24,7 +24,17 @@ describe('parser IRC da Twitch', () => {
       text: '!r Jett  ',
       ts: 1764957600123,
       channel: 'meucanal',
+      mod: false,
     });
+  });
+
+  it('moderador: tag mod=1, selo de dono do canal ou o próprio canal escrevendo', () => {
+    const ev = (tags: string, login = 'zezinho') => toChatEvent(parseIrcLine(`@user-id=9;${tags} :${login}!${login}@x PRIVMSG #meucanal :!pausar`)!) as any;
+    expect(ev('mod=1;badges=moderator/1').mod).toBe(true);
+    expect(ev('mod=0;badges=broadcaster/1,subscriber/12').mod).toBe(true);
+    expect(ev('mod=0;badges=', 'meucanal').mod).toBe(true);
+    expect(ev('mod=0;badges=subscriber/3,vip/1').mod).toBe(false);
+    expect(ev('mod=0;badges=notbroadcaster/1').mod).toBe(false);
   });
 
   it('/me, sem display-name e sem tmi-sent-ts', () => {
