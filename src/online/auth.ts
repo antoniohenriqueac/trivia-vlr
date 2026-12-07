@@ -1,0 +1,134 @@
+import { api, getAccount, setAccount, type Account } from './api';
+
+/**
+ * Formas de entrar na conta: senha (usuário = apelido, ou e-mail), Google e Discord.
+ * A conta continua a mesma (apelido + chave salva no aparelho); cada login só dá uma chave nova
+ * para este aparelho. O ranked segue exigindo o Discord (ver online/ranked.ts).
+ */
+
+export type Provider = 'google' | 'discord';
+export const PROVIDER_NAME: Record<Provider, string> = { google: 'Google', discord: 'Discord' };
+export const isProvider = (p: string | undefined): p is Provider => p === 'google' || p === 'discord';
+
+export const PASSWORD_MIN = 8;
+
+const semConexao = (r: { status: number; error: string }) => (r.status === 0 ? 'Sem conexão com o servidor agora. Tente mais tarde.' : r.error);
+const frase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1) + (/[.!?]$/.test(s) ? '' : '.');
+
+type LoginResp = { playerId: string; token: string; nickname: string; merged?: boolean };
+const entrou = (d: LoginResp) => setAccount({ playerId: d.playerId, token: d.token, nickname: d.nickname });
+
+export type AuthResult<T = Account> = { ok: true; account: T; merged: boolean } | { ok: false; error: string };
+
+/** Cria a conta já com senha (e, se quiser, e-mail). O apelido vira o usuário. */
+export async function registerWithPassword(nickname: string, password: string, email: string): Promise<AuthResult> {
+  const r = await api<LoginResp>('/api/players', { method: 'POST', auth: false, body: { nickname, password, ...(email.trim() ? { email } : {}) } });
+  if (!r.ok) return { ok: false, error: frase(semConexao(r)) };
+  entrou(r.data);
+  return { ok: true, account: getAccount()!, merged: false };
+}
+
+/** Entra com usuário (apelido) ou e-mail + senha. `merge` junta o histórico da conta atual deste aparelho. */
+export async function loginWithPassword(login: string, password: string, merge: boolean): Promise<AuthResult> {
+  const r = await api<LoginResp>('/api/auth/login', { method: 'POST', body: { login, password, merge } });
+  if (!r.ok) return { ok: false, error: frase(semConexao(r)) };
+  entrou(r.data);
+  return { ok: true, account: getAccount()!, merged: !!r.data.merged };
+}
+
+export interface LoginInfo {
+  nickname: string;
+  email: string | null;
+  hasPassword: boolean;
+  google: { configured: boolean; linked: boolean; name: string | null };
+  discord: { configured: boolean; linked: boolean; name: string | null };
+}
+export const getLoginInfo = () => api<LoginInfo>('/api/me/login');
+
+/** Define (ou troca, com a atual) a senha. Ao trocar, os outros aparelhos saem e este ganha chave nova. */
+export async function savePassword(password: string, currentPassword: string): Promise<{ ok: true; changed: boolean } | { ok: false; error: string }> {
+  const r = await api<{ ok: true; changed: boolean; token?: string }>('/api/me/password', {
+    method: 'POST',
+    body: { password, ...(currentPassword ? { currentPassword } : {}) },
+  });
+  if (!r.ok) return { ok: false, error: frase(semConexao(r)) };
+  const acc = getAccount();
+  if (r.data.token && acc) setAccount({ ...acc, token: r.data.token });
+  return { ok: true, changed: r.data.changed };
+}
+
+/** Põe, troca ou tira (vazio) o e-mail. Com senha definida, pede a senha atual. */
+export async function saveEmail(email: string, currentPassword: string): Promise<{ ok: true; email: string | null } | { ok: false; error: string }> {
+  const r = await api<{ email: string | null }>('/api/me/email', {
+    method: 'POST',
+    body: { email: email.trim() || null, ...(currentPassword ? { currentPassword } : {}) },
+  });
+  return r.ok ? { ok: true, email: r.data.email } : { ok: false, error: frase(semConexao(r)) };
+}
+
+// ------------------------------------------------------------------ Google / Discord
+
+let provs: Record<Provider, boolean> | null = null;
+/** Quais logins externos o servidor oferece (guardado enquanto a página estiver aberta). */
+export async function getProviders(): Promise<Record<Provider, boolean>> {
+  if (provs) return provs;
+  const r = await api<Record<Provider, boolean>>('/api/auth/providers', { auth: false });
+  if (!r.ok) return { google: false, discord: false };
+  provs = { google: !!r.data.google, discord: !!r.data.discord };
+  return provs;
+}
+
+/** Começa o login pelo provedor: devolve a URL para onde mandar o navegador. A volta cai em #/<view>/<provider>/<motivo>. */
+export const startOAuth = (p: Provider, view: 'conta' | 'ranked') => api<{ url: string }>(`/api/auth/${p}/start`, { method: 'POST', body: { view } });
+
+/** A volta do login traz "entrar-<código>" (já tem conta) ou "novo-<código>" (falta escolher o apelido). */
+export function codigoDaVolta(motivo: string | undefined): { tipo: 'entrar' | 'novo'; code: string } | null {
+  const m = /^(entrar|novo)-([A-Za-z0-9_-]{20,100})$/.exec(motivo ?? '');
+  return m ? { tipo: m[1] as 'entrar' | 'novo', code: m[2] } : null;
+}
+
+export interface OAuthPendente {
+  provider: Provider;
+  /** true = esse login ainda não tem conta: criar, escolhendo o apelido. */
+  isNew: boolean;
+  /** Apelido da conta dona do login (null se é novo). */
+  nickname: string | null;
+  /** Nome/e-mail no provedor (só para a pessoa conferir). */
+  name: string | null;
+  /** Apelido da conta deste aparelho (null = sem conta). */
+  current: string | null;
+  /** Quantos resultados a conta deste aparelho tem (o que "juntar" levaria). */
+  history: number;
+}
+export const oauthPending = (p: Provider, code: string) => api<OAuthPendente>(`/api/auth/${p}/pending`, { method: 'POST', body: { code } });
+
+export async function oauthLogin(p: Provider, code: string, merge: boolean): Promise<AuthResult> {
+  const r = await api<LoginResp>(`/api/auth/${p}/login`, { method: 'POST', body: { code, merge } });
+  if (!r.ok) return { ok: false, error: frase(semConexao(r)) };
+  entrou(r.data);
+  return { ok: true, account: getAccount()!, merged: !!r.data.merged };
+}
+
+export async function oauthSignup(p: Provider, code: string, nickname: string): Promise<AuthResult> {
+  const r = await api<LoginResp>(`/api/auth/${p}/signup`, { method: 'POST', body: { code, nickname } });
+  if (!r.ok) return { ok: false, error: frase(semConexao(r)) };
+  entrou(r.data);
+  return { ok: true, account: getAccount()!, merged: false };
+}
+
+/** Mensagem da volta do login (#/conta/<provider>/<motivo>). */
+export function mensagemOAuth(p: Provider, motivo: string): { ok: boolean; text: string } {
+  const nome = PROVIDER_NAME[p];
+  switch (motivo) {
+    case 'ok':
+      return { ok: true, text: `${nome} vinculado! Agora você pode entrar na conta com ele em qualquer aparelho.` };
+    case 'em-uso':
+      return { ok: false, text: `Esse ${nome} já está vinculado a outra conta do Trivia VLR.` };
+    case 'cancelado':
+      return { ok: false, text: `O login com ${nome} foi cancelado.` };
+    case 'expirou':
+      return { ok: false, text: 'O pedido de login expirou. Tente de novo.' };
+    default:
+      return { ok: false, text: `Não deu para falar com o ${nome} agora. Tente de novo em instantes.` };
+  }
+}

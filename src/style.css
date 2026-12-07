@@ -1518,6 +1518,31 @@ body.mpo-claro .mpo-pausa { color: #4a5263; }
 .conta-outra summary { cursor: pointer; color: var(--muted); font-weight: 600; font-size: 0.88rem; }
 .conta-outra[open] summary { margin-bottom: 10px; }
 @media (max-width: 560px) { .conta-nick { align-items: stretch; } }
+/* Formas de entrar: formulários empilhados, botões do Google/Discord e a lista do que está vinculado */
+.conta-form { display: grid; gap: 10px; max-width: 420px; margin: 6px 0 4px; }
+.conta-form label { display: grid; gap: 4px; font-weight: 600; font-size: 0.9rem; }
+.conta-form label small { font-weight: 500; color: var(--faint); }
+.conta-form input[type='text'], .conta-form input[type='password'], .conta-form input[type='email'] {
+  min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line-strong);
+  background: var(--bg-2); color: var(--text); font: 500 1rem var(--font);
+}
+.conta-form input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255, 77, 94, 0.15); }
+.conta-form input:disabled { opacity: 0.5; }
+.conta-form .btn { justify-self: start; }
+.conta-form .feedback { margin: 0; }
+.conta-form .fine { margin: 0; }
+.conta-form .conta-check { display: flex; align-items: flex-start; gap: 8px; font-weight: 500; color: var(--muted); }
+.conta-form .conta-check input { margin-top: 3px; }
+.conta-provs { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 2px; }
+.conta-prov span { font-weight: 800; }
+.conta-prov-google span { color: #8ab4f8; }
+.conta-prov-discord { border-color: rgba(88, 101, 242, 0.55); }
+.conta-formas { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.conta-formas li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.conta-forma-nome { font-weight: 700; min-width: 7em; }
+.conta-forma-ok { color: var(--t-comum); font-weight: 600; overflow-wrap: anywhere; }
+.conta-formas small { margin-left: auto; }
+.conta .conta-outra + .conta-outra { margin-top: 8px; }
 /* Ranking: a sua linha, quando chega por "ver no ranking" */
 @keyframes rk-flash { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 30% { box-shadow: 0 0 0 3px var(--accent); } }
 .rk-row.rk-flash { animation: rk-flash 1.6s ease 2; }

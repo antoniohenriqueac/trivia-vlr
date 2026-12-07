@@ -39,6 +39,7 @@ import { gameName, navHtml, subnavHtml } from './ui/nav';
 import { annotateTriviaRounds, annotateTriviaStats, mountRankingPage, mountRankingPanel } from './ui/ranking';
 import { mountApoie } from './ui/apoie';
 import { mountConta } from './ui/conta';
+import { isProvider } from './online/auth';
 import { liveInviteBox, mountLiveCreate, mountLiveLobby, mountLiveRoom } from './ui/live';
 import { LINK_DAYS } from './online/live';
 import { mountStreamHost, mountStreamLobby } from './ui/stream-host';
@@ -1234,9 +1235,9 @@ function route() {
   else if (a === 'ranking') {
     setTitle('Ranking');
     cleanup = mountRankingPage(main, b, c, d, /(^|&)eu(=|&|$)/.test(query));
-  } else if (a === 'conta' && !b) {
+  } else if (a === 'conta' && (!b || (isProvider(b) && c && !d))) {
     setTitle('Minha conta');
-    cleanup = mountConta(main);
+    cleanup = mountConta(main, isProvider(b) ? b : undefined, c);
   } else if (a === 'numeros' && !b) {
     setTitle('Números');
     cleanup = mountNumbersPage(main);
@@ -1266,7 +1267,7 @@ function drawMeChip() {
   }
   const liga = ligaGuardada();
   chip.innerHTML = `${liga !== undefined ? emblemaHtml(liga, 'me-chip-emblema') : '<span class="me-chip-icon" aria-hidden="true">👤</span>'}<span class="me-chip-nick">${esc(acc.nickname)}</span>`;
-  chip.setAttribute('aria-label', `Jogando como ${acc.nickname} — minha conta: posição no ranking, trocar apelido e chave de acesso`);
+  chip.setAttribute('aria-label', `Jogando como ${acc.nickname} — minha conta: posição no ranking, trocar apelido e formas de entrar`);
   chip.title = `Jogando como ${acc.nickname} · minha conta`;
 }
 

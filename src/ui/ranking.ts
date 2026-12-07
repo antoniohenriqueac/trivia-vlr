@@ -36,8 +36,8 @@ export function nickForm(id: string, cta: string): string {
         autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" required />
       <button class="btn primary" type="submit">${esc(cta)}</button>
     </form>
-    <p class="fine" role="status" data-rk-msg>Sem cadastro nem e-mail: a conta fica salva neste navegador. Já tem conta em
-      outro aparelho? <a href="#/conta">Entre com a sua chave de acesso</a>.</p>`;
+    <p class="fine" role="status" data-rk-msg>Sem cadastro: a conta fica salva neste navegador (dá para pôr senha, Google ou Discord
+      depois, em <a href="#/conta">Minha conta</a>). Já tem conta? <a href="#/conta">Entre nela</a>.</p>`;
 }
 
 export function wireNickForm(box: HTMLElement, onDone: () => void) {

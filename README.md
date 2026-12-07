@@ -303,6 +303,21 @@ Discord e fica como "em breve" no site até ser configurado:
 3. Dentro de `server/`, rode `npx wrangler secret put DISCORD_CLIENT_SECRET` e cole o **Client Secret**
    (nunca no repositório).
 
+**Formas de entrar na conta (`#/conta`):** além da chave de acesso salva no navegador, a conta pode ter **senha**
+(o usuário é o apelido; e-mail opcional, que também serve para entrar), **Google** e **Discord**. Senha e Discord
+funcionam sem passo extra (o Discord é o mesmo app do ranked). O ranked continua exigindo o Discord: senha e Google
+não liberam a fila. Para ligar o Google (sem isso, o botão simplesmente não aparece):
+
+1. No [Google Cloud Console](https://console.cloud.google.com/apis/credentials), configure a **tela de consentimento
+   OAuth** (escopos `openid` e `email`) e crie um **ID do cliente OAuth** do tipo "Aplicativo da Web", com o URI de
+   redirecionamento `https://<url-da-api>/api/auth/google/callback`.
+2. Cole o **ID do cliente** em `GOOGLE_CLIENT_ID` no `server/wrangler.toml`.
+3. Dentro de `server/`, rode `npx wrangler secret put GOOGLE_CLIENT_SECRET` e cole a **chave secreta do cliente**.
+
+As senhas são guardadas com PBKDF2-SHA256 (`PASSWORD_ITERATIONS`, padrão e teto de 100 mil, que é o máximo do
+WebCrypto dos Workers). Cada hash guarda as próprias iterações, então dá para mudar o valor sem invalidar as senhas
+antigas. Ainda não há envio de e-mail (nem "esqueci a senha"): quem esquece entra pelo Google/Discord ou pela chave.
+
 ### Cloudflare Pages (opcional)
 
 Crie um projeto apontando para o repositório com:

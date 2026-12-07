@@ -43,6 +43,7 @@ import {
   duelStandings,
   liveTriviaScores,
   nicknameTaken,
+  emailOwner,
   playerByTokenHash,
   purgeRateLimits,
   standings,
@@ -55,6 +56,8 @@ import { loadCalendar, type Calendar } from './core/calendar';
 import { jogadorDoDiaServer, top5DoDiaServer, triviaDailyIds } from './core/dailies';
 import { playRoutes } from './routes/play';
 import { rankedRoutes } from './routes/ranked';
+import { authRoutes } from './routes/auth';
+import { hashPassword, iterationsFrom, validateEmail, validatePassword } from './core/password';
 import { closePendingRankedWeeks } from './ranked/store';
 import { semanalRoutes } from './routes/mapas-semanal';
 
@@ -73,7 +76,12 @@ export interface Env {
   /** Login com Discord (vínculo exigido pelo ranked): id público em [vars], segredo via `wrangler secret`. */
   DISCORD_CLIENT_ID?: string;
   DISCORD_CLIENT_SECRET?: string;
-  /** Endereço do site, para onde o login com Discord volta (padrão: produção). */
+  /** Login com Google (opcional): id público em [vars], segredo via `wrangler secret`. */
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+  /** Iterações do PBKDF2 nas senhas novas (padrão e teto: 100 mil). */
+  PASSWORD_ITERATIONS?: string;
+  /** Endereço do site, para onde o login com Discord/Google volta (padrão: produção). */
   SITE_URL?: string;
   /** Mapas no chat com sobreposição no OBS (só repasse de estado). */
   MAPASLIVE?: DurableObjectNamespace;
@@ -84,7 +92,7 @@ export interface Env {
 export interface AppOptions {
   /** Relógio injetável (testes). */
   now?: () => Date;
-  /** `fetch` para serviços externos (o Discord), injetável nos testes. */
+  /** `fetch` para serviços externos (Discord, Google), injetável nos testes. */
   fetch?: typeof fetch;
 }
 
@@ -184,27 +192,45 @@ export function createApp(opts: AppOptions = {}) {
 
   app.post('/api/players', async (c) => {
     if (!(await writeLimit(c, 'players', 5, 3600))) return err(c, 429, 'muitos apelidos criados deste IP, tente mais tarde');
-    const body = await c.req.json().catch(() => null);
-    const v = validateNickname((body as { nickname?: unknown } | null)?.nickname);
+    const body = ((await c.req.json().catch(() => null)) ?? {}) as { nickname?: unknown; password?: unknown; email?: unknown };
+    const v = validateNickname(body.nickname);
     if (!v.ok) return err(c, 400, v.error);
+
+    // Opcional: já criar com senha (o apelido vira o usuário) e e-mail (também serve para entrar).
+    const comSenha = body.password !== undefined && body.password !== null && body.password !== '';
+    let passwordHash: string | null = null;
+    let email: string | null = null;
+    if (comSenha) {
+      const pw = validatePassword(body.password);
+      if (!pw.ok) return err(c, 400, pw.error);
+      if (body.email !== undefined && body.email !== null && body.email !== '') {
+        const e = validateEmail(body.email);
+        if (!e.ok) return err(c, 400, e.error);
+        email = e.email;
+        if (await emailOwner(c.env.DB, email)) return err(c, 409, 'esse e-mail já está em uso em outra conta');
+      }
+      // Com senha o apelido é o usuário: nada de sufixo automático.
+      if (await nicknameTaken(c.env.DB, v.key)) return err(c, 409, 'esse apelido já está em uso, tente outro');
+      passwordHash = await hashPassword(pw.password, iterationsFrom(c.env.PASSWORD_ITERATIONS));
+    }
 
     const token = newToken();
     const tokenHash = await sha256(token);
     const id = crypto.randomUUID();
     let nickname = v.nickname;
-    for (let attempt = 0; attempt < 8; attempt++) {
+    for (let attempt = 0; attempt < (comSenha ? 1 : 8); attempt++) {
       if (attempt > 0) nickname = withSuffix(v.nickname, 1000 + Math.floor(Math.random() * 9000));
       const key = validateNickname(nickname);
       if (!key.ok) continue;
       if (await nicknameTaken(c.env.DB, key.key)) continue;
       try {
-        await insertPlayer(c.env.DB, { id, nickname, key: key.key, tokenHash, now: now().getTime() });
+        await insertPlayer(c.env.DB, { id, nickname, key: key.key, tokenHash, now: now().getTime(), email, passwordHash });
         return c.json({ playerId: id, token, nickname, changed: nickname !== v.nickname }, 201);
       } catch (e) {
         if (!isUniqueViolation(e)) throw e;
       }
     }
-    return err(c, 409, 'não deu para reservar esse apelido, tente outro');
+    return err(c, 409, comSenha ? 'esse apelido ou e-mail já está em uso, tente outro' : 'não deu para reservar esse apelido, tente outro');
   });
 
   app.get('/api/me', (c) => {
@@ -789,7 +815,17 @@ export function createApp(opts: AppOptions = {}) {
 
   // ---------------------------------------------------------------- ranked (Discord, fila, ligas)
 
-  rankedRoutes(app as never, { now, fetch: opts.fetch, originAllowed, writeLimit: (c, route, limit, windowSec) => writeLimit(c as never, route, limit, windowSec) });
+  // ---------------------------------------------------------------- formas de entrar (senha, Google, Discord)
+
+  authRoutes(app as never, {
+    now,
+    fetch: opts.fetch,
+    originAllowed,
+    writeLimit: (c, route, limit, windowSec) => writeLimit(c as never, route, limit, windowSec),
+    onAccountsChanged: () => boardCache.clear(),
+  });
+
+  rankedRoutes(app as never, { now });
 
   // ---------------------------------------------------------------- jogos (conteúdo só no servidor)
 
