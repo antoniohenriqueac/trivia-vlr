@@ -1,6 +1,7 @@
 import { formatPoints } from '../game/scoring';
 import {
   ACCOUNT_EVENT,
+  createAccount,
   flushQueue,
   forgetAccount,
   getAccount,
@@ -9,18 +10,43 @@ import {
   onlineEnabled,
   type Period,
 } from '../online/api';
+import {
+  PASSWORD_MIN,
+  PROVIDER_NAME,
+  codigoDaVolta,
+  getLoginInfo,
+  getProviders,
+  loginWithPassword,
+  mensagemOAuth,
+  oauthLogin,
+  oauthPending,
+  oauthSignup,
+  registerWithPassword,
+  saveEmail,
+  savePassword,
+  startOAuth,
+  type LoginInfo,
+  type OAuthPendente,
+  type Provider,
+} from '../online/auth';
 import { emblemaHtml, getRankedMe, nomeLiga, rankedOpen } from '../online/ranked';
 import { esc } from './html';
-import { nickForm, renameForm, wireNickForm, wireRenameForm } from './ranking';
+import { renameForm, wireRenameForm } from './ranking';
 
 /**
  * "Minha conta" (#/conta), aberta ao clicar no apelido no topo.
  *
- * A conta do ranking não tem e-mail nem senha: é uma CHAVE DE ACESSO secreta (o token que o
- * servidor gerou; ele só guarda o hash) salva neste navegador. Esta página deixa isso claro e dá
- * as ferramentas para não perder a conta: ver as posições, trocar o apelido (o jogador continua o
- * mesmo), copiar a chave e entrar com ela em outro aparelho/navegador, e sair deste aparelho.
+ * A conta do ranking é o apelido + uma CHAVE DE ACESSO secreta (o token que o servidor gerou; ele
+ * só guarda o hash) salva neste navegador. Para não depender só da chave, a conta pode ter também
+ * senha (o usuário é o apelido; e-mail opcional), Google e Discord: cada um entra na conta em qualquer
+ * aparelho. Esta página cria a conta, entra nela, gerencia essas formas de entrar, mostra as posições,
+ * troca o apelido, mostra a chave e sai deste aparelho.
+ *
+ *   #/conta                            a página
+ *   #/conta/<google|discord>/<volta>   volta do login externo (ok, cancelado, entrar-<código>, novo-<código>…)
  */
+
+const NICK_MAX = 20;
 
 const PERIODOS: { period: Period; slug: string; label: string }[] = [
   { period: 'day', slug: 'hoje', label: 'Hoje' },
@@ -30,6 +56,10 @@ const PERIODOS: { period: Period; slug: string; label: string }[] = [
 
 /** Link do ranking que já rola até a sua linha. */
 export const hrefMinhaPosicao = (slug: string) => `#/ranking/geral/${slug}?eu`;
+
+const PROVIDERS: Provider[] = ['google', 'discord'];
+const ICONE: Record<Provider, string> = { google: 'G', discord: '💬' };
+const erroFrase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1) + (/[.!?]$/.test(s) ? '' : '.');
 
 function entrarComChaveHtml(): string {
   return `<form class="guess rk-form" data-conta-login autocomplete="off">
@@ -41,8 +71,43 @@ function entrarComChaveHtml(): string {
     <p class="fine" role="status" data-conta-login-msg>A chave fica em “Minha conta”, no aparelho em que você já joga.</p>`;
 }
 
-export function mountConta(main: HTMLElement): () => void {
+/** Usuário (apelido ou e-mail) + senha. `juntar` mostra a opção de levar o histórico da conta deste aparelho. */
+function senhaLoginHtml(juntar: string | null): string {
+  return `<form class="conta-form" data-senha-login>
+      <label>Usuário ou e-mail
+        <input name="login" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" required /></label>
+      <label>Senha
+        <input name="password" type="password" autocomplete="current-password" required /></label>
+      ${
+        juntar
+          ? `<label class="conta-check"><input name="merge" type="checkbox" /> Levar o histórico de <b>${esc(juntar)}</b> para a conta em que vou entrar
+              (não dá para desfazer; o apelido ${esc(juntar)} deixa de existir)</label>`
+          : ''
+      }
+      <button class="btn primary" type="submit">Entrar</button>
+      <p class="feedback" role="status" data-senha-login-msg></p>
+    </form>`;
+}
+
+function provedoresHtml(on: Record<Provider, boolean>, rotulo: (p: Provider) => string): string {
+  const ps = PROVIDERS.filter((p) => on[p]);
+  if (!ps.length) return '';
+  return `<div class="conta-provs">${ps
+    .map((p) => `<button class="btn conta-prov conta-prov-${p}" type="button" data-oauth="${p}"><span aria-hidden="true">${ICONE[p]}</span> ${esc(rotulo(p))}</button>`)
+    .join('')}</div>
+    <p class="feedback" role="status" data-oauth-msg></p>`;
+}
+
+export function mountConta(main: HTMLElement, provider?: Provider, motivo?: string): () => void {
   let alive = true;
+  let aviso: { ok: boolean; text: string } | null = null;
+  /** Volta do Google/Discord com código: entrar numa conta que já existe, ou criar uma. */
+  let volta = provider ? codigoDaVolta(motivo) : null;
+  if (provider && motivo && !volta) aviso = mensagemOAuth(provider, motivo);
+  // A volta não fica no endereço (recarregar não repete).
+  if (provider) history.replaceState(null, '', '#/conta');
+
+  const avisoHtml = () => (aviso ? `<p class="rk-aviso ${aviso.ok ? 'rk-aviso-ok' : 'rk-aviso-erro'}" role="status">${esc(aviso.text)}</p>` : '');
 
   const semApi = () => {
     main.innerHTML = `<section class="card prose"><p class="eyebrow">Conta</p><h1>👤 Minha conta</h1>
@@ -65,7 +130,7 @@ export function mountConta(main: HTMLElement): () => void {
       const r = await loginWithKey(input.value);
       btn.disabled = false;
       if (!r.ok) {
-        msg.textContent = r.error.charAt(0).toUpperCase() + r.error.slice(1) + '.';
+        msg.textContent = erroFrase(r.error);
         return;
       }
       await flushQueue();
@@ -73,31 +138,242 @@ export function mountConta(main: HTMLElement): () => void {
     });
   };
 
-  function semConta() {
-    main.innerHTML = `<section class="card">
+  const wireSenhaLogin = () => {
+    const form = main.querySelector<HTMLFormElement>('[data-senha-login]');
+    if (!form) return;
+    const msg = form.querySelector<HTMLElement>('[data-senha-login-msg]')!;
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = new FormData(form);
+      const merge = f.get('merge') === 'on';
+      const atual = getAccount();
+      if (atual && !merge && !confirm(`Entrar em outra conta neste aparelho? “${atual.nickname}” sai daqui (para voltar a ela, você vai precisar da senha, do Google/Discord ou da chave).`)) return;
+      const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+      btn.disabled = true;
+      msg.textContent = 'Entrando…';
+      const r = await loginWithPassword(String(f.get('login') ?? ''), String(f.get('password') ?? ''), merge);
+      if (!alive) return;
+      btn.disabled = false;
+      if (!r.ok) {
+        msg.innerHTML = `<span class="bad">${esc(r.error)}</span>`;
+        return;
+      }
+      aviso = { ok: true, text: r.merged ? `Pronto: você entrou como ${r.account.nickname} e o histórico foi juntado.` : `Pronto: você entrou como ${r.account.nickname}.` };
+      await flushQueue();
+      render();
+    });
+  };
+
+  /** Botões do Google/Discord: o login abre nesta aba e volta para #/conta/<provedor>/<motivo>. */
+  const wireOAuth = () => {
+    main.querySelectorAll<HTMLButtonElement>('[data-oauth]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        const p = b.dataset.oauth as Provider;
+        const msg = b.closest('.conta-bloco')?.querySelector<HTMLElement>('[data-oauth-msg]');
+        b.disabled = true;
+        if (msg) msg.textContent = `Abrindo o ${PROVIDER_NAME[p]}…`;
+        const r = await startOAuth(p, 'conta');
+        if (!alive) return;
+        if (!r.ok) {
+          b.disabled = false;
+          if (msg) msg.innerHTML = `<span class="bad">${esc(r.status === 0 ? 'Sem conexão com o servidor agora.' : erroFrase(r.error))}</span>`;
+          return;
+        }
+        location.href = r.data.url;
+      }),
+    );
+  };
+
+  // ---------------------------------------------------------------- sem conta neste aparelho
+
+  async function semConta() {
+    main.innerHTML = `<section class="card conta">
       <p class="eyebrow">Conta</p>
       <h1>👤 Minha conta</h1>
-      <p class="lead">Você ainda não tem apelido neste navegador.</p>
+      ${avisoHtml()}
+      <p class="lead">Você ainda não está numa conta neste navegador.</p>
       <div class="conta-bloco">
-        <h2>Criar um apelido</h2>
-        <p class="muted">Suas diárias passam a entrar no ranking global. Sem cadastro nem e-mail.</p>
-        ${nickForm('conta-nick', 'Criar apelido')}
+        <h2>Já tenho conta</h2>
+        <p class="muted">Entre para continuar com o mesmo apelido, os mesmos pontos e o mesmo histórico aqui.</p>
+        <div data-conta-provs></div>
+        ${senhaLoginHtml(null)}
+        <details class="conta-outra">
+          <summary>Tenho só a chave de acesso</summary>
+          ${entrarComChaveHtml()}
+        </details>
       </div>
       <div class="conta-bloco">
-        <h2>Já jogo em outro aparelho</h2>
-        <p class="muted">Use a <b>chave de acesso</b> da sua conta para continuar com o mesmo apelido, os mesmos pontos e o mesmo
-          histórico aqui. Não crie um apelido novo — senão vira outra conta.</p>
-        ${entrarComChaveHtml()}
+        <h2>Criar conta</h2>
+        <p class="muted">Suas diárias passam a entrar no ranking global. Com uma <b>senha</b> (ou com o Google ou o Discord, acima),
+          você entra na conta em qualquer aparelho. Sem senha, a conta fica só neste navegador.</p>
+        <form class="conta-form" data-criar>
+          <label>Apelido <small>(3 a ${NICK_MAX} caracteres; é o seu usuário)</small>
+            <input name="nickname" type="text" minlength="3" maxlength="${NICK_MAX}" autocomplete="username" autocapitalize="off" spellcheck="false" required /></label>
+          <label>Senha <small>(opcional, mínimo ${PASSWORD_MIN} caracteres)</small>
+            <input name="password" type="password" minlength="${PASSWORD_MIN}" maxlength="128" autocomplete="new-password" /></label>
+          <label>E-mail <small>(opcional, também serve para entrar)</small>
+            <input name="email" type="email" maxlength="254" autocomplete="email" autocapitalize="off" spellcheck="false" /></label>
+          <button class="btn primary" type="submit">Criar conta</button>
+          <p class="feedback" role="status" data-criar-msg></p>
+        </form>
       </div>
     </section>`;
-    wireNickForm(main, render);
     wireLogin(render);
+    wireSenhaLogin();
+
+    const form = main.querySelector<HTMLFormElement>('[data-criar]')!;
+    const msg = form.querySelector<HTMLElement>('[data-criar-msg]')!;
+    const email = form.querySelector<HTMLInputElement>('input[name="email"]')!;
+    const senha = form.querySelector<HTMLInputElement>('input[name="password"]')!;
+    // Sem senha, o e-mail não serve para nada: só aceita com senha.
+    const syncEmail = () => {
+      email.disabled = senha.value === '';
+      if (email.disabled) email.value = '';
+    };
+    senha.addEventListener('input', syncEmail);
+    syncEmail();
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = new FormData(form);
+      const nick = String(f.get('nickname') ?? '');
+      const pw = String(f.get('password') ?? '');
+      const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+      btn.disabled = true;
+      msg.textContent = 'Criando…';
+      const r = pw ? await registerWithPassword(nick, pw, String(f.get('email') ?? '')) : await createAccount(nick);
+      if (!alive) return;
+      btn.disabled = false;
+      if (!r.ok) {
+        msg.innerHTML = `<span class="bad">${esc(erroFrase(r.error))}</span>`;
+        return;
+      }
+      aviso = {
+        ok: true,
+        text:
+          'changed' in r && r.changed
+            ? `Conta criada! Esse apelido já existia, então você ficou como “${r.account.nickname}”.`
+            : pw
+              ? `Conta criada! Para entrar em outro aparelho, use “${r.account.nickname}” e a sua senha.`
+              : 'Conta criada! Ela fica salva só neste navegador: defina uma senha abaixo para não perdê-la.',
+      };
+      await flushQueue();
+      render();
+    });
+
+    const on = await getProviders();
+    const box = main.querySelector<HTMLElement>('[data-conta-provs]');
+    if (!alive || !box) return;
+    box.innerHTML = provedoresHtml(on, (p) => `Continuar com ${PROVIDER_NAME[p]}`);
+    wireOAuth();
   }
+
+  // ---------------------------------------------------------------- volta do Google/Discord com código
+
+  async function drawVolta(p: Provider, v: { tipo: 'entrar' | 'novo'; code: string }) {
+    const casca = (corpo: string) => `<section class="card conta"><p class="eyebrow">Conta · ${PROVIDER_NAME[p]}</p>${corpo}</section>`;
+    main.innerHTML = casca('<h1>👤 Minha conta</h1><p class="muted">Conferindo o login…</p>');
+    const r = await oauthPending(p, v.code);
+    if (!alive) return;
+    if (!r.ok) {
+      volta = null;
+      aviso = mensagemOAuth(p, r.status === 0 ? 'erro' : 'expirou');
+      return render();
+    }
+    const pend = r.data;
+    const sair = () => {
+      volta = null;
+      render();
+    };
+    if (pend.isNew) return drawNovo(p, v.code, pend, casca, sair);
+    // Já tem conta e este aparelho está sem conta: é só entrar.
+    if (!pend.current) return entrarPorCodigo(p, v.code, false, pend, casca);
+    drawEntrar(p, v.code, pend, casca, sair);
+  }
+
+  async function entrarPorCodigo(p: Provider, code: string, merge: boolean, pend: OAuthPendente, casca: (c: string) => string) {
+    main.innerHTML = casca(`<h1>👤 Entrando como ${esc(pend.nickname ?? '')}…</h1>`);
+    const r = await oauthLogin(p, code, merge);
+    if (!alive) return;
+    volta = null;
+    aviso = r.ok
+      ? { ok: true, text: r.merged ? `Pronto: você entrou como ${r.account.nickname} e o histórico foi juntado.` : `Pronto: você entrou como ${r.account.nickname}.` }
+      : { ok: false, text: r.error };
+    if (r.ok) await flushQueue();
+    render();
+  }
+
+  /** Esse login já é de outra conta, e este aparelho está numa conta: entrar, juntando ou não. */
+  function drawEntrar(p: Provider, code: string, pend: OAuthPendente, casca: (c: string) => string, sair: () => void) {
+    const tem = pend.history > 0;
+    const nome = PROVIDER_NAME[p];
+    main.innerHTML = casca(`<h1>👤 Esse ${nome} já tem conta</h1>
+      <p class="lead">${pend.name ? `O ${nome} <b>${esc(pend.name)}</b>` : `O seu ${nome}`} está vinculado à conta <b>${esc(pend.nickname ?? '')}</b>.
+        Neste aparelho você está como <b>${esc(pend.current ?? '')}</b>${tem ? `, com ${pend.history} resultado${pend.history === 1 ? '' : 's'} no ranking` : ''}.</p>
+      <div class="actions">
+        ${tem ? `<button class="btn primary" data-entrar="juntar">Entrar e juntar o histórico</button>` : ''}
+        <button class="btn ${tem ? '' : 'primary'}" data-entrar="so">${tem ? 'Só entrar' : `Entrar como ${esc(pend.nickname ?? '')}`}</button>
+        <button class="btn" data-entrar="nao">Agora não</button>
+      </div>
+      ${
+        tem
+          ? `<p class="fine"><b>Juntar</b>: as diárias e os 1x1 de <b>${esc(pend.current ?? '')}</b> passam para <b>${esc(pend.nickname ?? '')}</b> e o apelido
+              ${esc(pend.current ?? '')} deixa de existir (não dá para desfazer). Onde as duas contas jogaram a mesma diária, vale a de ${esc(pend.nickname ?? '')}.
+              <b>Só entrar</b>: ${esc(pend.current ?? '')} fica como está, mas sai deste aparelho. Se este aparelho ou essa conta não são seus, não junte.</p>`
+          : ''
+      }`);
+    main.querySelectorAll<HTMLButtonElement>('[data-entrar]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const modo = b.dataset.entrar;
+        if (modo === 'nao') return sair();
+        if (modo === 'juntar' && !confirm(`Juntar o histórico de “${pend.current}” em “${pend.nickname}”? Não dá para desfazer.`)) return;
+        void entrarPorCodigo(p, code, modo === 'juntar', pend, casca);
+      }),
+    );
+  }
+
+  /** Login novo num aparelho sem conta: escolher o apelido e criar. */
+  function drawNovo(p: Provider, code: string, pend: OAuthPendente, casca: (c: string) => string, sair: () => void) {
+    const nome = PROVIDER_NAME[p];
+    main.innerHTML = casca(`<h1>👤 Criar conta com ${nome}</h1>
+      <p class="lead">${pend.name ? `O ${nome} <b>${esc(pend.name)}</b> ainda` : `Esse ${nome} ainda`} não tem conta no Trivia VLR. Escolha o seu apelido no ranking:</p>
+      <form class="conta-form" data-novo>
+        <label>Apelido <small>(3 a ${NICK_MAX} caracteres)</small>
+          <input name="nickname" type="text" minlength="3" maxlength="${NICK_MAX}" autocomplete="off" autocapitalize="off" spellcheck="false" required /></label>
+        <div class="actions"><button class="btn primary" type="submit">Criar conta</button><button class="btn" type="button" data-cancelar>Cancelar</button></div>
+        <p class="feedback" role="status" data-novo-msg></p>
+      </form>
+      <p class="fine">Já joga com um apelido em outro aparelho? Cancele, entre nele (com a senha ou a chave) e vincule o ${nome} em “Minha conta”.
+        O apelido aparece no ranking; ${p === 'google' ? 'o seu e-mail do Google não aparece para ninguém' : 'o nome do Discord não aparece para ninguém'}.</p>`);
+    main.querySelector('[data-cancelar]')!.addEventListener('click', sair);
+    const form = main.querySelector<HTMLFormElement>('[data-novo]')!;
+    const msg = form.querySelector<HTMLElement>('[data-novo-msg]')!;
+    form.querySelector('input')!.focus();
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+      btn.disabled = true;
+      msg.textContent = 'Criando…';
+      const r = await oauthSignup(p, code, String(new FormData(form).get('nickname') ?? ''));
+      if (!alive) return;
+      btn.disabled = false;
+      if (!r.ok) {
+        msg.innerHTML = `<span class="bad">${esc(r.error)}</span>`;
+        return;
+      }
+      volta = null;
+      aviso = { ok: true, text: `Conta criada! Da próxima vez, é só entrar com o ${nome}.` };
+      await flushQueue();
+      render();
+    });
+  }
+
+  // ---------------------------------------------------------------- com conta
 
   function comConta() {
     const acc = getAccount()!;
     main.innerHTML = `<section class="card conta">
       <p class="eyebrow">Conta</p>
+      ${avisoHtml()}
       <div class="conta-topo">
         <h1>👤 <span data-rk-me-nick>${esc(acc.nickname)}</span></h1>
         <div class="rk-me conta-nick">
@@ -116,11 +392,15 @@ export function mountConta(main: HTMLElement): () => void {
         ).join('')}</ul>
       </div>
 
+      <div class="conta-bloco" data-formas>
+        <h2>🔐 Formas de entrar</h2>
+        <p class="muted">Carregando…</p>
+      </div>
+
       <div class="conta-bloco">
         <h2>🔑 Chave de acesso</h2>
-        <p class="muted">Sua conta <b>não tem e-mail nem senha</b>: ela é esta chave, guardada só neste navegador. Se você limpar os
-          dados do navegador, usar aba anônima ou trocar de aparelho sem a chave, a conta se perde. <b>Guarde a chave</b> (num
-          bloco de notas ou gerenciador de senhas) e use-a para entrar em outro aparelho.</p>
+        <p class="muted">É o que mantém este navegador conectado à conta. Se a conta não tiver senha, Google nem Discord, a chave é o
+          <b>único</b> jeito de entrar em outro aparelho: se você limpar os dados do navegador sem ela, a conta se perde.</p>
         <p class="muted">Não compartilhe: quem tem a chave joga como você.</p>
         <div class="conta-chave">
           <input type="password" readonly value="${esc(acc.token)}" aria-label="Sua chave de acesso" data-chave />
@@ -131,22 +411,21 @@ export function mountConta(main: HTMLElement): () => void {
       </div>
 
       <div class="conta-bloco">
-        <h2>Entrar em outro aparelho</h2>
-        <ol class="conta-passos">
-          <li>Copie a chave acima.</li>
-          <li>No outro aparelho, abra <b>triviavlr.com.br/#/conta</b>.</li>
-          <li>Em “Já jogo em outro aparelho”, cole a chave e toque em <b>Entrar</b>.</li>
-        </ol>
+        <h2>Entrar em outra conta</h2>
         <details class="conta-outra">
-          <summary>Tenho a chave de outra conta e quero usar ela aqui</summary>
+          <summary>Com usuário e senha</summary>
+          ${senhaLoginHtml(acc.nickname)}
+        </details>
+        <details class="conta-outra">
+          <summary>Com a chave de outra conta</summary>
           ${entrarComChaveHtml()}
         </details>
       </div>
 
       <div class="conta-bloco">
         <h2>Sair deste aparelho</h2>
-        <p class="muted">A conta continua existindo no ranking; só deixa de estar salva neste navegador. Para voltar, você vai
-          precisar da chave.</p>
+        <p class="muted">A conta continua existindo no ranking; só deixa de estar salva neste navegador. Para voltar, entre com a senha,
+          o Google, o Discord ou a chave.</p>
         <button class="btn small" type="button" data-sair>Sair deste aparelho</button>
       </div>
     </section>`;
@@ -157,8 +436,10 @@ export function mountConta(main: HTMLElement): () => void {
       const t = main.querySelector<HTMLButtonElement>('[data-rk-rename]');
       if (t) t.textContent = 'Trocar apelido';
       main.querySelector<HTMLElement>('#rk-rename')!.hidden = true;
+      void carregarFormas(); // o usuário do login é o apelido novo
     });
     wireLogin(render);
+    wireSenhaLogin();
 
     const chave = main.querySelector<HTMLInputElement>('[data-chave]')!;
     const msg = main.querySelector<HTMLElement>('[data-chave-msg]')!;
@@ -170,7 +451,7 @@ export function mountConta(main: HTMLElement): () => void {
     });
     main.querySelector('[data-copiar]')!.addEventListener('click', async () => {
       try {
-        await navigator.clipboard.writeText(acc.token);
+        await navigator.clipboard.writeText(getAccount()?.token ?? acc.token);
         msg.textContent = 'Chave copiada ✓ Guarde num lugar seguro.';
       } catch {
         chave.type = 'text';
@@ -179,13 +460,125 @@ export function mountConta(main: HTMLElement): () => void {
       }
     });
     main.querySelector('[data-sair]')!.addEventListener('click', () => {
-      if (!confirm(`Sair de “${acc.nickname}” neste aparelho? Sem a chave de acesso não dá para voltar a esta conta.`)) return;
+      if (!confirm(`Sair de “${acc.nickname}” neste aparelho? Para voltar, você vai precisar da senha, do Google/Discord vinculado ou da chave de acesso.`)) return;
+      aviso = null;
       forgetAccount();
       render();
     });
 
     void carregarPosicoes();
     void carregarRanked();
+    void carregarFormas();
+  }
+
+  /** Senha, e-mail, Google e Discord da conta. */
+  async function carregarFormas() {
+    const r = await getLoginInfo();
+    const el = main.querySelector<HTMLElement>('[data-formas]');
+    if (!alive || !el) return;
+    if (!r.ok) {
+      el.innerHTML = `<h2>🔐 Formas de entrar</h2><p class="muted">${esc(r.status === 0 ? 'Sem conexão com o servidor agora.' : erroFrase(r.error))}</p>`;
+      return;
+    }
+    drawFormas(el, r.data);
+  }
+
+  function drawFormas(el: HTMLElement, info: LoginInfo) {
+    const pedeAtual = info.hasPassword
+      ? `<label>Senha atual
+          <input name="currentPassword" type="password" autocomplete="current-password" required /></label>`
+      : '';
+    const linha = (p: Provider) => {
+      const l = info[p];
+      if (l.linked)
+        return `<li><span class="conta-forma-nome">${ICONE[p]} ${PROVIDER_NAME[p]}</span><span class="conta-forma-ok">✓ vinculado${l.name ? ` · ${esc(l.name)}` : ''}</span>${
+          p === 'discord' ? '<small class="muted">libera o ranked</small>' : ''
+        }</li>`;
+      if (!l.configured) return '';
+      return `<li><span class="conta-forma-nome">${ICONE[p]} ${PROVIDER_NAME[p]}</span>
+        <button class="btn small" type="button" data-oauth="${p}">Vincular ${PROVIDER_NAME[p]}</button>${p === 'discord' ? '<small class="muted">necessário para o ranked</small>' : ''}</li>`;
+    };
+    const algum = info.hasPassword || info.google.linked || info.discord.linked;
+    el.innerHTML = `<h2>🔐 Formas de entrar</h2>
+      <p class="muted">${
+        algum
+          ? 'Você entra nesta conta em qualquer aparelho com:'
+          : '<b>Esta conta só existe neste navegador.</b> Defina uma senha ou vincule o Google/Discord para entrar nela em outros aparelhos e não perdê-la.'
+      }</p>
+      <ul class="conta-formas">
+        <li><span class="conta-forma-nome">🔒 Senha</span>${
+          info.hasPassword ? `<span class="conta-forma-ok">✓ definida</span><small class="muted">usuário: <b>${esc(info.nickname)}</b>${info.email ? ` ou ${esc(info.email)}` : ''}</small>` : '<span class="muted">não definida</span>'
+        }</li>
+        ${PROVIDERS.map(linha).join('')}
+      </ul>
+      <p class="feedback" role="status" data-oauth-msg></p>
+
+      <details class="conta-outra" ${info.hasPassword ? '' : 'open'}>
+        <summary>${info.hasPassword ? 'Trocar a senha' : 'Definir uma senha'}</summary>
+        <form class="conta-form" data-senha-form>
+          <input type="text" name="username" value="${esc(info.nickname)}" autocomplete="username" hidden />
+          ${pedeAtual}
+          <label>${info.hasPassword ? 'Nova senha' : 'Senha'} <small>(mínimo ${PASSWORD_MIN} caracteres)</small>
+            <input name="password" type="password" minlength="${PASSWORD_MIN}" maxlength="128" autocomplete="new-password" required /></label>
+          <button class="btn primary" type="submit">${info.hasPassword ? 'Trocar senha' : 'Salvar senha'}</button>
+          <p class="fine">O usuário é o seu apelido (<b>${esc(info.nickname)}</b>): se você trocar de apelido, passa a entrar com o novo.${
+            info.hasPassword ? ' Trocar a senha desconecta os outros aparelhos.' : ''
+          }</p>
+          <p class="feedback" role="status" data-senha-msg></p>
+        </form>
+      </details>
+
+      <details class="conta-outra">
+        <summary>${info.email ? `E-mail: ${esc(info.email)}` : 'Adicionar e-mail'}</summary>
+        <form class="conta-form" data-email-form>
+          <label>E-mail <small>(serve para entrar no lugar do apelido; deixe vazio para tirar)</small>
+            <input name="email" type="email" maxlength="254" value="${esc(info.email ?? '')}" autocomplete="email" autocapitalize="off" spellcheck="false" /></label>
+          ${pedeAtual}
+          <button class="btn" type="submit">Salvar e-mail</button>
+          <p class="fine">Ainda não mandamos e-mail nenhum, nem para recuperar a senha: se esquecer a senha, entre pelo Google/Discord
+            vinculado ou com a chave de acesso e defina outra.</p>
+          <p class="feedback" role="status" data-email-msg></p>
+        </form>
+      </details>`;
+
+    wireOAuth();
+
+    const senhaForm = el.querySelector<HTMLFormElement>('[data-senha-form]')!;
+    senhaForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = new FormData(senhaForm);
+      const m = senhaForm.querySelector<HTMLElement>('[data-senha-msg]')!;
+      const btn = senhaForm.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+      btn.disabled = true;
+      m.textContent = 'Salvando…';
+      const r = await savePassword(String(f.get('password') ?? ''), String(f.get('currentPassword') ?? ''));
+      if (!alive) return;
+      btn.disabled = false;
+      if (!r.ok) {
+        m.innerHTML = `<span class="bad">${esc(r.error)}</span>`;
+        return;
+      }
+      aviso = { ok: true, text: r.changed ? 'Senha trocada. Os outros aparelhos foram desconectados.' : 'Senha salva! Agora você entra nesta conta em qualquer aparelho.' };
+      render();
+    });
+
+    const emailForm = el.querySelector<HTMLFormElement>('[data-email-form]')!;
+    emailForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = new FormData(emailForm);
+      const m = emailForm.querySelector<HTMLElement>('[data-email-msg]')!;
+      const btn = emailForm.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+      btn.disabled = true;
+      m.textContent = 'Salvando…';
+      const r = await saveEmail(String(f.get('email') ?? ''), String(f.get('currentPassword') ?? ''));
+      if (!alive) return;
+      btn.disabled = false;
+      if (!r.ok) {
+        m.innerHTML = `<span class="bad">${esc(r.error)}</span>`;
+        return;
+      }
+      void carregarFormas();
+    });
   }
 
   /** Elo do ranked (só com o ranked aberto neste servidor). */
@@ -224,13 +617,16 @@ export function mountConta(main: HTMLElement): () => void {
   function render() {
     if (!alive) return;
     if (!onlineEnabled()) return semApi();
-    if (getAccount()) comConta();
-    else semConta();
+    if (volta && provider) void drawVolta(provider, volta);
+    else if (getAccount()) comConta();
+    else void semConta();
     window.scrollTo(0, 0);
   }
 
   // Outra aba entrou/saiu da conta.
-  const onAccount = () => render();
+  const onAccount = () => {
+    if (!volta) render();
+  };
   window.addEventListener(ACCOUNT_EVENT, onAccount);
   render();
   return () => {

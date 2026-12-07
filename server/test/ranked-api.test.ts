@@ -136,7 +136,7 @@ describe('vínculo com o Discord', () => {
     // O código só serve a quem pediu.
     expect((await call('POST', '/api/auth/discord/pending', { token: a.token, body: { code } })).status).toBe(409);
     const pend = await call('POST', '/api/auth/discord/pending', { token: b.token, body: { code } });
-    expect(pend.json).toEqual({ nickname: 'Ana Clara', current: 'Beto Vlr', history: 1 });
+    expect(pend.json).toEqual({ provider: 'discord', isNew: false, nickname: 'Ana Clara', name: 'user111111', current: 'Beto Vlr', history: 1 });
     const login = await call('POST', '/api/auth/discord/login', { token: b.token, body: { code } });
     expect(login.json).toMatchObject({ playerId: a.playerId, nickname: 'Ana Clara', merged: false });
     // A chave nova abre a conta da Ana; a antiga dela continua valendo; o Beto fica como estava.

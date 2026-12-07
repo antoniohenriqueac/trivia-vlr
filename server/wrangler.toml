@@ -83,6 +83,13 @@ EXTRA_ORIGINS = ""
 #     npx wrangler secret put DISCORD_CLIENT_SECRET
 # Enquanto os dois não existirem, o ranked aparece como "em breve" no site.
 DISCORD_CLIENT_ID = "1579256765483057164"
+# Entrar com Google (opcional, em #/conta). O id do cliente é público; o segredo NÃO vai aqui:
+#     npx wrangler secret put GOOGLE_CLIENT_SECRET
+# Enquanto os dois não existirem, o botão do Google não aparece no site.
+GOOGLE_CLIENT_ID = ""
+# Iterações do PBKDF2 nas senhas novas (máximo 100000, o teto do WebCrypto nos Workers).
+# Se os logins por senha estourarem o limite de CPU do plano gratuito (erro 1102), baixe este número.
+PASSWORD_ITERATIONS = "100000"
 SITE_URL = "https://triviavlr.com.br"
 
 # Fecha os dias da Trivia (raridade congelada) às 02h30 de Brasília (05h30 UTC), depois da janela de graça.

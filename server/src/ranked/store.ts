@@ -12,30 +12,42 @@ import {
 import { PARTIDAS_COLOCACAO, RATING_INICIAL, deltaRating, ligaDaColocacao } from '../core/rating';
 import { isUniqueViolation } from '../db';
 
-/** Banco do ranked (D1): vínculo com o Discord, rating, partidas, grupos e a virada da semana. */
+/** Banco do ranked e das contas (D1): vínculos (Discord, Google), rating, partidas, grupos e a virada da semana. */
 
-// ------------------------------------------------------------------ vínculo (Discord)
+// ------------------------------------------------------------------ vínculos (Discord, Google)
+
+export type Provider = 'discord' | 'google';
 
 export interface PlayerLink {
-  provider: string;
+  provider: Provider;
   externalId: string;
   name: string | null;
 }
 
-export async function linkOf(db: D1Database, playerId: string): Promise<PlayerLink | null> {
+/** O vínculo da conta com um provedor (o ranked olha o do Discord). */
+export async function linkOf(db: D1Database, playerId: string, provider: Provider): Promise<PlayerLink | null> {
   return db
-    .prepare('SELECT provider, external_id AS externalId, name FROM player_links WHERE player_id = ?')
-    .bind(playerId)
+    .prepare('SELECT provider, external_id AS externalId, name FROM player_links WHERE player_id = ? AND provider = ?')
+    .bind(playerId, provider)
     .first<PlayerLink>();
 }
 
-export async function linkOwner(db: D1Database, provider: string, externalId: string): Promise<string | null> {
+/** Todos os vínculos da conta. */
+export async function linksOf(db: D1Database, playerId: string): Promise<PlayerLink[]> {
+  const r = await db
+    .prepare('SELECT provider, external_id AS externalId, name FROM player_links WHERE player_id = ? ORDER BY provider')
+    .bind(playerId)
+    .all<PlayerLink>();
+  return r.results;
+}
+
+export async function linkOwner(db: D1Database, provider: Provider, externalId: string): Promise<string | null> {
   const r = await db.prepare('SELECT player_id AS id FROM player_links WHERE provider = ? AND external_id = ?').bind(provider, externalId).first<{ id: string }>();
   return r?.id ?? null;
 }
 
-/** Vincula; false = esse login externo (ou essa conta) já tem vínculo. */
-export async function insertLink(db: D1Database, l: { playerId: string; provider: string; externalId: string; name: string | null; now: number }): Promise<boolean> {
+/** Vincula; false = esse login externo já é de uma conta, ou a conta já tem um desse provedor. */
+export async function insertLink(db: D1Database, l: { playerId: string; provider: Provider; externalId: string; name: string | null; now: number }): Promise<boolean> {
   try {
     await db
       .prepare('INSERT INTO player_links (player_id, provider, external_id, name, linked_at) VALUES (?, ?, ?, ?, ?)')
@@ -48,44 +60,66 @@ export async function insertLink(db: D1Database, l: { playerId: string; provider
   }
 }
 
-export async function saveOauthState(db: D1Database, s: { state: string; playerId: string; returnTo: string; expiresAt: number; now: number }) {
+export type OauthView = 'ranked' | 'conta';
+export interface OauthState {
+  provider: Provider;
+  /** null = o aparelho não tinha conta (entrar ou criar pelo provedor). */
+  playerId: string | null;
+  returnTo: string;
+  view: OauthView;
+}
+
+export async function saveOauthState(db: D1Database, s: OauthState & { state: string; expiresAt: number; now: number }) {
   await db.batch([
     db.prepare('DELETE FROM oauth_states WHERE expires_at < ?').bind(s.now),
-    db.prepare('INSERT INTO oauth_states (state, player_id, return_to, expires_at) VALUES (?, ?, ?, ?)').bind(s.state, s.playerId, s.returnTo, s.expiresAt),
+    db
+      .prepare('INSERT INTO oauth_states (state, provider, player_id, return_to, view, expires_at) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(s.state, s.provider, s.playerId, s.returnTo, s.view, s.expiresAt),
   ]);
 }
 
-/** Consome o `state` (uso único). null = desconhecido ou vencido. */
-export async function takeOauthState(db: D1Database, state: string, now: number): Promise<{ playerId: string; returnTo: string } | null> {
+/** Consome o `state` (uso único). null = desconhecido, vencido ou de outro provedor. */
+export async function takeOauthState(db: D1Database, state: string, provider: Provider, now: number): Promise<OauthState | null> {
   const r = await db
-    .prepare('DELETE FROM oauth_states WHERE state = ? RETURNING player_id AS playerId, return_to AS returnTo, expires_at AS expiresAt')
+    .prepare('DELETE FROM oauth_states WHERE state = ? RETURNING provider, player_id AS playerId, return_to AS returnTo, view, expires_at AS expiresAt')
     .bind(state)
-    .first<{ playerId: string; returnTo: string; expiresAt: number }>();
-  return r && r.expiresAt >= now ? { playerId: r.playerId, returnTo: r.returnTo } : null;
+    .first<OauthState & { expiresAt: number }>();
+  return r && r.expiresAt >= now && r.provider === provider ? { provider: r.provider, playerId: r.playerId, returnTo: r.returnTo, view: r.view } : null;
 }
 
-// ------------------------------------------------------------------ entrar pelo Discord / juntar contas
+// ------------------------------------------------------------------ login pendente / juntar contas
 
-export async function saveDiscordLogin(db: D1Database, l: { codeHash: string; from: string; to: string; expiresAt: number; now: number }) {
+export interface PendingLogin {
+  provider: Provider;
+  /** Conta do aparelho que pediu (null = sem conta). */
+  from: string | null;
+  /** Conta dona do login externo (null = ainda não tem conta: criar). */
+  to: string | null;
+  externalId: string;
+  name: string | null;
+}
+
+export async function savePendingLogin(db: D1Database, l: PendingLogin & { codeHash: string; expiresAt: number; now: number }) {
   await db.batch([
-    db.prepare('DELETE FROM discord_logins WHERE expires_at < ? OR from_player = ?').bind(l.now, l.from),
-    db.prepare('INSERT INTO discord_logins (code_hash, from_player, to_player, expires_at) VALUES (?, ?, ?, ?)').bind(l.codeHash, l.from, l.to, l.expiresAt),
+    db.prepare('DELETE FROM pending_logins WHERE expires_at < ? OR (from_player IS NOT NULL AND from_player = ?)').bind(l.now, l.from),
+    db
+      .prepare('INSERT INTO pending_logins (code_hash, provider, from_player, to_player, external_id, name, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .bind(l.codeHash, l.provider, l.from, l.to, l.externalId, l.name, l.expiresAt),
   ]);
 }
+
+const PENDING_COLS = 'provider, from_player AS "from", to_player AS "to", external_id AS externalId, name, expires_at AS expiresAt';
+const pendingOk = (r: (PendingLogin & { expiresAt: number }) | null, now: number): PendingLogin | null =>
+  r && r.expiresAt >= now ? { provider: r.provider, from: r.from, to: r.to, externalId: r.externalId, name: r.name } : null;
 
 /** Olha o login pendente sem gastar o código. */
-export async function peekDiscordLogin(db: D1Database, codeHash: string, now: number): Promise<{ from: string; to: string } | null> {
-  const r = await db.prepare('SELECT from_player AS "from", to_player AS "to", expires_at AS expiresAt FROM discord_logins WHERE code_hash = ?').bind(codeHash).first<{ from: string; to: string; expiresAt: number }>();
-  return r && r.expiresAt >= now ? { from: r.from, to: r.to } : null;
+export async function peekPendingLogin(db: D1Database, codeHash: string, now: number): Promise<PendingLogin | null> {
+  return pendingOk(await db.prepare(`SELECT ${PENDING_COLS} FROM pending_logins WHERE code_hash = ?`).bind(codeHash).first(), now);
 }
 
 /** Gasta o código (uso único). */
-export async function takeDiscordLogin(db: D1Database, codeHash: string, now: number): Promise<{ from: string; to: string } | null> {
-  const r = await db
-    .prepare('DELETE FROM discord_logins WHERE code_hash = ? RETURNING from_player AS "from", to_player AS "to", expires_at AS expiresAt')
-    .bind(codeHash)
-    .first<{ from: string; to: string; expiresAt: number }>();
-  return r && r.expiresAt >= now ? { from: r.from, to: r.to } : null;
+export async function takePendingLogin(db: D1Database, codeHash: string, now: number): Promise<PendingLogin | null> {
+  return pendingOk(await db.prepare(`DELETE FROM pending_logins WHERE code_hash = ? RETURNING ${PENDING_COLS}`).bind(codeHash).first(), now);
 }
 
 export async function addPlayerToken(db: D1Database, tokenHash: string, playerId: string, now: number) {
@@ -102,16 +136,19 @@ export async function historyCount(db: D1Database, playerId: string): Promise<nu
 }
 
 /**
- * Junta a conta `from` (só apelido) na conta `to` (a do Discord): diárias, respostas da Trivia,
+ * Junta a conta `from` (só apelido) na conta `to` (a do login): diárias, respostas da Trivia,
  * 1x1 e lives passam para `to`. Onde as duas têm resultado no mesmo dia e modo, vale o de `to`
  * (o de `from` some). Partidas de uma contra a outra são descartadas. A conta `from` fica vazia,
  * com o apelido liberado, e a chave dela passa a abrir `to` (os outros aparelhos dela seguem logados).
- * Contas com ranked ou com Discord não podem ser a origem. Devolve false se recusou.
+ * Contas com ranked, com login externo, senha ou e-mail não podem ser a origem. Devolve false se recusou.
  */
 export async function mergePlayers(db: D1Database, from: string, to: string, now: number): Promise<boolean> {
   if (from === to) return false;
   const preso = await db
-    .prepare('SELECT (SELECT COUNT(*) FROM player_links WHERE player_id = ?1) + (SELECT COUNT(*) FROM ranked_players WHERE player_id = ?1) AS n')
+    .prepare(
+      `SELECT (SELECT COUNT(*) FROM player_links WHERE player_id = ?1) + (SELECT COUNT(*) FROM ranked_players WHERE player_id = ?1)
+            + (SELECT COUNT(*) FROM players WHERE id = ?1 AND (password_hash IS NOT NULL OR email IS NOT NULL)) AS n`,
+    )
     .bind(from)
     .first<{ n: number }>();
   if (Number(preso?.n ?? 0) > 0) return false;

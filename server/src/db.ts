@@ -14,7 +14,7 @@ export interface PlayerRow {
 }
 
 export async function playerByTokenHash(db: D1Database, hash: string): Promise<PlayerRow | null> {
-  // A chave original fica em `players`; as extras (login pelo Discord, conta juntada), em `player_tokens`.
+  // A chave original fica em `players`; as extras (login por senha/Google/Discord, conta juntada), em `player_tokens`.
   return db
     .prepare(
       `SELECT id, nickname FROM players WHERE token_hash = ?1
@@ -30,11 +30,70 @@ export async function nicknameTaken(db: D1Database, key: string): Promise<boolea
   return (await db.prepare('SELECT 1 AS x FROM players WHERE nickname_key = ?').bind(key).first()) !== null;
 }
 
-export async function insertPlayer(db: D1Database, p: { id: string; nickname: string; key: string; tokenHash: string; now: number }) {
-  await db
-    .prepare('INSERT INTO players (id, nickname, nickname_key, token_hash, created_at) VALUES (?, ?, ?, ?, ?)')
-    .bind(p.id, p.nickname, p.key, p.tokenHash, p.now)
-    .run();
+export interface NewPlayer {
+  id: string;
+  nickname: string;
+  key: string;
+  tokenHash: string;
+  now: number;
+  /** Opcionais: conta com senha (e e-mail para entrar). */
+  email?: string | null;
+  passwordHash?: string | null;
+}
+
+export const insertPlayerStmt = (db: D1Database, p: NewPlayer) =>
+  db
+    .prepare('INSERT INTO players (id, nickname, nickname_key, token_hash, created_at, email, password_hash) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .bind(p.id, p.nickname, p.key, p.tokenHash, p.now, p.email ?? null, p.passwordHash ?? null);
+
+export async function insertPlayer(db: D1Database, p: NewPlayer) {
+  await insertPlayerStmt(db, p).run();
+}
+
+// ------------------------------------------------------------------ senha e e-mail
+
+export interface Credentials {
+  id: string;
+  nickname: string;
+  email: string | null;
+  passwordHash: string | null;
+}
+
+const CRED_COLS = 'id, nickname, email, password_hash AS passwordHash';
+
+/** Quem entra com esse usuário: o apelido atual (pela chave normalizada) ou o e-mail. */
+export async function credentialsByLogin(db: D1Database, login: { key?: string; email?: string }): Promise<Credentials | null> {
+  if (login.email) return db.prepare(`SELECT ${CRED_COLS} FROM players WHERE email = ?`).bind(login.email).first<Credentials>();
+  if (login.key) return db.prepare(`SELECT ${CRED_COLS} FROM players WHERE nickname_key = ?`).bind(login.key).first<Credentials>();
+  return null;
+}
+
+export async function credentialsOf(db: D1Database, playerId: string): Promise<Credentials | null> {
+  return db.prepare(`SELECT ${CRED_COLS} FROM players WHERE id = ?`).bind(playerId).first<Credentials>();
+}
+
+export async function emailOwner(db: D1Database, email: string): Promise<string | null> {
+  return (await db.prepare('SELECT id FROM players WHERE email = ?').bind(email).first<{ id: string }>())?.id ?? null;
+}
+
+/** Troca o e-mail (null = tira). Pode lançar UNIQUE se outra conta pegou o mesmo e-mail. */
+export async function setEmail(db: D1Database, playerId: string, email: string | null) {
+  await db.prepare('UPDATE players SET email = ? WHERE id = ?').bind(email, playerId).run();
+}
+
+/**
+ * Grava a senha. Com `onlyToken`, a conta passa a abrir SÓ com essa chave nova (as dos outros
+ * aparelhos, inclusive a original, deixam de valer): é o que acontece ao trocar uma senha existente.
+ */
+export async function setPassword(db: D1Database, playerId: string, passwordHash: string, onlyToken?: { tokenHash: string }) {
+  const stmts = [db.prepare('UPDATE players SET password_hash = ? WHERE id = ?').bind(passwordHash, playerId)];
+  if (onlyToken) {
+    stmts.push(
+      db.prepare('DELETE FROM player_tokens WHERE player_id = ?').bind(playerId),
+      db.prepare('UPDATE players SET token_hash = ? WHERE id = ?').bind(onlyToken.tokenHash, playerId),
+    );
+  }
+  await db.batch(stmts);
 }
 
 export interface ResultRow {
