@@ -98,6 +98,38 @@ function provedoresHtml(on: Record<Provider, boolean>, rotulo: (p: Provider) => 
     <p class="feedback" role="status" data-oauth-msg></p>`;
 }
 
+const OLHO = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const OLHO_FECHADO =
+  '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.9 3.9M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m2 2 20 20"/></svg>';
+
+/** Põe o "olho" (mostrar/esconder o que está digitado) em cada campo de senha dos formulários da conta. */
+function olhos(root: HTMLElement) {
+  root.querySelectorAll<HTMLInputElement>('.conta-form input[type="password"]').forEach((input) => {
+    if (input.parentElement?.classList.contains('conta-senha')) return;
+    const box = document.createElement('span');
+    box.className = 'conta-senha';
+    input.replaceWith(box);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'conta-olho';
+    const set = (mostrar: boolean) => {
+      input.type = mostrar ? 'text' : 'password';
+      btn.innerHTML = mostrar ? OLHO_FECHADO : OLHO;
+      btn.setAttribute('aria-label', mostrar ? 'Esconder a senha' : 'Mostrar a senha');
+      btn.setAttribute('aria-pressed', String(mostrar));
+      btn.title = mostrar ? 'Esconder a senha' : 'Mostrar a senha';
+    };
+    set(false);
+    btn.addEventListener('click', () => {
+      set(input.type === 'password');
+      input.focus();
+    });
+    // Ao enviar, volta a esconder (o navegador não guarda a senha visível no histórico do campo).
+    input.form?.addEventListener('submit', () => set(false));
+    box.append(input, btn);
+  });
+}
+
 export function mountConta(main: HTMLElement, provider?: Provider, motivo?: string): () => void {
   let alive = true;
   let aviso: { ok: boolean; text: string } | null = null;
@@ -220,6 +252,7 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
     </section>`;
     wireLogin(render);
     wireSenhaLogin();
+    olhos(main);
 
     const form = main.querySelector<HTMLFormElement>('[data-criar]')!;
     const msg = form.querySelector<HTMLElement>('[data-criar-msg]')!;
@@ -440,6 +473,7 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
     });
     wireLogin(render);
     wireSenhaLogin();
+    olhos(main);
 
     const chave = main.querySelector<HTMLInputElement>('[data-chave]')!;
     const msg = main.querySelector<HTMLElement>('[data-chave-msg]')!;
@@ -542,6 +576,7 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
       </details>`;
 
     wireOAuth();
+    olhos(el);
 
     const senhaForm = el.querySelector<HTMLFormElement>('[data-senha-form]')!;
     senhaForm.addEventListener('submit', async (e) => {
