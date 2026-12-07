@@ -1528,6 +1528,14 @@ body.mpo-claro .mpo-pausa { color: #4a5263; }
 }
 .conta-form input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255, 77, 94, 0.15); }
 .conta-form input:disabled { opacity: 0.5; }
+.conta-senha { position: relative; display: block; }
+.conta-senha input { width: 100%; padding-right: 48px; box-sizing: border-box; }
+.conta-olho {
+  position: absolute; top: 50%; right: 4px; transform: translateY(-50%); display: grid; place-items: center;
+  width: 40px; height: 40px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer;
+}
+.conta-olho:hover, .conta-olho[aria-pressed='true'] { color: var(--text); background: var(--surface-2); }
+.conta-olho:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .conta-form .btn { justify-self: start; }
 .conta-form .feedback { margin: 0; }
 .conta-form .fine { margin: 0; }
