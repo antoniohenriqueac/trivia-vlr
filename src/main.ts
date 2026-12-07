@@ -96,7 +96,6 @@ function viewHub() {
   const t = today();
   main.innerHTML = `
     <section class="hero hub">
-      ${hubStatsSlot()}
       <p class="pill"><span class="pill-dot" aria-hidden="true"></span>${formatDateBR(t)} · jogos de hoje</p>
       <h1>Escolha o seu <em>jogo</em>.</h1>
       <p class="lead">Jogos diários de Valorant e VCT, em português. Cada um tem um desafio novo por dia —
@@ -104,6 +103,7 @@ function viewHub() {
       ${rankedTeaserHtml()}
       ${modesMenu(store, t)}
       ${onlineEnabled() ? '<p class="hub-rank"><a class="btn" href="#/ranking">🏆 Ranking global</a></p>' : ''}
+      ${hubStatsSlot()}
     </section>`;
   cleanup = mountHubStats(main);
   void ativarCartazRanked(main);
