@@ -101,6 +101,7 @@ describe('vínculo com o Discord', () => {
     expect(discordCalls[0].body).toContain('client_secret=segredo');
     const me = await call('GET', '/api/ranked/me', { token: p.token });
     expect(me.json.discord).toEqual({ configured: true, linked: true, name: 'ana' });
+    expect(me.json.hasLogin).toBe(true);
     // O mesmo `state` não vale duas vezes.
     expect((await call('GET', `/api/auth/discord/callback?code=c1&state=${u.searchParams.get('state')}`)).location).toMatch(/discord\/expirou$/);
   });
@@ -194,7 +195,10 @@ describe('fila e partida ranked', () => {
     expect(r.status).toBe(200);
     expect(r.json).toMatchObject({ status: 'waiting', inQueue: 1 });
     const me = await call('GET', '/api/ranked/me', { token: p.token });
-    expect(me.json).toMatchObject({ open: true, discord: { linked: false } });
+    expect(me.json).toMatchObject({ open: true, discord: { linked: false }, hasLogin: false });
+    // Com senha, a conta já pode ser recuperada: o aviso some.
+    expect((await call('POST', '/api/me/password', { token: p.token, body: { password: 'senha-forte-123' } })).status).toBe(200);
+    expect((await call('GET', '/api/ranked/me', { token: p.token })).json.hasLogin).toBe(true);
   });
 
   it('novato: situação inicial (colocação 0/10, sem liga, sem grupo)', async () => {

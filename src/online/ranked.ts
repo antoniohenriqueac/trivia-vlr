@@ -66,6 +66,8 @@ export interface RankedMe {
   /** O ranked está aberto neste servidor (fila e salas configuradas)? */
   open: boolean;
   discord: { configured: boolean; linked: boolean; name: string | null };
+  /** A conta tem senha, Google ou Discord? Sem nenhum, ela só existe na chave salva neste navegador. */
+  hasLogin: boolean;
   placement: { played: number; total: number; done: boolean };
   /** 0 = Ferro … 8 = Radiante; null = ainda na colocação. */
   league: number | null;

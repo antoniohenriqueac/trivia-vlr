@@ -2,8 +2,8 @@ import type { Context, Hono } from 'hono';
 import type { D1Database, DurableObjectNamespace } from '@cloudflare/workers-types';
 import { LIGAS, MIN_PARTIDAS_SUBIR, fimDaSemana, ordenarGrupo, semanaDe, zonas } from '../core/leagues';
 import { PARTIDAS_COLOCACAO } from '../core/rating';
-import type { PlayerRow } from '../db';
-import { entryOf, groupRows, lastClosedEntry, leagueCounts, leagueRows, linkOf, rankedPlayer } from '../ranked/store';
+import { credentialsOf, type PlayerRow } from '../db';
+import { entryOf, groupRows, lastClosedEntry, leagueCounts, leagueRows, linksOf, rankedPlayer } from '../ranked/store';
 
 /**
  * Rotas do ranked (o login com o Discord fica em routes/auth.ts, junto do Google e da senha):
@@ -68,7 +68,8 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
     if (!player) return err(c, 401, 'token ausente ou inválido');
     const t = deps.now();
     const week = semanaDe(t);
-    const [link, rp] = await Promise.all([linkOf(c.env.DB, player.id, 'discord'), rankedPlayer(c.env.DB, player.id)]);
+    const [links, cred, rp] = await Promise.all([linksOf(c.env.DB, player.id), credentialsOf(c.env.DB, player.id), rankedPlayer(c.env.DB, player.id)]);
+    const link = links.find((l) => l.provider === 'discord');
     const entry = rp.league === null ? null : await entryOf(c.env.DB, week, player.id);
     let group: object | null = null;
     if (entry) {
@@ -84,6 +85,8 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
     return c.json({
       open: rankedOn(c.env),
       discord: { configured: discordOn(c.env), linked: !!link, name: link?.name ?? null },
+      // Sem senha nem login externo, a conta vive só na chave deste navegador: o site sugere vincular um login.
+      hasLogin: !!cred?.passwordHash || links.length > 0,
       leagues: LIGAS,
       placement: { played: Math.min(rp.games, PARTIDAS_COLOCACAO), total: PARTIDAS_COLOCACAO, done: rp.league !== null },
       league: rp.league,

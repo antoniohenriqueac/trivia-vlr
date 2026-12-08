@@ -135,6 +135,13 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
         <tbody>${linhas}</tbody></table></div>`;
   }
 
+  /** A conta só existe na chave deste navegador: limpar o navegador ou trocar de aparelho perde a liga. */
+  const loginHtml = () => `<div class="rk-login" role="note">
+      <p><b>Proteja a sua liga.</b> Hoje a sua conta fica só neste navegador: se ele for limpo ou você trocar de aparelho,
+        o seu progresso no ranked se perde. Crie uma senha ou vincule o Google ou o Discord para entrar de qualquer lugar.</p>
+      <a class="btn" href="#/conta">Vincular um login</a>
+    </div>`;
+
   function filaHtml(): string {
     return buscando
       ? `<div class="rk-fila rk-fila-on" role="status" aria-live="polite">
@@ -168,6 +175,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       ${situacaoHtml(me)}
       ${chips(me.league)}
       <div data-rk-fila>${filaHtml()}</div>
+      ${me.hasLogin ? '' : loginHtml()}
       <p class="fine">Você joga como <b>${esc(acc.nickname)}</b>${me.discord.name ? ` (Discord: ${esc(me.discord.name)})` : ''} · ${me.record.wins} V · ${me.record.losses} D${me.record.draws ? ` · ${me.record.draws} E` : ''} no ranked.</p>
       ${grupoHtml(me)}
       ${ligasLink()}
