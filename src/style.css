@@ -1256,7 +1256,11 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 /* Com zoom: sem pinça, sem arrastar e sem "abrir imagem" (a dificuldade é não ver o resto da foto). */
 .mp-foto-zoom { touch-action: pan-x pan-y; }
 .mp-foto-zoom img { pointer-events: none; }
-.mp-inteira img { width: 100% !important; height: 100% !important; left: 0 !important; top: 0 !important; filter: none !important; transition: all 0.35s ease; }
+/* Resultado: foto inteira e nítida na hora (o desfoque some sem transição; só o recorte abre em 0,35 s). */
+.mp-foto.mp-inteira img {
+  width: 100% !important; height: 100% !important; left: 0 !important; top: 0 !important; filter: none !important;
+  transition: width 0.35s ease, height 0.35s ease, left 0.35s ease, top 0.35s ease, filter 0s;
+}
 .mp-foto-zoom-tag {
   position: absolute; left: 8px; top: 8px; padding: 3px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700;
   background: hsl(0 0% 0% / 0.6); color: #fff; pointer-events: none;
@@ -1408,6 +1412,7 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .mp-leg-certo { background: #5ddb94; }
 .mp-leg-eu { background: var(--warn); }
 .mp-leg-pts { background: rgba(255, 92, 92, 0.7); }
+.mp-sem-aviso { margin: 4px 0 14px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 14px; }
 .mp-creditos p { margin: 0 0 8px; }
 .mp-creditos p:last-child { margin-bottom: 0; }
 .mp-chat-form { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 16px 0; }
