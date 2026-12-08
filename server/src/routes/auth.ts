@@ -50,7 +50,7 @@ import {
  *   POST   /api/auth/:provider/login     entra na conta dona do login (juntando ou não o histórico)
  *   POST   /api/auth/:provider/signup    login novo e aparelho sem conta: cria a conta com o apelido escolhido
  *
- * O ranked continua exigindo o Discord: senha e Google não liberam a fila.
+ * Nenhuma delas é exigida pelo ranked: qualquer conta entra na fila.
  */
 
 export interface AuthEnv {

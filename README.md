@@ -294,8 +294,8 @@ O binding e a migration do Durable Object estão no `server/wrangler.toml` e sã
 `wrangler deploy` do workflow — não há passo manual nem permissão extra no token.
 
 **Ranked (`#/ranked`, Duelo de Mapas com ligas):** a fila usa mais um Durable Object (`MatchQueue`, binding
-`QUEUE`) e a virada da semana roda no cron de segunda 03h00 UTC (00h00 de Brasília). O ranked exige vínculo com o
-Discord e fica como "em breve" no site até ser configurado:
+`QUEUE`) e a virada da semana roda no cron de segunda 03h00 UTC (00h00 de Brasília). Qualquer conta joga o ranked
+(o Discord é só uma das formas de entrar na conta). Para ligar o login com Discord:
 
 1. No [Discord Developer Portal](https://discord.com/developers/applications), crie um aplicativo e, em **OAuth2**,
    cadastre o redirect `https://<url-da-api>/api/auth/discord/callback`.
@@ -304,9 +304,8 @@ Discord e fica como "em breve" no site até ser configurado:
    (nunca no repositório).
 
 **Formas de entrar na conta (`#/conta`):** além da chave de acesso salva no navegador, a conta pode ter **senha**
-(o usuário é o apelido; e-mail opcional, que também serve para entrar), **Google** e **Discord**. Senha e Discord
-funcionam sem passo extra (o Discord é o mesmo app do ranked). O ranked continua exigindo o Discord: senha e Google
-não liberam a fila. Para ligar o Google (sem isso, o botão simplesmente não aparece):
+(o usuário é o apelido; e-mail opcional, que também serve para entrar), **Google** e **Discord**. Nenhuma delas é
+exigida pelo ranked. Para ligar o Google (sem isso, o botão simplesmente não aparece):
 
 1. No [Google Cloud Console](https://console.cloud.google.com/apis/credentials), configure a **tela de consentimento
    OAuth** (escopos `openid` e `email`) e crie um **ID do cliente OAuth** do tipo "Aplicativo da Web", com o URI de

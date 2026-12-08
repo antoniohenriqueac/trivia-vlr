@@ -2,18 +2,18 @@ import type { Context, Hono } from 'hono';
 import type { D1Database, DurableObjectNamespace } from '@cloudflare/workers-types';
 import { LIGAS, MIN_PARTIDAS_SUBIR, fimDaSemana, ordenarGrupo, semanaDe, zonas } from '../core/leagues';
 import { PARTIDAS_COLOCACAO } from '../core/rating';
-import type { PlayerRow } from '../db';
-import { entryOf, groupRows, lastClosedEntry, leagueCounts, leagueRows, linkOf, rankedPlayer } from '../ranked/store';
+import { credentialsOf, type PlayerRow } from '../db';
+import { entryOf, groupRows, lastClosedEntry, leagueCounts, leagueRows, linksOf, rankedPlayer } from '../ranked/store';
 
 /**
  * Rotas do ranked (o login com o Discord fica em routes/auth.ts, junto do Google e da senha):
- *   GET    /api/ranked/status          público: o ranked está aberto? (Discord configurado)
+ *   GET    /api/ranked/status          público: o ranked está aberto? (fila e salas configuradas)
  *   GET    /api/ranked/leaderboard?league=N   público: classificação de uma liga na semana
  *   GET    /api/ranked/me              situação do jogador: liga, colocação, grupo da semana
  *   POST   /api/ranked/queue           entra/continua na fila (bater a cada ~2 s)
  *   DELETE /api/ranked/queue           sai da fila
  *
- * O ranked exige a conta vinculada ao Discord: é o que dificulta contas extras.
+ * Qualquer conta joga o ranked; vincular o Discord (ou Google, ou senha) é opcional, só para entrar na conta.
  */
 
 export interface RankedEnv {
@@ -32,6 +32,7 @@ export interface RankedDeps {
 }
 
 const discordOn = (env: RankedEnv) => !!env.DISCORD_CLIENT_ID && !!env.DISCORD_CLIENT_SECRET;
+const rankedOn = (env: RankedEnv) => !!env.QUEUE && !!env.ROOMS;
 
 export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { player: PlayerRow | null } }>, deps: RankedDeps) {
   const err = (c: C, status: 400 | 401 | 403 | 409 | 429 | 503, error: string, extra: object = {}) => c.json({ error, ...extra }, status);
@@ -41,7 +42,7 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
   /** Público: o ranked já está aberto neste servidor? (o site troca o cartaz "em breve" pelo botão). */
   app.get('/api/ranked/status', (c) => {
     c.header('Cache-Control', 'public, max-age=60');
-    return c.json({ open: discordOn(c.env) && !!c.env.QUEUE && !!c.env.ROOMS });
+    return c.json({ open: rankedOn(c.env) });
   });
 
   /** Público: a liga inteira na semana (todos os grupos juntos), mais quantos jogadores há em cada liga. */
@@ -67,7 +68,8 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
     if (!player) return err(c, 401, 'token ausente ou inválido');
     const t = deps.now();
     const week = semanaDe(t);
-    const [link, rp] = await Promise.all([linkOf(c.env.DB, player.id, 'discord'), rankedPlayer(c.env.DB, player.id)]);
+    const [links, cred, rp] = await Promise.all([linksOf(c.env.DB, player.id), credentialsOf(c.env.DB, player.id), rankedPlayer(c.env.DB, player.id)]);
+    const link = links.find((l) => l.provider === 'discord');
     const entry = rp.league === null ? null : await entryOf(c.env.DB, week, player.id);
     let group: object | null = null;
     if (entry) {
@@ -81,8 +83,10 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
     const last = await lastClosedEntry(c.env.DB, player.id, week);
     c.header('Cache-Control', 'no-store');
     return c.json({
-      open: discordOn(c.env) && !!c.env.QUEUE && !!c.env.ROOMS,
+      open: rankedOn(c.env),
       discord: { configured: discordOn(c.env), linked: !!link, name: link?.name ?? null },
+      // Sem senha nem login externo, a conta vive só na chave deste navegador: o site sugere vincular um login.
+      hasLogin: !!cred?.passwordHash || links.length > 0,
       leagues: LIGAS,
       placement: { played: Math.min(rp.games, PARTIDAS_COLOCACAO), total: PARTIDAS_COLOCACAO, done: rp.league !== null },
       league: rp.league,
@@ -106,7 +110,6 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
     const player = c.get('player');
     if (!player) return err(c, 401, 'crie um apelido antes de jogar o ranked');
     if (!c.env.QUEUE || !c.env.ROOMS) return err(c, 503, 'o ranked está indisponível agora');
-    if (!(await linkOf(c.env.DB, player.id, 'discord'))) return err(c, 403, 'vincule seu Discord para jogar o ranked', { needsDiscord: true });
     const rp = await rankedPlayer(c.env.DB, player.id);
     const r = await queueCall(c, 'beat', { player: { playerId: player.id, nickname: player.nickname, rating: rp.rating, lastOpponent: rp.lastOpponent } });
     c.header('Cache-Control', 'no-store');
