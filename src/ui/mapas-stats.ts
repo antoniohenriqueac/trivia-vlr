@@ -69,7 +69,7 @@ export function calorHtml(s: Pick<MapasStats, 'rodadas'>, meus: PalpiteRede[] | 
     })
     .join('');
   return `<h3>Onde todo mundo marcou</h3>
-    <p class="fine muted"><span class="mp-leg mp-leg-certo"></span> lugar certo · <span class="mp-leg mp-leg-eu"></span> você · <span class="mp-leg mp-leg-pts"></span> outros jogadores</p>
+    <p class="fine muted"><span class="mp-leg mp-leg-certo"></span> lugar certo${meus?.some(Boolean) ? ' · <span class="mp-leg mp-leg-eu"></span> você' : ''} · <span class="mp-leg mp-leg-pts"></span> palpites de todos</p>
     <div class="mp-calor-grade">${cards}</div>`;
 }
 

@@ -280,7 +280,30 @@ export function mountMapasSemanal(root: HTMLElement, store: Store): () => void {
       }
       const d = r.data;
       // Palpite no mapa errado não vai para o minimapa certo.
-      const meus = d.meus ? d.meus.map((x) => (x.mapaErrado ? null : x.palpite)) : null;
+      const doServidor = d.meus ? d.meus.map((x) => (x.mapaErrado ? null : x.palpite)) : null;
+      // Reserva: o servidor não achou envio desta conta, mas este aparelho guardou os palpites daquela semana.
+      const guardados = st.semanal[semana]?.palpites ?? [];
+      const doAparelho =
+        !d.meus && guardados.some(Boolean)
+          ? d.rodadas.map((x, i) => {
+              const p = guardados[i];
+              return p && p.length === 3 && p[2] === x.mapa ? p : null;
+            })
+          : null;
+      const meus = doServidor ?? doAparelho;
+      const nick = getAccount()?.nickname;
+      const aviso = d.meu
+        ? ''
+        : doAparelho
+          ? `<p class="mp-sem-aviso">Não achamos um envio ${nick ? `da conta <b>${esc(nick)}</b>` : 'seu'} nesta semana no servidor. Os pontos amarelos são os palpites guardados <b>neste aparelho</b>${
+              doAparelho.some(Boolean) ? '' : ' (nenhum caiu no mapa certo)'
+            }.</p>`
+          : `<p class="mp-sem-aviso">${
+              nick
+                ? `A conta <b>${esc(nick)}</b> não tem envio na semana de ${formatDateBR(semana)}, por isso só aparecem as respostas.
+                  Se você jogou com outra conta, entre com ela para ver onde marcou. Se jogou nesta semana (de ${formatDateBR(addDays(semana, 7))}), o resultado sai quando ela virar.`
+                : 'Entre com o seu apelido para ver onde você marcou.'
+            }</p>`;
       const linhas = d.meus
         ? `<ol class="res-list">${d.meus
             .map(
@@ -294,6 +317,7 @@ export function mountMapasSemanal(root: HTMLElement, store: Store): () => void {
       el.innerHTML = `<section class="card mp-stats">
           <h2>Resultado da semana passada <span class="muted">· ${formatDateBR(semana)}</span></h2>
           ${d.meu ? `<p class="mp-st-lead">Você ficou em <b>${d.meu.rank}º</b> de ${formatPoints(d.jogadores)} com <b>${formatPoints(d.meu.raw)}</b> pts.</p>` : `<p class="mp-st-lead">${formatPoints(d.jogadores)} ${d.jogadores === 1 ? 'jogador' : 'jogadores'}.</p>`}
+          ${aviso}
           ${linhas}
           ${calorHtml({ rodadas: d.rodadas }, meus)}
           <p class="fine muted">Os pontos no mapa de calor são de quem acertou o mapa: ${d.rodadas.map((x, i) => `${i + 1}ª ${x.acertaramMapa}`).join(' · ')}.</p>

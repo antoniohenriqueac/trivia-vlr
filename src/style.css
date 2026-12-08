@@ -1408,6 +1408,7 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .mp-leg-certo { background: #5ddb94; }
 .mp-leg-eu { background: var(--warn); }
 .mp-leg-pts { background: rgba(255, 92, 92, 0.7); }
+.mp-sem-aviso { margin: 4px 0 14px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 14px; }
 .mp-creditos p { margin: 0 0 8px; }
 .mp-creditos p:last-child { margin-bottom: 0; }
 .mp-chat-form { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin: 16px 0; }

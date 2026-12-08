@@ -653,3 +653,15 @@ describe('relógio da rodada: pausar e continuar', () => {
     }
   });
 });
+
+describe('mapa de calor: legenda', () => {
+  it('"você" só aparece quando há palpite seu no mapa', async () => {
+    const { calorHtml } = await import('../src/ui/mapas-stats');
+    const rodada = { ...(publicoJson as any).mapas?.[0], mapa: 'ascent', x: 0.5, y: 0.5, palpites: [[0.4, 0.4]] } as any;
+    expect(calorHtml({ rodadas: [rodada] }, null)).not.toContain('mp-leg-eu');
+    expect(calorHtml({ rodadas: [rodada] }, [null])).not.toContain('mp-leg-eu');
+    const html = calorHtml({ rodadas: [rodada] }, [[0.41, 0.41, 'ascent']]);
+    expect(html).toContain('mp-leg-eu');
+    expect(html).toContain('mp-calor-eu');
+  });
+});

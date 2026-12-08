@@ -146,7 +146,7 @@ export function semanalRoutes(app: Hono<Env>, deps: SemanalDeps) {
       .bind(MODO_SEMANAL, semana)
       .all<{ nickname: string; raw_score: number }>();
     const m = await meu(db, c.get('player') as Player, semana);
-    c.header('Cache-Control', 'private, max-age=30');
+    c.header('Cache-Control', 'private, no-store'); // depende de quem pede (o token)
     return c.json({
       semana,
       fechada: sit === 'fechada',
@@ -195,7 +195,7 @@ export function semanalRoutes(app: Hono<Env>, deps: SemanalDeps) {
         meus = null;
       }
     }
-    c.header('Cache-Control', 'private, max-age=300');
+    c.header('Cache-Control', 'private, no-store'); // traz os palpites de quem pede: nada de cache por URL
     return c.json({
       semana,
       jogadores: await contar(db, semana),
