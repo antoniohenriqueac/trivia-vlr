@@ -181,7 +181,7 @@ describe('vínculo com o Discord', () => {
     const state = new URL(start.json.url).searchParams.get('state');
     expect((await call('GET', `/api/auth/discord/callback?error=access_denied&state=${state}`)).location).toMatch(/discord\/cancelado$/);
     env.DISCORD_CLIENT_SECRET = '';
-    expect((await call('GET', '/api/ranked/status')).json).toEqual({ open: true }) // o ranked não depende do Discord;
+    expect((await call('GET', '/api/ranked/status')).json).toEqual({ open: true }); // o ranked não depende do Discord
     expect((await call('POST', '/api/auth/discord/start', { token: p.token })).status).toBe(503);
   });
 });
