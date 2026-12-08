@@ -63,7 +63,7 @@ export interface RankedGroupRow {
 }
 
 export interface RankedMe {
-  /** O ranked está aberto neste servidor (fila + Discord configurados)? */
+  /** O ranked está aberto neste servidor (fila e salas configuradas)? */
   open: boolean;
   discord: { configured: boolean; linked: boolean; name: string | null };
   placement: { played: number; total: number; done: boolean };

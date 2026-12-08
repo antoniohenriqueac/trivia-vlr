@@ -14,10 +14,8 @@ import {
   mensagemDiscord,
   type LoginPendente,
   nomeLiga,
-  ouvirVoltaDiscord,
   queueBeat,
   queueLeave,
-  startDiscord,
   type RankedMe,
 } from '../online/ranked';
 import { esc } from './html';
@@ -61,7 +59,6 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   let entrar = codigoDeLogin(motivoDiscord);
   let pendente: LoginPendente | null = null;
   let aviso = motivoDiscord && !entrar ? mensagemDiscord(motivoDiscord) : null;
-  let pararDeOuvir: () => void = () => {};
   // A volta do Discord não fica no endereço (recarregar não repete o aviso).
   if (motivoDiscord) history.replaceState(null, '', '#/ranked');
 
@@ -166,36 +163,6 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       main.innerHTML = emBreve();
       return;
     }
-    if (!me.discord.linked) {
-      main.innerHTML = casca(`<h1>🏅 Ranked</h1>
-        <p class="lead">Duelo de Mapas valendo liga, de Ferro a Radiante. Para jogar valendo, vincule o seu Discord à conta <b>${esc(acc.nickname)}</b>.</p>
-        ${chips()}
-        <div class="rk-fila"><button class="btn primary big" data-act="rk-discord">Entrar com Discord</button>
-          <p class="feedback" role="status" data-rk-fb></p></div>
-        <p class="fine">O Discord serve só para garantir uma conta por pessoa no ranked: guardamos o id e o nome do seu Discord, nada mais
-          (sem e-mail, sem acesso a servidores ou mensagens). O seu apelido e os outros jogos continuam como estão.</p>
-        ${ligasLink()}
-        ${regrasHtml()}`);
-      main.querySelector<HTMLButtonElement>('[data-act="rk-discord"]')!.addEventListener('click', async (e) => {
-        const b = e.currentTarget as HTMLButtonElement;
-        b.disabled = true;
-        // A aba abre já no clique (senão o bloqueador de pop-up barra); o endereço do Discord vem depois.
-        const aba = window.open('about:blank', '_blank');
-        if (aba) aba.opener = null;
-        const r = await startDiscord();
-        if (!r.ok) {
-          aba?.close();
-          b.disabled = false;
-          main.querySelector<HTMLElement>('[data-rk-fb]')!.innerHTML = `<span class="bad">${esc(r.status === 0 ? 'Sem conexão com o servidor agora.' : r.error)}</span>`;
-          return;
-        }
-        // Pop-up bloqueado: o Discord abre nesta aba mesmo (a volta trata o resultado aqui).
-        if (!aba || aba.closed) return void (location.href = r.data.url);
-        aba.location.href = r.data.url;
-        esperarDiscord(r.data.url);
-      });
-      return;
-    }
     main.innerHTML = casca(`<h1>🏅 Ranked</h1>
       ${ultimaHtml(me)}
       ${situacaoHtml(me)}
@@ -206,26 +173,6 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       ${ligasLink()}
       ${regrasHtml()}`);
     wireFila();
-  }
-
-  /** O Discord abriu em outra aba: esta fica esperando a volta (que chega pelo canal). */
-  function esperarDiscord(url: string) {
-    pararDeOuvir();
-    pararDeOuvir = ouvirVoltaDiscord((motivo) => {
-      if (!alive) return;
-      pararDeOuvir();
-      pararDeOuvir = () => {};
-      entrar = codigoDeLogin(motivo);
-      pendente = null;
-      aviso = entrar ? null : mensagemDiscord(motivo);
-      window.focus();
-      void load();
-    });
-    const fila = main.querySelector<HTMLElement>('.rk-fila');
-    if (fila)
-      fila.innerHTML = `<p class="rk-fila-tit"><span class="rk-spin" aria-hidden="true"></span> Continue no Discord, na aba que abriu.</p>
-        <p class="muted">Quando terminar lá, esta tela atualiza sozinha.</p>
-        <a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Abrir o Discord de novo</a>`;
   }
 
   /** Esse Discord já tem conta: entrar nela neste aparelho, levando ou não o histórico do apelido atual. */
@@ -362,7 +309,6 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   else void load();
   return () => {
     alive = false;
-    pararDeOuvir();
     window.clearInterval(relogio);
     sairDaFila();
   };

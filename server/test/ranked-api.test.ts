@@ -181,18 +181,20 @@ describe('vínculo com o Discord', () => {
     const state = new URL(start.json.url).searchParams.get('state');
     expect((await call('GET', `/api/auth/discord/callback?error=access_denied&state=${state}`)).location).toMatch(/discord\/cancelado$/);
     env.DISCORD_CLIENT_SECRET = '';
-    expect((await call('GET', '/api/ranked/status')).json).toEqual({ open: false });
+    expect((await call('GET', '/api/ranked/status')).json).toEqual({ open: true }) // o ranked não depende do Discord;
     expect((await call('POST', '/api/auth/discord/start', { token: p.token })).status).toBe(503);
   });
 });
 
 describe('fila e partida ranked', () => {
-  it('a fila exige conta e Discord vinculado', async () => {
+  it('a fila exige conta, mas não o Discord', async () => {
     expect((await call('POST', '/api/ranked/queue')).status).toBe(401);
     const p = await newPlayer('Sem Discord');
     const r = await call('POST', '/api/ranked/queue', { token: p.token });
-    expect(r.status).toBe(403);
-    expect(r.json.needsDiscord).toBe(true);
+    expect(r.status).toBe(200);
+    expect(r.json).toMatchObject({ status: 'waiting', inQueue: 1 });
+    const me = await call('GET', '/api/ranked/me', { token: p.token });
+    expect(me.json).toMatchObject({ open: true, discord: { linked: false } });
   });
 
   it('novato: situação inicial (colocação 0/10, sem liga, sem grupo)', async () => {
