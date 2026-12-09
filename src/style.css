@@ -1704,12 +1704,8 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .cam-tit { font-size: 1.15rem; margin: 10px 0 2px; }
 .cam-ok { color: #34d399; }
 .cam-pend { color: var(--warn); }
-.cam-mm { position: relative; aspect-ratio: 1; border-radius: 12px; background: #0b0d12; cursor: crosshair; user-select: none; }
-.cam-mm img { width: 100%; height: 100%; display: block; pointer-events: none; }
-.cam-dot { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 2px solid #111; pointer-events: none; }
-.cam-dot.cam-camera { width: 18px; height: 18px; margin: -9px 0 0 -9px; }
-.cam-callout { background: var(--warn); }
-.cam-camera { background: #34d399; }
+.cam-callout { background: #3b8fe0; }
+.cam-camera { background: var(--mp-palpite, var(--warn)); }
 .cam-legenda { display: flex; gap: 14px; font-size: 0.82rem; color: var(--muted); margin: 8px 0; }
 .cam-legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
 .cam-acoes { display: flex; flex-wrap: wrap; gap: 8px; }

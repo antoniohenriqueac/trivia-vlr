@@ -51,7 +51,8 @@ export function minimapaHtml(mapa: MapaInfo, src: string, extra = ''): string {
 
 export function montarMinimapa(
   el: HTMLElement,
-  opts: { onPalpite?: (p: Ponto) => void; onConfirmar?: () => void } = {},
+  /** `fixas`: marcadores que ficam sempre no mapa, junto com o palpite (ex.: o callout em #/cameras). */
+  opts: { onPalpite?: (p: Ponto) => void; onConfirmar?: () => void; fixas?: Marca[] } = {},
 ): Minimapa {
   const camada = el.querySelector<HTMLElement>('[data-zoom]')!;
   const marcas = el.querySelector<HTMLElement>('[data-marcas]')!;
@@ -86,7 +87,7 @@ export function montarMinimapa(
       m.rotulo ? `<span class="mp-pin-rot">${esc(m.rotulo)}</span>` : ''
     }</span>`;
   function desenharPalpite() {
-    marcas.innerHTML = palpite ? pin({ p: palpite, tipo: 'palpite' }) : '';
+    marcas.innerHTML = (opts.fixas ?? []).map(pin).join('') + (palpite ? pin({ p: palpite, tipo: 'palpite' }) : '');
     linhas.innerHTML = '';
   }
 
@@ -215,6 +216,7 @@ export function montarMinimapa(
   el.querySelector('[data-ctrl]')!.addEventListener('click', ctrl);
   window.addEventListener('resize', onResize);
   aplicar();
+  if (opts.fixas?.length) desenharPalpite();
 
   return {
     setPalpite(p) {
