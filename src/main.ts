@@ -34,7 +34,7 @@ import { RODADAS_DIARIA, computeMMStats } from './game/maiormenor';
 import { MAX_TENTATIVAS } from './game/top5';
 import { DIFICULDADES, RODADAS_MAPAS, isDificuldade, type Dificuldade, type Variante } from './game/mapas';
 import { modesMenu } from './ui/modes';
-import { hubStatsSlot, isOwner, mountHubStats, mountNumbersPage } from './ui/numeros';
+import { isOwner, mountNumbersPage } from './ui/numeros';
 import { mountCamerasPage } from './ui/cameras';
 import { gameName, navHtml, subnavHtml } from './ui/nav';
 import { annotateTriviaRounds, annotateTriviaStats, mountRankingPage, mountRankingPanel } from './ui/ranking';
@@ -104,9 +104,7 @@ function viewHub() {
       ${modesMenu(store, t)}
       ${rankedTeaserHtml()}
       ${onlineEnabled() ? '<p class="hub-rank"><a class="btn" href="#/ranking">🏆 Ranking global</a></p>' : ''}
-      ${hubStatsSlot()}
     </section>`;
-  cleanup = mountHubStats(main);
   void ativarCartazRanked(main);
 }
 

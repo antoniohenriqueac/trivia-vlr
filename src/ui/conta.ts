@@ -33,6 +33,7 @@ import { emblemaHtml, getRankedMe, nomeLiga, rankedOpen } from '../online/ranked
 import { esc } from './html';
 import { renameForm, wireRenameForm } from './ranking';
 import { confirmar } from './confirmar';
+import { isOwner } from './numeros';
 
 /**
  * "Minha conta" (#/conta), aberta ao clicar no apelido no topo.
@@ -416,6 +417,7 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
         </div>
       </div>
 
+      ${isOwner() ? '<div class="conta-bloco conta-dono"><h2>🔒 Só para você</h2><p class="hero-actions"><a class="btn small" href="#/numeros">📊 Números do site</a><a class="btn small" href="#/cameras">📷 Marcar câmeras</a></p></div>' : ''}
       <div class="conta-bloco" data-conta-ranked hidden></div>
 
       <div class="conta-bloco">

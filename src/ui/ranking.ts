@@ -275,22 +275,33 @@ export function rankingVsRankedHtml(): string {
 }
 
 /** `focoEu`: veio de "ver no ranking" (Minha conta) — rola até a sua linha e destaca. */
-export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug?: string, duelSlug?: string, focoEu = false): () => void {
-  const { tab, per, duel } = rankingTabs(tabSlug, periodSlug, duelSlug);
-  let alive = true;
-  // Três escolhas, cada uma num controle segmentado com rótulo: tipo (Diárias | 1x1), jogo e período.
-  const seg = (rot: string, ops: { href: string; label: string; on: boolean }[], cls = '') =>
-    `<div class="rk-seg-grupo ${cls}"><span class="rk-seg-rot" aria-hidden="true">${rot}</span><nav class="rk-seg" aria-label="${rot}">${ops
-      .map((o) => `<a class="rk-seg-op" href="${o.href}"${o.on ? ' aria-current="true"' : ''}>${esc(o.label)}</a>`)
-      .join('')}</nav></div>`;
-  const tipoHtml = seg(
+/** Controle segmentado com rótulo (tipo de ranking, jogo, período). */
+const seg = (rot: string, ops: { href: string; label: string; on: boolean }[], cls = '') =>
+  `<div class="rk-seg-grupo ${cls}"><span class="rk-seg-rot" aria-hidden="true">${rot}</span><nav class="rk-seg" aria-label="${rot}">${ops
+    .map((o) => `<a class="rk-seg-op" href="${o.href}"${o.on ? ' aria-current="true"' : ''}>${esc(o.label)}</a>`)
+    .join('')}</nav></div>`;
+
+/** "Ranking de": Diárias | 1x1 | Competitivo. Também no topo do ranking das ligas (#/ranked/ligas). */
+export function rankingTipoHtml(atual: 'diarias' | '1x1' | 'competitivo', href: { diarias?: string; duelo?: string } = {}): string {
+  return seg(
     'Ranking de',
     [
-      { href: `#/ranking/${tab.duel ? 'geral' : tab.slug}/${per.slug}`, label: '📅 Diárias', on: !tab.duel },
-      { href: `#/ranking/1x1/${per.slug}/${duel.slug}`, label: '⚔️ 1x1', on: !!tab.duel },
+      { href: href.diarias ?? '#/ranking', label: '📅 Diárias', on: atual === 'diarias' },
+      { href: href.duelo ?? '#/ranking/1x1', label: '⚔️ 1x1', on: atual === '1x1' },
+      { href: '#/ranked/ligas', label: '🏅 Competitivo', on: atual === 'competitivo' },
     ],
     'rk-seg-tipo',
   );
+}
+
+export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug?: string, duelSlug?: string, focoEu = false): () => void {
+  const { tab, per, duel } = rankingTabs(tabSlug, periodSlug, duelSlug);
+  let alive = true;
+  // Três escolhas, cada uma num controle segmentado com rótulo: tipo (Diárias | 1x1 | Competitivo), jogo e período.
+  const tipoHtml = rankingTipoHtml(tab.duel ? '1x1' : 'diarias', {
+    diarias: `#/ranking/${tab.duel ? 'geral' : tab.slug}/${per.slug}`,
+    duelo: `#/ranking/1x1/${per.slug}/${duel.slug}`,
+  });
   const jogoHtml = tab.duel
     ? seg('Jogo', DUEL_MODES.map((d) => ({ href: `#/ranking/1x1/${per.slug}/${d.slug}`, label: d.label, on: d === duel })))
     : seg('Jogo', TABS.filter((t) => !t.duel).map((t) => ({ href: `#/ranking/${t.slug}/${per.slug}`, label: t.short ?? t.label, on: t === tab })));

@@ -58,28 +58,9 @@ const num = (n: number) => `<b data-count="${n}">${formatPoints(n)}</b>`;
 
 // ---------------------------------------------------------------- faixa do hub
 
-/** Só o dono do site vê os números: a linha no hub e a página #/numeros (o servidor também confere). */
+/** Só o dono do site vê os números: a página #/numeros (link na conta) (o servidor também confere). */
 const OWNER_NICK = 'opalatv';
 export const isOwner = () => getAccount()?.nickname.toLowerCase() === OWNER_NICK;
-
-/** Linha discreta no rodapé do hub: começa escondida e só aparece se a API responder. */
-export const hubStatsSlot = () => (onlineEnabled() && isOwner() ? '<a class="pulse" href="#/numeros" data-hub-stats hidden></a>' : '');
-
-export function mountHubStats(root: HTMLElement): () => void {
-  const slot = root.querySelector<HTMLAnchorElement>('[data-hub-stats]');
-  if (!slot) return () => {};
-  let alive = true;
-  void getPublicStats().then((r) => {
-    if (!alive || !r.ok || r.data.totals.matches <= 0) return; // fora do ar (ou ainda sem partidas): some
-    const s = r.data;
-    slot.textContent = hubStatsText(s);
-    slot.setAttribute('aria-label', `${hubStatsText(s)}. Ver os números do Trivia VLR`);
-    slot.hidden = false;
-  });
-  return () => {
-    alive = false;
-  };
-}
 
 // ---------------------------------------------------------------- gráfico
 

@@ -944,15 +944,8 @@ main { flex: 1; width: 100%; max-width: 960px; margin: 0 auto; padding: 24px 16p
 }
 
 /* ============================================================
-   Números (faixa do hub + #/numeros) e troca de apelido
+   Números (#/numeros) e troca de apelido
    ============================================================ */
-.pulse {
-  display: block; width: fit-content; margin: 28px auto 0; padding: 2px 4px;
-  color: var(--faint); font-size: 12px; text-decoration: none; opacity: 0.75;
-  font-variant-numeric: tabular-nums; transition: color 0.15s, opacity 0.15s;
-}
-.pulse:hover, .pulse:focus-visible { color: var(--muted); opacity: 1; }
-
 .nm h1 { margin-bottom: 18px; }
 .nm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
 .nm-card {
@@ -1007,7 +1000,7 @@ main { flex: 1; width: 100%; max-width: 960px; margin: 0 auto; padding: 24px 16p
 .rk-me .rk-form { margin-top: 8px; }
 .rk-me .link-btn { margin-left: 6px; font-size: inherit; }
 .rk-saved { color: var(--t-comum); font-weight: 600; margin-left: 6px; }
-.pulse[hidden], .ch-tip[hidden] { display: none; }
+.ch-tip[hidden] { display: none; }
 /* No celular o SVG encolhe ~45%: compensa o texto para ficar legível. */
 @media (max-width: 520px) {
   .ch-axis { font-size: 22px; }
