@@ -89,11 +89,15 @@ export function mountStreamLobby(main: HTMLElement): () => void {
     </ul>
     <div data-create></div>
     <div data-mine></div>
-    <form class="guess live-code-form" autocomplete="off" data-join>
-      <label class="sr-only" for="stream-code">Código da live</label>
-      <input id="stream-code" type="text" placeholder="Vai palpitar? Código da live" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" />
-      <button class="btn" type="submit">Palpitar</button>
-    </form>
+    <div class="live-join">
+      <p class="live-join-tit"><b>É viewer?</b> Entre na live de alguém para votar</p>
+      <p class="fine">O streamer mostra na tela um código de 6 letras e números. Digite aqui (ou use o link que ele passar no chat).</p>
+      <form class="guess live-code-form" autocomplete="off" data-join>
+        <label class="sr-only" for="stream-code">Código da live</label>
+        <input id="stream-code" type="text" placeholder="Ex.: K7Q2MX" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" />
+        <button class="btn" type="submit">Entrar</button>
+      </form>
+    </div>
     <p class="feedback" role="status" data-fb></p>
   </section>`;
   const box = main.querySelector<HTMLElement>('[data-create]')!;
