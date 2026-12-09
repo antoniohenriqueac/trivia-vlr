@@ -36,6 +36,7 @@ import { DIFICULDADES, RODADAS_MAPAS, isDificuldade, type Dificuldade, type Vari
 import { modesMenu } from './ui/modes';
 import { isOwner, mountNumbersPage } from './ui/numeros';
 import { mountCamerasPage } from './ui/cameras';
+import { mountDetalhesPage } from './ui/detalhes';
 import { gameName, navHtml, subnavHtml } from './ui/nav';
 import { annotateTriviaRounds, annotateTriviaStats, mountRankingPage, mountRankingPanel } from './ui/ranking';
 import { mountApoie } from './ui/apoie';
@@ -1245,6 +1246,9 @@ function route() {
   } else if (a === 'cameras' && !b && isOwner()) {
     setTitle('Marcar câmeras');
     cleanup = mountCamerasPage(main);
+  } else if (a === 'detalhes' && !b && isOwner()) {
+    setTitle('Marcar detalhes');
+    cleanup = mountDetalhesPage(main);
   } else if (a === 'estatisticas') viewStats();
   else if (a === 'como-jogar') viewHelp();
   else if (a === 'apoie' && !b) {

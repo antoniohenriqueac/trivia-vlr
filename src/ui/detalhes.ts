@@ -1,0 +1,391 @@
+import { getDetalhes, onlineEnabled, setCamera, setDetalhe, type DetalheFoto, type DetalhesView, type FotoDetalhes } from '../online/api';
+import { DIFICULDADES, type Ponto } from '../game/mapas';
+import { esc } from './html';
+import { urlAsset } from './mapas';
+import { minimapaHtml, montarMinimapa, type Minimapa } from './minimapa';
+
+/**
+ * #/detalhes — só o dono do site: marca em cada foto do modo Mapas um DETALHE (um ponto na foto)
+ * e o lugar dele no minimapa. O recorte com zoom vai ficar em volta do detalhe, e o jogo vai
+ * pontuar o lugar do detalhe (o que o jogador vê) em vez do lugar da câmera.
+ *
+ * Por enquanto é só a ferramenta: o jogo NÃO usa nada daqui, e as fotos novas não entram em sorteio.
+ *
+ * Fluxo: a mira começa no centro da foto (clique na foto para mover) e o mapa já mostra uma
+ * sugestão (o marcador do callout na wiki). Se a sugestão está certa, Enter confirma e vai para
+ * a próxima pendente; se não, um clique no mapa salva o lugar certo. Fotos novas não têm
+ * sugestão: o clique é obrigatório. Dá para marcar até 3 detalhes por foto e também a câmera.
+ */
+const ZOOM = DIFICULDADES.dificil.zoom;
+type Alvo = 'detalhe' | 'camera';
+type Tipo = '' | 'jogo' | 'novas';
+
+export function mountDetalhesPage(main: HTMLElement): () => void {
+  main.innerHTML = `<section class="card cam-page det-page">
+    <p class="eyebrow">Mapas · só para você</p>
+    <h1>🎯 Marcar detalhes</h1>
+    <div data-det aria-live="polite"><p class="muted">Carregando…</p></div>
+  </section>`;
+  const box = main.querySelector<HTMLElement>('[data-det]')!;
+  if (!onlineEnabled()) {
+    box.innerHTML = '<p class="muted">Precisa do servidor do Trivia VLR.</p>';
+    return () => {};
+  }
+  let alive = true;
+  let view: DetalhesView | null = null;
+  let visiveis: FotoDetalhes[] = [];
+  let i = 0;
+  let filtroMapa = '';
+  let tipo: Tipo = '';
+  let soPendentes = true;
+  let slot = 0;
+  let alvo: Alvo = 'detalhe';
+  let msg = '';
+  let mm: Minimapa | null = null;
+  /** Mira (ponto na foto) e lugar no mapa do slot aberto; `sugerido` = o lugar ainda é só a sugestão. */
+  let mira: Ponto = { x: 0.5, y: 0.5 };
+  let lugar: Ponto | null = null;
+  let sugerido = false;
+  let salvarDepois: number | undefined;
+
+  const mapaDe = (id: string) => view!.mapas.find((m) => m.id === id)!;
+  const det = (f: FotoDetalhes, s = slot): DetalheFoto | undefined => f.detalhes.find((d) => d.slot === s);
+  /** Resolvida = o primeiro detalhe foi marcado, ou a foto foi dada como sem detalhe / descartada. */
+  const resolvida = (f: FotoDetalhes) => !!det(f, 0);
+  const estadoTxt = (f: FotoDetalhes) => {
+    const d0 = det(f, 0);
+    const n = f.detalhes.filter((d) => d.estado === 'ok').length;
+    const base = f.nova ? '<b class="det-nova">foto nova · fora do jogo</b>' : 'foto do jogo';
+    const st = !d0
+      ? '<span>pendente</span>'
+      : d0.estado === 'sem'
+        ? '<b class="cam-pend">sem detalhe bom (vale a câmera)</b>'
+        : d0.estado === 'descartada'
+          ? '<b class="cam-pend">descartada</b>'
+          : `<b class="cam-ok">${n} detalhe${n === 1 ? '' : 's'} marcado${n === 1 ? '' : 's'}</b>`;
+    return `${base} · ${st}${f.camera ? '' : ' · <span>sem câmera</span>'}`;
+  };
+  const resumoTxt = () => {
+    const fs = view!.fotos;
+    const jogo = fs.filter((f) => !f.nova);
+    const novas = fs.filter((f) => f.nova);
+    const ok = (l: FotoDetalhes[]) => l.filter((f) => det(f, 0)?.estado === 'ok').length;
+    return `Fotos do jogo: <b>${ok(jogo)}</b> de ${jogo.length} com detalhe · Fotos novas: <b>${ok(novas)}</b> de ${novas.length} com detalhe,
+      ${novas.filter((f) => det(f, 0)?.estado === 'descartada').length} descartadas.
+      <b>Nada disto vale no jogo ainda.</b>`;
+  };
+
+  /** Recorte que o jogador veria (zoom do Difícil), centrado na mira e preso dentro da foto. */
+  function recorte() {
+    const w = 1 / ZOOM;
+    const c = (v: number) => Math.min(1 - w, Math.max(0, v - w / 2));
+    return { x: c(mira.x), y: c(mira.y), w };
+  }
+  const pct = (n: number) => `${Math.round(n * 1e4) / 1e2}%`;
+  function desenharFoto() {
+    const r = recorte();
+    const miraEl = box.querySelector<HTMLElement>('[data-det-mira]');
+    const ret = box.querySelector<HTMLElement>('[data-det-ret]');
+    const prev = box.querySelector<HTMLElement>('[data-det-previa] img');
+    if (miraEl) Object.assign(miraEl.style, { left: pct(mira.x), top: pct(mira.y) });
+    if (ret) Object.assign(ret.style, { left: pct(r.x), top: pct(r.y), width: pct(r.w), height: pct(r.w) });
+    if (prev) Object.assign(prev.style, { left: pct(-r.x * ZOOM), top: pct(-r.y * ZOOM) });
+  }
+  function atualizarTextos() {
+    const f = visiveis[i];
+    const set = (sel: string, html: string) => {
+      const el = box.querySelector(sel);
+      if (el) el.innerHTML = html;
+    };
+    set('[data-det-resumo]', resumoTxt());
+    if (f) set('[data-det-estado]', estadoTxt(f));
+    set('[data-det-msg]', esc(msg));
+    set(
+      '[data-det-dica]',
+      alvo === 'camera'
+        ? 'Clique no mapa <b>onde a câmera estava</b>.'
+        : sugerido
+          ? 'O ponto amarelo é a <b>sugestão</b> (o callout da wiki). Se é ali que a mira aponta, aperte <kbd>Enter</kbd>. Se não, clique no lugar certo.'
+          : lugar
+            ? 'Detalhe salvo. Clique de novo no mapa para corrigir, ou <kbd>Enter</kbd> para a próxima.'
+            : 'Clique no mapa <b>onde fica o que a mira está apontando</b>.',
+    );
+    box.querySelector('[data-det-apagar]')?.toggleAttribute('hidden', !f || !det(f));
+    box.querySelector<HTMLButtonElement>('[data-det-ok]')?.toggleAttribute('disabled', !lugar && alvo === 'detalhe');
+    box.querySelectorAll<HTMLElement>('[data-det-slot]').forEach((b) => {
+      const s = Number(b.dataset.detSlot);
+      b.classList.toggle('det-slot-ok', !!f && det(f, s)?.estado === 'ok');
+    });
+  }
+
+  function filtrar(manterId?: string) {
+    visiveis = view!.fotos.filter(
+      (f) => (!filtroMapa || f.mapa === filtroMapa) && (!tipo || (tipo === 'novas') === f.nova) && (!soPendentes || !resolvida(f) || f.id === manterId),
+    );
+    const k = manterId ? visiveis.findIndex((f) => f.id === manterId) : -1;
+    i = k >= 0 ? k : Math.min(i, Math.max(0, visiveis.length - 1));
+    abrir();
+  }
+
+  /** Carrega o slot aberto da foto atual: o que está salvo, ou a mira no centro + a sugestão. */
+  function abrir(manterSlot = false) {
+    if (!manterSlot) {
+      slot = 0;
+      alvo = 'detalhe';
+    }
+    const f = visiveis[i];
+    const d = f ? det(f) : undefined;
+    if (d?.estado === 'ok') {
+      mira = { x: d.fx!, y: d.fy! };
+      lugar = { x: d.x!, y: d.y! };
+      sugerido = false;
+    } else {
+      mira = { x: 0.5, y: 0.5 };
+      // Sugestão só no primeiro detalhe de uma foto pendente: o callout é o lugar que a foto mostra.
+      sugerido = !!f?.callout && slot === 0 && !d;
+      lugar = sugerido ? f!.callout : null;
+    }
+    render();
+  }
+
+  function render() {
+    if (!alive || !view) return;
+    mm?.destroy();
+    mm = null;
+    const f = visiveis[i];
+    const sel = (v: string, atual: string) => (v === atual ? ' selected' : '');
+    const resumo = `<p class="cam-resumo" data-det-resumo>${resumoTxt()}</p>`;
+    const filtros = `<div class="cam-filtros">
+      <select data-det-mapa aria-label="Mapa"><option value="">Todos os mapas</option>${view.mapas
+        .map((m) => `<option value="${esc(m.id)}"${sel(m.id, filtroMapa)}>${esc(m.nome)}</option>`)
+        .join('')}</select>
+      <select data-det-tipo aria-label="Quais fotos"><option value="">Todas as fotos</option><option value="jogo"${sel('jogo', tipo)}>Só as do jogo</option><option value="novas"${sel('novas', tipo)}>Só as novas</option></select>
+      <label><input type="checkbox" data-det-pend${soPendentes ? ' checked' : ''} /> só pendentes</label>
+      <span class="muted">${visiveis.length ? `foto ${i + 1} de ${visiveis.length}` : ''}</span>
+    </div>`;
+    if (!f) {
+      box.innerHTML = `${resumo}${filtros}<p class="lead">Nada pendente neste filtro 🎉</p>`;
+      wire();
+      return;
+    }
+    const m = mapaDe(f.mapa);
+    const slots = Array.from({ length: view.slots }, (_, s) => `<button type="button" class="btn small det-slot${s === slot ? ' det-slot-atual' : ''}" data-det-slot="${s}"${s > 0 && det(f, 0)?.estado !== 'ok' ? ' disabled' : ''}>Detalhe ${s + 1}</button>`).join('');
+    box.innerHTML = `${resumo}${filtros}
+      <div class="cam-grid">
+        <div>
+          <div class="det-foto" data-det-foto title="Clique para mover a mira">
+            <img src="${esc(urlAsset(f.foto))}" width="1280" height="720" alt="Foto: ${esc(f.nome)}" draggable="false" />
+            <div class="det-ret" data-det-ret></div><div class="det-mira" data-det-mira></div>
+          </div>
+          <h2 class="cam-tit">${esc(f.nome)} · ${esc(m.nome)}</h2>
+          <p class="muted" data-det-estado>${estadoTxt(f)}</p>
+          <div class="det-previa-linha">
+            <div class="det-previa" data-det-previa><img src="${esc(urlAsset(f.foto))}" alt="O recorte que o jogador veria" draggable="false" /></div>
+            <p class="fine muted"><b>O que o jogador vai ver</b> no zoom ${String(ZOOM).replace('.', ',')}× (o retângulo tracejado). Clique na foto para mover a mira
+              até algo reconhecível. <a href="${esc(urlAsset(f.foto))}" target="_blank" rel="noopener">Abrir a foto inteira</a>.</p>
+          </div>
+        </div>
+        <div>
+          <div class="det-slots">${slots}
+            <label class="det-alvo"><input type="checkbox" data-det-camera${alvo === 'camera' ? ' checked' : ''} /> marcar a câmera</label>
+          </div>
+          ${minimapaHtml(m, urlAsset(m.minimapa))}
+          <p class="cam-legenda"><span><i class="cam-camera"></i>${alvo === 'camera' ? 'câmera' : 'detalhe'}</span><span><i class="cam-callout"></i>${alvo === 'camera' ? 'detalhe' : 'câmera'}</span></p>
+          <p class="fine" data-det-dica></p>
+          <p class="fine" role="status" data-det-msg></p>
+          <div class="cam-acoes">
+            <button class="btn primary" data-det-ok>✓ Confirmar e próxima</button>
+            <button class="btn" data-det-ant${i === 0 ? ' disabled' : ''}>← Anterior</button>
+            <button class="btn" data-det-pular>Pular →</button>
+            <button class="btn" data-det-sem>${f.nova ? 'Descartar foto' : 'Sem detalhe bom'}</button>
+            <button class="btn" data-det-apagar hidden>Apagar este detalhe</button>
+          </div>
+          <p class="fine muted"><kbd>Enter</kbd> confirma e vai para a próxima · <kbd>←</kbd>/<kbd>→</kbd> navegam sem salvar · <kbd>Delete</kbd> apaga.
+            No mapa: <kbd>+</kbd>/<kbd>−</kbd> ou roda do mouse dão zoom, e com zoom dá para arrastar.</p>
+        </div>
+      </div>`;
+    const outro = alvo === 'camera' ? lugar : f.camera;
+    mm = montarMinimapa(box.querySelector<HTMLElement>('[data-minimapa]')!, {
+      fixas: outro && !(alvo === 'camera' && sugerido) ? [{ p: outro, tipo: 'outro' }] : [],
+      onPalpite: (p) => marcarDepois(f, p),
+      onConfirmar: confirmar,
+    });
+    const meu = alvo === 'camera' ? f.camera : lugar;
+    if (meu) mm.setPalpite(meu);
+    desenharFoto();
+    atualizarTextos();
+    wire();
+  }
+
+  /** Clique no mapa: salva com um respiro (as setas do teclado mexem o ponto várias vezes seguidas). */
+  function marcarDepois(f: FotoDetalhes, p: Ponto) {
+    if (alvo === 'camera') f.camera = p;
+    else {
+      lugar = p;
+      sugerido = false;
+    }
+    atualizarTextos();
+    clearTimeout(salvarDepois);
+    const a = alvo;
+    salvarDepois = window.setTimeout(() => {
+      salvarDepois = undefined;
+      void (a === 'camera' ? salvarCamera(f, p) : salvarDetalhe(f));
+    }, 350);
+  }
+
+  const erro = (e: string) => `Não salvou: ${e}. Tente de novo.`;
+  async function salvarCamera(f: FotoDetalhes, p: Ponto) {
+    const r = await setCamera(f.id, p);
+    if (!alive) return;
+    msg = r.ok ? '' : erro(r.error);
+    if (visiveis[i] === f) atualizarTextos();
+  }
+  /** Grava o slot aberto com a mira e o lugar atuais. */
+  async function salvarDetalhe(f: FotoDetalhes, s = slot, m = mira, l = lugar) {
+    if (!l) return;
+    f.detalhes = [...f.detalhes.filter((d) => d.slot !== s), { slot: s, estado: 'ok' as const, fx: m.x, fy: m.y, x: l.x, y: l.y }].sort((a, b) => a.slot - b.slot);
+    if (visiveis[i] === f) atualizarTextos();
+    const r = await setDetalhe(f.id, s, { estado: 'ok', fx: m.x, fy: m.y, x: l.x, y: l.y });
+    if (!alive) return;
+    msg = r.ok ? '' : erro(r.error);
+    if (visiveis[i] === f) atualizarTextos();
+  }
+  async function marcarEstado(f: FotoDetalhes, estado: 'sem' | 'descartada' | 'apagada', s = slot) {
+    clearTimeout(salvarDepois);
+    salvarDepois = undefined;
+    f.detalhes = f.detalhes.filter((d) => d.slot !== s);
+    if (estado !== 'apagada') f.detalhes = [{ slot: s, estado, fx: null, fy: null, x: null, y: null }, ...f.detalhes];
+    const r = await setDetalhe(f.id, s, { estado });
+    if (!alive) return;
+    msg = r.ok ? '' : erro(r.error);
+    if (visiveis[i] === f) atualizarTextos();
+  }
+
+  /** Um salvamento pendente (ou a mira movida depois de salvo) é gravado antes de trocar de foto. */
+  function flush() {
+    const f = visiveis[i];
+    const pendente = salvarDepois !== undefined;
+    clearTimeout(salvarDepois);
+    salvarDepois = undefined;
+    if (!f) return;
+    if (pendente && alvo === 'camera' && f.camera) void salvarCamera(f, f.camera);
+    const d = det(f);
+    const mudou = d?.estado === 'ok' && lugar && (d.fx !== mira.x || d.fy !== mira.y || d.x !== lugar.x || d.y !== lugar.y);
+    if (alvo === 'detalhe' && lugar && !sugerido && (pendente || mudou)) void salvarDetalhe(f);
+  }
+  function ir(k: number) {
+    msg = '';
+    flush();
+    i = Math.max(0, Math.min(visiveis.length - 1, k));
+    abrir();
+  }
+  /** Enter / "Confirmar e próxima": aceita a sugestão (se ainda for só sugestão), salva e segue. */
+  function confirmar() {
+    const f = visiveis[i];
+    if (!f) return;
+    if (alvo === 'detalhe') {
+      if (!lugar) {
+        msg = 'Clique no mapa primeiro: esta foto não tem sugestão de lugar.';
+        atualizarTextos();
+        return;
+      }
+      clearTimeout(salvarDepois);
+      salvarDepois = undefined;
+      sugerido = false;
+      void salvarDetalhe(f);
+    } else flush();
+    msg = '';
+    if (soPendentes) filtrar(visiveis[i + 1]?.id);
+    else {
+      i = Math.min(visiveis.length - 1, i + 1);
+      abrir();
+    }
+  }
+
+  function wire() {
+    const on = <E extends Element>(s: string, ev: string, fn: (el: E, e: Event) => void) => box.querySelector<E>(s)?.addEventListener(ev, (e) => fn(e.currentTarget as E, e));
+    on<HTMLSelectElement>('[data-det-mapa]', 'change', (el) => {
+      flush();
+      filtroMapa = el.value;
+      i = 0;
+      filtrar();
+    });
+    on<HTMLSelectElement>('[data-det-tipo]', 'change', (el) => {
+      flush();
+      tipo = el.value as Tipo;
+      i = 0;
+      filtrar();
+    });
+    on<HTMLInputElement>('[data-det-pend]', 'change', (el) => {
+      flush();
+      soPendentes = el.checked;
+      filtrar(visiveis[i]?.id);
+    });
+    on<HTMLElement>('[data-det-foto]', 'click', (el, e) => {
+      const r = el.getBoundingClientRect();
+      const ev = e as MouseEvent;
+      const c = (n: number) => Math.round(Math.min(1, Math.max(0, n)) * 1e4) / 1e4;
+      mira = { x: c((ev.clientX - r.left) / r.width), y: c((ev.clientY - r.top) / r.height) };
+      desenharFoto();
+    });
+    on<HTMLInputElement>('[data-det-camera]', 'change', (el) => {
+      flush();
+      alvo = el.checked ? 'camera' : 'detalhe';
+      render();
+    });
+    box.querySelectorAll<HTMLElement>('[data-det-slot]').forEach((b) =>
+      b.addEventListener('click', () => {
+        flush();
+        slot = Number(b.dataset.detSlot);
+        alvo = 'detalhe';
+        abrir(true);
+      }),
+    );
+    on('[data-det-ok]', 'click', confirmar);
+    on('[data-det-ant]', 'click', () => ir(i - 1));
+    on('[data-det-pular]', 'click', () => ir(i + 1));
+    on('[data-det-sem]', 'click', () => {
+      const f = visiveis[i];
+      void marcarEstado(f, f.nova ? 'descartada' : 'sem', 0);
+      if (soPendentes) filtrar(visiveis[i + 1]?.id);
+      else ir(i + 1);
+    });
+    on('[data-det-apagar]', 'click', apagar);
+  }
+  function apagar() {
+    const f = visiveis[i];
+    if (!f || !det(f)) return;
+    void marcarEstado(f, 'apagada');
+    abrir(true);
+  }
+
+  const onKey = (e: KeyboardEvent) => {
+    if (!view || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement) return;
+    // Dentro do minimapa, setas/Enter/+/− são dele (mover o ponto, confirmar, zoom).
+    if ((e.target as HTMLElement).closest?.('[data-minimapa]')) return;
+    if (e.key === 'Enter') confirmar();
+    else if (e.key === 'ArrowRight') ir(i + 1);
+    else if (e.key === 'ArrowLeft') ir(i - 1);
+    else if (e.key === 'Delete' || e.key === 'Backspace') apagar();
+    else return;
+    e.preventDefault();
+  };
+  document.addEventListener('keydown', onKey);
+
+  void getDetalhes().then((r) => {
+    if (!alive) return;
+    if (!r.ok) {
+      box.innerHTML = `<p class="muted">${r.status === 403 || r.status === 401 ? 'Só o dono do site marca os detalhes.' : `Não carregou: ${esc(r.error)}`}</p>`;
+      return;
+    }
+    view = r.data;
+    filtrar();
+  });
+
+  return () => {
+    flush();
+    mm?.destroy();
+    alive = false;
+    document.removeEventListener('keydown', onKey);
+  };
+}

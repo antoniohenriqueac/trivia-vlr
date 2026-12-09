@@ -235,6 +235,22 @@ describe('mapas: dados (gabarito em server/data, só a lista de mapas no site)',
     expect(readFileSync('server/data/mapas.json', 'utf8')).not.toMatch(/https?:\/\//);
   });
 
+  it('fotos novas (fora do jogo): nome neutro, arquivo em public/mapas/c e ids que não batem com os do jogo', () => {
+    const novas = dados.candidatas ?? [];
+    expect(novas.length).toBeGreaterThan(0);
+    const mapas = new Set(dados.mapas.map((m) => m.id));
+    const idsJogo = new Set(dados.fotos.map((f) => f.id));
+    for (const c of novas) {
+      expect(c.foto).toMatch(/^mapas\/c\/[0-9a-f]{16}\.webp$/);
+      expect(existsSync(`public/${c.foto}`), c.foto).toBe(true);
+      expect(mapas.has(c.mapa), c.id).toBe(true);
+      expect(idsJogo.has(c.id), c.id).toBe(false);
+      expect(c).not.toHaveProperty('x');
+    }
+    expect(new Set(novas.map((c) => c.id)).size).toBe(novas.length);
+    expect(readdirSync('public/mapas/c')).toHaveLength(novas.length);
+  });
+
   it('nenhum código de runtime aponta para a wiki, o fandom ou o CDN da valorant-api', () => {
     const walk = (d: string): string[] =>
       readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));

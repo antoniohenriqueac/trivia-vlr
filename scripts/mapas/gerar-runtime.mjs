@@ -135,11 +135,28 @@ for (const w of wiki) {
   fotos.push({ id: w.id, mapa, nome: w.title, nomePt: pt(w.map, w.title), site: w.category === 'site' ? 1 : 0, foto, x: r4(w.nx), y: r4(w.ny) });
 }
 
+/**
+ * Fotos novas em triagem (scripts/mapas/candidatas-wiki.json → public/mapas/c/<hash>.webp): screenshots da wiki
+ * SEM marcador no mapa. Ficam só no JSON do servidor, numa lista à parte (`candidatas`), para a ferramenta de
+ * marcação do dono (#/detalhes). Nenhum sorteio do jogo lê essa lista.
+ */
+const candidatasWiki = JSON.parse(readFileSync(`${root}scripts/mapas/candidatas-wiki.json`, 'utf8'));
+const neutroCandidata = (id) => `mapas/c/${createHash('sha256').update(`trivia-vlr|mapas|candidata|${id}`).digest('hex').slice(0, 16)}.webp`;
+const candidatas = [];
+for (const w of candidatasWiki) {
+  const mapa = slug(w.map);
+  if (!mapas.some((m) => m.id === mapa)) throw new Error(`candidata de mapa desconhecido: ${w.map}`);
+  if (fotos.some((f) => f.id === w.id) || candidatas.some((f) => f.id === w.id)) throw new Error(`id repetido: ${w.id}`);
+  const foto = neutroCandidata(w.id);
+  if (!existsSync(`${root}public/${foto}`)) throw new Error(`candidata sem arquivo: ${w.id} / ${foto}`);
+  candidatas.push({ id: w.id, mapa, nome: w.title, foto });
+}
+
 const fonte =
   'Gerado por scripts/mapas/gerar-runtime.mjs. Fotos e posições: VALORANT Wiki (CC BY-SA 3.0; screenshots da Riot Games). ' +
   'Minimapas e nomes de callouts (inglês e pt-BR): valorant-api.com. Não edite à mão.';
-writeFileSync(`${root}server/data/mapas.json`, JSON.stringify({ _fonte: fonte, mapas, fotos, callouts }) + '\n');
+writeFileSync(`${root}server/data/mapas.json`, JSON.stringify({ _fonte: fonte, mapas, fotos, callouts, candidatas }) + '\n');
 writeFileSync(`${root}src/data/mapas.json`, JSON.stringify({ _fonte: fonte, mapas }, null, 1) + '\n');
-console.log(`mapas: ${mapas.length} · fotos: ${fotos.length} · callouts: ${callouts.length} (wiki ${callouts.filter((c) => c.fonte === 'wiki').length}, api ${callouts.filter((c) => c.fonte === 'api').length})`);
+console.log(`mapas: ${mapas.length} · fotos: ${fotos.length} · candidatas (fora do jogo): ${candidatas.length} · callouts: ${callouts.length} (wiki ${callouts.filter((c) => c.fonte === 'wiki').length}, api ${callouts.filter((c) => c.fonte === 'api').length})`);
 for (const a of avisos) console.log(`  aviso: ${a}`);
 for (const n of semPt) console.log(`  sem pt-BR (fica em inglês): ${n}`);

@@ -1,0 +1,1757 @@
+[
+ {
+  "id": "nova-abyss-a-ascender",
+  "map": "Abyss",
+  "title": "A Ascender",
+  "wiki": {
+   "file": "File:Abyss A Ascender.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  }
+ },
+ {
+  "id": "nova-abyss-a-tower-door",
+  "map": "Abyss",
+  "title": "A Tower Door",
+  "wiki": {
+   "file": "File:Abyss A Tower Door.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  }
+ },
+ {
+  "id": "nova-abyss-attacker-spawn-ascender",
+  "map": "Abyss",
+  "title": "Attacker Spawn Ascender",
+  "wiki": {
+   "file": "File:Abyss Attacker Spawn Ascender.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  }
+ },
+ {
+  "id": "nova-abyss-b-ascender",
+  "map": "Abyss",
+  "title": "B Ascender",
+  "wiki": {
+   "file": "File:Abyss B Ascender.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  }
+ },
+ {
+  "id": "nova-abyss-mid-ascender",
+  "map": "Abyss",
+  "title": "Mid Ascender",
+  "wiki": {
+   "file": "File:Abyss Mid Ascender.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  }
+ },
+ {
+  "id": "nova-abyss-mid-catwalk-door",
+  "map": "Abyss",
+  "title": "Mid Catwalk Door",
+  "wiki": {
+   "file": "File:Abyss Mid Catwalk Door.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  }
+ },
+ {
+  "id": "nova-abyss-ult-orb-a",
+  "map": "Abyss",
+  "title": "Ult Orb A",
+  "wiki": {
+   "file": "File:Abyss Ult Orb A.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  }
+ },
+ {
+  "id": "nova-abyss-ult-orb-b",
+  "map": "Abyss",
+  "title": "Ult Orb B",
+  "wiki": {
+   "file": "File:Abyss Ult Orb B.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Abyss"
+  }
+ },
+ {
+  "id": "nova-ascent-new306",
+  "map": "Ascent",
+  "title": "New306",
+  "wiki": {
+   "file": "File:AscentNew306.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  }
+ },
+ {
+  "id": "nova-ascent-a-bomb-door",
+  "map": "Ascent",
+  "title": "A Bomb Door",
+  "wiki": {
+   "file": "File:Ascent A Bomb Door.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  }
+ },
+ {
+  "id": "nova-ascent-b-bomb-door",
+  "map": "Ascent",
+  "title": "B Bomb Door",
+  "wiki": {
+   "file": "File:Ascent B Bomb Door.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  }
+ },
+ {
+  "id": "nova-ascent-glass-pane",
+  "map": "Ascent",
+  "title": "Glass Pane",
+  "wiki": {
+   "file": "File:Ascent Glass Pane.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  }
+ },
+ {
+  "id": "nova-ascent-mid-panels",
+  "map": "Ascent",
+  "title": "Mid Panels",
+  "wiki": {
+   "file": "File:Ascent Mid Panels.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  }
+ },
+ {
+  "id": "nova-ascent-ult-orb-a",
+  "map": "Ascent",
+  "title": "Ult Orb A",
+  "wiki": {
+   "file": "File:Ascent Ult Orb A.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  }
+ },
+ {
+  "id": "nova-ascent-ult-orb-b",
+  "map": "Ascent",
+  "title": "Ult Orb B",
+  "wiki": {
+   "file": "File:Ascent Ult Orb B.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Ascent"
+  }
+ },
+ {
+  "id": "nova-bind-2new400",
+  "map": "Bind",
+  "title": "2New400",
+  "wiki": {
+   "file": "File:Bind2New400.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  }
+ },
+ {
+  "id": "nova-bind-new306",
+  "map": "Bind",
+  "title": "New306",
+  "wiki": {
+   "file": "File:BindNew306.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  }
+ },
+ {
+  "id": "nova-bind-new400",
+  "map": "Bind",
+  "title": "New400",
+  "wiki": {
+   "file": "File:BindNew400.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  }
+ },
+ {
+  "id": "nova-bind-607-asite-after",
+  "map": "Bind",
+  "title": "607 ASite-After",
+  "wiki": {
+   "file": "File:Bind 607 ASite-After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  }
+ },
+ {
+  "id": "nova-bind-607-asite-backwall-after",
+  "map": "Bind",
+  "title": "607 ASite-BackWall After",
+  "wiki": {
+   "file": "File:Bind 607 ASite-BackWall After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  }
+ },
+ {
+  "id": "nova-bind-607-asite-radianitecrates-after",
+  "map": "Bind",
+  "title": "607 ASite-RadianiteCrates after",
+  "wiki": {
+   "file": "File:Bind 607 ASite-RadianiteCrates after.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  }
+ },
+ {
+  "id": "nova-bind-607-a-bath-exit-to-a-site-after",
+  "map": "Bind",
+  "title": "607 A Bath exit to A Site after",
+  "wiki": {
+   "file": "File:Bind 607 A Bath exit to A Site after.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  }
+ },
+ {
+  "id": "nova-bind-607-a-bath-interior-after",
+  "map": "Bind",
+  "title": "607 A Bath interior after",
+  "wiki": {
+   "file": "File:Bind 607 A Bath interior after.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  }
+ },
+ {
+  "id": "nova-bind-607-a-teleporter-exit-after",
+  "map": "Bind",
+  "title": "607 A Teleporter Exit After",
+  "wiki": {
+   "file": "File:Bind 607 A Teleporter Exit After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  }
+ },
+ {
+  "id": "nova-bind-607-b-elbow-after",
+  "map": "Bind",
+  "title": "607 B Elbow after",
+  "wiki": {
+   "file": "File:Bind 607 B Elbow after.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  }
+ },
+ {
+  "id": "nova-bind-607-b-hall-to-b-site-doorway-after",
+  "map": "Bind",
+  "title": "607 B Hall to B site Doorway After",
+  "wiki": {
+   "file": "File:Bind 607 B Hall to B site Doorway After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  }
+ },
+ {
+  "id": "nova-bind-607-b-to-a-teleporter-exit-after",
+  "map": "Bind",
+  "title": "607 B to A Teleporter Exit After",
+  "wiki": {
+   "file": "File:Bind 607 B to A Teleporter Exit After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  }
+ },
+ {
+  "id": "nova-bind-a-exit-room-door",
+  "map": "Bind",
+  "title": "A Exit Room Door",
+  "wiki": {
+   "file": "File:Bind A Exit Room Door.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  }
+ },
+ {
+  "id": "nova-bind-a-teleporter",
+  "map": "Bind",
+  "title": "A Teleporter",
+  "wiki": {
+   "file": "File:Bind A Teleporter.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  }
+ },
+ {
+  "id": "nova-bind-a-teleporter-exit-room",
+  "map": "Bind",
+  "title": "A Teleporter Exit Room",
+  "wiki": {
+   "file": "File:Bind A Teleporter Exit Room.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  }
+ },
+ {
+  "id": "nova-bind-b-exit-room-door",
+  "map": "Bind",
+  "title": "B Exit Room Door",
+  "wiki": {
+   "file": "File:Bind B Exit Room Door.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  }
+ },
+ {
+  "id": "nova-bind-b-teleporter",
+  "map": "Bind",
+  "title": "B Teleporter",
+  "wiki": {
+   "file": "File:Bind B Teleporter.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  }
+ },
+ {
+  "id": "nova-bind-b-teleporter-exit-room",
+  "map": "Bind",
+  "title": "B Teleporter Exit Room",
+  "wiki": {
+   "file": "File:Bind B Teleporter Exit Room.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  }
+ },
+ {
+  "id": "nova-bind-email-location",
+  "map": "Bind",
+  "title": "Email Location",
+  "wiki": {
+   "file": "File:Bind Email Location.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  }
+ },
+ {
+  "id": "nova-bind-ult-orb-a",
+  "map": "Bind",
+  "title": "Ult Orb A",
+  "wiki": {
+   "file": "File:Bind Ult Orb A.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  }
+ },
+ {
+  "id": "nova-bind-ult-orb-b",
+  "map": "Bind",
+  "title": "Ult Orb B",
+  "wiki": {
+   "file": "File:Bind Ult Orb B.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Bind"
+  }
+ },
+ {
+  "id": "nova-breeze-1new400",
+  "map": "Breeze",
+  "title": "1New400",
+  "wiki": {
+   "file": "File:Breeze1New400.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  }
+ },
+ {
+  "id": "nova-breeze-2new400",
+  "map": "Breeze",
+  "title": "2New400",
+  "wiki": {
+   "file": "File:Breeze2New400.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  }
+ },
+ {
+  "id": "nova-breeze-3new400",
+  "map": "Breeze",
+  "title": "3New400",
+  "wiki": {
+   "file": "File:Breeze3New400.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  }
+ },
+ {
+  "id": "nova-breeze-4new400",
+  "map": "Breeze",
+  "title": "4New400",
+  "wiki": {
+   "file": "File:Breeze4New400.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  }
+ },
+ {
+  "id": "nova-breeze-5new400",
+  "map": "Breeze",
+  "title": "5New400",
+  "wiki": {
+   "file": "File:Breeze5New400.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  }
+ },
+ {
+  "id": "nova-breeze-7-04-a-cave-after",
+  "map": "Breeze",
+  "title": "7 04 A Cave After",
+  "wiki": {
+   "file": "File:Breeze 7 04 A Cave After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  }
+ },
+ {
+  "id": "nova-breeze-7-04-a-hall-after",
+  "map": "Breeze",
+  "title": "7 04 A Hall After",
+  "wiki": {
+   "file": "File:Breeze 7 04 A Hall After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  }
+ },
+ {
+  "id": "nova-breeze-7-04-a-shop-after",
+  "map": "Breeze",
+  "title": "7 04 A Shop After",
+  "wiki": {
+   "file": "File:Breeze 7 04 A Shop After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  }
+ },
+ {
+  "id": "nova-breeze-7-04-a-site-after",
+  "map": "Breeze",
+  "title": "7 04 A Site After",
+  "wiki": {
+   "file": "File:Breeze 7 04 A Site After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  }
+ },
+ {
+  "id": "nova-breeze-7-04-b-back-after",
+  "map": "Breeze",
+  "title": "7 04 B Back After",
+  "wiki": {
+   "file": "File:Breeze 7 04 B Back After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  }
+ },
+ {
+  "id": "nova-breeze-7-04-b-site-after",
+  "map": "Breeze",
+  "title": "7 04 B Site After",
+  "wiki": {
+   "file": "File:Breeze 7 04 B Site After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  }
+ },
+ {
+  "id": "nova-breeze-7-04-mid-cubby-after",
+  "map": "Breeze",
+  "title": "7 04 Mid Cubby After",
+  "wiki": {
+   "file": "File:Breeze 7 04 Mid Cubby After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  }
+ },
+ {
+  "id": "nova-breeze-7-04-mid-doors-after",
+  "map": "Breeze",
+  "title": "7 04 Mid Doors After",
+  "wiki": {
+   "file": "File:Breeze 7 04 Mid Doors After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  }
+ },
+ {
+  "id": "nova-breeze-7-04-mid-pillar-after",
+  "map": "Breeze",
+  "title": "7 04 Mid Pillar After",
+  "wiki": {
+   "file": "File:Breeze 7 04 Mid Pillar After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  }
+ },
+ {
+  "id": "nova-breeze-a-rope",
+  "map": "Breeze",
+  "title": "A Rope",
+  "wiki": {
+   "file": "File:Breeze A Rope.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  }
+ },
+ {
+  "id": "nova-breeze-a-switch",
+  "map": "Breeze",
+  "title": "A Switch",
+  "wiki": {
+   "file": "File:Breeze A Switch.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  }
+ },
+ {
+  "id": "nova-breeze-automatic-chute",
+  "map": "Breeze",
+  "title": "Automatic Chute",
+  "wiki": {
+   "file": "File:Breeze Automatic Chute.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  }
+ },
+ {
+  "id": "nova-breeze-automatic-door",
+  "map": "Breeze",
+  "title": "Automatic Door",
+  "wiki": {
+   "file": "File:Breeze Automatic Door.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  }
+ },
+ {
+  "id": "nova-breeze-bridge-ascender",
+  "map": "Breeze",
+  "title": "Bridge Ascender",
+  "wiki": {
+   "file": "File:Breeze Bridge Ascender.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  }
+ },
+ {
+  "id": "nova-breeze-cave",
+  "map": "Breeze",
+  "title": "Cave",
+  "wiki": {
+   "file": "File:Breeze Cave.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  }
+ },
+ {
+  "id": "nova-breeze-mechanical-door",
+  "map": "Breeze",
+  "title": "Mechanical Door",
+  "wiki": {
+   "file": "File:Breeze Mechanical Door.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  }
+ },
+ {
+  "id": "nova-breeze-metal-doors",
+  "map": "Breeze",
+  "title": "Metal Doors",
+  "wiki": {
+   "file": "File:Breeze Metal Doors.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  }
+ },
+ {
+  "id": "nova-breeze-mid-chute",
+  "map": "Breeze",
+  "title": "Mid Chute",
+  "wiki": {
+   "file": "File:Breeze Mid Chute.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  }
+ },
+ {
+  "id": "nova-breeze-mid-stack",
+  "map": "Breeze",
+  "title": "Mid Stack",
+  "wiki": {
+   "file": "File:Breeze Mid Stack.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  }
+ },
+ {
+  "id": "nova-breeze-snake",
+  "map": "Breeze",
+  "title": "Snake",
+  "wiki": {
+   "file": "File:Breeze Snake.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  }
+ },
+ {
+  "id": "nova-breeze-ult-orb-a",
+  "map": "Breeze",
+  "title": "Ult Orb A",
+  "wiki": {
+   "file": "File:Breeze Ult Orb A.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  }
+ },
+ {
+  "id": "nova-breeze-ult-orb-b",
+  "map": "Breeze",
+  "title": "Ult Orb B",
+  "wiki": {
+   "file": "File:Breeze Ult Orb B.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Breeze"
+  }
+ },
+ {
+  "id": "nova-corrode-bakery",
+  "map": "Corrode",
+  "title": "Bakery",
+  "wiki": {
+   "file": "File:Corrode Bakery.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Corrode"
+  }
+ },
+ {
+  "id": "nova-corrode-laptop",
+  "map": "Corrode",
+  "title": "Laptop",
+  "wiki": {
+   "file": "File:Corrode Laptop.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Corrode"
+  }
+ },
+ {
+  "id": "nova-corrode-loudspeaker",
+  "map": "Corrode",
+  "title": "Loudspeaker",
+  "wiki": {
+   "file": "File:Corrode Loudspeaker.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Corrode"
+  }
+ },
+ {
+  "id": "nova-corrode-radio",
+  "map": "Corrode",
+  "title": "Radio",
+  "wiki": {
+   "file": "File:Corrode Radio.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Corrode"
+  }
+ },
+ {
+  "id": "nova-corrode-ult-orb-a",
+  "map": "Corrode",
+  "title": "Ult Orb A",
+  "wiki": {
+   "file": "File:Corrode Ult Orb A.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Corrode"
+  }
+ },
+ {
+  "id": "nova-corrode-ult-orb-b",
+  "map": "Corrode",
+  "title": "Ult Orb B",
+  "wiki": {
+   "file": "File:Corrode Ult Orb B.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Corrode"
+  }
+ },
+ {
+  "id": "nova-fracture-new306",
+  "map": "Fracture",
+  "title": "New306",
+  "wiki": {
+   "file": "File:FractureNew306.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  }
+ },
+ {
+  "id": "nova-fracture-preview2",
+  "map": "Fracture",
+  "title": "Preview2",
+  "wiki": {
+   "file": "File:FracturePreview2.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  }
+ },
+ {
+  "id": "nova-fracture-preview3",
+  "map": "Fracture",
+  "title": "Preview3",
+  "wiki": {
+   "file": "File:FracturePreview3.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  }
+ },
+ {
+  "id": "nova-fracture-507-a-drop-after",
+  "map": "Fracture",
+  "title": "507 A Drop After",
+  "wiki": {
+   "file": "File:Fracture 507 A Drop After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  }
+ },
+ {
+  "id": "nova-fracture-507-a-halls-after",
+  "map": "Fracture",
+  "title": "507 A Halls After",
+  "wiki": {
+   "file": "File:Fracture 507 A Halls After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  }
+ },
+ {
+  "id": "nova-fracture-507-a-rope-after",
+  "map": "Fracture",
+  "title": "507 A Rope After",
+  "wiki": {
+   "file": "File:Fracture 507 A Rope After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  }
+ },
+ {
+  "id": "nova-fracture-507-a-site-after",
+  "map": "Fracture",
+  "title": "507 A Site After",
+  "wiki": {
+   "file": "File:Fracture 507 A Site After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  }
+ },
+ {
+  "id": "nova-fracture-507-arcade-after",
+  "map": "Fracture",
+  "title": "507 Arcade After",
+  "wiki": {
+   "file": "File:Fracture 507 Arcade After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  }
+ },
+ {
+  "id": "nova-fracture-507-b-generator-after",
+  "map": "Fracture",
+  "title": "507 B Generator After",
+  "wiki": {
+   "file": "File:Fracture 507 B Generator After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  }
+ },
+ {
+  "id": "nova-fracture-507-b-site-after",
+  "map": "Fracture",
+  "title": "507 B Site After",
+  "wiki": {
+   "file": "File:Fracture 507 B Site After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  }
+ },
+ {
+  "id": "nova-fracture-507-defender-spawn-after",
+  "map": "Fracture",
+  "title": "507 Defender Spawn After",
+  "wiki": {
+   "file": "File:Fracture 507 Defender Spawn After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  }
+ },
+ {
+  "id": "nova-fracture-a-rope-ascender",
+  "map": "Fracture",
+  "title": "A Rope Ascender",
+  "wiki": {
+   "file": "File:Fracture A Rope Ascender.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  }
+ },
+ {
+  "id": "nova-fracture-automatic-door",
+  "map": "Fracture",
+  "title": "Automatic Door",
+  "wiki": {
+   "file": "File:Fracture Automatic Door.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  }
+ },
+ {
+  "id": "nova-fracture-b-tower-ascender",
+  "map": "Fracture",
+  "title": "B Tower Ascender",
+  "wiki": {
+   "file": "File:Fracture B Tower Ascender.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  }
+ },
+ {
+  "id": "nova-fracture-ult-orb-nw",
+  "map": "Fracture",
+  "title": "Ult Orb NW",
+  "wiki": {
+   "file": "File:Fracture Ult Orb NW.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  }
+ },
+ {
+  "id": "nova-fracture-ult-orb-se",
+  "map": "Fracture",
+  "title": "Ult Orb SE",
+  "wiki": {
+   "file": "File:Fracture Ult Orb SE.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  }
+ },
+ {
+  "id": "nova-fracture-ult-orb-sw",
+  "map": "Fracture",
+  "title": "Ult Orb SW",
+  "wiki": {
+   "file": "File:Fracture Ult Orb SW.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  }
+ },
+ {
+  "id": "nova-fracture-zipline-n-s",
+  "map": "Fracture",
+  "title": "Zipline N-S",
+  "wiki": {
+   "file": "File:Fracture Zipline N-S.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  }
+ },
+ {
+  "id": "nova-fracture-zipline-s-n",
+  "map": "Fracture",
+  "title": "Zipline S-N",
+  "wiki": {
+   "file": "File:Fracture Zipline S-N.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Fracture"
+  }
+ },
+ {
+  "id": "nova-haven-new306",
+  "map": "Haven",
+  "title": "New306",
+  "wiki": {
+   "file": "File:HavenNew306.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Haven"
+  }
+ },
+ {
+  "id": "nova-haven-garage-door-panels",
+  "map": "Haven",
+  "title": "Garage Door Panels",
+  "wiki": {
+   "file": "File:Haven Garage Door Panels.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Haven"
+  }
+ },
+ {
+  "id": "nova-haven-mid-window-panel",
+  "map": "Haven",
+  "title": "Mid Window Panel",
+  "wiki": {
+   "file": "File:Haven Mid Window Panel.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Haven"
+  }
+ },
+ {
+  "id": "nova-haven-ult-orb-a",
+  "map": "Haven",
+  "title": "Ult Orb A",
+  "wiki": {
+   "file": "File:Haven Ult Orb A.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Haven"
+  }
+ },
+ {
+  "id": "nova-haven-ult-orb-c",
+  "map": "Haven",
+  "title": "Ult Orb C",
+  "wiki": {
+   "file": "File:Haven Ult Orb C.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Haven"
+  }
+ },
+ {
+  "id": "nova-icebox-10new404",
+  "map": "Icebox",
+  "title": "10New404",
+  "wiki": {
+   "file": "File:Icebox10New404.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-icebox-11new404",
+  "map": "Icebox",
+  "title": "11New404",
+  "wiki": {
+   "file": "File:Icebox11New404.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-icebox-12new404",
+  "map": "Icebox",
+  "title": "12New404",
+  "wiki": {
+   "file": "File:Icebox12New404.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-icebox-13new404",
+  "map": "Icebox",
+  "title": "13New404",
+  "wiki": {
+   "file": "File:Icebox13New404.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-icebox-14new404",
+  "map": "Icebox",
+  "title": "14New404",
+  "wiki": {
+   "file": "File:Icebox14New404.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-icebox-1new404",
+  "map": "Icebox",
+  "title": "1New404",
+  "wiki": {
+   "file": "File:Icebox1New404.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-icebox-2new404",
+  "map": "Icebox",
+  "title": "2New404",
+  "wiki": {
+   "file": "File:Icebox2New404.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-icebox-3new404",
+  "map": "Icebox",
+  "title": "3New404",
+  "wiki": {
+   "file": "File:Icebox3New404.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-icebox-4new404",
+  "map": "Icebox",
+  "title": "4New404",
+  "wiki": {
+   "file": "File:Icebox4New404.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-icebox-5new404",
+  "map": "Icebox",
+  "title": "5New404",
+  "wiki": {
+   "file": "File:Icebox5New404.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-icebox-6new404",
+  "map": "Icebox",
+  "title": "6New404",
+  "wiki": {
+   "file": "File:Icebox6New404.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-icebox-7new404",
+  "map": "Icebox",
+  "title": "7New404",
+  "wiki": {
+   "file": "File:Icebox7New404.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-icebox-8new404",
+  "map": "Icebox",
+  "title": "8New404",
+  "wiki": {
+   "file": "File:Icebox8New404.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-icebox-9new404",
+  "map": "Icebox",
+  "title": "9New404",
+  "wiki": {
+   "file": "File:Icebox9New404.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-icebox-new306",
+  "map": "Icebox",
+  "title": "New306",
+  "wiki": {
+   "file": "File:IceboxNew306.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-icebox-800-attacker-side-spawn-after",
+  "map": "Icebox",
+  "title": "800 Attacker Side Spawn After",
+  "wiki": {
+   "file": "File:Icebox 800 Attacker Side Spawn After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-icebox-800-b-green-after",
+  "map": "Icebox",
+  "title": "800 B Green After",
+  "wiki": {
+   "file": "File:Icebox 800 B Green After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-icebox-800-b-snow-pile-after",
+  "map": "Icebox",
+  "title": "800 B Snow Pile After",
+  "wiki": {
+   "file": "File:Icebox 800 B Snow Pile After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-icebox-800-b-tube-exterior-after",
+  "map": "Icebox",
+  "title": "800 B Tube Exterior After",
+  "wiki": {
+   "file": "File:Icebox 800 B Tube Exterior After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-icebox-800-b-tube-interior-after",
+  "map": "Icebox",
+  "title": "800 B Tube Interior After",
+  "wiki": {
+   "file": "File:Icebox 800 B Tube Interior After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-icebox-a-nest-ascender",
+  "map": "Icebox",
+  "title": "A Nest Ascender",
+  "wiki": {
+   "file": "File:Icebox A Nest Ascender.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-icebox-a-site-north-ascender",
+  "map": "Icebox",
+  "title": "A Site North Ascender",
+  "wiki": {
+   "file": "File:Icebox A Site North Ascender.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-icebox-a-site-south-ascender",
+  "map": "Icebox",
+  "title": "A Site South Ascender",
+  "wiki": {
+   "file": "File:Icebox A Site South Ascender.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-icebox-b-site-ascender",
+  "map": "Icebox",
+  "title": "B Site Ascender",
+  "wiki": {
+   "file": "File:Icebox B Site Ascender.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-icebox-email-tablet",
+  "map": "Icebox",
+  "title": "Email Tablet",
+  "wiki": {
+   "file": "File:Icebox Email Tablet.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-icebox-ult-orb-a",
+  "map": "Icebox",
+  "title": "Ult Orb A",
+  "wiki": {
+   "file": "File:Icebox Ult Orb A.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-icebox-ult-orb-b",
+  "map": "Icebox",
+  "title": "Ult Orb B",
+  "wiki": {
+   "file": "File:Icebox Ult Orb B.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-icebox-zipline-a-nest",
+  "map": "Icebox",
+  "title": "Zipline A Nest",
+  "wiki": {
+   "file": "File:Icebox Zipline A Nest.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-icebox-zipline-a-site",
+  "map": "Icebox",
+  "title": "Zipline A Site",
+  "wiki": {
+   "file": "File:Icebox Zipline A Site.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Icebox"
+  }
+ },
+ {
+  "id": "nova-lotus-800-a-hut-after",
+  "map": "Lotus",
+  "title": "800 A Hut After",
+  "wiki": {
+   "file": "File:Lotus 800 A Hut After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  }
+ },
+ {
+  "id": "nova-lotus-800-a-link-after",
+  "map": "Lotus",
+  "title": "800 A Link After",
+  "wiki": {
+   "file": "File:Lotus 800 A Link After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  }
+ },
+ {
+  "id": "nova-lotus-800-a-main-after",
+  "map": "Lotus",
+  "title": "800 A Main After",
+  "wiki": {
+   "file": "File:Lotus 800 A Main After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  }
+ },
+ {
+  "id": "nova-lotus-800-b-site-after",
+  "map": "Lotus",
+  "title": "800 B Site After",
+  "wiki": {
+   "file": "File:Lotus 800 B Site After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  }
+ },
+ {
+  "id": "nova-lotus-800-c-bend-after",
+  "map": "Lotus",
+  "title": "800 C Bend After",
+  "wiki": {
+   "file": "File:Lotus 800 C Bend After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  }
+ },
+ {
+  "id": "nova-lotus-800-c-site-after",
+  "map": "Lotus",
+  "title": "800 C Site After",
+  "wiki": {
+   "file": "File:Lotus 800 C Site After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  }
+ },
+ {
+  "id": "nova-lotus-a-rotating-door",
+  "map": "Lotus",
+  "title": "A Rotating Door",
+  "wiki": {
+   "file": "File:Lotus A Rotating Door.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  }
+ },
+ {
+  "id": "nova-lotus-a-site-ascender",
+  "map": "Lotus",
+  "title": "A Site Ascender",
+  "wiki": {
+   "file": "File:Lotus A Site Ascender.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  }
+ },
+ {
+  "id": "nova-lotus-banyantree",
+  "map": "Lotus",
+  "title": "BanyanTree",
+  "wiki": {
+   "file": "File:Lotus BanyanTree.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  }
+ },
+ {
+  "id": "nova-lotus-c-rotating-door",
+  "map": "Lotus",
+  "title": "C Rotating Door",
+  "wiki": {
+   "file": "File:Lotus C Rotating Door.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  }
+ },
+ {
+  "id": "nova-lotus-destructible-wall",
+  "map": "Lotus",
+  "title": "Destructible Wall",
+  "wiki": {
+   "file": "File:Lotus Destructible Wall.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  }
+ },
+ {
+  "id": "nova-lotus-dossier-laptop",
+  "map": "Lotus",
+  "title": "Dossier Laptop",
+  "wiki": {
+   "file": "File:Lotus Dossier Laptop.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  }
+ },
+ {
+  "id": "nova-lotus-ult-orb-a",
+  "map": "Lotus",
+  "title": "Ult Orb A",
+  "wiki": {
+   "file": "File:Lotus Ult Orb A.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  }
+ },
+ {
+  "id": "nova-lotus-ult-orb-b",
+  "map": "Lotus",
+  "title": "Ult Orb B",
+  "wiki": {
+   "file": "File:Lotus Ult Orb B.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  }
+ },
+ {
+  "id": "nova-lotus-ult-orb-c",
+  "map": "Lotus",
+  "title": "Ult Orb C",
+  "wiki": {
+   "file": "File:Lotus Ult Orb C.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  }
+ },
+ {
+  "id": "nova-lotus-elephant-mural",
+  "map": "Lotus",
+  "title": "elephant mural",
+  "wiki": {
+   "file": "File:Lotus elephant mural.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Lotus"
+  }
+ },
+ {
+  "id": "nova-pearl-10new506",
+  "map": "Pearl",
+  "title": "10New506",
+  "wiki": {
+   "file": "File:Pearl10New506.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  }
+ },
+ {
+  "id": "nova-pearl-11new506",
+  "map": "Pearl",
+  "title": "11New506",
+  "wiki": {
+   "file": "File:Pearl11New506.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  }
+ },
+ {
+  "id": "nova-pearl-1new506",
+  "map": "Pearl",
+  "title": "1New506",
+  "wiki": {
+   "file": "File:Pearl1New506.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  }
+ },
+ {
+  "id": "nova-pearl-2new506",
+  "map": "Pearl",
+  "title": "2New506",
+  "wiki": {
+   "file": "File:Pearl2New506.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  }
+ },
+ {
+  "id": "nova-pearl-3new506",
+  "map": "Pearl",
+  "title": "3New506",
+  "wiki": {
+   "file": "File:Pearl3New506.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  }
+ },
+ {
+  "id": "nova-pearl-4new506",
+  "map": "Pearl",
+  "title": "4New506",
+  "wiki": {
+   "file": "File:Pearl4New506.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  }
+ },
+ {
+  "id": "nova-pearl-5new506",
+  "map": "Pearl",
+  "title": "5New506",
+  "wiki": {
+   "file": "File:Pearl5New506.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  }
+ },
+ {
+  "id": "nova-pearl-6new506",
+  "map": "Pearl",
+  "title": "6New506",
+  "wiki": {
+   "file": "File:Pearl6New506.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  }
+ },
+ {
+  "id": "nova-pearl-7new506",
+  "map": "Pearl",
+  "title": "7New506",
+  "wiki": {
+   "file": "File:Pearl7New506.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  }
+ },
+ {
+  "id": "nova-pearl-8new506",
+  "map": "Pearl",
+  "title": "8New506",
+  "wiki": {
+   "file": "File:Pearl8New506.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  }
+ },
+ {
+  "id": "nova-pearl-9new506",
+  "map": "Pearl",
+  "title": "9New506",
+  "wiki": {
+   "file": "File:Pearl9New506.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  }
+ },
+ {
+  "id": "nova-pearl-611-b-hall-after",
+  "map": "Pearl",
+  "title": "611 B Hall After",
+  "wiki": {
+   "file": "File:Pearl 611 B Hall After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  }
+ },
+ {
+  "id": "nova-pearl-611-b-screen-after",
+  "map": "Pearl",
+  "title": "611 B Screen After",
+  "wiki": {
+   "file": "File:Pearl 611 B Screen After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  }
+ },
+ {
+  "id": "nova-pearl-611-b-towerpillar-after",
+  "map": "Pearl",
+  "title": "611 B TowerPillar After",
+  "wiki": {
+   "file": "File:Pearl 611 B TowerPillar After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  }
+ },
+ {
+  "id": "nova-pearl-611-b-upperramp-after",
+  "map": "Pearl",
+  "title": "611 B UpperRamp After",
+  "wiki": {
+   "file": "File:Pearl 611 B UpperRamp After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  }
+ },
+ {
+  "id": "nova-pearl-screenshot-1",
+  "map": "Pearl",
+  "title": "Screenshot 1",
+  "wiki": {
+   "file": "File:Pearl Screenshot 1.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  }
+ },
+ {
+  "id": "nova-pearl-screenshot-2",
+  "map": "Pearl",
+  "title": "Screenshot 2",
+  "wiki": {
+   "file": "File:Pearl Screenshot 2.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  }
+ },
+ {
+  "id": "nova-pearl-screenshot-3",
+  "map": "Pearl",
+  "title": "Screenshot 3",
+  "wiki": {
+   "file": "File:Pearl Screenshot 3.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  }
+ },
+ {
+  "id": "nova-pearl-screenshot-4",
+  "map": "Pearl",
+  "title": "Screenshot 4",
+  "wiki": {
+   "file": "File:Pearl Screenshot 4.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  }
+ },
+ {
+  "id": "nova-pearl-screenshot-5",
+  "map": "Pearl",
+  "title": "Screenshot 5",
+  "wiki": {
+   "file": "File:Pearl Screenshot 5.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  }
+ },
+ {
+  "id": "nova-pearl-screenshot-6",
+  "map": "Pearl",
+  "title": "Screenshot 6",
+  "wiki": {
+   "file": "File:Pearl Screenshot 6.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  }
+ },
+ {
+  "id": "nova-pearl-screenshot-7",
+  "map": "Pearl",
+  "title": "Screenshot 7",
+  "wiki": {
+   "file": "File:Pearl Screenshot 7.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  }
+ },
+ {
+  "id": "nova-pearl-screenshot-8",
+  "map": "Pearl",
+  "title": "Screenshot 8",
+  "wiki": {
+   "file": "File:Pearl Screenshot 8.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  }
+ },
+ {
+  "id": "nova-pearl-ult-orb-a",
+  "map": "Pearl",
+  "title": "Ult Orb A",
+  "wiki": {
+   "file": "File:Pearl Ult Orb A.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  }
+ },
+ {
+  "id": "nova-pearl-ult-orb-b",
+  "map": "Pearl",
+  "title": "Ult Orb B",
+  "wiki": {
+   "file": "File:Pearl Ult Orb B.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Pearl"
+  }
+ },
+ {
+  "id": "nova-split-600-a-main-after",
+  "map": "Split",
+  "title": "600 A Main After",
+  "wiki": {
+   "file": "File:Split 600 A Main After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  }
+ },
+ {
+  "id": "nova-split-600-a-main-box-after",
+  "map": "Split",
+  "title": "600 A Main Box After",
+  "wiki": {
+   "file": "File:Split 600 A Main Box After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  }
+ },
+ {
+  "id": "nova-split-600-a-rafters-after",
+  "map": "Split",
+  "title": "600 A Rafters After",
+  "wiki": {
+   "file": "File:Split 600 A Rafters After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  }
+ },
+ {
+  "id": "nova-split-600-a-tower-after",
+  "map": "Split",
+  "title": "600 A Tower After",
+  "wiki": {
+   "file": "File:Split 600 A Tower After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  }
+ },
+ {
+  "id": "nova-split-600-b-site-after",
+  "map": "Split",
+  "title": "600 B Site After",
+  "wiki": {
+   "file": "File:Split 600 B Site After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  }
+ },
+ {
+  "id": "nova-split-600-b-tower-after",
+  "map": "Split",
+  "title": "600 B Tower After",
+  "wiki": {
+   "file": "File:Split 600 B Tower After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  }
+ },
+ {
+  "id": "nova-split-600-mid-bottom-after",
+  "map": "Split",
+  "title": "600 Mid Bottom After",
+  "wiki": {
+   "file": "File:Split 600 Mid Bottom After.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  }
+ },
+ {
+  "id": "nova-split-b-tower-ascender",
+  "map": "Split",
+  "title": "B Tower Ascender",
+  "wiki": {
+   "file": "File:Split B Tower Ascender.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  }
+ },
+ {
+  "id": "nova-split-new-mid-patch-1-0",
+  "map": "Split",
+  "title": "New-mid (Patch 1.0)",
+  "wiki": {
+   "file": "File:Split New-mid (Patch 1.0).jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  }
+ },
+ {
+  "id": "nova-split-old-mid-closed-beta",
+  "map": "Split",
+  "title": "Old-mid (Closed Beta)",
+  "wiki": {
+   "file": "File:Split Old-mid (Closed Beta).jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  }
+ },
+ {
+  "id": "nova-split-sewer-ascenders",
+  "map": "Split",
+  "title": "Sewer Ascenders",
+  "wiki": {
+   "file": "File:Split Sewer Ascenders.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  }
+ },
+ {
+  "id": "nova-split-train-station",
+  "map": "Split",
+  "title": "Train Station",
+  "wiki": {
+   "file": "File:Split Train Station.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  }
+ },
+ {
+  "id": "nova-split-ult-orb-a",
+  "map": "Split",
+  "title": "Ult Orb A",
+  "wiki": {
+   "file": "File:Split Ult Orb A.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  }
+ },
+ {
+  "id": "nova-split-ult-orb-b",
+  "map": "Split",
+  "title": "Ult Orb B",
+  "wiki": {
+   "file": "File:Split Ult Orb B.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  }
+ },
+ {
+  "id": "nova-split-vent-a-ascenders",
+  "map": "Split",
+  "title": "Vent A Ascenders",
+  "wiki": {
+   "file": "File:Split Vent A Ascenders.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  }
+ },
+ {
+  "id": "nova-split-vent-mid-ascenders",
+  "map": "Split",
+  "title": "Vent Mid Ascenders",
+  "wiki": {
+   "file": "File:Split Vent Mid Ascenders.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Split"
+  }
+ },
+ {
+  "id": "nova-summit-a-droppable-wall",
+  "map": "Summit",
+  "title": "A Droppable Wall",
+  "wiki": {
+   "file": "File:Summit A Droppable Wall.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  }
+ },
+ {
+  "id": "nova-summit-b-droppable-wall",
+  "map": "Summit",
+  "title": "B Droppable Wall",
+  "wiki": {
+   "file": "File:Summit B Droppable Wall.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  }
+ },
+ {
+  "id": "nova-summit-b-gym-ascender",
+  "map": "Summit",
+  "title": "B Gym Ascender",
+  "wiki": {
+   "file": "File:Summit B Gym Ascender.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  }
+ },
+ {
+  "id": "nova-summit-mid-droppable-wall",
+  "map": "Summit",
+  "title": "Mid Droppable Wall",
+  "wiki": {
+   "file": "File:Summit Mid Droppable Wall.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  }
+ },
+ {
+  "id": "nova-summit-silent-drop",
+  "map": "Summit",
+  "title": "Silent Drop",
+  "wiki": {
+   "file": "File:Summit Silent Drop.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  }
+ },
+ {
+  "id": "nova-summit-tablet-attacker-spawn",
+  "map": "Summit",
+  "title": "Tablet Attacker Spawn",
+  "wiki": {
+   "file": "File:Summit Tablet Attacker Spawn.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  }
+ },
+ {
+  "id": "nova-summit-tablet-defender-spawn",
+  "map": "Summit",
+  "title": "Tablet Defender Spawn",
+  "wiki": {
+   "file": "File:Summit Tablet Defender Spawn.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  }
+ },
+ {
+  "id": "nova-summit-ult-orb-a",
+  "map": "Summit",
+  "title": "Ult Orb A",
+  "wiki": {
+   "file": "File:Summit Ult Orb A.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  }
+ },
+ {
+  "id": "nova-summit-ult-orb-b",
+  "map": "Summit",
+  "title": "Ult Orb B",
+  "wiki": {
+   "file": "File:Summit Ult Orb B.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Summit"
+  }
+ },
+ {
+  "id": "nova-sunset-abre-los-ojos",
+  "map": "Sunset",
+  "title": "Abre los Ojos",
+  "wiki": {
+   "file": "File:Sunset Abre los Ojos.jpg",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Sunset"
+  }
+ },
+ {
+  "id": "nova-sunset-basketball-court-radio",
+  "map": "Sunset",
+  "title": "Basketball Court Radio",
+  "wiki": {
+   "file": "File:Sunset Basketball Court Radio.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Sunset"
+  }
+ },
+ {
+  "id": "nova-sunset-bomb-door",
+  "map": "Sunset",
+  "title": "Bomb Door",
+  "wiki": {
+   "file": "File:Sunset Bomb Door.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Sunset"
+  }
+ },
+ {
+  "id": "nova-sunset-restaurant-radio",
+  "map": "Sunset",
+  "title": "Restaurant Radio",
+  "wiki": {
+   "file": "File:Sunset Restaurant Radio.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Sunset"
+  }
+ },
+ {
+  "id": "nova-sunset-transpo-center-loudspeakers",
+  "map": "Sunset",
+  "title": "Transpo Center Loudspeakers",
+  "wiki": {
+   "file": "File:Sunset Transpo Center Loudspeakers.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Sunset"
+  }
+ },
+ {
+  "id": "nova-sunset-ult-orb-a",
+  "map": "Sunset",
+  "title": "Ult Orb A",
+  "wiki": {
+   "file": "File:Sunset Ult Orb A.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Sunset"
+  }
+ },
+ {
+  "id": "nova-sunset-ult-orb-b",
+  "map": "Sunset",
+  "title": "Ult Orb B",
+  "wiki": {
+   "file": "File:Sunset Ult Orb B.png",
+   "page": "https://wiki.playvalorant.com/en-us/Map:Sunset"
+  }
+ }
+]

@@ -209,7 +209,7 @@ export function mountNumbersPage(main: HTMLElement): () => void {
     <p class="fine nm-foot">Contam só as partidas registradas no servidor: diárias enviadas por quem tem apelido no ranking e
       duelos do 1x1 ao vivo (cada duelo conta como uma partida). Partidas jogadas sem apelido, no modo livre, ilimitado,
       arquivo ou categoria não entram. Atualiza sozinho a cada minuto. <a href="#/ranking">Ver o ranking →</a>
-      · <a href="#/cameras">📷 Marcar câmeras do Mapas →</a></p>
+      · <a href="#/cameras">📷 Marcar câmeras do Mapas →</a> · <a href="#/detalhes">🎯 Marcar detalhes das fotos →</a></p>
   </section>`;
   const box = main.querySelector<HTMLElement>('[data-nm]')!;
   if (!onlineEnabled()) {

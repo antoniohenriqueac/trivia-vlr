@@ -1704,6 +1704,24 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .cam-legenda { display: flex; gap: 14px; font-size: 0.82rem; color: var(--muted); margin: 8px 0; }
 .cam-legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
 .cam-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+/* #/detalhes: mira e recorte na foto, prévia do zoom, slots de detalhe. */
+.det-foto { position: relative; overflow: hidden; border-radius: 12px; cursor: crosshair; line-height: 0; }
+.det-foto img { width: 100%; height: auto; display: block; user-select: none; }
+.det-ret { position: absolute; border: 2px dashed var(--warn); border-radius: 4px; box-shadow: 0 0 0 2000px rgba(0, 0, 0, 0.38); pointer-events: none; }
+.det-mira { position: absolute; width: 26px; height: 26px; transform: translate(-50%, -50%); pointer-events: none; }
+.det-mira::before, .det-mira::after { content: ''; position: absolute; background: var(--warn); box-shadow: 0 0 0 1px #000; }
+.det-mira::before { left: 12px; top: 0; width: 2px; height: 26px; }
+.det-mira::after { top: 12px; left: 0; width: 26px; height: 2px; }
+.det-previa-linha { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 8px; }
+.det-previa { position: relative; flex: none; width: 220px; max-width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 8px; border: 1px solid var(--line-strong); }
+.det-previa img { position: absolute; width: 350%; height: 350%; max-width: none; }
+.det-previa-linha p { flex: 1 1 200px; margin: 0; }
+.det-slots { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+.det-slot-atual { border-color: var(--warn); }
+.det-slot-ok::after { content: ' ✓'; color: #34d399; }
+.det-alvo { margin-left: auto; font-size: 0.85rem; color: var(--muted); }
+.det-nova { color: var(--t-incomum); }
+.det-page [hidden] { display: none !important; }
 .mp-extras-tit { margin: 22px 0 8px; color: var(--faint); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 .mp-extras { display: flex; flex-wrap: wrap; gap: 8px; }
 .mp-extra { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line, rgba(255,255,255,.12)); background: rgba(255,255,255,.03); color: var(--text); text-decoration: none; font-size: 0.9rem; transition: background 0.15s, border-color 0.15s; }
