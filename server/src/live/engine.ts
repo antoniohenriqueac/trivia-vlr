@@ -446,7 +446,7 @@ export function finish(s: RoomState, now: number, rules: Registry, forfeits: { s
  * com um jogo novo a sortear e os dois precisam confirmar "pronto" de novo.
  */
 export function requestRematch(s: RoomState, seat: number, now: number): OpResult {
-  if (s.ranked) return { ok: false, error: 'no ranked não há revanche: volte para a fila' };
+  if (s.ranked) return { ok: false, error: 'no competitivo não há revanche: volte para a fila' };
   if (s.phase !== 'finished') return { ok: false, error: 'a revanche só vale depois do fim da partida' };
   if (s.seats.length < 2) return { ok: false, error: 'falta o oponente' };
   if (isLink(s)) {

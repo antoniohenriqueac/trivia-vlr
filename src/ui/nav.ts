@@ -73,7 +73,7 @@ export function navItems(a: string | undefined, _b?: string): NavItem[] {
   return [
     { href: '#/', label: 'Jogos', aria: 'Todos os jogos', current: !umX1 && (!a || game !== null) },
     // Ranked (elo, Ferro a Radiante) ≠ Ranking (pontos das diárias): itens separados e com cara diferente.
-    { href: '#/ranked', label: 'Ranked', aria: 'Ranked: partidas valendo elo', current: a === 'ranked', cls: 'nav-ranked' },
+    { href: '#/ranked', label: 'Competitivo', aria: 'Competitivo: partidas valendo elo', current: a === 'ranked', cls: 'nav-ranked' },
     { href: '#/ranking', label: 'Ranking', aria: 'Ranking das diárias', current: a === 'ranking' },
     // 1x1: o ao vivo (#/1x1) e o desafio por link da Trivia (#/desafio).
     { href: '#/1x1', label: '1x1', aria: 'Desafio 1x1', current: umX1 },
@@ -96,12 +96,12 @@ export function subnavItems(a: string | undefined, b?: string): Subnav | null {
   if (a === 'ranked') {
     return {
       game: 'ranked',
-      nome: 'Ranked',
+      nome: 'Competitivo',
       emoji: '🏅',
       home: '#/ranked',
       items: [
-        { href: '#/ranked', label: 'Jogar', aria: 'Ranked: jogar', current: b !== 'ligas' },
-        { href: '#/ranked/ligas', label: 'Ligas', aria: 'Ranked: ranking de cada liga', current: b === 'ligas' },
+        { href: '#/ranked', label: 'Jogar', aria: 'Competitivo: jogar', current: b !== 'ligas' },
+        { href: '#/ranked/ligas', label: 'Ligas', aria: 'Competitivo: ranking de cada liga', current: b === 'ligas' },
       ],
     };
   }

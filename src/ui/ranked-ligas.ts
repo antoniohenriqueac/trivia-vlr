@@ -1,6 +1,7 @@
 import { formatPoints } from '../game/scoring';
 import { getAccount, onlineEnabled } from '../online/api';
 import { LIGAS, classeLiga, emblemaHtml, fmtAteVirada, getLeagueBoard, ligaGuardada, nomeLiga, slugLiga, type LeagueBoard } from '../online/ranked';
+import { rankingTipoHtml } from './ranking';
 import { esc } from './html';
 
 /**
@@ -13,11 +14,12 @@ export function mountRankedLigas(main: HTMLElement, slug?: string): () => void {
   const pedida = slug ? LIGAS.findIndex((_, i) => slugLiga(i) === slug) : -1;
 
   const casca = (corpo: string) => `<section class="card ranked rk-ligas-pg">
-      <p class="eyebrow">Ranked · Ranking das ligas</p>
-      <h1>🏅 Ranking das ligas</h1>
-      <p class="lead rk-lead">Quem está em cada elo do Ranked. Os pontos das diárias ficam no <a href="#/ranking">Ranking</a>, que é outra coisa.</p>
+      <p class="eyebrow">Ranking do competitivo</p>
+      <h1>🏆 Ranking</h1>
+      <p class="lead rk-lead">Quem está em cada elo do Competitivo (Duelo de Mapas valendo liga).</p>
+      ${rankingTipoHtml('competitivo')}
       ${corpo}
-      <div class="hero-actions"><a class="btn primary" href="#/ranked">Jogar ranked</a><a class="btn" href="#/ranking">Ranking das diárias</a></div>
+      <div class="hero-actions"><a class="btn primary" href="#/ranked">Jogar competitivo</a></div>
     </section>`;
 
   if (!onlineEnabled()) {
@@ -56,7 +58,7 @@ export function mountRankedLigas(main: HTMLElement, slug?: string): () => void {
         <p class="muted"><b>${formatPoints(b.total)}</b> ${b.total === 1 ? 'jogador' : 'jogadores'} · pontos desta semana · vira em <b data-rk-virada>${fmtAteVirada(b.endsAt - Date.now())}</b></p></div>
       </div>
       ${tabela}
-      <p class="fine">Todos os grupos da liga juntos. Quem sobe ou cai é decidido dentro de cada grupo de até 20 (o seu está em <a href="#/ranked">Ranked</a>).</p>`);
+      <p class="fine">Todos os grupos da liga juntos. Quem sobe ou cai é decidido dentro de cada grupo de até 20 (o seu está em <a href="#/ranked">Competitivo</a>).</p>`);
     window.clearInterval(relogio);
     relogio = window.setInterval(() => {
       const el = main.querySelector<HTMLElement>('[data-rk-virada]');

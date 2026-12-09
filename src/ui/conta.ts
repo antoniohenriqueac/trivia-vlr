@@ -33,6 +33,7 @@ import { emblemaHtml, getRankedMe, nomeLiga, rankedOpen } from '../online/ranked
 import { esc } from './html';
 import { renameForm, wireRenameForm } from './ranking';
 import { confirmar } from './confirmar';
+import { isOwner } from './numeros';
 
 /**
  * "Minha conta" (#/conta), aberta ao clicar no apelido no topo.
@@ -416,6 +417,7 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
         </div>
       </div>
 
+      ${isOwner() ? '<div class="conta-bloco conta-dono"><h2>🔒 Só para você</h2><p class="hero-actions"><a class="btn small" href="#/numeros">📊 Números do site</a><a class="btn small" href="#/cameras">📷 Marcar câmeras</a></p></div>' : ''}
       <div class="conta-bloco" data-conta-ranked hidden></div>
 
       <div class="conta-bloco">
@@ -527,11 +529,11 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
       const l = info[p];
       if (l.linked)
         return `<li><span class="conta-forma-nome">${ICONE[p]} ${PROVIDER_NAME[p]}</span><span class="conta-forma-ok">✓ vinculado${l.name ? ` · ${esc(l.name)}` : ''}</span>${
-          p === 'discord' ? '<small class="muted">libera o ranked</small>' : ''
+          p === 'discord' ? '<small class="muted">libera o competitivo</small>' : ''
         }</li>`;
       if (!l.configured) return '';
       return `<li><span class="conta-forma-nome">${ICONE[p]} ${PROVIDER_NAME[p]}</span>
-        <button class="btn small" type="button" data-oauth="${p}">Vincular ${PROVIDER_NAME[p]}</button>${p === 'discord' ? '<small class="muted">necessário para o ranked</small>' : ''}</li>`;
+        <button class="btn small" type="button" data-oauth="${p}">Vincular ${PROVIDER_NAME[p]}</button>${p === 'discord' ? '<small class="muted">necessário para o competitivo</small>' : ''}</li>`;
     };
     const algum = info.hasPassword || info.google.linked || info.discord.linked;
     el.innerHTML = `<h2>🔐 Formas de entrar</h2>
@@ -625,11 +627,11 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
     if (!alive || !el || !r.ok) return;
     const m = r.data;
     const linha = !m.discord.linked
-      ? '<p class="muted">Vincule o seu Discord para jogar o ranked e ganhar o seu elo.</p>'
+      ? '<p class="muted">Vincule o seu Discord para jogar o competitivo e ganhar o seu elo.</p>'
       : !m.placement.done
         ? `<p class="muted">Partidas de colocação: <b>${m.placement.played} de ${m.placement.total}</b>.</p>`
-        : `<p class="muted"><b>${m.record.wins} V · ${m.record.losses} D</b> no ranked${m.entry ? ` · ${formatPoints(m.entry.points)} pts nesta semana` : ''}.</p>`;
-    el.innerHTML = `<h2>🏅 Ranked</h2>
+        : `<p class="muted"><b>${m.record.wins} V · ${m.record.losses} D</b> no competitivo${m.entry ? ` · ${formatPoints(m.entry.points)} pts nesta semana` : ''}.</p>`;
+    el.innerHTML = `<h2>🏅 Competitivo</h2>
       <a class="conta-elo" href="#/ranked">${emblemaHtml(m.placement.done ? m.league : null, 'conta-emblema')}
         <span><b class="conta-elo-nome">${esc(m.placement.done ? nomeLiga(m.league) : 'Sem elo ainda')}</b>${linha}</span></a>`;
     el.hidden = false;

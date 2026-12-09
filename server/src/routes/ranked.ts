@@ -108,8 +108,8 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
 
   app.post('/api/ranked/queue', async (c) => {
     const player = c.get('player');
-    if (!player) return err(c, 401, 'crie um apelido antes de jogar o ranked');
-    if (!c.env.QUEUE || !c.env.ROOMS) return err(c, 503, 'o ranked está indisponível agora');
+    if (!player) return err(c, 401, 'crie um apelido antes de jogar o competitivo');
+    if (!c.env.QUEUE || !c.env.ROOMS) return err(c, 503, 'o competitivo está indisponível agora');
     const rp = await rankedPlayer(c.env.DB, player.id);
     const r = await queueCall(c, 'beat', { player: { playerId: player.id, nickname: player.nickname, rating: rp.rating, lastOpponent: rp.lastOpponent } });
     c.header('Cache-Control', 'no-store');
