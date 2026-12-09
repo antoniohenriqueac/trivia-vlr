@@ -1153,8 +1153,7 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .ov-link { margin: 0; font-weight: 700; font-size: 0.7em; opacity: 0.85; overflow-wrap: anywhere; max-width: 260px; text-align: center; }
 
 /* ---------------------------------------------------------------- modo subathon */
-.sub-entry { margin: 4px 0 16px; }
-.sub-entry code, .sub-setup code, .sub-panel code { font-size: 0.9em; padding: 1px 6px; border-radius: 6px; background: var(--surface-2); }
+.sub-setup code, .sub-panel code { font-size: 0.9em; padding: 1px 6px; border-radius: 6px; background: var(--surface-2); }
 .sub-form { display: grid; gap: 8px; margin: 8px 0 14px; }
 .sub-form label, .sub-cats legend { font-weight: 700; font-size: 0.9rem; }
 .sub-form input[type='text'], .sub-form select, .sub-panel select {
