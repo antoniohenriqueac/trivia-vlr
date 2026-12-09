@@ -25,9 +25,9 @@ const p = (id: string) => {
 };
 
 describe('dados dos jogadores', () => {
-  it('tem entre 80 e 120 jogadores', () => {
-    expect(players.length).toBeGreaterThanOrEqual(80);
-    expect(players.length).toBeLessThanOrEqual(125);
+  it('tem entre 180 e 260 jogadores', () => {
+    expect(players.length).toBeGreaterThanOrEqual(180);
+    expect(players.length).toBeLessThanOrEqual(260);
   });
 
   it('ids e nomes/aliases são únicos (normalizados)', () => {
@@ -58,8 +58,8 @@ describe('dados dos jogadores', () => {
   });
 
   it('função bate com a classe do agente principal, ou é flex', () => {
-    // Exceção consciente: t3xture joga a maioria dos mapas de duelista, mas o agente individual mais jogado é Chamber.
-    const excecoes = new Set(['t3xture']);
+    // Exceções conscientes: t3xture e Jemkin jogam a maioria dos mapas de duelista, mas o agente individual mais jogado é Chamber.
+    const excecoes = new Set(['t3xture', 'jemkin']);
     for (const pl of players) {
       if (pl.funcao === 'flex' || excecoes.has(pl.id)) continue;
       expect(AGENTES[pl.agente].classe, `${pl.id}: ${pl.funcao} com ${pl.agente}`).toBe(pl.funcao);

@@ -88,18 +88,16 @@ export function mountStreamLobby(main: HTMLElement): () => void {
       <li>Não conta para nenhum ranking e é de graça.</li>
     </ul>
     <div data-create></div>
-    <a class="live-mine sub-entry" href="#/streamer-vs-chat"><span class="live-mine-emoji" aria-hidden="true">⚔️</span>
-      <span class="live-mine-body"><b>x1 contra o chat (beta)</b><span class="live-mine-kind">A mesma pergunta para você e para o chat da Twitch (<code>!r</code>). Placar Streamer x Chat, melhor de N, revanche.</span></span>
-      <span class="live-mine-st">configurar →</span></a>
-    <a class="live-mine sub-entry" href="#/subathon"><span class="live-mine-emoji" aria-hidden="true">⏱️</span>
-      <span class="live-mine-body"><b>Modo subathon (beta)</b><span class="live-mine-kind">Perguntas em loop por horas, o chat da Twitch responde com <code>!r</code> e o overlay mostra o placar.</span></span>
-      <span class="live-mine-st">configurar →</span></a>
     <div data-mine></div>
-    <form class="guess live-code-form" autocomplete="off" data-join>
-      <label class="sr-only" for="stream-code">Código da live</label>
-      <input id="stream-code" type="text" placeholder="Vai palpitar? Código da live" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" />
-      <button class="btn" type="submit">Palpitar</button>
-    </form>
+    <div class="live-join">
+      <p class="live-join-tit"><b>É viewer?</b> Entre na live de alguém para votar</p>
+      <p class="fine">O streamer mostra na tela um código de 6 letras e números. Digite aqui (ou use o link que ele passar no chat).</p>
+      <form class="guess live-code-form" autocomplete="off" data-join>
+        <label class="sr-only" for="stream-code">Código da live</label>
+        <input id="stream-code" type="text" placeholder="Ex.: K7Q2MX" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" />
+        <button class="btn" type="submit">Entrar</button>
+      </form>
+    </div>
     <p class="feedback" role="status" data-fb></p>
   </section>`;
   const box = main.querySelector<HTMLElement>('[data-create]')!;
