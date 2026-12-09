@@ -458,6 +458,15 @@ main { flex: 1; width: 100%; max-width: 960px; margin: 0 auto; padding: 24px 16p
 .mode-status { color: hsl(var(--hue) 90% 76%); font-size: 0.8rem; font-weight: 700; margin-top: 2px; }
 .mode-go { color: var(--faint); transition: transform 0.18s, color 0.18s; }
 .mode:hover .mode-go { transform: translateX(3px); color: var(--text); }
+/* Botão "Jogar ▶" do card do hub: o card inteiro é o link, o botão só deixa isso óbvio. */
+.mode-cta {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 999px;
+  background: hsl(var(--hue) 85% 60%); color: #0d0f14; font-weight: 800; font-size: 0.86rem; white-space: nowrap;
+  box-shadow: 0 6px 18px -8px hsl(var(--hue) 85% 60% / 0.9); transition: transform 0.18s, filter 0.18s;
+}
+.mode-cta-seta { font-size: 0.7em; }
+.mode:hover .mode-cta { transform: translateX(2px); filter: brightness(1.1); }
+@media (max-width: 420px) { .mode-cta { padding: 8px 11px; font-size: 0.8rem; } }
 /* Card do hub com os atalhos do 1x1 embaixo ("Ao vivo" | "Por link"; links irmãos, nada aninhado). */
 .mode-wrap { display: flex; flex-direction: column; min-width: 0; }
 .mode-wrap .mode { flex: 1; }

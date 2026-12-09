@@ -102,6 +102,7 @@ export const STREAM_MODE = {
   desc: 'Jogue a Trivia com o seu chat ao vivo: a galera palpita pelo celular e você trava a resposta.',
   badge: 'Beta',
   status: 'Para a sua live · overlay para o OBS',
+  cta: 'Abrir',
   hue: 275,
 } as const;
 
@@ -137,6 +138,16 @@ interface Card {
   hue: number;
   live?: GameMode['live'];
   status: string;
+  /** Texto do botão do card; sem ele, sai da situação de hoje (Jogar / Continuar / Ver resultado). */
+  cta?: string;
+}
+
+/** Botão principal do card: deixa claro que clicar no card abre o jogo (o diário). */
+export function ctaLabel(m: Pick<Card, 'status' | 'cta'>): string {
+  if (m.cta) return m.cta;
+  if (m.status.includes('✓')) return 'Ver resultado';
+  if (m.status.startsWith('Em andamento')) return 'Continuar';
+  return 'Jogar';
 }
 
 /** Card de um jogo no hub; com a API ativa e 1x1 no jogo, ganha a barra "Desafiar 1x1". */
@@ -148,7 +159,7 @@ function cardHtml(m: Card, live: boolean): string {
         <span class="mode-desc">${esc(m.desc)}</span>
         <span class="mode-status">${esc(m.status)}</span>
       </span>
-      <span class="mode-go" aria-hidden="true">→</span>
+      <span class="mode-cta" aria-hidden="true">${esc(ctaLabel(m))} <span class="mode-cta-seta">▶</span></span>
     </a>${
       live && m.live
         ? `<div class="mode-duels"><span class="mode-duels-label">Desafiar 1x1</span>
