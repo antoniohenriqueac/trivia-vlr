@@ -1025,8 +1025,8 @@ function viewHelp() {
     <a class="btn" href="#/jogador">Jogar o Jogador do dia</a>
     <h2>Top 5</h2>
     <p>Todo dia, os <b>5 primeiros</b> de uma estatística em um evento do VCT (ACS, K/D, abates, first kills…)
-      aparecem embaralhados. Coloque na ordem certa: você tem <b>só ${MAX_TENTATIVAS} tentativas</b>. Na 1ª, as cores mostram o que
-      já está certo; a 2ª é a última chance.</p>
+      aparecem embaralhados. Coloque na ordem certa: você tem <b>${MAX_TENTATIVAS} tentativas</b>. A cada tentativa, as cores mostram o que
+      já está certo; a ${MAX_TENTATIVAS}ª é a última chance.</p>
     <ul>
       <li>Para trocar dois jogadores de lugar: toque em um e depois no outro, use as setas <b>↑ ↓</b> ou arraste pelo ⠿.</li>
       <li><b>🟩 Verde:</b> posição certa (o jogador trava ali). <b>🟨 Amarelo:</b> está a uma posição de distância.
@@ -1087,7 +1087,7 @@ function viewHelp() {
         raridade estimada. A pontuação muda ao longo do dia e fecha à meia-noite de Brasília (com 2h de tolerância
         para quem terminou em cima da hora).</li>
       <li><b>Cada jogo vale de 0 a 1.000 por dia</b>: Trivia = pontos ÷ 7; Jogador do dia = 1.000 − 100 por palpite a
-        mais; Top 5 = 1.000/800/600/400 conforme a tentativa (ou 50 por posição certa, se errar); Mapas = pontos do
+        mais; Top 5 = 1.000/800/600 conforme a tentativa (ou 50 por posição certa, se errar); Mapas = pontos do
         diário ÷ 5. O ranking <b>Geral</b> soma os quatro.</li>
       <li>Se o envio para o ranking falhar no fim da partida, ele fica guardado e é enviado depois.</li>
     </ul>
