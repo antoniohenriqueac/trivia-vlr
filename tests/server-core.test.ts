@@ -226,3 +226,20 @@ describe('ranking', () => {
     expect(v.totalPlayers).toBe(4);
   });
 });
+
+describe('raridade aprendida', async () => {
+  const { learnedRarity, learnedPrompt } = await import('../server/src/core/trivia');
+  it('sem dados é a estimativa; com muitos dados vira a fração real', () => {
+    expect(learnedRarity(12, 0, 0)).toBe(12);
+    expect(learnedRarity(12, 500, 1000)).toBeCloseTo(48.9, 1);
+    expect(learnedRarity(12, 0, 1000)).toBeLessThan(1);
+    expect(learnedRarity(0.5, 0, 10_000)).toBe(0.1);
+  });
+  it('troca só a raridade e não mexe no catálogo', () => {
+    const p = { id: 'x', answers: [{ id: 'a', rarity: 50 }, { id: 'b', rarity: 50 }] };
+    const l = learnedPrompt(p, { plays: 100, counts: { a: 90, b: 10 } });
+    expect(l.answers.map((x) => x.rarity)).toEqual([learnedRarity(50, 90, 100), learnedRarity(50, 10, 100)]);
+    expect(p.answers[0].rarity).toBe(50);
+    expect(learnedPrompt(p, undefined)).toBe(p);
+  });
+});

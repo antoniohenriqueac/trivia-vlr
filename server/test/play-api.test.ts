@@ -3,7 +3,7 @@ import { createApp } from '../src/app';
 import { serverPromptById } from '../src/catalog';
 import { checkSeed, loadCalendar, newSeed } from '../src/core/calendar';
 import { jogadorDoDiaServer, mmTemaDoDia, top5DoDiaServer, triviaDailyIds } from '../src/core/dailies';
-import { dailyPromptIds } from '../src/core/trivia';
+import { PRIOR_WEIGHT, dailyPromptIds, learnedRarity } from '../src/core/trivia';
 import { serverPrompts } from '../src/catalog';
 import { REVEAL_LIMIT, playableDate } from '../src/routes/play';
 import { LETRAS } from '../src/core/puzzles';
@@ -141,7 +141,8 @@ describe('Trivia: uma pergunta por vez, sem gabarito', () => {
     expect(miss.json).toEqual({ kind: 'none' });
     const hit = await call('POST', '/api/play/trivia/answer', { body: { promptId: id, text: p.answers[0].name } });
     expect(hit.json.kind).toBe('match');
-    expect(hit.json.answer).toEqual({ id: p.answers[0].id, name: p.answers[0].name, rarity: p.answers[0].rarity });
+    // O % já é o aprendido: a estimativa do JSON misturada com quem respondeu (aqui, só este jogador).
+    expect(hit.json.answer).toEqual({ id: p.answers[0].id, name: p.answers[0].name, rarity: learnedRarity(p.answers[0].rarity, 1, 1) });
     expect(hit.json.answers).toHaveLength(p.answers.length);
     expect(hit.json.answers[0]).not.toHaveProperty('aliases');
   });
@@ -351,5 +352,41 @@ describe('limites', () => {
     expect(res.headers.get('Access-Control-Allow-Origin')).toBeNull();
     const ok = await app.request('/api/play/trivia/categories', { headers: { Origin: 'https://triviavlr.com.br' } }, env);
     expect(ok.headers.get('Access-Control-Allow-Origin')).toBe('https://triviavlr.com.br');
+  });
+});
+
+describe('raridade aprendida com as respostas da galera', () => {
+  const p = serverPromptById.get('agentes-01')!;
+  const [a, b] = p.answers;
+  const answer = (text: string, ip: string) => call('POST', '/api/play/trivia/answer', { body: { promptId: p.id, text }, ip });
+  const rarityOf = (json: any, id: string) => json.answers.find((x: any) => x.id === id).rarity;
+
+  it('cada pessoa conta uma vez por pergunta; o % sai da mistura estimativa + respostas', async () => {
+    const r1 = await answer(a.name, '198.51.100.1');
+    expect(r1.json.answer.rarity).toBe(learnedRarity(a.rarity, 1, 1));
+    // Mesmo IP de novo: não conta.
+    const again = await answer(a.name, '198.51.100.1');
+    expect(again.json.answer.rarity).toBe(learnedRarity(a.rarity, 1, 1));
+    // Outra pessoa dá a resposta B: A cai, B sobe.
+    const r2 = await answer(b.name, '198.51.100.2');
+    expect(rarityOf(r2.json, a.id)).toBe(learnedRarity(a.rarity, 1, 2));
+    expect(r2.json.answer.rarity).toBe(learnedRarity(b.rarity, 1, 2));
+  });
+
+  it('errou/desistiu conta só no total; rever o gabarito depois não conta', async () => {
+    await call('POST', '/api/play/trivia/reveal', { body: { promptIds: [p.id] }, ip: '198.51.100.3' }); // só revendo
+    const r = await call('POST', '/api/play/trivia/reveal', { body: { promptIds: [p.id], miss: true }, ip: '198.51.100.4' });
+    expect(rarityOf(r.json.prompts[0], a.id)).toBe(learnedRarity(a.rarity, 0, 1));
+    const hit = await answer(a.name, '198.51.100.5');
+    expect(hit.json.answer.rarity).toBe(learnedRarity(a.rarity, 1, 2));
+  });
+
+  it('com muita gente, o % converge para o que a galera respondeu', async () => {
+    for (let i = 0; i < 90; i++) await answer(i % 3 === 0 ? a.name : b.name, `192.0.2.${i}`);
+    const r = await answer(b.name, '192.0.2.200');
+    // 30 de 91 deram A; o chute pesa como PRIOR_WEIGHT jogadores.
+    expect(rarityOf(r.json, a.id)).toBe(learnedRarity(a.rarity, 30, 91));
+    expect(Math.abs(rarityOf(r.json, a.id) - (100 * 30) / 91)).toBeLessThan(Math.abs(a.rarity - (100 * 30) / 91));
+    expect(PRIOR_WEIGHT).toBe(30);
   });
 });

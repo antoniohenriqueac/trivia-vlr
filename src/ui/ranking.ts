@@ -197,7 +197,7 @@ export function annotateTriviaRounds(root: HTMLElement, r: ServerResult) {
     const n = r.submissions ?? 0;
     const pct = round.pct ?? 0;
     const txt = r.usingEstimate
-      ? `📊 ${formatPoints(round.count)} de ${formatPoints(n)} jogadores deram essa resposta hoje (ainda são poucos: vale a raridade estimada).`
+      ? `📊 ${formatPoints(round.count)} de ${formatPoints(n)} jogadores deram essa resposta hoje (ainda são poucos: vale a raridade de todos que já jogaram a pergunta).`
       : `📊 ${pct < 10 ? 'Só ' : ''}<b>${formatRarity(Math.round(pct * 10) / 10)}</b> dos ${formatPoints(n)} jogadores de hoje responderam isso → <b>${formatPoints(round.points)} pts</b> no ranking.`;
     slot.innerHTML = txt;
   }

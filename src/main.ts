@@ -152,7 +152,7 @@ function viewHome() {
     <section class="section">
       <div class="section-head">
         <h2>Zonas de pontuação</h2>
-        <p>Raridade = % estimada de jogadores que dariam aquela resposta. Menor %, mais pontos.
+        <p>Raridade = % dos jogadores que deram aquela resposta. Menor %, mais pontos.
           <a href="#/como-jogar">Regras completas →</a></p>
       </div>
       ${zonesLegend()}
@@ -995,11 +995,12 @@ function viewHelp() {
       <li>Travou? Use a <b>💡 Dica</b> — ela custa 20% dos pontos daquele round.</li>
     </ol>
     <h2>Zonas de pontuação</h2>
-    <p>A raridade é a porcentagem <b>estimada</b> de jogadores que dariam aquela resposta. Dentro de cada zona, os
+    <p>A raridade é a porcentagem de jogadores que deram aquela resposta. Dentro de cada zona, os
       pontos caem linearmente conforme a % sobe.</p>
     ${zonesLegend()}
-    <p class="fine">As porcentagens são estimativas editoriais calibradas pelo que é óbvio ou obscuro para um
-      jogador brasileiro — não vêm de um banco de dados real de respostas.</p>
+    <p class="fine">O % vem das respostas da galera: toda vez que alguém termina uma pergunta (diária, ilimitado,
+      categoria ou desafio por link), a resposta entra na conta — cada pessoa conta uma vez por pergunta. Pergunta
+      nova começa com uma estimativa nossa, que vai perdendo peso conforme mais gente joga.</p>
     <h2>Modos</h2>
     <ul>
       <li><b>Diária:</b> a mesma partida para todo mundo, definida pela data no horário de Brasília
@@ -1084,7 +1085,7 @@ function viewHelp() {
     <ul>
       <li><b>Raridade real na Trivia:</b> no ranking, cada resposta vale pelo <b>% de jogadores que deram a mesma
         resposta naquele dia</b> (mesmas zonas de pontuação). Enquanto houver menos de 20 jogadores no dia, vale a
-        raridade estimada. A pontuação muda ao longo do dia e fecha à meia-noite de Brasília (com 2h de tolerância
+        raridade de todos que já jogaram a pergunta. A pontuação muda ao longo do dia e fecha à meia-noite de Brasília (com 2h de tolerância
         para quem terminou em cima da hora).</li>
       <li><b>Cada jogo vale de 0 a 1.000 por dia</b>: Trivia = pontos ÷ 7; Jogador do dia = 1.000 − 100 por palpite a
         mais; Top 5 = 1.000/800/600 conforme a tentativa (ou 50 por posição certa, se errar); Mapas = pontos do

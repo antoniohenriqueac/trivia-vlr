@@ -258,7 +258,7 @@ export function mountGame(root: HTMLElement, store: Store, opts: GameOptions): (
         <p class="timer-num"><span class="sr-only">Tempo restante: </span><span data-sec>${SECONDS_PER_PROMPT}</span>s</p>
       </div>
       <h1 class="question">${esc(p.question)}</h1>
-      <p class="meta">${p.answerCount} respostas válidas · raridade estimada</p>
+      <p class="meta">${p.answerCount} respostas válidas · raridade pela galera</p>
       <form class="guess" autocomplete="off">
         <label class="sr-only" for="guess">Sua resposta</label>
         <input id="guess" name="guess" type="text" placeholder="Digite sua resposta…" autocomplete="off"
@@ -443,7 +443,7 @@ export function mountGame(root: HTMLElement, store: Store, opts: GameOptions): (
     if (known) return draw(known);
     draw(null, true);
     // A rodada já acabou (resultado salvo): agora o servidor pode mostrar o gabarito.
-    const r = await triviaReveal([p.id]);
+    const r = await triviaReveal([p.id], !res.answerId && reason !== null);
     if (disposed || screen !== mine) return;
     draw(r.ok ? r.data[p.id] : null);
   }

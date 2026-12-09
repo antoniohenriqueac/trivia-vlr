@@ -4,7 +4,8 @@ import { isClosed } from './core/dates';
 import type { GameMode } from './core/modes';
 import type { Standing } from './core/ranking';
 import type { DuelStanding } from './core/duels';
-import { normalizeTrivia, triviaRawScore, type DayAnswerStats, type StoredAnswer } from './core/trivia';
+import type { PromptWithCategory } from '../../src/data/catalog';
+import { learnedPrompt, normalizeTrivia, triviaRawScore, type DayAnswerStats, type PromptTally, type StoredAnswer } from './core/trivia';
 
 /** Consultas ao D1. Tudo parametrizado (nada de SQL montado com texto do usuário). */
 
@@ -167,6 +168,53 @@ export async function insertResult(db: D1Database, r: NewResult, triviaAnswers: 
   await db.batch(stmts);
 }
 
+// ------------------------------------------------------------------ Trivia: raridade aprendida
+
+/** Respostas acumuladas (todos os modos) das perguntas pedidas. */
+export async function promptTallies(db: D1Database, ids: string[]): Promise<Map<string, PromptTally>> {
+  const out = new Map<string, PromptTally>();
+  const uniq = [...new Set(ids)];
+  if (!uniq.length) return out;
+  const rows = await db
+    .prepare(`SELECT prompt_id, answer_id, n FROM trivia_tally WHERE prompt_id IN (${uniq.map(() => '?').join(',')})`)
+    .bind(...uniq)
+    .all<{ prompt_id: string; answer_id: string; n: number }>();
+  for (const r of rows.results) {
+    const t = out.get(r.prompt_id) ?? { plays: 0, counts: {} };
+    if (r.answer_id === '') t.plays = r.n;
+    else t.counts[r.answer_id] = r.n;
+    out.set(r.prompt_id, t);
+  }
+  return out;
+}
+
+/** As perguntas pedidas com a raridade aprendida (as outras ficam como no catálogo). */
+export async function learnedById(db: D1Database, ids: string[]): Promise<Map<string, PromptWithCategory>> {
+  const tallies = await promptTallies(db, ids);
+  const map = new Map(serverPromptById);
+  for (const id of new Set(ids)) {
+    const p = serverPromptById.get(id);
+    if (p) map.set(id, learnedPrompt(p, tallies.get(id)));
+  }
+  return map;
+}
+
+/**
+ * Conta uma jogada: `answerId` = resposta dada, null = errou/desistiu (só o total).
+ * `who` = "p:<id do jogador>" ou "ip:<hash>"; cada um conta uma vez por pergunta.
+ */
+export async function recordTally(db: D1Database, promptId: string, answerId: string | null, who: string): Promise<boolean> {
+  const seen = await db.prepare('SELECT 1 AS x FROM trivia_tally_seen WHERE prompt_id = ? AND who = ?').bind(promptId, who).first();
+  if (seen) return false;
+  const up = 'INSERT INTO trivia_tally (prompt_id, answer_id, n) VALUES (?, ?, 1) ON CONFLICT (prompt_id, answer_id) DO UPDATE SET n = n + 1';
+  await db.batch([
+    db.prepare('INSERT OR IGNORE INTO trivia_tally_seen (prompt_id, who) VALUES (?, ?)').bind(promptId, who),
+    db.prepare(up).bind(promptId, ''),
+    ...(answerId ? [db.prepare(up).bind(promptId, answerId)] : []),
+  ]);
+  return true;
+}
+
 // ------------------------------------------------------------------ Trivia: raridade real
 
 export async function triviaDayStats(db: D1Database, date: string): Promise<DayAnswerStats> {
@@ -202,9 +250,11 @@ async function triviaAnswersOfDay(db: D1Database, date: string): Promise<Map<str
 /** Pontuação de todo mundo num dia de Trivia, recalculada com a raridade real do momento. */
 export async function liveTriviaScores(db: D1Database, date: string) {
   const [stats, answers] = await Promise.all([triviaDayStats(db, date), triviaAnswersOfDay(db, date)]);
+  // Com poucos envios no dia, a raridade de reserva é a aprendida (todos os modos), não o chute do JSON.
+  const byId = await learnedById(db, [...answers.values()].flat().map((a) => a.promptId));
   const scores = new Map<string, { raw: number; score: number }>();
   for (const [playerId, list] of answers) {
-    const raw = triviaRawScore(list, stats, serverPromptById);
+    const raw = triviaRawScore(list, stats, byId);
     scores.set(playerId, { raw, score: normalizeTrivia(raw) });
   }
   return { stats, scores };

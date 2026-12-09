@@ -3,6 +3,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import type { D1Database, DurableObjectNamespace } from '@cloudflare/workers-types';
 import { serverPromptById } from './catalog';
+import type { PromptWithCategory } from '../../src/data/catalog';
 import { acceptsSubmissions, isClosed, isDateKey, periodRange, todayBRT, type Period } from './core/dates';
 import { MODES, MODE_NAMES, isMode, type GameMode } from './core/modes';
 import { mapasDoDiaServer } from './core/mapas';
@@ -48,6 +49,7 @@ import {
   purgeRateLimits,
   standings,
   triviaDayStats,
+  learnedById,
   type PlayerRow,
   type ResultRow,
 } from './db';
@@ -324,7 +326,8 @@ export function createApp(opts: AppOptions = {}) {
         const stats = await triviaDayStats(c.env.DB, date);
         // Já conta a si mesmo na raridade provisória.
         const withMe = addToStats(stats, answers);
-        const raw = triviaRawScore(answers, withMe, serverPromptById);
+        const byId = await learnedById(c.env.DB, answers.map((a) => a.promptId));
+        const raw = triviaRawScore(answers, withMe, byId);
         await insertResult(
           c.env.DB,
           {
@@ -419,7 +422,8 @@ export function createApp(opts: AppOptions = {}) {
       }
     }
     const stats = await triviaDayStats(c.env.DB, date);
-    const rounds = dailyRounds(date, stats, await loadCalendar(c.env.DB, t));
+    const cal = await loadCalendar(c.env.DB, t);
+    const rounds = dailyRounds(date, stats, cal, await learnedById(c.env.DB, triviaDailyIds(date, cal)));
     return c.json({ date, closed, submissions: stats.submissions, minSample: MIN_SAMPLE, usingEstimate: stats.submissions < MIN_SAMPLE, rounds });
   });
 
@@ -847,6 +851,10 @@ export function createApp(opts: AppOptions = {}) {
 
   playRoutes(app as never, {
     now,
+    who: async (c) => {
+      const p = (c as C).get('player');
+      return p ? `p:${p.id}` : `ip:${await ipKey(c as C)}`;
+    },
     memoryLimit: async (c, route, limit, windowMs) => memoryLimit(`${route}:${await ipKey(c as C)}`, limit, windowMs, now().getTime()),
     writeLimit: (c, route, limit, windowSec, cost) => writeLimit(c as C, route, limit, windowSec, cost),
   });
@@ -877,16 +885,16 @@ export function addToStats(stats: DayAnswerStats, answers: { promptId: string; a
   return { submissions: stats.submissions + 1, counts };
 }
 
-function dailyRounds(date: string, stats: DayAnswerStats, cal: Calendar) {
+function dailyRounds(date: string, stats: DayAnswerStats, cal: Calendar, byId: Map<string, PromptWithCategory>) {
   const ids = triviaDailyIds(date, cal);
   return ids.map((promptId) => {
-    const p = serverPromptById.get(promptId)!;
+    const p = byId.get(promptId)!;
     const counts = stats.counts[promptId] ?? {};
     const hits = Object.values(counts).reduce((a, b) => a + b, 0);
     const answers = p.answers
       .map((a) => {
         const count = counts[a.id] ?? 0;
-        const { points, rarity } = realPoints(stats, promptId, a.id, false, serverPromptById);
+        const { points, rarity } = realPoints(stats, promptId, a.id, false, byId);
         return {
           answerId: a.id,
           name: a.name,
@@ -920,8 +928,9 @@ async function describe(db: D1Database, playerId: string, row: ResultRow, t: Dat
   }
   const data = JSON.parse(row.data) as { rounds: GradedRound[] };
   const { stats, scores } = await liveTriviaScores(db, row.date);
+  const byId = await learnedById(db, data.rounds.map((r) => r.promptId));
   const rounds = data.rounds.map((r) => {
-    const { points, rarity } = realPoints(stats, r.promptId, r.answerId, r.usedHint, serverPromptById);
+    const { points, rarity } = realPoints(stats, r.promptId, r.answerId, r.usedHint, byId);
     const count = r.answerId ? stats.counts[r.promptId]?.[r.answerId] ?? 0 : 0;
     return {
       promptId: r.promptId,
