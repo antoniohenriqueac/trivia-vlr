@@ -9,7 +9,7 @@ com **30 segundos** cada. Qualquer resposta válida pontua, mas **quanto mais ra
 **1.000 por round** e **7.000 por partida**. Errou? Tente de novo até acertar ou o tempo acabar.
 
 > Projeto **fan-made**, gratuito, **não afiliado à Riot Games**. VALORANT e nomes relacionados são marcas da
-> Riot Games, Inc. Os jogos de trivia não usam arte oficial; o modo **Mapas** (beta) usa screenshots e minimapas do jogo, e o ranked, os emblemas das ligas
+> Riot Games, Inc. Os jogos de trivia não usam arte oficial; o modo **Mapas** (beta) usa screenshots e minimapas do jogo, e o competitivo, os emblemas das ligas
 > (ver [Fontes e créditos](#fontes-e-créditos)).
 
 ## Recursos
@@ -342,7 +342,7 @@ O campo `note` de cada pergunta indica a fonte usada. Obrigado a quem mantém es
 Os minimapas (displayIcon) e os nomes oficiais dos callouts vêm da [valorant-api.com](https://valorant-api.com). Tudo é
 cópia servida pelo próprio site (`public/mapas`), sem hotlink.
 
-**Ranked:** os emblemas das ligas são os do Valorant (arte da Riot Games), copiados da valorant-api.com
+**Competitivo:** os emblemas das ligas são os do Valorant (arte da Riot Games), copiados da valorant-api.com
 (`competitivetiers`, divisão 1 de cada liga) para `public/ranked/ligas`.
 
  No jogo Callouts, o nome é o oficial da API

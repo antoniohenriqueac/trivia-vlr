@@ -1189,7 +1189,7 @@ function route() {
     setTitle('Ranking das ligas');
     cleanup = mountRankedLigas(main, c);
   } else if (a === 'ranked' && (!b || (b === 'discord' && c && !d))) {
-    setTitle('Ranked');
+    setTitle('Competitivo');
     cleanup = mountRanked(main, b === 'discord' ? c : undefined);
   } else if (a === '1x1' && !b) {
     setTitle('1x1 ao vivo');

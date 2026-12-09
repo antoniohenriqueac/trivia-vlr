@@ -35,7 +35,7 @@ const chips = (atual: number | null = null) =>
 
 const ligasLink = () => `<p class="rk-ligas-link"><a class="btn" href="#/ranked/ligas">🏆 Ranking de cada liga →</a></p>`;
 
-const regrasHtml = () => `<details class="rk-regras"><summary>Como funciona o ranked</summary>
+const regrasHtml = () => `<details class="rk-regras"><summary>Como funciona o competitivo</summary>
   <ul>
     <li><b>A partida</b> é um Duelo de Mapas: cada um começa com ${formatPoints(VIDA_INICIAL)} de vida. Os dois veem o mesmo lugar e marcam no minimapa;
       quem chega mais perto tira vida do outro (a diferença de pontos × o multiplicador).</li>
@@ -45,7 +45,7 @@ const regrasHtml = () => `<details class="rk-regras"><summary>Como funciona o ra
     <li><b>Semana:</b> cada liga é dividida em grupos de até 20. Vitória vale 25 pontos (+5 por liga que o adversário estiver acima), derrota tira 10.
       Só as 3 primeiras partidas da semana contra o mesmo adversário valem pontos.</li>
     <li><b>Virada (domingo para segunda, 00h00 de Brasília):</b> os 3 primeiros de cada grupo sobem de liga (com pelo menos 5 partidas na semana) e os 3 últimos caem.
-      Grupos pequenos têm menos vagas. Quem não joga nenhuma ranked na semana cai uma liga.</li>
+      Grupos pequenos têm menos vagas. Quem não joga nenhuma partida competitiva na semana cai uma liga.</li>
     <li>Sair da partida (mais de 45 s fora) ou desistir conta como derrota.</li>
   </ul></details>`;
 
@@ -69,14 +69,14 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   };
 
   const casca = (corpo: string) => `<section class="card ranked">
-      <p class="eyebrow">Ranked · Duelo de Mapas</p>
+      <p class="eyebrow">Competitivo · Duelo de Mapas</p>
       ${aviso ? `<p class="rk-aviso ${aviso.ok ? 'rk-aviso-ok' : 'rk-aviso-erro'}" role="status">${esc(aviso.text)}</p>` : ''}
       ${corpo}
     </section>`;
 
   const emBreve = () =>
-    casca(`<h1>🏅 Ranked em breve</h1>
-      <p class="lead">O ranked está quase pronto: Duelo de Mapas valendo liga, com virada toda semana.</p>
+    casca(`<h1>🏅 Competitivo em breve</h1>
+      <p class="lead">O competitivo está quase pronto: Duelo de Mapas valendo liga, com virada toda semana.</p>
       ${chips()}${regrasHtml()}
       <div class="hero-actions"><a class="btn primary" href="#/1x1/novo/duelo">Treinar o Duelo no 1x1</a><a class="btn" href="#/">Jogos</a></div>`);
 
@@ -102,7 +102,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
         ${emblemaHtml(m.league, 'rk-emblema')}
         <div><p class="rk-liga-rot">Sua liga</p>
         <p class="rk-liga-nome">${esc(nomeLiga(m.league))}</p>
-        <p class="muted">${m.entry ? `<b>${formatPoints(m.entry.points)}</b> pts nesta semana · ${m.entry.games} ${m.entry.games === 1 ? 'partida' : 'partidas'}` : 'Jogue a primeira ranked da semana para entrar num grupo.'}</p></div>
+        <p class="muted">${m.entry ? `<b>${formatPoints(m.entry.points)}</b> pts nesta semana · ${m.entry.games} ${m.entry.games === 1 ? 'partida' : 'partidas'}` : 'Jogue a primeira partida competitiva da semana para entrar num grupo.'}</p></div>
       </div>`;
   }
 
@@ -138,7 +138,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   /** A conta só existe na chave deste navegador: limpar o navegador ou trocar de aparelho perde a liga. */
   const loginHtml = () => `<div class="rk-login" role="note">
       <p><b>Proteja a sua liga.</b> Hoje a sua conta fica só neste navegador: se ele for limpo ou você trocar de aparelho,
-        o seu progresso no ranked se perde. Crie uma senha ou vincule o Google ou o Discord para entrar de qualquer lugar.</p>
+        o seu progresso no competitivo se perde. Crie uma senha ou vincule o Google ou o Discord para entrar de qualquer lugar.</p>
       <a class="btn" href="#/conta">Vincular um login</a>
     </div>`;
 
@@ -157,26 +157,26 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
     if (!alive) return;
     const acc = getAccount();
     if (!acc) {
-      main.innerHTML = casca(`<h1>🏅 Ranked</h1><p class="lead">Duelo de Mapas valendo liga, de Ferro a Radiante.</p>${chips()}<div data-rk-conta></div>${ligasLink()}${regrasHtml()}`);
+      main.innerHTML = casca(`<h1>🏅 Competitivo</h1><p class="lead">Duelo de Mapas valendo liga, de Ferro a Radiante.</p>${chips()}<div data-rk-conta></div>${ligasLink()}${regrasHtml()}`);
       withAccount(main.querySelector<HTMLElement>('[data-rk-conta]')!, '', 'Criar conta', () => void load());
       return;
     }
     if (entrar && pendente) return drawEntrar(entrar, pendente);
     if (!me) {
-      main.innerHTML = casca('<h1>🏅 Ranked</h1><p class="muted">Carregando a sua situação…</p>');
+      main.innerHTML = casca('<h1>🏅 Competitivo</h1><p class="muted">Carregando a sua situação…</p>');
       return;
     }
     if (!me.open) {
       main.innerHTML = emBreve();
       return;
     }
-    main.innerHTML = casca(`<h1>🏅 Ranked</h1>
+    main.innerHTML = casca(`<h1>🏅 Competitivo</h1>
       ${ultimaHtml(me)}
       ${situacaoHtml(me)}
       ${chips(me.league)}
       <div data-rk-fila>${filaHtml()}</div>
       ${me.hasLogin ? '' : loginHtml()}
-      <p class="fine">Você joga como <b>${esc(acc.nickname)}</b>${me.discord.name ? ` (Discord: ${esc(me.discord.name)})` : ''} · ${me.record.wins} V · ${me.record.losses} D${me.record.draws ? ` · ${me.record.draws} E` : ''} no ranked.</p>
+      <p class="fine">Você joga como <b>${esc(acc.nickname)}</b>${me.discord.name ? ` (Discord: ${esc(me.discord.name)})` : ''} · ${me.record.wins} V · ${me.record.losses} D${me.record.draws ? ` · ${me.record.draws} E` : ''} no competitivo.</p>
       ${grupoHtml(me)}
       ${ligasLink()}
       ${regrasHtml()}`);
@@ -277,7 +277,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
 
   /** Esta é a aba que o Discord abriu: se a aba do Trivia ainda espera, ela trata o resultado e esta fecha. */
   async function voltaDoDiscord(motivo: string) {
-    main.innerHTML = casca('<h1>🏅 Ranked</h1><p class="muted">Voltando para o Trivia VLR…</p>');
+    main.innerHTML = casca('<h1>🏅 Competitivo</h1><p class="muted">Voltando para o Trivia VLR…</p>');
     const outra = await avisarVoltaDiscord(motivo);
     if (!alive) return;
     if (!outra) return void load();
@@ -304,7 +304,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
     const r = await getRankedMe();
     if (!alive) return;
     if (!r.ok) {
-      main.innerHTML = casca(`<h1>🏅 Ranked</h1><p class="muted">${esc(r.status === 0 ? 'Sem conexão com o servidor agora.' : r.error)}</p>
+      main.innerHTML = casca(`<h1>🏅 Competitivo</h1><p class="muted">${esc(r.status === 0 ? 'Sem conexão com o servidor agora.' : r.error)}</p>
         <button class="btn primary" data-act="rk-retry">Tentar de novo</button>`);
       main.querySelector('[data-act="rk-retry"]')!.addEventListener('click', () => void load());
       return;

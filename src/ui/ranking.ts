@@ -261,15 +261,15 @@ function row(e: LeaderboardEntry): string {
  * (duelos valendo elo, com ranking próprio por liga).
  */
 export function rankingVsRankedHtml(): string {
-  return `<aside class="card rk-vs" aria-label="Ranking e Ranked são coisas diferentes">
+  return `<aside class="card rk-vs" aria-label="Ranking e Competitivo são coisas diferentes">
     <div class="rk-vs-lado">
       <p class="rk-vs-tit">🏆 Ranking <span class="rk-vs-aqui">você está aqui</span></p>
       <p>Pontos das <b>diárias</b> (Trivia, Jogador, Top 5, Mapas) e vitórias no 1x1. Todo mundo entra só jogando.</p>
     </div>
     <div class="rk-vs-lado rk-vs-ranked">
-      <p class="rk-vs-tit">${emblemaHtml(3)} Ranked</p>
+      <p class="rk-vs-tit">${emblemaHtml(3)} Competitivo</p>
       <p>Duelo de Mapas <b>valendo elo</b>, de Ferro a Radiante, com liga semanal e ranking próprio. Precisa vincular o Discord.</p>
-      <p class="rk-vs-acoes"><a class="btn primary small" href="#/ranked">Jogar ranked</a><a class="btn small" href="#/ranked/ligas">Ranking das ligas</a></p>
+      <p class="rk-vs-acoes"><a class="btn primary small" href="#/ranked">Jogar competitivo</a><a class="btn small" href="#/ranked/ligas">Ranking das ligas</a></p>
     </div>
   </aside>`;
 }

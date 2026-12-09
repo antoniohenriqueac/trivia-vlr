@@ -372,7 +372,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     }
     const host = info.data.players[0] ?? 'Alguém';
     const link = info.data.kind === 'link';
-    root.querySelector('[data-eyebrow]')!.textContent = `${info.data.ranked ? 'Ranked' : KIND_LABEL[info.data.kind]} · ${LIVE_MODE_LABEL[info.data.mode]}`;
+    root.querySelector('[data-eyebrow]')!.textContent = `${info.data.ranked ? 'Competitivo' : KIND_LABEL[info.data.kind]} · ${LIVE_MODE_LABEL[info.data.mode]}`;
     if (info.data.players.length >= 2) {
       return fail('<h1>Sala cheia</h1><p class="lead">Essa sala já tem dois jogadores. Se você é um deles, abra o link no aparelho em que entrou.</p>');
     }
@@ -472,7 +472,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
 
   function render() {
     if (!v) return;
-    root.querySelector('[data-eyebrow]')!.textContent = `${v.ranked ? 'Ranked' : KIND_LABEL[v.kind]} · ${LIVE_MODE_LABEL[v.mode]}${v.matchNo > 1 ? ` · partida ${v.matchNo}` : ''}`;
+    root.querySelector('[data-eyebrow]')!.textContent = `${v.ranked ? 'Competitivo' : KIND_LABEL[v.kind]} · ${LIVE_MODE_LABEL[v.mode]}${v.matchNo > 1 ? ` · partida ${v.matchNo}` : ''}`;
     root.dataset.mode = v.mode;
     root.dataset.kind = v.kind;
     root.dataset.phase = v.phase;
@@ -1177,7 +1177,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     const wantOpp = s.rematch.includes(oSeat);
     const oppGone = !s.players[oSeat]?.connected;
     const rematch = s.ranked
-      ? `<a class="btn primary big" href="#/ranked">Voltar ao ranked</a>
+      ? `<a class="btn primary big" href="#/ranked">Voltar ao competitivo</a>
          <p class="fine">O resultado já entrou na sua liga. Lá você busca a próxima partida.</p>`
       : s.link
       ? `<button class="btn primary big" data-act="rematch">Revanche ⏳</button>
@@ -1188,9 +1188,9 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
           wantOpp ? `<p class="live-pulse"><b>${esc(oName)}</b> quer revanche!</p>` : oppGone ? `<p class="fine">${esc(oName)} saiu da sala.</p>` : ''
         }`;
     const shareText = [
-      s.ranked ? '🏅 Trivia VLR · Ranked (Duelo de Mapas)' : `${s.link ? '⏳' : '⚔️'} Trivia VLR · ${KIND_LABEL[s.kind]} de ${LIVE_MODE_LABEL[s.mode]}`,
+      s.ranked ? '🏅 Trivia VLR · Competitivo (Duelo de Mapas)' : `${s.link ? '⏳' : '⚔️'} Trivia VLR · ${KIND_LABEL[s.kind]} de ${LIVE_MODE_LABEL[s.mode]}`,
       `${res.winner === meSeat ? '🏆 ' : ''}${meName} ${scoreShort(meSeat)} × ${scoreShort(oSeat)} ${oName}${res.winner === oSeat ? ' 🏆' : ''}`,
-      s.ranked ? 'Vem pro ranked:' : 'Me desafia também:',
+      s.ranked ? 'Vem pro competitivo:' : 'Me desafia também:',
       `${location.href.split('#')[0]}${s.ranked ? '#/ranked' : '#/1x1'}`,
     ].join('\n');
     return `<div class="live-result">

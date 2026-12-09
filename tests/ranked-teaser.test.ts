@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { LIGAS, rankedTeaserHtml } from '../src/ui/ranked-teaser';
 
-describe('cartaz "Rankeds em breve"', () => {
+describe('cartaz "Competitivo em breve"', () => {
   const html = rankedTeaserHtml();
 
   it('tem o título e a frase', () => {
-    expect(html).toContain('Rankeds em breve!');
+    expect(html).toContain('Competitivo em breve!');
     expect(html).toContain('Duelo de Mapas valendo liga');
   });
 

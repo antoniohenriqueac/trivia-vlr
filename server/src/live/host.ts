@@ -300,7 +300,7 @@ export class RoomHost {
         break;
       case 'ready': {
         if (s.ranked) {
-          r = { ok: false, error: 'no ranked a partida larga sozinha' };
+          r = { ok: false, error: 'no competitivo a partida larga sozinha' };
           break;
         }
         // O calendário secreto vem do D1 (cacheado): o jogo sorteado não pode ser a diária de ninguém.
