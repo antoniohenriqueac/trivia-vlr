@@ -361,3 +361,40 @@ export const getCameras = () => api<CamerasView>('/api/admin/cameras');
 /** Marca a câmera de uma foto (null = apagar). Vale a partir de amanhã. */
 export const setCamera = (id: string, p: { x: number; y: number } | null) =>
   api<{ ok: true }>('/api/admin/cameras', { method: 'POST', body: { id, x: p ? p.x : null, y: p ? p.y : null } });
+
+// ---------------------------------------------------------------- detalhes das fotos (só o dono)
+
+export interface DetalheFoto {
+  slot: number;
+  estado: 'ok' | 'sem' | 'descartada';
+  fx: number | null;
+  fy: number | null;
+  x: number | null;
+  y: number | null;
+}
+
+export interface FotoDetalhes {
+  id: string;
+  mapa: string;
+  nome: string;
+  foto: string;
+  /** true = foto nova, ainda fora do jogo. */
+  nova: boolean;
+  /** Marcador do callout na wiki (sugestão do lugar); as fotos novas não têm. */
+  callout: { x: number; y: number } | null;
+  camera: { x: number; y: number } | null;
+  detalhes: DetalheFoto[];
+}
+
+export interface DetalhesView {
+  mapas: { id: string; nome: string; minimapa: string }[];
+  slots: number;
+  fotos: FotoDetalhes[];
+}
+
+export type MarcacaoDetalhe = { estado: 'ok'; fx: number; fy: number; x: number; y: number } | { estado: 'sem' | 'descartada' | 'apagada' };
+
+/** Fotos, câmeras e detalhes (o servidor confere se a conta é a do dono). */
+export const getDetalhes = () => api<DetalhesView>('/api/admin/detalhes');
+/** Marca (ou apaga) o detalhe de uma foto. O jogo ainda não usa. */
+export const setDetalhe = (id: string, slot: number, m: MarcacaoDetalhe) => api<{ ok: true }>('/api/admin/detalhes', { method: 'POST', body: { id, slot, ...m } });

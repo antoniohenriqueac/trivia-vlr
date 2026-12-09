@@ -10,6 +10,7 @@ import {
   rodadasDoDia,
   RODADAS_MAPAS,
   type DadosMapas,
+  type FotoCandidata,
   type Local,
   type LocalCallout,
   type LocalFoto,
@@ -71,6 +72,14 @@ export const localById = (id: string) => porId.get(id);
 const fotoPorId = new Map<string, LocalFoto>(dadosMapas.fotos.map((l) => [l.id, l]));
 const calloutPorId = new Map<string, LocalCallout>(dadosMapas.callouts.map((l) => [l.id, l]));
 export const fotoById = (id: string) => fotoPorId.get(id);
+
+/**
+ * Fotos novas (da wiki, sem marcador no mapa) que AINDA NÃO estão no jogo: só a ferramenta de
+ * marcação (#/detalhes, do dono) as vê. Nenhum sorteio lê esta lista.
+ */
+export const candidatasMapas: readonly FotoCandidata[] = brutos.candidatas ?? [];
+const candidataPorId = new Map<string, FotoCandidata>(candidatasMapas.map((f) => [f.id, f]));
+export const candidataById = (id: string) => candidataPorId.get(id);
 export const calloutById = (id: string) => calloutPorId.get(id);
 
 /** As 5 fotos da diária de mapas (com o sal secreto do calendário a partir de `cal.since`, como as outras diárias). */

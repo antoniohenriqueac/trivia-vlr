@@ -134,10 +134,22 @@ export interface LocalCallout extends Ponto {
   fonte: 'wiki' | 'api';
 }
 
+/** Foto nova, ainda FORA do jogo (sem posição): só a ferramenta de marcação do dono a usa. SÓ NO SERVIDOR. */
+export interface FotoCandidata {
+  id: string;
+  mapa: string;
+  /** Título do arquivo na wiki (sem o nome do mapa). */
+  nome: string;
+  /** Caminho neutro (public/mapas/c/<hash>.webp). */
+  foto: string;
+}
+
 export interface DadosMapas {
   mapas: MapaInfo[];
   fotos: LocalFoto[];
   callouts: LocalCallout[];
+  /** Fotos novas em triagem (fora de qualquer sorteio). */
+  candidatas?: FotoCandidata[];
 }
 
 export type Variante = 'foto' | 'nome';

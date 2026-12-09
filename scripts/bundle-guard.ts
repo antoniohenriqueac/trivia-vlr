@@ -55,6 +55,8 @@ export function collectNeedles(): Needle[] {
   for (const t of mmTemas) for (const q of ['"', "'"]) out.push({ kind: 'id de tema do Maior ou menor', text: `${q}${t.id}${q}` });
   // Mapas: o nome neutro de cada foto só existe no gabarito do servidor (o site recebe uma por rodada).
   for (const f of (mapasGabarito as { fotos: { foto: string }[] }).fotos) out.push({ kind: 'foto do gabarito de Mapas', text: f.foto });
+  // As fotos novas (fora do jogo, só na ferramenta do dono) também só existem no servidor.
+  for (const f of (mapasGabarito as { candidatas?: { foto: string }[] }).candidatas ?? []) out.push({ kind: 'foto nova de Mapas (fora do jogo)', text: f.foto });
   return out;
 }
 

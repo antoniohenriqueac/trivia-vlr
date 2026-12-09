@@ -6,7 +6,8 @@ import { serverPromptById } from './catalog';
 import type { PromptWithCategory } from '../../src/data/catalog';
 import { acceptsSubmissions, isClosed, isDateKey, periodRange, todayBRT, type Period } from './core/dates';
 import { MODES, MODE_NAMES, isMode, type GameMode } from './core/modes';
-import { dadosMapas, fotoById, fotosNoDia, mapasDoDiaServer, prepararCameras } from './core/mapas';
+import { candidataById, candidatasMapas, dadosMapas, fotoById, fotosNoDia, mapasDoDiaServer, prepararCameras } from './core/mapas';
+import { SLOTS_DETALHE, isEstadoDetalhe, lerDetalhes, marcarDetalhe } from './core/detalhes';
 import { camerasAte, historicoCameras, inicioDoDiaBRT, marcarCamera, sincronizarCameras } from './core/cameras';
 import { MIN_FOTOS_CAMERA_DIARIO } from '../../src/game/mapas';
 import { estadoMapas, normalizarMapas } from '../../src/game/mapas';
@@ -320,7 +321,8 @@ export function createApp(opts: AppOptions = {}) {
     return c.json({
       mapas: dadosMapas.mapas,
       minimo: MIN_FOTOS_CAMERA_DIARIO,
-      valendoHoje: hoje.size,
+      // Só as fotos do jogo contam (as fotos novas de #/detalhes também guardam câmera aqui).
+      valendoHoje: [...hoje.keys()].filter((id) => fotoById(id)).length,
       fotos: fotosNoDia('1970-01-01').map((f) => ({
         id: f.id,
         mapa: f.mapa,
@@ -341,13 +343,56 @@ export function createApp(opts: AppOptions = {}) {
     if (!player) return err(c, 401, 'entre com o seu apelido');
     if (!isStatsOwner(player.nickname)) return err(c, 403, 'só o dono do site marca as câmeras');
     const body = ((await c.req.json().catch(() => null)) ?? {}) as { id?: unknown; x?: unknown; y?: unknown };
-    if (typeof body.id !== 'string' || !fotoById(body.id)) return err(c, 404, 'foto não encontrada');
+    // Fotos novas (ainda fora do jogo, marcadas em #/detalhes) também podem ganhar câmera.
+    if (typeof body.id !== 'string' || !(fotoById(body.id) || candidataById(body.id))) return err(c, 404, 'foto não encontrada');
     const ok01 = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1;
     const p = body.x === null ? null : ok01(body.x) && ok01(body.y) ? { x: Math.round(body.x * 1e4) / 1e4, y: Math.round(body.y * 1e4) / 1e4 } : undefined;
     if (p === undefined) return err(c, 400, 'posição inválida (x e y entre 0 e 1, ou x: null para apagar)');
     await marcarCamera(c.env.DB, body.id, p, now().getTime());
     await sincronizarCameras(c.env.DB, now().getTime(), true);
     return c.json({ ok: true, id: body.id, camera: p });
+  });
+
+  // ---------------------------------------------------------------- detalhes das fotos (só o dono; o jogo ainda não usa)
+
+  /** Todas as fotos (as do jogo e as novas, ainda fora dele) com a câmera e os detalhes marcados. */
+  app.get('/api/admin/detalhes', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'entre com o seu apelido');
+    if (!isStatsOwner(player.nickname)) return err(c, 403, 'só o dono do site marca os detalhes');
+    await sincronizarCameras(c.env.DB, now().getTime(), true);
+    const cameras = camerasAte(historicoCameras(), Infinity);
+    const detalhes = await lerDetalhes(c.env.DB);
+    c.header('Cache-Control', 'private, no-store');
+    return c.json({
+      mapas: dadosMapas.mapas,
+      slots: SLOTS_DETALHE,
+      fotos: [
+        ...fotosNoDia('1970-01-01').map((f) => ({ id: f.id, mapa: f.mapa, nome: f.nomePt ?? f.nome, foto: f.foto, nova: false, callout: { x: f.x, y: f.y } })),
+        ...candidatasMapas.map((f) => ({ id: f.id, mapa: f.mapa, nome: f.nome, foto: f.foto, nova: true, callout: null })),
+      ].map((f) => ({ ...f, camera: cameras.get(f.id) ?? null, detalhes: detalhes.get(f.id) ?? [] })),
+    });
+  });
+
+  /** Marca um detalhe: `estado: 'ok'` com o ponto na foto (fx, fy) e o lugar no minimapa (x, y); ou 'sem' / 'descartada' / 'apagada'. */
+  app.post('/api/admin/detalhes', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'entre com o seu apelido');
+    if (!isStatsOwner(player.nickname)) return err(c, 403, 'só o dono do site marca os detalhes');
+    const body = ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+    if (typeof body.id !== 'string' || !(fotoById(body.id) || candidataById(body.id))) return err(c, 404, 'foto não encontrada');
+    const slot = body.slot === undefined ? 0 : body.slot;
+    if (typeof slot !== 'number' || !Number.isInteger(slot) || slot < 0 || slot >= SLOTS_DETALHE) return err(c, 400, 'slot inválido');
+    if (!isEstadoDetalhe(body.estado)) return err(c, 400, 'estado inválido');
+    if (body.estado === 'descartada' && !candidataById(body.id)) return err(c, 400, 'só foto nova pode ser descartada');
+    const ok01 = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1;
+    const r4 = (n: number) => Math.round(n * 1e4) / 1e4;
+    if (body.estado === 'ok') {
+      const { fx, fy, x, y } = body;
+      if (!(ok01(fx) && ok01(fy) && ok01(x) && ok01(y))) return err(c, 400, 'posição inválida (fx, fy, x e y entre 0 e 1)');
+      await marcarDetalhe(c.env.DB, body.id, slot, { estado: 'ok', fx: r4(fx), fy: r4(fy), x: r4(x), y: r4(y) }, now().getTime());
+    } else await marcarDetalhe(c.env.DB, body.id, slot, { estado: body.estado }, now().getTime());
+    return c.json({ ok: true, id: body.id, slot });
   });
 
   // ---------------------------------------------------------------- envio das diárias
