@@ -1257,7 +1257,7 @@
       "question": "Cite um caster ou analista da transmissão oficial em inglês de algum VALORANT Champions (2021–2026)",
       "hint": "Casters e analistas da transmissão em inglês.",
       "rarity_estimated": true,
-      "note": "Seção Broadcast Talent (BroadcasterCard, lang=English, posições Commentator/Analyst/Commentator & Analyst) das páginas dos 6 Champions na Liquipedia. Exclui B-stream, guests e produtores. Fonte: https://liquipedia.net/valorant/VCT/2025/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026. Correção após verificação Claude (dez/2026): Doug=EsportsDoug, mimi=aEvilcat, Ryancentral=RyanCentral.",
+      "note": "Seção Broadcast Talent (BroadcasterCard, lang=English, posições Commentator/Analyst/Commentator & Analyst) das páginas dos 6 Champions na Liquipedia. Exclui B-stream, guests e produtores. Fonte: https://liquipedia.net/valorant/VCT/2025/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity estimada à mão por popularidade (revisão dez/2026); a diária usa a raridade real quando há amostra. Checado em dez/2026. Correção após verificação Claude (dez/2026): Doug=EsportsDoug, mimi=aEvilcat, Ryancentral=RyanCentral.",
       "answers": [
         {
           "id": "aevilcat",
@@ -1265,7 +1265,7 @@
           "aliases": [
             "mimi"
           ],
-          "rarity": 7.4
+          "rarity": 2.8
         },
         {
           "id": "esportsdoug",
@@ -1273,37 +1273,37 @@
           "aliases": [
             "Doug"
           ],
-          "rarity": 7.4
+          "rarity": 3.7
         },
         {
           "id": "tombizz",
           "name": "Tombizz",
           "aliases": [],
-          "rarity": 3.7
+          "rarity": 4.7
         },
         {
           "id": "pansy",
           "name": "Pansy",
           "aliases": [],
-          "rarity": 3.7
+          "rarity": 7.5
         },
         {
           "id": "hypoc",
           "name": "hypoc",
           "aliases": [],
-          "rarity": 3.7
+          "rarity": 6.5
         },
         {
           "id": "mitchman",
           "name": "MitchMan",
           "aliases": [],
-          "rarity": 3.7
+          "rarity": 5.6
         },
         {
           "id": "rivington",
           "name": "Rivington",
           "aliases": [],
-          "rarity": 3.7
+          "rarity": 2.8
         },
         {
           "id": "ballatw",
@@ -1315,25 +1315,25 @@
           "id": "ryancentral",
           "name": "Ryancentral",
           "aliases": [],
-          "rarity": 3.7
+          "rarity": 2.8
         },
         {
           "id": "paperthin",
           "name": "Paperthin",
           "aliases": [],
-          "rarity": 3.7
+          "rarity": 2.8
         },
         {
           "id": "achilios",
           "name": "Achilios",
           "aliases": [],
-          "rarity": 3.7
+          "rarity": 5.6
         },
         {
           "id": "potter",
           "name": "potter",
           "aliases": [],
-          "rarity": 3.7
+          "rarity": 5.6
         },
         {
           "id": "ddk",
@@ -1345,31 +1345,31 @@
           "id": "jess",
           "name": "Jess",
           "aliases": [],
-          "rarity": 3.7
+          "rarity": 1.9
         },
         {
           "id": "sgares",
           "name": "sgares",
           "aliases": [],
-          "rarity": 3.7
+          "rarity": 4.7
         },
         {
           "id": "bren",
           "name": "Bren",
           "aliases": [],
-          "rarity": 3.7
+          "rarity": 6.5
         },
         {
           "id": "sideshow",
           "name": "Sideshow",
           "aliases": [],
-          "rarity": 3.7
+          "rarity": 8.4
         },
         {
           "id": "kaquka",
           "name": "kaquka",
           "aliases": [],
-          "rarity": 3.7
+          "rarity": 1.9
         },
         {
           "id": "babybay",
@@ -1381,37 +1381,37 @@
           "id": "steel",
           "name": "steel",
           "aliases": [],
-          "rarity": 3.7
+          "rarity": 4.7
         },
         {
           "id": "dryad",
           "name": "Dryad",
           "aliases": [],
-          "rarity": 3.7
+          "rarity": 1.9
         },
         {
           "id": "ender",
           "name": "Ender",
           "aliases": [],
-          "rarity": 3.7
+          "rarity": 1.9
         },
         {
           "id": "uber",
           "name": "Uber",
           "aliases": [],
-          "rarity": 3.7
+          "rarity": 2.8
         },
         {
           "id": "wyatt",
           "name": "Wyatt",
           "aliases": [],
-          "rarity": 3.7
+          "rarity": 1.9
         },
         {
           "id": "mel",
           "name": "meL",
           "aliases": [],
-          "rarity": 3.7
+          "rarity": 1.9
         }
       ]
     },
@@ -1420,7 +1420,7 @@
       "question": "Cite um apresentador (host) da transmissão oficial em inglês de algum VALORANT Champions (2021–2026)",
       "hint": "Hosts e apresentadores de palco da transmissão em inglês.",
       "rarity_estimated": true,
-      "note": "BroadcasterCard lang=English, posições Host/Stage Host, nos 6 Champions (Liquipedia). Fonte: https://liquipedia.net/valorant/VCT/2025/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026. Correção após verificação Claude (dez/2026): Yinsu = Yinsu Collins.",
+      "note": "BroadcasterCard lang=English, posições Host/Stage Host, nos 6 Champions (Liquipedia). Fonte: https://liquipedia.net/valorant/VCT/2025/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity estimada à mão por popularidade (revisão dez/2026); a diária usa a raridade real quando há amostra. Checado em dez/2026. Correção após verificação Claude (dez/2026): Yinsu = Yinsu Collins.",
       "answers": [
         {
           "id": "yinsucollins",
@@ -1428,67 +1428,67 @@
           "aliases": [
             "Yinsu"
           ],
-          "rarity": 16.6
+          "rarity": 28.0
         },
         {
           "id": "dash",
           "name": "Dash",
           "aliases": [],
-          "rarity": 8.3
+          "rarity": 14.0
         },
         {
           "id": "goldenboy",
           "name": "Goldenboy",
           "aliases": [],
-          "rarity": 8.3
+          "rarity": 14.0
         },
         {
           "id": "chrissycostanza",
           "name": "Chrissy Costanza",
           "aliases": [],
-          "rarity": 8.3
+          "rarity": 7.0
         },
         {
           "id": "chubbyninja",
           "name": "ChubbyNinja",
           "aliases": [],
-          "rarity": 8.3
+          "rarity": 4.0
         },
         {
           "id": "mikafabs",
           "name": "Mikafabs",
           "aliases": [],
-          "rarity": 8.3
+          "rarity": 9.0
         },
         {
           "id": "jennlee",
           "name": "Jennlee",
           "aliases": [],
-          "rarity": 8.3
+          "rarity": 5.0
         },
         {
           "id": "bella",
           "name": "Bella",
           "aliases": [],
-          "rarity": 8.3
+          "rarity": 5.0
         },
         {
           "id": "loupiote",
           "name": "Loupiote",
           "aliases": [],
-          "rarity": 8.3
+          "rarity": 6.0
         },
         {
           "id": "echotsin",
           "name": "Echotsin",
           "aliases": [],
-          "rarity": 8.3
+          "rarity": 4.0
         },
         {
           "id": "valora",
           "name": "Valora",
           "aliases": [],
-          "rarity": 8.3
+          "rarity": 4.0
         }
       ]
     },
@@ -1497,61 +1497,61 @@
       "question": "Cite um narrador, comentarista, analista ou apresentador da transmissão oficial em português do VALORANT Champions 2025 (Paris)",
       "hint": "Transmissão brasileira oficial.",
       "rarity_estimated": true,
-      "note": "BroadcasterCard lang=Portuguese (Brazilian Host/Commentator/Analyst) em VCT/2025/Champions (Liquipedia). Sobrepõe parcialmente campeonatos-07 (que cobre todos os anos); aqui o recorte é um evento. Fonte: https://liquipedia.net/valorant/VCT/2025/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "note": "BroadcasterCard lang=Portuguese (Brazilian Host/Commentator/Analyst) em VCT/2025/Champions (Liquipedia). Sobrepõe parcialmente campeonatos-07 (que cobre todos os anos); aqui o recorte é um evento. Fonte: https://liquipedia.net/valorant/VCT/2025/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity estimada à mão por popularidade (revisão dez/2026); a diária usa a raridade real quando há amostra. Checado em dez/2026.",
       "answers": [
         {
           "id": "tonello",
           "name": "Tonello",
           "aliases": [],
-          "rarity": 11.1
+          "rarity": 11.4
         },
         {
           "id": "belle",
           "name": "Belle",
           "aliases": [],
-          "rarity": 11.1
+          "rarity": 4.6
         },
         {
           "id": "xrm",
           "name": "xrm",
           "aliases": [],
-          "rarity": 11.1
+          "rarity": 13.9
         },
         {
           "id": "vecet",
           "name": "Vecet",
           "aliases": [],
-          "rarity": 11.1
+          "rarity": 13.9
         },
         {
           "id": "canedo",
           "name": "Canedo",
           "aliases": [],
-          "rarity": 11.1
+          "rarity": 3.8
         },
         {
           "id": "naper",
           "name": "napeR",
           "aliases": [],
-          "rarity": 11.1
+          "rarity": 16.2
         },
         {
           "id": "nyang",
           "name": "Nyang",
           "aliases": [],
-          "rarity": 11.1
+          "rarity": 23.0
         },
         {
           "id": "tayhuhu",
           "name": "Tayhuhu",
           "aliases": [],
-          "rarity": 11.1
+          "rarity": 9.4
         },
         {
           "id": "v1nny",
           "name": "v1nNy",
           "aliases": [],
-          "rarity": 11.1
+          "rarity": 3.8
         }
       ]
     },
@@ -1560,55 +1560,55 @@
       "question": "Cite um narrador, comentarista, analista ou apresentador da transmissão oficial em português do VALORANT Champions 2026 (Xangai)",
       "hint": "Transmissão brasileira oficial.",
       "rarity_estimated": true,
-      "note": "BroadcasterCard lang=Portuguese (Brazilian Host/Commentator/Analyst) em VCT/2026/Champions (Liquipedia). Sobrepõe parcialmente campeonatos-07 (que cobre todos os anos); aqui o recorte é um evento. Fonte: https://liquipedia.net/valorant/VCT/2026/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "note": "BroadcasterCard lang=Portuguese (Brazilian Host/Commentator/Analyst) em VCT/2026/Champions (Liquipedia). Sobrepõe parcialmente campeonatos-07 (que cobre todos os anos); aqui o recorte é um evento. Fonte: https://liquipedia.net/valorant/VCT/2026/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity estimada à mão por popularidade (revisão dez/2026); a diária usa a raridade real quando há amostra. Checado em dez/2026.",
       "answers": [
         {
           "id": "melao",
           "name": "Melão",
           "aliases": [],
-          "rarity": 12.5
+          "rarity": 35.6
         },
         {
           "id": "tayhuhu",
           "name": "Tayhuhu",
           "aliases": [],
-          "rarity": 12.5
+          "rarity": 6.6
         },
         {
           "id": "canedo",
           "name": "Canedo",
           "aliases": [],
-          "rarity": 12.5
+          "rarity": 2.7
         },
         {
           "id": "vecet",
           "name": "Vecet",
           "aliases": [],
-          "rarity": 12.5
+          "rarity": 9.8
         },
         {
           "id": "xrm",
           "name": "xrm",
           "aliases": [],
-          "rarity": 12.5
+          "rarity": 9.8
         },
         {
           "id": "spacca",
           "name": "spacca",
           "aliases": [],
-          "rarity": 12.5
+          "rarity": 8.0
         },
         {
           "id": "naper",
           "name": "napeR",
           "aliases": [],
-          "rarity": 12.5
+          "rarity": 11.4
         },
         {
           "id": "nyang",
           "name": "Nyang",
           "aliases": [],
-          "rarity": 12.5
+          "rarity": 16.2
         }
       ]
     },

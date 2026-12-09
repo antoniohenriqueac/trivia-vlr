@@ -179,3 +179,38 @@ export function triviaRawScore(answers: StoredAnswer[], stats: DayAnswerStats, b
 
 /** 0–7000 → 0–1000 (para o ranking geral). */
 export const normalizeTrivia = (raw: number) => Math.round((raw / MAX_POINTS_PER_GAME) * NORMALIZED_MAX);
+
+// ------------------------------------------------------------------ raridade aprendida
+
+/**
+ * Peso da estimativa editorial (JSON), em "jogadores": com poucas respostas vale o chute;
+ * conforme a galera joga, o % converge para o que as pessoas realmente responderam.
+ */
+export const PRIOR_WEIGHT = 30;
+
+/** Respostas acumuladas de uma pergunta em todos os modos (cada jogador/IP conta uma vez). */
+export interface PromptTally {
+  /** Quantos jogaram a pergunta (acertando ou não). */
+  plays: number;
+  /** counts[answerId] = quantos deram essa resposta. */
+  counts: Record<string, number>;
+}
+
+/**
+ * RARIDADE APRENDIDA (em %, uma casa):
+ *
+ *   100 × (c + K × est/100) / (n + K)
+ *
+ * c = quantos deram a resposta; n = quantos jogaram a pergunta; est = % do JSON; K = PRIOR_WEIGHT.
+ * Sem dados é o próprio `est`; com muitos dados é a fração real.
+ */
+export function learnedRarity(estimated: number, c: number, n: number, k = PRIOR_WEIGHT): number {
+  const r = (100 * (c + (k * estimated) / 100)) / (n + k);
+  return Math.max(0.1, Math.round(r * 10) / 10);
+}
+
+/** A pergunta com a raridade aprendida no lugar da estimada (cópia; o catálogo não muda). */
+export function learnedPrompt<P extends { answers: { id: string; rarity: number }[] }>(p: P, t: PromptTally | undefined): P {
+  if (!t || t.plays <= 0) return p;
+  return { ...p, answers: p.answers.map((a) => ({ ...a, rarity: learnedRarity(a.rarity, t.counts[a.id] ?? 0, t.plays) })) };
+}

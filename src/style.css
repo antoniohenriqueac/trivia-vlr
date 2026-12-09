@@ -458,6 +458,15 @@ main { flex: 1; width: 100%; max-width: 960px; margin: 0 auto; padding: 24px 16p
 .mode-status { color: hsl(var(--hue) 90% 76%); font-size: 0.8rem; font-weight: 700; margin-top: 2px; }
 .mode-go { color: var(--faint); transition: transform 0.18s, color 0.18s; }
 .mode:hover .mode-go { transform: translateX(3px); color: var(--text); }
+/* Botão "Jogar ▶" do card do hub: o card inteiro é o link, o botão só deixa isso óbvio. */
+.mode-cta {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 999px;
+  background: hsl(var(--hue) 85% 60%); color: #0d0f14; font-weight: 800; font-size: 0.86rem; white-space: nowrap;
+  box-shadow: 0 6px 18px -8px hsl(var(--hue) 85% 60% / 0.9); transition: transform 0.18s, filter 0.18s;
+}
+.mode-cta-seta { font-size: 0.7em; }
+.mode:hover .mode-cta { transform: translateX(2px); filter: brightness(1.1); }
+@media (max-width: 420px) { .mode-cta { padding: 8px 11px; font-size: 0.8rem; } }
 /* Card do hub com os atalhos do 1x1 embaixo ("Ao vivo" | "Por link"; links irmãos, nada aninhado). */
 .mode-wrap { display: flex; flex-direction: column; min-width: 0; }
 .mode-wrap .mode { flex: 1; }
@@ -1274,8 +1283,11 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 }
 .mp-nitido .mp-foto-aviso { opacity: 0; }
 .mp-inteira .mp-foto-aviso { display: none; }
-.mp-foto-dica { margin: 8px 2px 0; color: var(--muted); font-size: 0.9rem; line-height: 1.4; }
-.mp-foto-dica b { color: var(--text); }
+.mp-foto-dica {
+  display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 0; padding: 9px 12px; border-radius: 10px;
+  border: 1px solid rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.08); color: var(--text); font-size: 0.9rem; line-height: 1.4;
+}
+.mp-foto-dica b { color: var(--warn); }
 .mp-pista:has(.mp-inteira) .mp-foto-dica { display: none; }
 .mp-dif-res { margin: -4px 0 8px; color: var(--muted); }
 .mp-dif-res b { color: var(--text); }
@@ -1683,3 +1695,20 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .rk-vs-aqui { font: 700 0.68rem var(--font); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); border: 1px solid var(--line-strong); border-radius: 999px; padding: 2px 7px; }
 .rk-vs-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px !important; }
 @media (max-width: 640px) { .rk-vs { grid-template-columns: 1fr; } }
+
+/* ---------- #/cameras (só o dono): marcar onde cada foto do Mapas foi tirada ---------- */
+.cam-page { max-width: 1100px; margin-left: auto; margin-right: auto; }
+.cam-resumo { color: var(--muted); font-size: 0.9rem; }
+.cam-filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 10px 0 14px; }
+.cam-filtros select { background: var(--surface); color: var(--text); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 8px; padding: 6px 10px; font: inherit; }
+.cam-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px; }
+@media (max-width: 820px) { .cam-grid { grid-template-columns: 1fr; } }
+.cam-foto { width: 100%; border-radius: 12px; display: block; }
+.cam-tit { font-size: 1.15rem; margin: 10px 0 2px; }
+.cam-ok { color: #34d399; }
+.cam-pend { color: var(--warn); }
+.cam-callout { background: #3b8fe0; }
+.cam-camera { background: var(--mp-palpite, var(--warn)); }
+.cam-legenda { display: flex; gap: 14px; font-size: 0.82rem; color: var(--muted); margin: 8px 0; }
+.cam-legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.cam-acoes { display: flex; flex-wrap: wrap; gap: 8px; }

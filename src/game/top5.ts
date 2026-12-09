@@ -10,8 +10,8 @@ import { EMOJI_COR, type Cor } from './jogador';
  * que está naquela posição (0 = 1º lugar). A ordem certa é [0, 1, 2, 3, 4].
  */
 
-/** Só 2: com 4 tentativas, seguir as cores resolvia qualquer Top 5 (ficava fácil demais). */
-export const MAX_TENTATIVAS = 2;
+/** 3: com 4, seguir as cores resolvia qualquer Top 5 (fácil demais); com 2, ficava punitivo. */
+export const MAX_TENTATIVAS = 3;
 export const TAMANHO = 5;
 
 export type Ordem = number[];

@@ -16,6 +16,8 @@ import {
 import { acceptsSubmissions, isDateKey, todayBRT } from '../core/dates';
 import { jogadorState, mmState, publicAnswers, publicPrompt, top5State, triviaAnswer } from '../core/play';
 import { addDays, dailyNumber, LAUNCH_DATE } from '../../../src/game/daily';
+import { learnedPrompt } from '../core/trivia';
+import { learnedById, promptTallies, recordTally } from '../db';
 import { RODADAS_DIARIA, sequencia } from '../../../src/game/maiormenor';
 import { PROMPTS_PER_GAME } from '../../../src/game/scoring';
 import { ordemInicial } from '../../../src/game/top5';
@@ -44,6 +46,8 @@ export interface PlayDeps {
   memoryLimit: (c: Context, route: string, limit: number, windowMs: number) => Promise<boolean>;
   /** Limite no D1 (janela fixa). true = dentro do limite. */
   writeLimit: (c: Context, route: string, limit: number, windowSec: number, cost?: number) => Promise<boolean>;
+  /** Quem joga, para contar cada pessoa uma vez por pergunta: "p:<id>" com conta, senão "ip:<hash>". */
+  who: (c: Context) => Promise<string>;
 }
 
 /** Perguntas reveladas (com gabarito) por IP por hora. */
@@ -117,11 +121,12 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
     if (date >= todayBRT(now())) return error(c, 404, 'as respostas de hoje só aparecem depois de jogar');
     const ids = triviaDailyIds(date, await cal(c));
     if (!(await charge(c, ids.length))) return error(c, 429, 'muitas respostas reveladas deste IP, tente mais tarde');
+    const learned = await learnedById(c.env.DB, ids);
     return c.json({
       date,
       number: dailyNumber(date),
       prompts: ids.map((id) => {
-        const p = serverPromptById.get(id)!;
+        const p = learned.get(id)!;
         return { ...publicPrompt(p), answers: publicAnswers(p) };
       }),
     });
@@ -175,9 +180,13 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
     const body = await readBody(c);
     const p = typeof body.promptId === 'string' ? serverPromptById.get(body.promptId) : undefined;
     if (!p) return error(c, 404, 'pergunta não encontrada');
-    const r = triviaAnswer(p, body.text, body.confirm);
-    if (r.kind === 'invalid') return error(c, 400, r.error);
-    if (r.kind !== 'match') return c.json(r);
+    const first = triviaAnswer(p, body.text, body.confirm);
+    if (first.kind === 'invalid') return error(c, 400, first.error);
+    if (first.kind !== 'match') return c.json(first);
+    // Acertou: conta a resposta (uma vez por pessoa) e devolve o % aprendido com a galera.
+    const db = c.env.DB as D1Database;
+    await recordTally(db, p.id, first.answer.id, await deps.who(c));
+    const r = triviaAnswer(learnedPrompt(p, (await promptTallies(db, [p.id])).get(p.id)), body.text, body.confirm) as typeof first;
     // A rodada acabou: a lista completa também conta no limite de gabarito revelado.
     if (!(await charge(c, 1))) return c.json({ kind: r.kind, answer: r.answer, limited: true });
     return c.json(r);
@@ -193,7 +202,15 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
     const prompts = [...new Set(ids as string[])].map((id) => serverPromptById.get(id));
     if (prompts.some((p) => !p)) return error(c, 404, 'pergunta não encontrada');
     if (!(await charge(c, prompts.length))) return error(c, 429, 'muitas respostas reveladas deste IP, tente mais tarde');
-    return c.json({ prompts: prompts.map((p) => ({ id: p!.id, answers: publicAnswers(p!) })) });
+    // Rodada que acabou agora sem acerto (`miss`): entra só no total de quem jogou a pergunta
+    // (quem já tinha contado não conta de novo). Rever uma partida antiga não conta.
+    const db = c.env.DB as D1Database;
+    if (body.miss === true) {
+      const who = await deps.who(c);
+      for (const p of prompts) await recordTally(db, p!.id, null, who);
+    }
+    const tallies = await promptTallies(db, prompts.map((p) => p!.id));
+    return c.json({ prompts: prompts.map((p) => ({ id: p!.id, answers: publicAnswers(learnedPrompt(p!, tallies.get(p!.id))) })) });
   });
 
   // ---------------------------------------------------------------- modos livres: semente

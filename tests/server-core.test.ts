@@ -151,7 +151,7 @@ describe('Jogador do dia e Top 5 (validação no servidor)', () => {
   it('pontos normalizados', () => {
     expect([1, 2, 8].map((n) => jogadorScore(true, n))).toEqual([1000, 900, 300]);
     expect(jogadorScore(false, MAX_PALPITES)).toBe(0);
-    expect([1, 2].map((n) => top5Score(true, n, 5))).toEqual([1000, 800]);
+    expect([1, 2, 3].map((n) => top5Score(true, n, 5))).toEqual([1000, 800, 600]);
     expect(top5Score(false, 4, 3)).toBe(150);
   });
 
@@ -224,5 +224,22 @@ describe('ranking', () => {
     expect(v.entries).toHaveLength(2);
     expect(v.me).toMatchObject({ playerId: 'd', rank: 4 });
     expect(v.totalPlayers).toBe(4);
+  });
+});
+
+describe('raridade aprendida', async () => {
+  const { learnedRarity, learnedPrompt } = await import('../server/src/core/trivia');
+  it('sem dados é a estimativa; com muitos dados vira a fração real', () => {
+    expect(learnedRarity(12, 0, 0)).toBe(12);
+    expect(learnedRarity(12, 500, 1000)).toBeCloseTo(48.9, 1);
+    expect(learnedRarity(12, 0, 1000)).toBeLessThan(1);
+    expect(learnedRarity(0.5, 0, 10_000)).toBe(0.1);
+  });
+  it('troca só a raridade e não mexe no catálogo', () => {
+    const p = { id: 'x', answers: [{ id: 'a', rarity: 50 }, { id: 'b', rarity: 50 }] };
+    const l = learnedPrompt(p, { plays: 100, counts: { a: 90, b: 10 } });
+    expect(l.answers.map((x) => x.rarity)).toEqual([learnedRarity(50, 90, 100), learnedRarity(50, 10, 100)]);
+    expect(p.answers[0].rarity).toBe(50);
+    expect(learnedPrompt(p, undefined)).toBe(p);
   });
 });

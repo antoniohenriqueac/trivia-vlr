@@ -77,8 +77,12 @@ com **30 segundos** cada. Qualquer resposta válida pontua, mas **quanto mais ra
   diga se o segundo é maior ou menor. A sequência do dia tem 10 comparações (errou, acabou); o modo livre vai até
   errar e guarda o recorde. Os temas ficam em `src/data/maiormenor.ts` (estatísticas de evento do VLR.gg, com a data
   de corte no topo do arquivo).
+- **Câmeras do modo Mapas:** o alvo de cada foto é o marcador do callout na wiki, até o dono do site marcar onde a
+  câmera estava em `#/cameras` (só a conta OPALATV vê; link na página de Números). Cada clique fica salvo no D1
+  (`map_cameras_log`) e vale a partir do dia seguinte, para a diária de hoje não mudar. Com 30+ fotos valendo, o
+  Diário de mapas só sorteia fotos marcadas.
 - **Top 5** (`#/top5`): os 5 primeiros de uma estatística em um evento do VCT aparecem embaralhados; coloque em
-  ordem em até 4 tentativas (toque, setas ou arrastar). Tem modo livre, sequência e card de emojis. As rodadas ficam em
+  ordem em até 3 tentativas (toque, setas ou arrastar). Tem modo livre, sequência e card de emojis. As rodadas ficam em
   `src/data/top5.ts` (geradas das estatísticas de evento do VLR.gg, com a data de corte no topo do arquivo).
 - **Jogador do dia** (`#/jogador`): modo estilo Wordle — adivinhe o pro player secreto do VCT em até 8 palpites,
   com pistas de time, região, país, função e agente em 2026, idade e ano de entrada na liga de franquia do VCT. Tem modo livre, sequência e card de
@@ -104,7 +108,7 @@ com **30 segundos** cada. Qualquer resposta válida pontua, mas **quanto mais ra
 - **Faixas de raridade** e **zonas de pontuação** visíveis.
 - **Estatísticas e sequências** (🔥 streak) salvas no `localStorage`, sem login.
 - **Ranking global** (`#/ranking`, opcional): apelido anônimo, ranking por jogo (Trivia, Jogador do dia, Top 5) e
-  geral, com **raridade real** na Trivia. API em Cloudflare Worker + D1 (`server/`).
+  geral, com **raridade real** na Trivia (o % de cada resposta é aprendido com as respostas de todos os modos). API em Cloudflare Worker + D1 (`server/`).
 - **Trocar apelido** (botão na página do Ranking): mesmo jogador, pontos e histórico ficam; uma troca a cada 24h.
 - **Números do site** (`#/numeros` e linha discreta no rodapé do hub — só para a conta OPALATV; a API responde 401/403 para os demais): partidas jogadas, jogadores, duelos 1x1 e partidas por dia.
   Só conta o que chegou ao servidor (diárias de quem tem apelido + 1x1 ao vivo). Sem API, a faixa some.

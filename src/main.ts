@@ -35,6 +35,7 @@ import { MAX_TENTATIVAS } from './game/top5';
 import { DIFICULDADES, RODADAS_MAPAS, isDificuldade, type Dificuldade, type Variante } from './game/mapas';
 import { modesMenu } from './ui/modes';
 import { hubStatsSlot, isOwner, mountHubStats, mountNumbersPage } from './ui/numeros';
+import { mountCamerasPage } from './ui/cameras';
 import { gameName, navHtml, subnavHtml } from './ui/nav';
 import { annotateTriviaRounds, annotateTriviaStats, mountRankingPage, mountRankingPanel } from './ui/ranking';
 import { mountApoie } from './ui/apoie';
@@ -152,7 +153,7 @@ function viewHome() {
     <section class="section">
       <div class="section-head">
         <h2>Zonas de pontuação</h2>
-        <p>Raridade = % estimada de jogadores que dariam aquela resposta. Menor %, mais pontos.
+        <p>Raridade = % dos jogadores que deram aquela resposta. Menor %, mais pontos.
           <a href="#/como-jogar">Regras completas →</a></p>
       </div>
       ${zonesLegend()}
@@ -995,11 +996,12 @@ function viewHelp() {
       <li>Travou? Use a <b>💡 Dica</b> — ela custa 20% dos pontos daquele round.</li>
     </ol>
     <h2>Zonas de pontuação</h2>
-    <p>A raridade é a porcentagem <b>estimada</b> de jogadores que dariam aquela resposta. Dentro de cada zona, os
+    <p>A raridade é a porcentagem de jogadores que deram aquela resposta. Dentro de cada zona, os
       pontos caem linearmente conforme a % sobe.</p>
     ${zonesLegend()}
-    <p class="fine">As porcentagens são estimativas editoriais calibradas pelo que é óbvio ou obscuro para um
-      jogador brasileiro — não vêm de um banco de dados real de respostas.</p>
+    <p class="fine">O % vem das respostas da galera: toda vez que alguém termina uma pergunta (diária, ilimitado,
+      categoria ou desafio por link), a resposta entra na conta — cada pessoa conta uma vez por pergunta. Pergunta
+      nova começa com uma estimativa nossa, que vai perdendo peso conforme mais gente joga.</p>
     <h2>Modos</h2>
     <ul>
       <li><b>Diária:</b> a mesma partida para todo mundo, definida pela data no horário de Brasília
@@ -1025,8 +1027,8 @@ function viewHelp() {
     <a class="btn" href="#/jogador">Jogar o Jogador do dia</a>
     <h2>Top 5</h2>
     <p>Todo dia, os <b>5 primeiros</b> de uma estatística em um evento do VCT (ACS, K/D, abates, first kills…)
-      aparecem embaralhados. Coloque na ordem certa: você tem <b>só ${MAX_TENTATIVAS} tentativas</b>. Na 1ª, as cores mostram o que
-      já está certo; a 2ª é a última chance.</p>
+      aparecem embaralhados. Coloque na ordem certa: você tem <b>${MAX_TENTATIVAS} tentativas</b>. A cada tentativa, as cores mostram o que
+      já está certo; a ${MAX_TENTATIVAS}ª é a última chance.</p>
     <ul>
       <li>Para trocar dois jogadores de lugar: toque em um e depois no outro, use as setas <b>↑ ↓</b> ou arraste pelo ⠿.</li>
       <li><b>🟩 Verde:</b> posição certa (o jogador trava ali). <b>🟨 Amarelo:</b> está a uma posição de distância.
@@ -1061,7 +1063,7 @@ function viewHelp() {
         escolhe o mapa e depois marca o lugar (mapa errado vale 0); zoom de 3,5× (sem desfoque), 45 s, pontos ×2.
         O solo evita repetir as fotos que você já viu (as últimas 240, guardadas neste navegador). A foto não pode ser ampliada nem arrastada; no minimapa dá para dar
         zoom (+/−, roda do mouse ou pinça) e arrastar.</li>
-      <li><b>Diário de mapas:</b> as mesmas ${RODADAS_MAPAS} fotos para todo mundo (foto inteira, 60 s, sem multiplicador), viram à
+      <li><b>Diário de mapas:</b> as mesmas ${RODADAS_MAPAS} fotos para todo mundo (no modo Difícil: zoom 3,5× num detalhe, desfocado nos primeiros 5 s, 30 s por rodada, sem multiplicador), viram à
         meia-noite de Brasília junto com as outras diárias. Uma tentativa por dia; com apelido, entra no
         <b>ranking</b> (aba Mapas e Geral). Jogar todo dia monta a sua <b>🔥 sequência</b>. No fim aparece em quantos
         % dos jogadores você ficou na frente; depois que o dia vira, também onde todo mundo marcou cada foto.</li>
@@ -1084,10 +1086,10 @@ function viewHelp() {
     <ul>
       <li><b>Raridade real na Trivia:</b> no ranking, cada resposta vale pelo <b>% de jogadores que deram a mesma
         resposta naquele dia</b> (mesmas zonas de pontuação). Enquanto houver menos de 20 jogadores no dia, vale a
-        raridade estimada. A pontuação muda ao longo do dia e fecha à meia-noite de Brasília (com 2h de tolerância
+        raridade de todos que já jogaram a pergunta. A pontuação muda ao longo do dia e fecha à meia-noite de Brasília (com 2h de tolerância
         para quem terminou em cima da hora).</li>
       <li><b>Cada jogo vale de 0 a 1.000 por dia</b>: Trivia = pontos ÷ 7; Jogador do dia = 1.000 − 100 por palpite a
-        mais; Top 5 = 1.000/800/600/400 conforme a tentativa (ou 50 por posição certa, se errar); Mapas = pontos do
+        mais; Top 5 = 1.000/800/600 conforme a tentativa (ou 50 por posição certa, se errar); Mapas = pontos do
         diário ÷ 5. O ranking <b>Geral</b> soma os quatro.</li>
       <li>Se o envio para o ranking falhar no fim da partida, ele fica guardado e é enviado depois.</li>
     </ul>
@@ -1242,6 +1244,9 @@ function route() {
   } else if (a === 'numeros' && !b && isOwner()) {
     setTitle('Números');
     cleanup = mountNumbersPage(main);
+  } else if (a === 'cameras' && !b && isOwner()) {
+    setTitle('Marcar câmeras');
+    cleanup = mountCamerasPage(main);
   } else if (a === 'estatisticas') viewStats();
   else if (a === 'como-jogar') viewHelp();
   else if (a === 'apoie' && !b) {

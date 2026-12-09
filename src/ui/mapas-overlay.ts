@@ -2,7 +2,7 @@ import { formatPoints } from '../game/scoring';
 import type { EstadoLive, LadoVs } from '../game/mapas-chat';
 import { onlineEnabled } from '../online/api';
 import { isRoomCode, normalizeCode, type ConnStatus } from '../online/live';
-import { DIFICULDADES, REGRAS_DIARIO } from '../game/mapas';
+import { DIFICULDADES, REGRAS_DUELO } from '../game/mapas';
 import { assistirMapas, lerParamsOverlay } from '../online/mapaslive';
 import { esc } from './html';
 import { animarPista, mapaDe, pistaHtml, urlAsset } from './mapas';
@@ -76,7 +76,7 @@ export function overlayMapasHtml(e: EstadoLive | null, agora = Date.now()): stri
   if (e.fase === 'rodada' && e.atual) {
     const relogio = relogioHtml(e, agora);
     // O mesmo recorte da página do streamer: mesma dificuldade e mesmo sal.
-    const regras = e.atual.dif ? DIFICULDADES[e.atual.dif] : REGRAS_DIARIO;
+    const regras = e.atual.dif ? DIFICULDADES[e.atual.dif] : REGRAS_DUELO;
     return `<div class="mpo-card mpo-rodada">${topo}
       <div class="mpo-foto">${pistaHtml({ mapa: e.atual.mapa, foto: e.atual.foto }, regras, typeof e.atual.sal === 'string' ? e.atual.sal : '')}</div>
       <div class="mpo-rodape"><span><b>${e.respostas}</b> ${e.respostas === 1 ? 'respondeu' : 'responderam'}</span>${

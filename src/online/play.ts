@@ -197,8 +197,11 @@ export async function triviaAnswer(promptId: string, text: string, confirm = fal
   return r;
 }
 
-/** Gabaritos de perguntas que o jogador já terminou (usa o que já está guardado). */
-export async function triviaReveal(ids: string[]): Promise<PlayResult<Record<string, PublicAnswer[]>>> {
+/**
+ * Gabaritos de perguntas que o jogador já terminou (usa o que já está guardado).
+ * `miss` = a rodada acabou sem acerto agora (desistiu ou tempo): o servidor conta a jogada no % da galera.
+ */
+export async function triviaReveal(ids: string[], miss = false): Promise<PlayResult<Record<string, PublicAnswer[]>>> {
   const out: Record<string, PublicAnswer[]> = {};
   const missing: string[] = [];
   for (const id of ids) {
@@ -207,7 +210,7 @@ export async function triviaReveal(ids: string[]): Promise<PlayResult<Record<str
     else missing.push(id);
   }
   if (missing.length) {
-    const r = await call<{ prompts: { id: string; answers: PublicAnswer[] }[] }>('/api/play/trivia/reveal', { promptIds: missing });
+    const r = await call<{ prompts: { id: string; answers: PublicAnswer[] }[] }>('/api/play/trivia/reveal', { promptIds: missing, ...(miss ? { miss: true } : {}) });
     if (!r.ok) return r;
     for (const p of r.data.prompts) {
       out[p.id] = p.answers;

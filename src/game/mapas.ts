@@ -102,6 +102,25 @@ export interface LocalFoto extends Ponto {
   site: 0 | 1;
   /** Caminho neutro da foto (public/mapas/f/<hash>.webp): o nome do arquivo não entrega o lugar. */
   foto: string;
+  /** true = x/y é onde a câmera estava (marcado à mão); sem isso, x/y é o marcador do callout na wiki. */
+  camera?: true;
+}
+
+/** Mínimo de fotos marcadas para o diário passar a usar só elas (abaixo disso, repetiria demais). */
+export const MIN_FOTOS_CAMERA_DIARIO = 30;
+
+/** As fotos com x/y trocados pela câmera quando ela foi marcada (id → posição da câmera). */
+export function aplicarCameras(fotos: LocalFoto[], cameras: ReadonlyMap<string, Ponto>): LocalFoto[] {
+  return fotos.map((f) => {
+    const c = cameras.get(f.id);
+    return c ? { ...f, x: c.x, y: c.y, camera: true as const } : f;
+  });
+}
+
+/** Fotos que o diário pode sortear: só as com câmera, quando já há o mínimo marcado. */
+export function fotosDoDiario(fotos: LocalFoto[]): LocalFoto[] {
+  const marcadas = fotos.filter((f) => f.camera);
+  return marcadas.length >= MIN_FOTOS_CAMERA_DIARIO ? marcadas : fotos;
 }
 
 /** Callout oficial (nome da valorant-api; posição da wiki quando existe o mesmo nome). SÓ NO SERVIDOR. */
@@ -315,8 +334,8 @@ export const normalizarMapas = (raw: number) => Math.round(Math.max(0, Math.min(
  * muda o zoom num recorte sorteado da foto, o tempo por rodada, o desfoque inicial e o
  * multiplicador dos pontos. No jogo de callouts (sem foto) valem o tempo e o multiplicador.
  * O servidor calcula os pontos por distância (0–1000 por rodada); o multiplicador é do solo,
- * aplicado no cliente (o solo não vai para o ranking). O diário e o 1x1 têm regras fixas
- * (REGRAS_DIARIO): foto inteira, 60 s, sem multiplicador.
+ * aplicado no cliente (o solo não vai para o ranking). O diário (REGRAS_DIARIO: as do Difícil, com
+ * 5 s de desfoque) e o 1x1 (REGRAS_DUELO: foto inteira, 60 s) têm regras fixas, sem multiplicador.
  */
 export type Dificuldade = 'facil' | 'medio' | 'dificil' | 'extrema';
 export const isDificuldade = (s: unknown): s is Dificuldade => s === 'facil' || s === 'medio' || s === 'dificil' || s === 'extrema';
@@ -345,8 +364,22 @@ export const DIFICULDADES: Record<Dificuldade, RegrasDificuldade> = {
   extrema: { nome: 'Extrema', desc: 'Mapa escondido: descubra o mapa e o lugar. Zoom de 3,5× num detalhe da foto, 45 s por rodada', tempo: 45, zoom: 3.5, blur: 0, nitidezMs: 0, mult: 2, mapaOculto: true },
 };
 
-/** Regras fixas do diário e do 1x1 (iguais para todo mundo; valem para o ranking). */
-export const REGRAS_DIARIO: RegrasDificuldade = { nome: 'Diário', desc: 'Foto inteira, 60 s por rodada', tempo: 60, zoom: 1, blur: 0, nitidezMs: 0, mult: 1 };
+/**
+ * Regras fixas do diário (iguais para todo mundo; vale para o ranking): as do Difícil — zoom de 3,5×
+ * num detalhe sorteado pela data e 30 s — com o desfoque sumindo em 5 s e sem multiplicador.
+ */
+export const REGRAS_DIARIO: RegrasDificuldade = {
+  nome: 'Diário',
+  desc: 'Zoom de 3,5× num detalhe da foto, desfocado nos primeiros 5 s, 30 s por rodada',
+  tempo: 30,
+  zoom: 3.5,
+  blur: 10,
+  nitidezMs: 5_000,
+  mult: 1,
+};
+
+/** Regras fixas do 1x1 e das telas ao vivo: foto inteira, 60 s, sem multiplicador. */
+export const REGRAS_DUELO: RegrasDificuldade = { nome: '1x1', desc: 'Foto inteira, 60 s por rodada', tempo: 60, zoom: 1, blur: 0, nitidezMs: 0, mult: 1 };
 
 /** Dificuldade padrão: a máxima. */
 export const DIFICULDADE_PADRAO: Dificuldade = 'dificil';

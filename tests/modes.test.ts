@@ -52,3 +52,13 @@ describe('hub: os 6 jogos iguais', () => {
     expect([...html.matchAll(/data-mode="([^"]+)"/g)].map((m) => m[1])).toEqual(['trivia', 'jogador', 'top5', 'maior-menor']);
   });
 });
+
+describe('botão do card do hub', () => {
+  it('diz o que acontece ao clicar, conforme a situação de hoje', async () => {
+    const { ctaLabel } = await import('../src/ui/modes');
+    expect(ctaLabel({ status: 'Diária #9 disponível' })).toBe('Jogar');
+    expect(ctaLabel({ status: 'Em andamento · 3/8 palpites' })).toBe('Continuar');
+    expect(ctaLabel({ status: 'Hoje: 4/8 ✓' })).toBe('Ver resultado');
+    expect(ctaLabel({ status: 'Para a sua live', cta: 'Abrir' })).toBe('Abrir');
+  });
+});

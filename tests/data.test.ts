@@ -45,6 +45,11 @@ describe('dados das categorias', () => {
         expect(sum, 'soma das raridades').toBeLessThanOrEqual(140);
       });
 
+      it('as respostas não têm todas a mesma raridade', () => {
+        // Lista "chapada" (todo mundo 14%) tira a graça da pontuação por raridade: tem que ranquear.
+        expect(new Set(p.answers.map((x) => x.rarity)).size).toBeGreaterThan(1);
+      });
+
       it('respostas e aliases não colidem entre si', () => {
         const ids = new Set<string>();
         const owner = new Map<string, string>();

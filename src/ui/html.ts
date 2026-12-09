@@ -45,7 +45,7 @@ export function answersTable(answers: PublicAnswer[] | undefined | null, highlig
   return `<details class="answers"${open ? ' open' : ''}>
     <summary>Ver todas as ${answers.length} respostas válidas</summary>
     <ul class="ans-list">${visible.map(row).join('')}</ul>${more}
-    <p class="fine">% = estimativa de quantos jogadores dariam essa resposta (não é dado real).</p>
+    <p class="fine">% = quantos jogadores deram essa resposta, somando todo mundo que já jogou a pergunta (no começo, misturado com uma estimativa).</p>
   </details>`;
 }
 

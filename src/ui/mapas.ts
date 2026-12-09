@@ -6,6 +6,7 @@ import {
   dificuldadesDe,
   PONTOS_MAX_PARTIDA,
   REGRAS_DIARIO,
+  REGRAS_DUELO,
   RODADAS_MAPAS,
   chaveJogo,
   estiloRecorte,
@@ -114,7 +115,7 @@ export function creditosMapas(): string {
  * (em pt-BR). O recorte é sorteado por `sal` (a partida) + foto: igual em todo re-render e resize.
  * A img fica maior que o quadro 16:9 (overflow escondido), sem pinça nem arrasto.
  */
-export function pistaHtml(r: RodadaPublica, regras: RegrasDificuldade = REGRAS_DIARIO, sal = ''): string {
+export function pistaHtml(r: RodadaPublica, regras: RegrasDificuldade = REGRAS_DUELO, sal = ''): string {
   const mapa = mapaDe(r.mapa);
   if (!r.foto) {
     return `<div class="mp-nome-card"><span class="mp-nome-rot">Callout</span><b class="mp-nome">${esc(nomeExibido(r))}</b><span class="mp-nome-mapa">${esc(mapa.nome)}</span></div>`;
@@ -129,7 +130,9 @@ export function pistaHtml(r: RodadaPublica, regras: RegrasDificuldade = REGRAS_D
     ? `<span class="mp-foto-aviso" data-aviso-desfoque>⏳ Desfocada de propósito · fica nítida em ${Math.round(regras.nitidezMs / 1000)} s</span>`
     : '';
   const dicaZoom = zoom
-    ? `<p class="mp-foto-dica" data-dica-zoom>🔍 Você vê só um detalhe da foto (zoom ${fmtX(rec.zoom)}). Marque no mapa <b>onde a foto foi tirada</b>.</p>`
+    ? `<p class="mp-foto-dica" data-dica-zoom><span aria-hidden="true">📍</span> <span>Isto é só um <b>pedaço ampliado</b> da foto (zoom ${fmtX(rec.zoom)}).
+        Marque no mapa <b>de onde a foto foi tirada</b> — onde a câmera estava —, não o detalhe que você está vendo.
+        No fim da rodada a foto aparece inteira.</span></p>`
     : '';
   return `<figure class="mp-foto${regras.blur ? ' mp-desfoque' : ''}${zoom ? ' mp-foto-zoom' : ''}"${varsDesfoque}><img src="${esc(urlAsset(r.foto))}" width="1280" height="720" draggable="false"
       alt="Foto${zoom ? ` (recorte com zoom ${fmtX(rec.zoom)})` : ''} de um lugar ${r.mapa ? `do mapa ${esc(mapa.nome)}` : 'de um mapa escondido'} — onde ela foi tirada?" decoding="async"${estilo ? ` style="${estilo}"` : ''} data-foto />${
@@ -245,7 +248,7 @@ const offlineHtml = () => `<section class="card prose"><p class="eyebrow">Mapas 
 /**
  * Monta um jogo do modo Mapas. Solo: o jogo (Fotos ou Callouts) e a dificuldade vêm da rota,
  * escolhidos antes nas telas de `mountMapasMenu`; partida sorteada pelo servidor (semente
- * assinada). Diário: as mesmas 5 fotos para todo mundo, regras fixas (foto inteira, 60 s),
+ * assinada). Diário: as mesmas 5 fotos para todo mundo, regras fixas (as do Difícil, 5 s de desfoque),
  * uma tentativa; os palpites ficam gravados em `store.mapas` a cada rodada e o resultado vai
  * para o ranking (o servidor recalcula tudo).
  */
@@ -366,8 +369,8 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
   function subtitulo(): string {
     if (modo !== 'solo') {
       return arquivo
-        ? `<p class="muted mp-sub">Diário de ${formatDateBR(dia)} · foto inteira, ${REGRAS_DIARIO.tempo} s por rodada · arquivo: não vale para o ranking nem para a sequência</p>`
-        : `<p class="muted mp-sub">${formatDateBR(today)} · as mesmas ${RODADAS_MAPAS} fotos para todo mundo hoje · foto inteira, ${REGRAS_DIARIO.tempo} s por rodada · uma tentativa · vale para o ranking</p>`;
+        ? `<p class="muted mp-sub">Diário de ${formatDateBR(dia)} · zoom 3,5× num detalhe, ${REGRAS_DIARIO.tempo} s por rodada · arquivo: não vale para o ranking nem para a sequência</p>`
+        : `<p class="muted mp-sub">${formatDateBR(today)} · as mesmas ${RODADAS_MAPAS} fotos para todo mundo hoje · zoom 3,5× num detalhe, desfocado nos primeiros ${REGRAS_DIARIO.nitidezMs / 1000} s · ${REGRAS_DIARIO.tempo} s por rodada · uma tentativa · vale para o ranking</p>`;
     }
     return `<p class="muted mp-sub">${esc(regrasTexto())}</p>`;
   }
@@ -712,7 +715,7 @@ export function mountMapasMenu(root: HTMLElement, store: Store, opts: MapasMenuO
           href: '#/mapas/diario',
           emoji: '📅',
           nome: `Diário de mapas #${dailyNumber(opts.today)}`,
-          desc: `As mesmas ${RODADAS_MAPAS} fotos para todo mundo hoje, inteiras, ${REGRAS_DIARIO.tempo} s por rodada. Uma tentativa; vale para o ranking.`,
+          desc: `As mesmas ${RODADAS_MAPAS} fotos para todo mundo hoje, no modo Difícil: zoom 3,5× num detalhe, desfocado nos primeiros ${REGRAS_DIARIO.nitidezMs / 1000} s, ${REGRAS_DIARIO.tempo} s por rodada. Uma tentativa; vale para o ranking.`,
           status: [feito ? `Hoje: ${formatPoints(feito.score)} pts ✓` : 'Diário de hoje disponível', seq.atual ? `🔥 ${seq.atual} ${seq.atual === 1 ? 'dia' : 'dias seguidos'}` : '']
             .filter(Boolean)
             .join(' · '),

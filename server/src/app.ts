@@ -3,9 +3,12 @@ import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import type { D1Database, DurableObjectNamespace } from '@cloudflare/workers-types';
 import { serverPromptById } from './catalog';
+import type { PromptWithCategory } from '../../src/data/catalog';
 import { acceptsSubmissions, isClosed, isDateKey, periodRange, todayBRT, type Period } from './core/dates';
 import { MODES, MODE_NAMES, isMode, type GameMode } from './core/modes';
-import { mapasDoDiaServer } from './core/mapas';
+import { dadosMapas, fotoById, fotosNoDia, mapasDoDiaServer, prepararCameras } from './core/mapas';
+import { camerasAte, historicoCameras, inicioDoDiaBRT, marcarCamera, sincronizarCameras } from './core/cameras';
+import { MIN_FOTOS_CAMERA_DIARIO } from '../../src/game/mapas';
 import { estadoMapas, normalizarMapas } from '../../src/game/mapas';
 import { validateNickname, withSuffix } from './core/nickname';
 import { checkJogador, checkTop5 } from './core/puzzles';
@@ -48,6 +51,7 @@ import {
   purgeRateLimits,
   standings,
   triviaDayStats,
+  learnedById,
   type PlayerRow,
   type ResultRow,
 } from './db';
@@ -182,6 +186,12 @@ export function createApp(opts: AppOptions = {}) {
     return next();
   });
 
+  // Câmeras do modo Mapas (D1, com cache): as fotos usam a posição da câmera que vale hoje.
+  app.use('/api/*', async (c, next) => {
+    await prepararCameras(c.env?.DB, now());
+    return next();
+  });
+
   // Autenticação opcional: "Authorization: Bearer <token>".
   app.use('/api/*', async (c, next) => {
     const h = c.req.header('Authorization') ?? '';
@@ -296,6 +306,50 @@ export function createApp(opts: AppOptions = {}) {
     return c.json(statsCache.value);
   });
 
+  // ---------------------------------------------------------------- câmeras do modo Mapas (só o dono)
+
+  /** Fotos + onde cada câmera está marcada (a última marcação, mesmo a que só vale amanhã). */
+  app.get('/api/admin/cameras', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'entre com o seu apelido');
+    if (!isStatsOwner(player.nickname)) return err(c, 403, 'só o dono do site marca as câmeras');
+    await sincronizarCameras(c.env.DB, now().getTime(), true);
+    const ultimas = camerasAte(historicoCameras(), Infinity);
+    const hoje = camerasAte(historicoCameras(), inicioDoDiaBRT(todayBRT(now())));
+    c.header('Cache-Control', 'private, no-store');
+    return c.json({
+      mapas: dadosMapas.mapas,
+      minimo: MIN_FOTOS_CAMERA_DIARIO,
+      valendoHoje: hoje.size,
+      fotos: fotosNoDia('1970-01-01').map((f) => ({
+        id: f.id,
+        mapa: f.mapa,
+        nome: f.nome,
+        nomePt: f.nomePt ?? f.nome,
+        site: f.site,
+        foto: f.foto,
+        callout: { x: f.x, y: f.y },
+        camera: ultimas.get(f.id) ?? null,
+        valendo: hoje.has(f.id),
+      })),
+    });
+  });
+
+  /** Marca (ou apaga, com `x: null`) a câmera de uma foto. Vale a partir de amanhã. */
+  app.post('/api/admin/cameras', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'entre com o seu apelido');
+    if (!isStatsOwner(player.nickname)) return err(c, 403, 'só o dono do site marca as câmeras');
+    const body = ((await c.req.json().catch(() => null)) ?? {}) as { id?: unknown; x?: unknown; y?: unknown };
+    if (typeof body.id !== 'string' || !fotoById(body.id)) return err(c, 404, 'foto não encontrada');
+    const ok01 = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1;
+    const p = body.x === null ? null : ok01(body.x) && ok01(body.y) ? { x: Math.round(body.x * 1e4) / 1e4, y: Math.round(body.y * 1e4) / 1e4 } : undefined;
+    if (p === undefined) return err(c, 400, 'posição inválida (x e y entre 0 e 1, ou x: null para apagar)');
+    await marcarCamera(c.env.DB, body.id, p, now().getTime());
+    await sincronizarCameras(c.env.DB, now().getTime(), true);
+    return c.json({ ok: true, id: body.id, camera: p });
+  });
+
   // ---------------------------------------------------------------- envio das diárias
 
   app.post('/api/daily/:date/submit', async (c) => {
@@ -324,7 +378,8 @@ export function createApp(opts: AppOptions = {}) {
         const stats = await triviaDayStats(c.env.DB, date);
         // Já conta a si mesmo na raridade provisória.
         const withMe = addToStats(stats, answers);
-        const raw = triviaRawScore(answers, withMe, serverPromptById);
+        const byId = await learnedById(c.env.DB, answers.map((a) => a.promptId));
+        const raw = triviaRawScore(answers, withMe, byId);
         await insertResult(
           c.env.DB,
           {
@@ -419,7 +474,8 @@ export function createApp(opts: AppOptions = {}) {
       }
     }
     const stats = await triviaDayStats(c.env.DB, date);
-    const rounds = dailyRounds(date, stats, await loadCalendar(c.env.DB, t));
+    const cal = await loadCalendar(c.env.DB, t);
+    const rounds = dailyRounds(date, stats, cal, await learnedById(c.env.DB, triviaDailyIds(date, cal)));
     return c.json({ date, closed, submissions: stats.submissions, minSample: MIN_SAMPLE, usingEstimate: stats.submissions < MIN_SAMPLE, rounds });
   });
 
@@ -847,6 +903,10 @@ export function createApp(opts: AppOptions = {}) {
 
   playRoutes(app as never, {
     now,
+    who: async (c) => {
+      const p = (c as C).get('player');
+      return p ? `p:${p.id}` : `ip:${await ipKey(c as C)}`;
+    },
     memoryLimit: async (c, route, limit, windowMs) => memoryLimit(`${route}:${await ipKey(c as C)}`, limit, windowMs, now().getTime()),
     writeLimit: (c, route, limit, windowSec, cost) => writeLimit(c as C, route, limit, windowSec, cost),
   });
@@ -877,16 +937,16 @@ export function addToStats(stats: DayAnswerStats, answers: { promptId: string; a
   return { submissions: stats.submissions + 1, counts };
 }
 
-function dailyRounds(date: string, stats: DayAnswerStats, cal: Calendar) {
+function dailyRounds(date: string, stats: DayAnswerStats, cal: Calendar, byId: Map<string, PromptWithCategory>) {
   const ids = triviaDailyIds(date, cal);
   return ids.map((promptId) => {
-    const p = serverPromptById.get(promptId)!;
+    const p = byId.get(promptId)!;
     const counts = stats.counts[promptId] ?? {};
     const hits = Object.values(counts).reduce((a, b) => a + b, 0);
     const answers = p.answers
       .map((a) => {
         const count = counts[a.id] ?? 0;
-        const { points, rarity } = realPoints(stats, promptId, a.id, false, serverPromptById);
+        const { points, rarity } = realPoints(stats, promptId, a.id, false, byId);
         return {
           answerId: a.id,
           name: a.name,
@@ -920,8 +980,9 @@ async function describe(db: D1Database, playerId: string, row: ResultRow, t: Dat
   }
   const data = JSON.parse(row.data) as { rounds: GradedRound[] };
   const { stats, scores } = await liveTriviaScores(db, row.date);
+  const byId = await learnedById(db, data.rounds.map((r) => r.promptId));
   const rounds = data.rounds.map((r) => {
-    const { points, rarity } = realPoints(stats, r.promptId, r.answerId, r.usedHint, serverPromptById);
+    const { points, rarity } = realPoints(stats, r.promptId, r.answerId, r.usedHint, byId);
     const count = r.answerId ? stats.counts[r.promptId]?.[r.answerId] ?? 0 : 0;
     return {
       promptId: r.promptId,

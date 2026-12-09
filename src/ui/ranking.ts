@@ -197,7 +197,7 @@ export function annotateTriviaRounds(root: HTMLElement, r: ServerResult) {
     const n = r.submissions ?? 0;
     const pct = round.pct ?? 0;
     const txt = r.usingEstimate
-      ? `📊 ${formatPoints(round.count)} de ${formatPoints(n)} jogadores deram essa resposta hoje (ainda são poucos: vale a raridade estimada).`
+      ? `📊 ${formatPoints(round.count)} de ${formatPoints(n)} jogadores deram essa resposta hoje (ainda são poucos: vale a raridade de todos que já jogaram a pergunta).`
       : `📊 ${pct < 10 ? 'Só ' : ''}<b>${formatRarity(Math.round(pct * 10) / 10)}</b> dos ${formatPoints(n)} jogadores de hoje responderam isso → <b>${formatPoints(round.points)} pts</b> no ranking.`;
     slot.innerHTML = txt;
   }
@@ -306,7 +306,7 @@ export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug
         ? 'Pontos da Trivia diária com a raridade REAL: quanto menos gente deu a sua resposta, mais ela vale (0 a 1.000 por dia; 1.000 = 7.000 pts na partida).'
         : tab.mode === 'jogador_do_dia'
           ? 'Acertar o jogador em 1 palpite vale 1.000; cada palpite a mais tira 100 (8 palpites = 300). Errar vale 0.'
-          : 'São só 2 tentativas: acertar a ordem na 1ª vale 1.000 e na 2ª, 800. Errar vale 50 por posição certa na melhor tentativa.';
+          : 'São 3 tentativas: acertar a ordem na 1ª vale 1.000, na 2ª, 800 e na 3ª, 600. Errar vale 50 por posição certa na melhor tentativa.';
 
   main.innerHTML = `<section class="card">
     <p class="eyebrow">${tab.duel ? 'Ranking do 1x1' : 'Ranking das diárias'}</p>

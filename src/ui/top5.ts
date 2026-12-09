@@ -47,7 +47,10 @@ export function avisoTentativasHtml(usadas: number): string {
   if (restam <= 1)
     return `<p class="t5-aviso t5-aviso-ultima" role="note"><span aria-hidden="true">🔥</span> <span><b>Última tentativa!</b>
       Use as cores da tentativa anterior: verde já está no lugar, amarelo está a uma posição.</span></p>`;
-  return `<p class="t5-aviso" role="note"><span aria-hidden="true">⚠️</span> <span>Você tem <b>só ${MAX_TENTATIVAS} tentativas</b>.
+  if (usadas > 0)
+    return `<p class="t5-aviso" role="note"><span aria-hidden="true">⚠️</span> <span>Restam <b>${restam} tentativas</b>.
+      Use as cores: verde já está no lugar, amarelo está a uma posição.</span></p>`;
+  return `<p class="t5-aviso" role="note"><span aria-hidden="true">⚠️</span> <span>Você tem <b>${MAX_TENTATIVAS} tentativas</b>.
     Pense bem antes de conferir: depois da 1ª, as cores mostram o que já está certo.</span></p>`;
 }
 
