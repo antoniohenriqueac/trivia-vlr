@@ -341,8 +341,10 @@ export interface CameraFoto {
   nomePt: string;
   site: 0 | 1;
   foto: string;
-  /** Marcador do callout na wiki (o alvo antigo). */
-  callout: { x: number; y: number };
+  /** true = foto nova, ainda fora do jogo (sem callout). */
+  nova?: boolean;
+  /** Marcador do callout na wiki (o alvo antigo); as fotos novas não têm. */
+  callout: { x: number; y: number } | null;
   /** Última câmera marcada (null = sem marcação). */
   camera: { x: number; y: number } | null;
   /** true = a câmera já vale hoje (foi marcada antes de hoje começar). */

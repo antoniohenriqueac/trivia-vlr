@@ -53,7 +53,8 @@ describe('detalhes das fotos do modo Mapas', () => {
     const id = dadosMapas.fotos[0].id;
     const ok = { estado: 'ok', fx: 0.5, fy: 0.5, x: 0.5, y: 0.5 };
     expect((await marcar(dono, { id: 'nao-existe', ...ok })).status).toBe(404);
-    expect((await marcar(dono, { id, slot: 3, ...ok })).status).toBe(400);
+    expect((await marcar(dono, { id, slot: 500, ...ok })).status).toBe(400);
+    expect((await marcar(dono, { id, slot: 37, ...ok })).status).toBe(200); // quantos detalhes quiser por foto
     expect((await marcar(dono, { id, slot: 0.5, ...ok })).status).toBe(400);
     expect((await marcar(dono, { id, estado: 'talvez' })).status).toBe(400);
     expect((await marcar(dono, { id, ...ok, fx: 1.2 })).status).toBe(400);
@@ -101,6 +102,11 @@ describe('detalhes das fotos do modo Mapas', () => {
     expect((await marcar(dono, { id: nova.id, estado: 'descartada' })).status).toBe(200);
     const r = await call('GET', '/api/admin/detalhes', { token: dono });
     expect(r.json.fotos.find((x: any) => x.id === nova.id)).toMatchObject({ nova: true, callout: null, camera: { x: 0.4, y: 0.6 }, detalhes: [{ slot: 0, estado: 'descartada' }] });
+    // Marcar câmeras também lista as fotos novas (sem callout), menos as descartadas.
+    const cams = (await call('GET', '/api/admin/cameras', { token: dono })).json.fotos;
+    expect(cams.filter((x: any) => x.nova)).toHaveLength(candidatasMapas.length - 1);
+    expect(cams.find((x: any) => x.id === candidatasMapas[1].id)).toMatchObject({ nova: true, callout: null, camera: null, valendo: false });
+    expect(cams.some((x: any) => x.id === nova.id)).toBe(false);
     // A câmera de uma foto nova não conta como foto do jogo marcada.
     clock = new Date('2026-12-06T12:00:00Z');
     expect((await call('GET', '/api/admin/cameras', { token: dono })).json.valendoHoje).toBe(0);

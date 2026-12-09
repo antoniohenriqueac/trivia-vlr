@@ -317,23 +317,31 @@ export function createApp(opts: AppOptions = {}) {
     await sincronizarCameras(c.env.DB, now().getTime(), true);
     const ultimas = camerasAte(historicoCameras(), Infinity);
     const hoje = camerasAte(historicoCameras(), inicioDoDiaBRT(todayBRT(now())));
+    const detalhes = await lerDetalhes(c.env.DB);
     c.header('Cache-Control', 'private, no-store');
     return c.json({
       mapas: dadosMapas.mapas,
       minimo: MIN_FOTOS_CAMERA_DIARIO,
       // Só as fotos do jogo contam (as fotos novas de #/detalhes também guardam câmera aqui).
       valendoHoje: [...hoje.keys()].filter((id) => fotoById(id)).length,
-      fotos: fotosNoDia('1970-01-01').map((f) => ({
-        id: f.id,
-        mapa: f.mapa,
-        nome: f.nome,
-        nomePt: f.nomePt ?? f.nome,
-        site: f.site,
-        foto: f.foto,
-        callout: { x: f.x, y: f.y },
-        camera: ultimas.get(f.id) ?? null,
-        valendo: hoje.has(f.id),
-      })),
+      fotos: [
+        ...fotosNoDia('1970-01-01').map((f) => ({
+          id: f.id,
+          mapa: f.mapa,
+          nome: f.nome,
+          nomePt: f.nomePt ?? f.nome,
+          site: f.site,
+          foto: f.foto,
+          nova: false,
+          callout: { x: f.x, y: f.y } as { x: number; y: number } | null,
+          camera: ultimas.get(f.id) ?? null,
+          valendo: hoje.has(f.id),
+        })),
+        // Fotos novas (fora do jogo): também precisam de câmera. Sem callout; as descartadas em #/detalhes não aparecem.
+        ...candidatasMapas
+          .filter((f) => !detalhes.get(f.id)?.some((d) => d.estado === 'descartada'))
+          .map((f) => ({ id: f.id, mapa: f.mapa, nome: f.nome, nomePt: f.nome, site: 0 as const, foto: f.foto, nova: true, callout: null, camera: ultimas.get(f.id) ?? null, valendo: false })),
+      ],
     });
   });
 
