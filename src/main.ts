@@ -100,8 +100,8 @@ function viewHub() {
       <h1>Escolha o seu <em>jogo</em>.</h1>
       <p class="lead">Jogos diários de Valorant e VCT, em português. Cada um tem um desafio novo por dia —
         igual para todo mundo — e modos para jogar à vontade.</p>
-      ${rankedTeaserHtml()}
       ${modesMenu(store, t)}
+      ${rankedTeaserHtml()}
       ${onlineEnabled() ? '<p class="hub-rank"><a class="btn" href="#/ranking">🏆 Ranking global</a></p>' : ''}
       ${hubStatsSlot()}
     </section>`;
