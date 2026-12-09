@@ -417,7 +417,7 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
         </div>
       </div>
 
-      ${isOwner() ? '<div class="conta-bloco conta-dono"><h2>🔒 Só para você</h2><p class="hero-actions"><a class="btn small" href="#/numeros">📊 Números do site</a><a class="btn small" href="#/cameras">📷 Marcar câmeras</a><a class="btn small" href="#/detalhes">🎯 Marcar detalhes</a></p></div>' : ''}
+      ${isOwner() ? '<div class="conta-bloco conta-dono"><h2>🔒 Só para você</h2><p class="hero-actions"><a class="btn small" href="#/numeros">📊 Números do site</a><a class="btn small" href="#/admin">🛠️ Admin de Mapas (detalhes e câmeras)</a></p></div>' : ''}
       <div class="conta-bloco" data-conta-ranked hidden></div>
 
       <div class="conta-bloco">
