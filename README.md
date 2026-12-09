@@ -81,8 +81,9 @@ com **30 segundos** cada. Qualquer resposta válida pontua, mas **quanto mais ra
   câmera estava em `#/cameras` (só a conta OPALATV vê; link na página de Números). Cada clique fica salvo no D1
   (`map_cameras_log`) e vale a partir do dia seguinte, para a diária de hoje não mudar. Com 30+ fotos valendo, o
   Diário de mapas só sorteia fotos marcadas.
-- **Detalhes das fotos (ferramenta, ainda fora do jogo):** em `#/detalhes` (só a conta OPALATV; link na página de
-  Números e na conta) o dono marca, em cada foto, um **detalhe**: um ponto na foto (a mira) e o lugar dele no minimapa.
+- **Admin de Mapas (`#/admin`, só a conta OPALATV; link na página de Números e na conta):** as duas ferramentas do
+  dono em abas, `#/admin` (detalhes) e `#/admin/cameras` (câmeras); `#/detalhes` e `#/cameras` abrem a mesma página.
+- **Detalhes das fotos (ferramenta, ainda fora do jogo):** em `#/admin` o dono marca, em cada foto, um **detalhe**: um ponto na foto (a mira) e o lugar dele no minimapa.
   A ideia é o recorte com zoom ficar em volta do detalhe e o jogo pontuar o lugar que o jogador está vendo, em vez do
   lugar da câmera. A tela mostra o recorte do zoom 3,5× em volta da mira, sugere o lugar pelo marcador do callout
   (Enter confirma sem clicar no mapa), aceita quantos detalhes quiser por foto (um novo clique na foto começa outro; todos

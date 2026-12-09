@@ -244,7 +244,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
           </div>
         </div>
         <div>
-          <div class="det-slots"><span class="fine muted">Detalhes desta foto:</span><span class="det-lista" data-det-lista></span>
+          <div class="det-slots">
             <label class="det-alvo"><input type="checkbox" data-det-camera${alvo === 'camera' ? ' checked' : ''} /> marcar a câmera</label>
           </div>
           ${minimapaHtml(m, urlAsset(m.minimapa))}
@@ -258,6 +258,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
             <button class="btn" data-det-sem>${f.nova ? 'Descartar foto' : 'Sem detalhe bom'}</button>
             <button class="btn" data-det-apagar hidden>Apagar este detalhe</button>
           </div>
+          <div class="det-slots det-slots-baixo"><span class="fine muted">Detalhes desta foto:</span><span class="det-lista" data-det-lista></span></div>
           <p class="fine muted"><kbd>Enter</kbd> confirma e vai para a próxima foto · <kbd>N</kbd> detalhe novo · <kbd>←</kbd>/<kbd>→</kbd> navegam sem salvar · <kbd>Delete</kbd> apaga o detalhe aberto.
             No mapa: <kbd>+</kbd>/<kbd>−</kbd> ou roda do mouse dão zoom, e com zoom dá para arrastar.</p>
         </div>
