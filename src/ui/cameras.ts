@@ -28,17 +28,22 @@ export function mountCamerasPage(main: HTMLElement): () => void {
   let i = 0;
   let filtroMapa = '';
   let soPendentes = true;
+  let tipo: '' | 'jogo' | 'novas' = '';
   let msg = '';
   let mm: Minimapa | null = null;
   let salvarDepois: number | undefined;
 
   const mapaDe = (id: string) => view!.mapas.find((m) => m.id === id)!;
-  const marcadas = () => view!.fotos.filter((f) => f.camera).length;
+  const doJogo = () => view!.fotos.filter((f) => !f.nova);
+  const novas = () => view!.fotos.filter((f) => f.nova);
+  const marcadas = () => doJogo().filter((f) => f.camera).length;
   const estadoTxt = (f: CameraFoto) =>
-    `${esc(f.nome)}${f.site ? ' · spike site' : ''}${f.camera ? (f.valendo ? ' · <b class="cam-ok">valendo</b>' : ' · <b class="cam-pend">salva · vale amanhã</b>') : ' · <span>sem marcação</span>'}`;
+    `${esc(f.nome)}${f.site ? ' · spike site' : ''}${f.nova ? ' · <b class="det-nova">foto nova · fora do jogo</b>' : ''}${f.camera ? (f.nova ? ' · <b class="cam-ok">salva</b>' : f.valendo ? ' · <b class="cam-ok">valendo</b>' : ' · <b class="cam-pend">salva · vale amanhã</b>') : ' · <span>sem marcação</span>'}`;
   const resumoTxt = () => {
     const falta = Math.max(0, view!.minimo - view!.valendoHoje);
-    return `<b>${marcadas()}</b> de ${view!.fotos.length} fotos marcadas · <b>${view!.valendoHoje}</b> já valendo hoje.
+    const n = novas();
+    return `<b>${marcadas()}</b> de ${doJogo().length} fotos do jogo marcadas · <b>${view!.valendoHoje}</b> já valendo hoje.
+      ${n.length ? `Fotos novas (fora do jogo): <b>${n.filter((f) => f.camera).length}</b> de ${n.length} marcadas.` : ''}
       ${falta ? `O Diário de mapas passa a usar só fotos marcadas quando houver ${view!.minimo} valendo (faltam ${falta}).` : 'O Diário de mapas já sorteia só fotos marcadas.'}
       Marcações novas valem a partir de amanhã.`;
   };
@@ -55,7 +60,9 @@ export function mountCamerasPage(main: HTMLElement): () => void {
   }
 
   function filtrar(manterId?: string) {
-    visiveis = view!.fotos.filter((f) => (!filtroMapa || f.mapa === filtroMapa) && (!soPendentes || !f.camera || f.id === manterId));
+    visiveis = view!.fotos.filter(
+      (f) => (!filtroMapa || f.mapa === filtroMapa) && (!tipo || (tipo === 'novas') === !!f.nova) && (!soPendentes || !f.camera || f.id === manterId),
+    );
     const k = manterId ? visiveis.findIndex((f) => f.id === manterId) : -1;
     i = k >= 0 ? k : Math.min(i, Math.max(0, visiveis.length - 1));
     render();
@@ -71,6 +78,7 @@ export function mountCamerasPage(main: HTMLElement): () => void {
       <select data-cam-mapa aria-label="Mapa"><option value="">Todos os mapas</option>${view.mapas
         .map((m) => `<option value="${esc(m.id)}"${m.id === filtroMapa ? ' selected' : ''}>${esc(m.nome)}</option>`)
         .join('')}</select>
+      <select data-cam-tipo aria-label="Quais fotos"><option value="">Todas as fotos</option><option value="jogo"${tipo === 'jogo' ? ' selected' : ''}>Só as do jogo</option><option value="novas"${tipo === 'novas' ? ' selected' : ''}>Só as novas</option></select>
       <label><input type="checkbox" data-cam-pend${soPendentes ? ' checked' : ''} /> só pendentes</label>
       <span class="muted">${visiveis.length ? `foto ${i + 1} de ${visiveis.length}` : ''}</span>
     </div>`;
@@ -102,7 +110,7 @@ export function mountCamerasPage(main: HTMLElement): () => void {
         </div>
       </div>`;
     mm = montarMinimapa(box.querySelector<HTMLElement>('[data-minimapa]')!, {
-      fixas: [{ p: f.callout, tipo: 'outro' }],
+      fixas: f.callout ? [{ p: f.callout, tipo: 'outro' }] : [],
       onPalpite: (p) => marcarDepois(f, p),
       onConfirmar: proxima,
     });
@@ -157,6 +165,11 @@ export function mountCamerasPage(main: HTMLElement): () => void {
   function wire() {
     box.querySelector<HTMLSelectElement>('[data-cam-mapa]')?.addEventListener('change', (e) => {
       filtroMapa = (e.target as HTMLSelectElement).value;
+      i = 0;
+      filtrar();
+    });
+    box.querySelector<HTMLSelectElement>('[data-cam-tipo]')?.addEventListener('change', (e) => {
+      tipo = (e.target as HTMLSelectElement).value as typeof tipo;
       i = 0;
       filtrar();
     });

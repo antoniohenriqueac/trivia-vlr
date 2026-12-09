@@ -85,7 +85,8 @@ com **30 segundos** cada. Qualquer resposta válida pontua, mas **quanto mais ra
   Números e na conta) o dono marca, em cada foto, um **detalhe**: um ponto na foto (a mira) e o lugar dele no minimapa.
   A ideia é o recorte com zoom ficar em volta do detalhe e o jogo pontuar o lugar que o jogador está vendo, em vez do
   lugar da câmera. A tela mostra o recorte do zoom 3,5× em volta da mira, sugere o lugar pelo marcador do callout
-  (Enter confirma sem clicar no mapa), aceita até 3 detalhes por foto e também marca a câmera. Fica no D1
+  (Enter confirma sem clicar no mapa), aceita quantos detalhes quiser por foto (um novo clique na foto começa outro; todos
+  aparecem numerados na foto e no mapa) e também marca a câmera. As fotos novas aparecem também em `#/cameras`. Fica no D1
   (`map_details_log`, migração `0010`), via `/api/admin/detalhes`. **Nada do jogo lê esses dados ainda.**
   A ferramenta também traz **195 fotos novas** da wiki (`scripts/mapas/candidatas-wiki.json`, arquivos em
   `public/mapas/c/`, lista `candidatas` do JSON do servidor), sem marcador no mapa: elas não entram em nenhum sorteio

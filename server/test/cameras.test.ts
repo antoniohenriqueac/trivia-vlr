@@ -41,7 +41,7 @@ describe('câmeras do modo Mapas', () => {
     const dono = await newPlayer('OPALATV');
     const r = await call('GET', '/api/admin/cameras', { token: dono });
     expect(r.status).toBe(200);
-    expect(r.json.fotos).toHaveLength(dadosMapas.fotos.length);
+    expect(r.json.fotos.filter((f: any) => !f.nova)).toHaveLength(dadosMapas.fotos.length);
     expect(r.json.fotos[0]).toMatchObject({ camera: null, valendo: false });
   });
 

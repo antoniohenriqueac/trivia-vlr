@@ -8,7 +8,8 @@ import type { D1Database } from '@cloudflare/workers-types';
  *
  * Fica no D1 como histórico (map_details_log); vale a última linha de cada foto + slot.
  */
-export const SLOTS_DETALHE = 3;
+/** Teto de detalhes por foto (na prática, livre: é só uma trava contra lixo). */
+export const SLOTS_DETALHE = 500;
 export type EstadoDetalhe = 'ok' | 'sem' | 'descartada' | 'apagada';
 export const isEstadoDetalhe = (s: unknown): s is EstadoDetalhe => s === 'ok' || s === 'sem' || s === 'descartada' || s === 'apagada';
 
