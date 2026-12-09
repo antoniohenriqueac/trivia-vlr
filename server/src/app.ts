@@ -6,7 +6,9 @@ import { serverPromptById } from './catalog';
 import type { PromptWithCategory } from '../../src/data/catalog';
 import { acceptsSubmissions, isClosed, isDateKey, periodRange, todayBRT, type Period } from './core/dates';
 import { MODES, MODE_NAMES, isMode, type GameMode } from './core/modes';
-import { mapasDoDiaServer } from './core/mapas';
+import { dadosMapas, fotoById, fotosNoDia, mapasDoDiaServer, prepararCameras } from './core/mapas';
+import { camerasAte, historicoCameras, inicioDoDiaBRT, marcarCamera, sincronizarCameras } from './core/cameras';
+import { MIN_FOTOS_CAMERA_DIARIO } from '../../src/game/mapas';
 import { estadoMapas, normalizarMapas } from '../../src/game/mapas';
 import { validateNickname, withSuffix } from './core/nickname';
 import { checkJogador, checkTop5 } from './core/puzzles';
@@ -184,6 +186,12 @@ export function createApp(opts: AppOptions = {}) {
     return next();
   });
 
+  // Câmeras do modo Mapas (D1, com cache): as fotos usam a posição da câmera que vale hoje.
+  app.use('/api/*', async (c, next) => {
+    await prepararCameras(c.env?.DB, now());
+    return next();
+  });
+
   // Autenticação opcional: "Authorization: Bearer <token>".
   app.use('/api/*', async (c, next) => {
     const h = c.req.header('Authorization') ?? '';
@@ -296,6 +304,50 @@ export function createApp(opts: AppOptions = {}) {
     }
     c.header('Cache-Control', 'private, no-store');
     return c.json(statsCache.value);
+  });
+
+  // ---------------------------------------------------------------- câmeras do modo Mapas (só o dono)
+
+  /** Fotos + onde cada câmera está marcada (a última marcação, mesmo a que só vale amanhã). */
+  app.get('/api/admin/cameras', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'entre com o seu apelido');
+    if (!isStatsOwner(player.nickname)) return err(c, 403, 'só o dono do site marca as câmeras');
+    await sincronizarCameras(c.env.DB, now().getTime(), true);
+    const ultimas = camerasAte(historicoCameras(), Infinity);
+    const hoje = camerasAte(historicoCameras(), inicioDoDiaBRT(todayBRT(now())));
+    c.header('Cache-Control', 'private, no-store');
+    return c.json({
+      mapas: dadosMapas.mapas,
+      minimo: MIN_FOTOS_CAMERA_DIARIO,
+      valendoHoje: hoje.size,
+      fotos: fotosNoDia('1970-01-01').map((f) => ({
+        id: f.id,
+        mapa: f.mapa,
+        nome: f.nome,
+        nomePt: f.nomePt ?? f.nome,
+        site: f.site,
+        foto: f.foto,
+        callout: { x: f.x, y: f.y },
+        camera: ultimas.get(f.id) ?? null,
+        valendo: hoje.has(f.id),
+      })),
+    });
+  });
+
+  /** Marca (ou apaga, com `x: null`) a câmera de uma foto. Vale a partir de amanhã. */
+  app.post('/api/admin/cameras', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'entre com o seu apelido');
+    if (!isStatsOwner(player.nickname)) return err(c, 403, 'só o dono do site marca as câmeras');
+    const body = ((await c.req.json().catch(() => null)) ?? {}) as { id?: unknown; x?: unknown; y?: unknown };
+    if (typeof body.id !== 'string' || !fotoById(body.id)) return err(c, 404, 'foto não encontrada');
+    const ok01 = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1;
+    const p = body.x === null ? null : ok01(body.x) && ok01(body.y) ? { x: Math.round(body.x * 1e4) / 1e4, y: Math.round(body.y * 1e4) / 1e4 } : undefined;
+    if (p === undefined) return err(c, 400, 'posição inválida (x e y entre 0 e 1, ou x: null para apagar)');
+    await marcarCamera(c.env.DB, body.id, p, now().getTime());
+    await sincronizarCameras(c.env.DB, now().getTime(), true);
+    return c.json({ ok: true, id: body.id, camera: p });
   });
 
   // ---------------------------------------------------------------- envio das diárias

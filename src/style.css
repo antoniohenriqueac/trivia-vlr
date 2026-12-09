@@ -1692,3 +1692,24 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .rk-vs-aqui { font: 700 0.68rem var(--font); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); border: 1px solid var(--line-strong); border-radius: 999px; padding: 2px 7px; }
 .rk-vs-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px !important; }
 @media (max-width: 640px) { .rk-vs { grid-template-columns: 1fr; } }
+
+/* ---------- #/cameras (só o dono): marcar onde cada foto do Mapas foi tirada ---------- */
+.cam-page { max-width: 1100px; margin-left: auto; margin-right: auto; }
+.cam-resumo { color: var(--muted); font-size: 0.9rem; }
+.cam-filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 10px 0 14px; }
+.cam-filtros select { background: var(--surface); color: var(--text); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 8px; padding: 6px 10px; font: inherit; }
+.cam-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px; }
+@media (max-width: 820px) { .cam-grid { grid-template-columns: 1fr; } }
+.cam-foto { width: 100%; border-radius: 12px; display: block; }
+.cam-tit { font-size: 1.15rem; margin: 10px 0 2px; }
+.cam-ok { color: #34d399; }
+.cam-pend { color: var(--warn); }
+.cam-mm { position: relative; aspect-ratio: 1; border-radius: 12px; background: #0b0d12; cursor: crosshair; user-select: none; }
+.cam-mm img { width: 100%; height: 100%; display: block; pointer-events: none; }
+.cam-dot { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; border: 2px solid #111; pointer-events: none; }
+.cam-dot.cam-camera { width: 18px; height: 18px; margin: -9px 0 0 -9px; }
+.cam-callout { background: var(--warn); }
+.cam-camera { background: #34d399; }
+.cam-legenda { display: flex; gap: 14px; font-size: 0.82rem; color: var(--muted); margin: 8px 0; }
+.cam-legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.cam-acoes { display: flex; flex-wrap: wrap; gap: 8px; }

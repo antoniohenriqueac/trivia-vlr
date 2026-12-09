@@ -77,10 +77,10 @@ com **30 segundos** cada. Qualquer resposta válida pontua, mas **quanto mais ra
   diga se o segundo é maior ou menor. A sequência do dia tem 10 comparações (errou, acabou); o modo livre vai até
   errar e guarda o recorde. Os temas ficam em `src/data/maiormenor.ts` (estatísticas de evento do VLR.gg, com a data
   de corte no topo do arquivo).
-- **Câmeras do modo Mapas:** o alvo de cada foto é o marcador do callout na wiki, até alguém marcar onde a câmera
-  estava. `npm run marcar-cameras` abre uma ferramenta local (foto + minimapa; clique onde a foto foi tirada, Enter
-  salva). Baixe o `cameras-mapas.json` e salve em `server/data/`. Com 30+ fotos marcadas, o Diário de mapas passa a
-  sortear só fotos marcadas a partir da data `desde` do arquivo (amanhã, quando você baixa).
+- **Câmeras do modo Mapas:** o alvo de cada foto é o marcador do callout na wiki, até o dono do site marcar onde a
+  câmera estava em `#/cameras` (só a conta OPALATV vê; link na página de Números). Cada clique fica salvo no D1
+  (`map_cameras_log`) e vale a partir do dia seguinte, para a diária de hoje não mudar. Com 30+ fotos valendo, o
+  Diário de mapas só sorteia fotos marcadas.
 - **Top 5** (`#/top5`): os 5 primeiros de uma estatística em um evento do VCT aparecem embaralhados; coloque em
   ordem em até 3 tentativas (toque, setas ou arrastar). Tem modo livre, sequência e card de emojis. As rodadas ficam em
   `src/data/top5.ts` (geradas das estatísticas de evento do VLR.gg, com a data de corte no topo do arquivo).

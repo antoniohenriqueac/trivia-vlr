@@ -106,29 +106,19 @@ export interface LocalFoto extends Ponto {
   camera?: true;
 }
 
-/**
- * Posições das câmeras marcadas à mão (server/data/cameras-mapas.json, feito com
- * scripts/mapas/marcar-cameras.html). `desde`: a partir dessa data o diário só sorteia fotos marcadas.
- */
-export interface CamerasMapas {
-  desde: string | null;
-  fotos: Record<string, Ponto>;
-}
-
 /** Mínimo de fotos marcadas para o diário passar a usar só elas (abaixo disso, repetiria demais). */
 export const MIN_FOTOS_CAMERA_DIARIO = 30;
 
-/** As fotos com x/y trocados pela câmera quando ela foi marcada. */
-export function aplicarCameras(fotos: LocalFoto[], cameras: CamerasMapas): LocalFoto[] {
+/** As fotos com x/y trocados pela câmera quando ela foi marcada (id → posição da câmera). */
+export function aplicarCameras(fotos: LocalFoto[], cameras: ReadonlyMap<string, Ponto>): LocalFoto[] {
   return fotos.map((f) => {
-    const c = cameras.fotos[f.id];
+    const c = cameras.get(f.id);
     return c ? { ...f, x: c.x, y: c.y, camera: true as const } : f;
   });
 }
 
-/** Fotos que o diário da data pode sortear: só as com câmera, a partir de `desde` e com o mínimo marcado. */
-export function fotosDoDiario(fotos: LocalFoto[], date: string, desde: string | null): LocalFoto[] {
-  if (!desde || date < desde) return fotos;
+/** Fotos que o diário pode sortear: só as com câmera, quando já há o mínimo marcado. */
+export function fotosDoDiario(fotos: LocalFoto[]): LocalFoto[] {
   const marcadas = fotos.filter((f) => f.camera);
   return marcadas.length >= MIN_FOTOS_CAMERA_DIARIO ? marcadas : fotos;
 }

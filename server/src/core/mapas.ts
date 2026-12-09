@@ -1,5 +1,5 @@
+import type { D1Database } from '@cloudflare/workers-types';
 import dadosJson from '../../data/mapas.json';
-import camerasJson from '../../data/cameras-mapas.json';
 import { addDays, hashString } from '../../../src/game/daily';
 import {
   VISTAS_MAX,
@@ -16,9 +16,10 @@ import {
   type Variante,
   aplicarCameras,
   fotosDoDiario,
-  type CamerasMapas,
 } from '../../../src/game/mapas';
 import { saltFor, type Calendar } from './calendar';
+import { camerasAte, historicoCameras, inicioDoDiaBRT, sincronizarCameras } from './cameras';
+import { todayBRT } from './dates';
 
 /**
  * Gabarito do modo Mapas: posições de cada foto/callout e o nome neutro de cada foto.
@@ -26,9 +27,39 @@ import { saltFor, type Calendar } from './calendar';
  * o site recebe uma rodada por vez e a posição só depois do palpite.
  */
 const brutos = dadosJson as unknown as DadosMapas;
-/** Câmeras marcadas à mão: onde a foto foi tirada (ver scripts/mapas/marcar-cameras.html). */
-export const camerasMapas = camerasJson as CamerasMapas;
-export const dadosMapas: DadosMapas = { ...brutos, fotos: aplicarCameras(brutos.fotos, camerasMapas) };
+/** Posições originais (marcador do callout na wiki), para voltar quando uma câmera é apagada. */
+const originais = new Map(brutos.fotos.map((f) => [f.id, { x: f.x, y: f.y }]));
+/**
+ * Os dados do modo. As fotos são ajustadas NO LUGAR para as câmeras que valem hoje
+ * (`prepararCameras`), então `fotoById`, os modos livres e o 1x1 já usam a câmera.
+ */
+export const dadosMapas: DadosMapas = brutos;
+
+/** As fotos com as câmeras que valiam no começo do dia `date` (cópias; o diário usa estas). */
+export function fotosNoDia(date: string): LocalFoto[] {
+  return aplicarCameras(
+    brutos.fotos.map((f) => ({ ...f, ...originais.get(f.id)!, camera: undefined })),
+    camerasAte(historicoCameras(), inicioDoDiaBRT(date)),
+  ).map(({ camera, ...f }) => (camera ? { ...f, camera } : f));
+}
+
+let aplicado: { hist: unknown; dia: string } | null = null;
+/** Relê as câmeras do D1 (com cache) e ajusta as fotos para as de hoje. Chame antes de usar posições. */
+export async function prepararCameras(db: D1Database | null | undefined, agora: Date) {
+  await sincronizarCameras(db, agora.getTime());
+  const dia = todayBRT(agora);
+  const hist = historicoCameras();
+  if (aplicado && aplicado.hist === hist && aplicado.dia === dia) return;
+  const hoje = new Map(fotosNoDia(dia).map((f) => [f.id, f]));
+  for (const f of brutos.fotos) {
+    const h = hoje.get(f.id)!;
+    f.x = h.x;
+    f.y = h.y;
+    if (h.camera) f.camera = true;
+    else delete f.camera;
+  }
+  aplicado = { hist, dia };
+}
 const porId = new Map<string, Local>([...dadosMapas.fotos, ...dadosMapas.callouts].map((l) => [l.id, l]));
 /** Ids dos mapas (o que vale como "mapa escolhido" na Extrema). */
 export const idsMapas: readonly string[] = dadosMapas.mapas.map((m) => m.id);
@@ -45,7 +76,7 @@ export const calloutById = (id: string) => calloutPorId.get(id);
 /** As 5 fotos da diária de mapas (com o sal secreto do calendário a partir de `cal.since`, como as outras diárias). */
 export function mapasDoDiaServer(date: string, cal: Calendar | null | undefined): LocalFoto[] {
   const salt = saltFor(date, cal);
-  return rodadasDoDia(salt ? `${date}|${salt}` : date, fotosDoDiario(dadosMapas.fotos, date, camerasMapas.desde));
+  return rodadasDoDia(salt ? `${date}|${salt}` : date, fotosDoDiario(fotosNoDia(date)));
 }
 
 /** Ids das fotos das diárias de ontem e hoje (os modos livres e o 1x1 não devem estragá-las). */
@@ -110,5 +141,6 @@ export const SEMANAL_INICIO = '2026-11-30';
 /** As 5 fotos do desafio semanal (`semana` = segunda-feira). Chave diferente da do diário. */
 export function mapasDaSemana(semana: string, cal: Calendar | null | undefined): LocalFoto[] {
   const salt = saltFor(semana, cal);
-  return rodadasDoDia(`semanal|${semana}${salt ? `|${salt}` : ''}`, dadosMapas.fotos);
+  // Posições do começo da semana: marcar uma câmera no meio da semana não muda o desafio em andamento.
+  return rodadasDoDia(`semanal|${semana}${salt ? `|${salt}` : ''}`, fotosNoDia(semana));
 }

@@ -1,5 +1,6 @@
 import type { D1Database, DurableObjectState, WebSocket as CfWebSocket } from '@cloudflare/workers-types';
 import { RoomHost, STALE_MS, type HostSocket } from './host';
+import { prepararCameras } from '../core/mapas';
 import type { RoomState } from './engine';
 
 /**
@@ -26,12 +27,15 @@ const STATE_KEY = 'room';
 
 export class LiveRoom {
   private host: RoomHost;
+  /** Para as câmeras do modo Mapas (posição de onde a foto foi tirada). */
+  private db: D1Database | null;
 
   constructor(
     private ctx: DurableObjectState,
     env: Env,
   ) {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+    this.db = env.DB ?? null;
     const att = (ws: CfWebSocket) => (ws.deserializeAttachment() ?? { seat: -1, at: 0 }) as Attachment;
     this.host = new RoomHost({
       load: () => ctx.storage.get<RoomState>(STATE_KEY),
@@ -58,6 +62,7 @@ export class LiveRoom {
   }
 
   async fetch(request: Request): Promise<Response> {
+    await prepararCameras(this.db, new Date());
     const url = new URL(request.url);
     if (!url.pathname.endsWith('/ws')) return this.host.handle(request);
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
@@ -76,6 +81,7 @@ export class LiveRoom {
   async webSocketMessage(ws: CfWebSocket, message: string | ArrayBuffer) {
     const seat = (ws.deserializeAttachment() as Attachment | null)?.seat ?? -1;
     if (seat < 0) return ws.close(4400, 'sem assento');
+    await prepararCameras(this.db, new Date());
     await this.host.message(ws as unknown as HostSocket, seat, message);
   }
 
@@ -89,6 +95,7 @@ export class LiveRoom {
   }
 
   async alarm() {
+    await prepararCameras(this.db, new Date());
     await this.host.alarm();
   }
 }
