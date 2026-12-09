@@ -690,32 +690,15 @@ export function mountMapasMenu(root: HTMLElement, store: Store, opts: MapasMenuO
     const seq = sequenciaMapas(st.dailies, opts.today);
     const bf = melhor('foto');
     const bc = melhor('nome');
+    const extra = (href: string, emoji: string, nome: string, info: string, attrs = '') =>
+      `<a class="mp-extra" href="${esc(href)}"${attrs}><span aria-hidden="true">${emoji}</span><b>${esc(nome)}</b>${info ? `<small>${esc(info)}</small>` : ''}</a>`;
     corpo = `<div class="mp-head"><div><p class="eyebrow">Mapas · Beta</p><h1>🗺️ Mapas</h1></div></div>
-      <p class="lead mp-lead">Dois jogos diferentes. Escolha um — a dificuldade vem em seguida.</p>
       <nav class="modes mp-menu" aria-label="Jogos de mapas">
-        ${cardMenu({
-          href: '#/mapas/fotos',
-          emoji: '📷',
-          nome: 'Fotos',
-          desc: 'Aparece a foto de um canto do mapa: marque no minimapa onde ela foi tirada. Quanto mais difícil, mais zoom num pedaço da foto.',
-          status: `${dificuldadesDe('foto').length} dificuldades · ${bf ? `melhor: ${formatPoints(bf)} pts` : 'padrão: Difícil'}`,
-          hue: 182,
-          attrs: ' data-jogo="fotos"',
-        })}
-        ${cardMenu({
-          href: '#/mapas/callouts',
-          emoji: '📍',
-          nome: 'Callouts',
-          desc: 'Aparece só o nome oficial do spot (ex.: “A Principal”, “Meio Topo”): marque no minimapa onde ele fica.',
-          status: `${dificuldadesDe('nome').length} dificuldades · ${bc ? `melhor: ${formatPoints(bc)} pts` : 'padrão: Difícil'}`,
-          hue: 275,
-          attrs: ' data-jogo="callouts"',
-        })}
         ${cardMenu({
           href: '#/mapas/diario',
           emoji: '📅',
           nome: `Diário de mapas #${dailyNumber(opts.today)}`,
-          desc: `As mesmas ${RODADAS_MAPAS} fotos para todo mundo hoje, no modo Difícil: zoom 3,5× num detalhe, desfocado nos primeiros ${REGRAS_DIARIO.nitidezMs / 1000} s, ${REGRAS_DIARIO.tempo} s por rodada. Uma tentativa; vale para o ranking.`,
+          desc: `${RODADAS_MAPAS} fotos, as mesmas para todo mundo hoje. Uma tentativa; vale para o ranking.`,
           status: [feito ? `Hoje: ${formatPoints(feito.score)} pts ✓` : 'Diário de hoje disponível', seq.atual ? `🔥 ${seq.atual} ${seq.atual === 1 ? 'dia' : 'dias seguidos'}` : '']
             .filter(Boolean)
             .join(' · '),
@@ -724,24 +707,30 @@ export function mountMapasMenu(root: HTMLElement, store: Store, opts: MapasMenuO
           largo: true,
         })}
         ${cardMenu({
-          href: '#/mapas/semanal',
-          emoji: '🏆',
-          nome: 'Desafio semanal',
-          desc: `As mesmas ${RODADAS_MAPAS} fotos a semana inteira, nas regras da Extrema (mapa escondido). Uma tentativa, ranking próprio; as respostas saem quando a semana vira.`,
-          status: semanal?.enviado ? `Esta semana: ${semanal.enviado.rank}º · ${formatPoints(semanal.enviado.raw)} pts ✓` : semanal?.palpites.length ? 'Em andamento' : 'Até domingo',
-          hue: 45,
-          attrs: ' data-jogo="semanal"',
+          href: '#/mapas/fotos',
+          emoji: '📷',
+          nome: 'Fotos',
+          desc: 'Veja a foto e marque no minimapa de onde ela foi tirada.',
+          status: bf ? `Melhor: ${formatPoints(bf)} pts` : 'Treino livre',
+          hue: 182,
+          attrs: ' data-jogo="fotos"',
         })}
         ${cardMenu({
-          href: '#/mapas/arquivo',
-          emoji: '📚',
-          nome: 'Arquivo de diários',
-          desc: 'Jogue os diários que você perdeu e veja onde todo mundo marcou cada foto.',
-          status: `${archiveDates(opts.today).length} dias no arquivo`,
-          hue: 220,
+          href: '#/mapas/callouts',
+          emoji: '📍',
+          nome: 'Callouts',
+          desc: 'Veja o nome do spot e marque no minimapa onde ele fica.',
+          status: bc ? `Melhor: ${formatPoints(bc)} pts` : 'Treino livre',
+          hue: 275,
+          attrs: ' data-jogo="callouts"',
         })}
-        ${cardMenu({ href: '#/1x1/novo/mapas', emoji: '⚔️', nome: '1x1 de Mapas', desc: 'As mesmas fotos para os dois, ao vivo ou por link.', status: 'Desafie alguém', hue: 352 })}
-        ${cardMenu({ href: '#/mapas/chat', emoji: '🎥', nome: 'Mapas no chat', desc: 'Para a live: você mostra a foto e o chat da Twitch responde o callout.', status: 'Para streamers', hue: 30 })}
+      </nav>
+      <p class="mp-extras-tit">Mais</p>
+      <nav class="mp-extras" aria-label="Mais jogos de mapas">
+        ${extra('#/mapas/semanal', '🏆', 'Semanal', semanal?.enviado ? `${semanal.enviado.rank}º ✓` : semanal?.palpites.length ? 'em andamento' : '', ' data-jogo="semanal"')}
+        ${extra('#/mapas/arquivo', '📚', 'Arquivo', `${archiveDates(opts.today).length} dias`)}
+        ${extra('#/1x1/novo/mapas', '⚔️', '1x1', '')}
+        ${extra('#/mapas/chat', '🎥', 'No chat da live', '')}
       </nav>`;
   } else {
     const v = opts.tela;
