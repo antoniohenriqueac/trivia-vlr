@@ -4,9 +4,9 @@ import { LIGAS, rankedTeaserHtml } from '../src/ui/ranked-teaser';
 describe('cartaz "Rankeds em breve"', () => {
   const html = rankedTeaserHtml();
 
-  it('tem o título e a frase do TCKU', () => {
+  it('tem o título e a frase', () => {
     expect(html).toContain('Rankeds em breve!');
-    expect(html).toContain('A chance é agora de sair do morango, <b>TCKU</b>!');
+    expect(html).toContain('Duelo de Mapas valendo liga');
   });
 
   it('mostra as nove ligas na ordem, de Ferro a Radiante', () => {
