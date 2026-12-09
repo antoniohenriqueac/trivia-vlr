@@ -23,6 +23,6 @@ export async function ativarCartazRanked(root: ParentNode) {
   const el = root.querySelector<HTMLElement>('.ranked-teaser');
   if (!el || !(await rankedOpen()) || !el.isConnected) return;
   el.querySelector('.ranked-selo')!.textContent = 'Novo';
-  el.querySelector('.ranked-titulo')!.textContent = 'O ranked chegou!';
+  el.querySelector('.ranked-titulo')!.textContent = 'A ranked chegou!!';
     el.insertAdjacentHTML('beforeend', '<p class="ranked-cta"><a class="btn primary big" href="#/ranked">Jogar ranked</a></p>');
 }
