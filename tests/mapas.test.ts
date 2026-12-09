@@ -15,6 +15,7 @@ import {
   DIFICULDADE_PADRAO,
   ORDEM_DIFICULDADES,
   REGRAS_DIARIO,
+  REGRAS_DUELO,
   apiParaNorm,
   dificuldadesDe,
   isDificuldade,
@@ -390,8 +391,9 @@ describe('mapas: dificuldade (zoom na foto)', () => {
     expect(DIFICULDADES.dificil.blur).toBeGreaterThan(0);
   });
 
-  it('diário e 1x1: regras fixas (foto inteira, 60 s, sem multiplicador)', () => {
-    expect(REGRAS_DIARIO).toMatchObject({ zoom: 1, tempo: 60, mult: 1, blur: 0 });
+  it('diário: as do Difícil com 5 s de desfoque e sem multiplicador; 1x1: foto inteira, 60 s', () => {
+    expect(REGRAS_DIARIO).toMatchObject({ zoom: DIFICULDADES.dificil.zoom, tempo: DIFICULDADES.dificil.tempo, blur: DIFICULDADES.dificil.blur, nitidezMs: 5_000, mult: 1 });
+    expect(REGRAS_DUELO).toMatchObject({ zoom: 1, tempo: 60, mult: 1, blur: 0 });
   });
 
   it('recorte da rodada: fixo por partida + foto, dentro da imagem, muda entre partidas', () => {
@@ -596,14 +598,18 @@ describe('avisos na foto: desfoque de propósito e zoom num detalhe', () => {
     expect(html).toContain('onde a foto foi tirada');
   });
 
-  it('Médio: só a explicação do zoom; diário (foto inteira): nenhum aviso', async () => {
+  it('Médio: só a explicação do zoom; 1x1 (foto inteira): nenhum aviso; diário: zoom e desfoque', async () => {
     const { pistaHtml } = await import('../src/ui/mapas');
     const medio = pistaHtml(rodada(), DIFICULDADES.medio, 'sal');
     expect(medio).toContain('data-dica-zoom');
     expect(medio).not.toContain('data-aviso-desfoque');
-    const diario = pistaHtml(rodada(), REGRAS_DIARIO, 'sal');
-    expect(diario).not.toContain('data-dica-zoom');
-    expect(diario).not.toContain('data-aviso-desfoque');
+    const duelo = pistaHtml(rodada(), REGRAS_DUELO, 'sal');
+    expect(duelo).not.toContain('data-dica-zoom');
+    expect(duelo).not.toContain('data-aviso-desfoque');
+    const diario = pistaHtml(rodada(), REGRAS_DIARIO, '2026-12-09');
+    expect(diario).toContain('data-dica-zoom');
+    expect(diario).toContain('fica nítida em 5 s');
+    expect(pistaHtml(rodada(), REGRAS_DIARIO, '2026-12-09')).toBe(diario); // mesmo recorte para todo mundo no dia
   });
 });
 

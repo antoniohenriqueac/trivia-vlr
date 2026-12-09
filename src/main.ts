@@ -1062,7 +1062,7 @@ function viewHelp() {
         escolhe o mapa e depois marca o lugar (mapa errado vale 0); zoom de 3,5× (sem desfoque), 45 s, pontos ×2.
         O solo evita repetir as fotos que você já viu (as últimas 240, guardadas neste navegador). A foto não pode ser ampliada nem arrastada; no minimapa dá para dar
         zoom (+/−, roda do mouse ou pinça) e arrastar.</li>
-      <li><b>Diário de mapas:</b> as mesmas ${RODADAS_MAPAS} fotos para todo mundo (foto inteira, 60 s, sem multiplicador), viram à
+      <li><b>Diário de mapas:</b> as mesmas ${RODADAS_MAPAS} fotos para todo mundo (no modo Difícil: zoom 3,5× num detalhe, desfocado nos primeiros 5 s, 30 s por rodada, sem multiplicador), viram à
         meia-noite de Brasília junto com as outras diárias. Uma tentativa por dia; com apelido, entra no
         <b>ranking</b> (aba Mapas e Geral). Jogar todo dia monta a sua <b>🔥 sequência</b>. No fim aparece em quantos
         % dos jogadores você ficou na frente; depois que o dia vira, também onde todo mundo marcou cada foto.</li>

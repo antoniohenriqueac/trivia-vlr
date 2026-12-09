@@ -1,6 +1,6 @@
 import { APRESSA_MS, RODADA_DUELO_MS, fmtMult, type DueloRodada, type DueloView } from '../game/duelo';
 import { emblemaHtml } from '../online/ranked';
-import { REGRAS_DIARIO, nomeExibido, type PalpiteRede, type Ponto } from '../game/mapas';
+import { REGRAS_DUELO, nomeExibido, type PalpiteRede, type Ponto } from '../game/mapas';
 import { formatPoints } from '../game/scoring';
 import { esc } from './html';
 import { MAPAS, mapaDe, pistaHtml, pistaInteira, urlAsset } from './mapas';
@@ -123,7 +123,7 @@ export function criarDuelo(h: DueloHost) {
             <p class="live-pulse">Próxima rodada em <b data-du-next></b>…</p></div></div></div>`;
     }
     const a = g.atual;
-    const regras = { ...REGRAS_DIARIO, nome: 'Detalhe', zoom: a.zoom };
+    const regras = { ...REGRAS_DUELO, nome: 'Detalhe', zoom: a.zoom };
     const idMapa = a.oculto ? mapaEscolhido : a.mapa;
     const mapa = idMapa ? mapaDe(idMapa) : null;
     const lado = a.euPalpitei

@@ -315,8 +315,8 @@ export const normalizarMapas = (raw: number) => Math.round(Math.max(0, Math.min(
  * muda o zoom num recorte sorteado da foto, o tempo por rodada, o desfoque inicial e o
  * multiplicador dos pontos. No jogo de callouts (sem foto) valem o tempo e o multiplicador.
  * O servidor calcula os pontos por distância (0–1000 por rodada); o multiplicador é do solo,
- * aplicado no cliente (o solo não vai para o ranking). O diário e o 1x1 têm regras fixas
- * (REGRAS_DIARIO): foto inteira, 60 s, sem multiplicador.
+ * aplicado no cliente (o solo não vai para o ranking). O diário (REGRAS_DIARIO: as do Difícil, com
+ * 5 s de desfoque) e o 1x1 (REGRAS_DUELO: foto inteira, 60 s) têm regras fixas, sem multiplicador.
  */
 export type Dificuldade = 'facil' | 'medio' | 'dificil' | 'extrema';
 export const isDificuldade = (s: unknown): s is Dificuldade => s === 'facil' || s === 'medio' || s === 'dificil' || s === 'extrema';
@@ -345,8 +345,22 @@ export const DIFICULDADES: Record<Dificuldade, RegrasDificuldade> = {
   extrema: { nome: 'Extrema', desc: 'Mapa escondido: descubra o mapa e o lugar. Zoom de 3,5× num detalhe da foto, 45 s por rodada', tempo: 45, zoom: 3.5, blur: 0, nitidezMs: 0, mult: 2, mapaOculto: true },
 };
 
-/** Regras fixas do diário e do 1x1 (iguais para todo mundo; valem para o ranking). */
-export const REGRAS_DIARIO: RegrasDificuldade = { nome: 'Diário', desc: 'Foto inteira, 60 s por rodada', tempo: 60, zoom: 1, blur: 0, nitidezMs: 0, mult: 1 };
+/**
+ * Regras fixas do diário (iguais para todo mundo; vale para o ranking): as do Difícil — zoom de 3,5×
+ * num detalhe sorteado pela data e 30 s — com o desfoque sumindo em 5 s e sem multiplicador.
+ */
+export const REGRAS_DIARIO: RegrasDificuldade = {
+  nome: 'Diário',
+  desc: 'Zoom de 3,5× num detalhe da foto, desfocado nos primeiros 5 s, 30 s por rodada',
+  tempo: 30,
+  zoom: 3.5,
+  blur: 10,
+  nitidezMs: 5_000,
+  mult: 1,
+};
+
+/** Regras fixas do 1x1 e das telas ao vivo: foto inteira, 60 s, sem multiplicador. */
+export const REGRAS_DUELO: RegrasDificuldade = { nome: '1x1', desc: 'Foto inteira, 60 s por rodada', tempo: 60, zoom: 1, blur: 0, nitidezMs: 0, mult: 1 };
 
 /** Dificuldade padrão: a máxima. */
 export const DIFICULDADE_PADRAO: Dificuldade = 'dificil';
