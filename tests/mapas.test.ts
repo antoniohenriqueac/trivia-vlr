@@ -671,3 +671,40 @@ describe('mapa de calor: legenda', () => {
     expect(html).toContain('mp-calor-eu');
   });
 });
+
+describe('mapas: câmeras marcadas à mão', async () => {
+  const { aplicarCameras, fotosDoDiario, MIN_FOTOS_CAMERA_DIARIO, rodadasDoDia } = await import('../src/game/mapas');
+  const fotos = (dadosJson as any).fotos as import('../src/game/mapas').LocalFoto[];
+  const marcar = (n: number) => Object.fromEntries(fotos.slice(0, n).map((f) => [f.id, { x: 0.5, y: 0.25 }]));
+
+  it('foto marcada passa a ter o alvo na câmera; as outras continuam no callout', () => {
+    const out = aplicarCameras(fotos, { desde: null, fotos: marcar(1) });
+    expect(out[0]).toMatchObject({ x: 0.5, y: 0.25, camera: true });
+    expect(out[1]).toEqual(fotos[1]);
+    expect(fotos[0].camera).toBeUndefined(); // não mexe no original
+  });
+
+  it('diário: só fotos com câmera a partir de `desde`, e só com o mínimo marcado', () => {
+    const muitas = aplicarCameras(fotos, { desde: '2026-12-11', fotos: marcar(MIN_FOTOS_CAMERA_DIARIO) });
+    expect(fotosDoDiario(muitas, '2026-12-10', '2026-12-11')).toBe(muitas); // antes: igual a hoje
+    const pool = fotosDoDiario(muitas, '2026-12-11', '2026-12-11');
+    expect(pool).toHaveLength(MIN_FOTOS_CAMERA_DIARIO);
+    expect(rodadasDoDia('2026-12-11', pool).every((f) => f.camera)).toBe(true);
+    const poucas = aplicarCameras(fotos, { desde: '2026-12-11', fotos: marcar(MIN_FOTOS_CAMERA_DIARIO - 1) });
+    expect(fotosDoDiario(poucas, '2026-12-20', '2026-12-11')).toBe(poucas);
+    expect(fotosDoDiario(muitas, '2026-12-20', null)).toBe(muitas);
+  });
+
+  it('o arquivo de câmeras do servidor é válido (ids existem, coordenadas em 0..1)', () => {
+    const cams = JSON.parse(readFileSync('server/data/cameras-mapas.json', 'utf8'));
+    expect(cams.desde === null || /^\d{4}-\d{2}-\d{2}$/.test(cams.desde)).toBe(true);
+    const ids = new Set(fotos.map((f) => f.id));
+    for (const [id, p] of Object.entries(cams.fotos as Record<string, { x: number; y: number }>)) {
+      expect(ids.has(id), id).toBe(true);
+      expect(p.x).toBeGreaterThanOrEqual(0);
+      expect(p.x).toBeLessThanOrEqual(1);
+      expect(p.y).toBeGreaterThanOrEqual(0);
+      expect(p.y).toBeLessThanOrEqual(1);
+    }
+  });
+});

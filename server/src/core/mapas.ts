@@ -1,4 +1,5 @@
 import dadosJson from '../../data/mapas.json';
+import camerasJson from '../../data/cameras-mapas.json';
 import { addDays, hashString } from '../../../src/game/daily';
 import {
   VISTAS_MAX,
@@ -13,6 +14,9 @@ import {
   type LocalCallout,
   type LocalFoto,
   type Variante,
+  aplicarCameras,
+  fotosDoDiario,
+  type CamerasMapas,
 } from '../../../src/game/mapas';
 import { saltFor, type Calendar } from './calendar';
 
@@ -21,7 +25,10 @@ import { saltFor, type Calendar } from './calendar';
  * Vive SÓ no Worker (server/data/mapas.json, gerado por scripts/mapas/gerar-runtime.mjs);
  * o site recebe uma rodada por vez e a posição só depois do palpite.
  */
-export const dadosMapas = dadosJson as unknown as DadosMapas;
+const brutos = dadosJson as unknown as DadosMapas;
+/** Câmeras marcadas à mão: onde a foto foi tirada (ver scripts/mapas/marcar-cameras.html). */
+export const camerasMapas = camerasJson as CamerasMapas;
+export const dadosMapas: DadosMapas = { ...brutos, fotos: aplicarCameras(brutos.fotos, camerasMapas) };
 const porId = new Map<string, Local>([...dadosMapas.fotos, ...dadosMapas.callouts].map((l) => [l.id, l]));
 /** Ids dos mapas (o que vale como "mapa escolhido" na Extrema). */
 export const idsMapas: readonly string[] = dadosMapas.mapas.map((m) => m.id);
@@ -38,7 +45,7 @@ export const calloutById = (id: string) => calloutPorId.get(id);
 /** As 5 fotos da diária de mapas (com o sal secreto do calendário a partir de `cal.since`, como as outras diárias). */
 export function mapasDoDiaServer(date: string, cal: Calendar | null | undefined): LocalFoto[] {
   const salt = saltFor(date, cal);
-  return rodadasDoDia(salt ? `${date}|${salt}` : date, dadosMapas.fotos);
+  return rodadasDoDia(salt ? `${date}|${salt}` : date, fotosDoDiario(dadosMapas.fotos, date, camerasMapas.desde));
 }
 
 /** Ids das fotos das diárias de ontem e hoje (os modos livres e o 1x1 não devem estragá-las). */

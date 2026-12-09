@@ -102,6 +102,35 @@ export interface LocalFoto extends Ponto {
   site: 0 | 1;
   /** Caminho neutro da foto (public/mapas/f/<hash>.webp): o nome do arquivo não entrega o lugar. */
   foto: string;
+  /** true = x/y é onde a câmera estava (marcado à mão); sem isso, x/y é o marcador do callout na wiki. */
+  camera?: true;
+}
+
+/**
+ * Posições das câmeras marcadas à mão (server/data/cameras-mapas.json, feito com
+ * scripts/mapas/marcar-cameras.html). `desde`: a partir dessa data o diário só sorteia fotos marcadas.
+ */
+export interface CamerasMapas {
+  desde: string | null;
+  fotos: Record<string, Ponto>;
+}
+
+/** Mínimo de fotos marcadas para o diário passar a usar só elas (abaixo disso, repetiria demais). */
+export const MIN_FOTOS_CAMERA_DIARIO = 30;
+
+/** As fotos com x/y trocados pela câmera quando ela foi marcada. */
+export function aplicarCameras(fotos: LocalFoto[], cameras: CamerasMapas): LocalFoto[] {
+  return fotos.map((f) => {
+    const c = cameras.fotos[f.id];
+    return c ? { ...f, x: c.x, y: c.y, camera: true as const } : f;
+  });
+}
+
+/** Fotos que o diário da data pode sortear: só as com câmera, a partir de `desde` e com o mínimo marcado. */
+export function fotosDoDiario(fotos: LocalFoto[], date: string, desde: string | null): LocalFoto[] {
+  if (!desde || date < desde) return fotos;
+  const marcadas = fotos.filter((f) => f.camera);
+  return marcadas.length >= MIN_FOTOS_CAMERA_DIARIO ? marcadas : fotos;
 }
 
 /** Callout oficial (nome da valorant-api; posição da wiki quando existe o mesmo nome). SÓ NO SERVIDOR. */
