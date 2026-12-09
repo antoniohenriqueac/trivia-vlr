@@ -130,7 +130,9 @@ export function pistaHtml(r: RodadaPublica, regras: RegrasDificuldade = REGRAS_D
     ? `<span class="mp-foto-aviso" data-aviso-desfoque>⏳ Desfocada de propósito · fica nítida em ${Math.round(regras.nitidezMs / 1000)} s</span>`
     : '';
   const dicaZoom = zoom
-    ? `<p class="mp-foto-dica" data-dica-zoom>🔍 Você vê só um detalhe da foto (zoom ${fmtX(rec.zoom)}). Marque no mapa <b>onde a foto foi tirada</b>.</p>`
+    ? `<p class="mp-foto-dica" data-dica-zoom><span aria-hidden="true">📍</span> <span>Isto é só um <b>pedaço ampliado</b> da foto (zoom ${fmtX(rec.zoom)}).
+        Marque no mapa <b>de onde a foto foi tirada</b> — onde a câmera estava —, não o detalhe que você está vendo.
+        No fim da rodada a foto aparece inteira.</span></p>`
     : '';
   return `<figure class="mp-foto${regras.blur ? ' mp-desfoque' : ''}${zoom ? ' mp-foto-zoom' : ''}"${varsDesfoque}><img src="${esc(urlAsset(r.foto))}" width="1280" height="720" draggable="false"
       alt="Foto${zoom ? ` (recorte com zoom ${fmtX(rec.zoom)})` : ''} de um lugar ${r.mapa ? `do mapa ${esc(mapa.nome)}` : 'de um mapa escondido'} — onde ela foi tirada?" decoding="async"${estilo ? ` style="${estilo}"` : ''} data-foto />${

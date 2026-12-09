@@ -594,8 +594,9 @@ describe('avisos na foto: desfoque de propósito e zoom num detalhe', () => {
     const { pistaHtml } = await import('../src/ui/mapas');
     const html = pistaHtml(rodada(), DIFICULDADES.dificil, 'sal');
     expect(html).toContain('Desfocada de propósito · fica nítida em 12 s');
-    expect(html).toContain('Você vê só um detalhe da foto (zoom 3,5×)');
-    expect(html).toContain('onde a foto foi tirada');
+    expect(html).toContain('pedaço ampliado</b> da foto (zoom 3,5×)');
+    expect(html).toContain('não o detalhe que você está vendo');
+    expect(html).toContain('de onde a foto foi tirada');
   });
 
   it('Médio: só a explicação do zoom; 1x1 (foto inteira): nenhum aviso; diário: zoom e desfoque', async () => {

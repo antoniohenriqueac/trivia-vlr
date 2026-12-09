@@ -1283,8 +1283,11 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 }
 .mp-nitido .mp-foto-aviso { opacity: 0; }
 .mp-inteira .mp-foto-aviso { display: none; }
-.mp-foto-dica { margin: 8px 2px 0; color: var(--muted); font-size: 0.9rem; line-height: 1.4; }
-.mp-foto-dica b { color: var(--text); }
+.mp-foto-dica {
+  display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 0; padding: 9px 12px; border-radius: 10px;
+  border: 1px solid rgba(251, 191, 36, 0.45); background: rgba(251, 191, 36, 0.08); color: var(--text); font-size: 0.9rem; line-height: 1.4;
+}
+.mp-foto-dica b { color: var(--warn); }
 .mp-pista:has(.mp-inteira) .mp-foto-dica { display: none; }
 .mp-dif-res { margin: -4px 0 8px; color: var(--muted); }
 .mp-dif-res b { color: var(--text); }
