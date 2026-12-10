@@ -1971,3 +1971,4 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .rk-tabela td.rk-nick .rk-jog { max-width: calc(100% - 0px); }
 .rk-tabela td.rk-nick:has(.you) .rk-jog { max-width: calc(100% - 52px); }
 @media (max-width: 560px) { .rk-partida summary .rk-partida-rating { display: none; } }
+@media (max-width: 560px) { .rk-col-partidas { display: none; } .rk-tabela td.rk-nick:has(.rk-jog) .you { display: none; } .rk-tabela td.rk-nick:has(.you) .rk-jog { max-width: 100%; } }

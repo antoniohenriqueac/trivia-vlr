@@ -1,6 +1,6 @@
 import { formatPoints } from '../game/scoring';
 import { getAccount, onlineEnabled } from '../online/api';
-import { LIGAS, classeLiga, emblemaHtml, fmtAteVirada, getLeagueBoard, ligaGuardada, nomeLiga, slugLiga, type LeagueBoard } from '../online/ranked';
+import { LIGAS, avatarHtml, classeLiga, emblemaHtml, hrefPerfil, fmtAteVirada, getLeagueBoard, ligaGuardada, nomeLiga, slugLiga, type LeagueBoard } from '../online/ranked';
 import { rankingTipoHtml } from './ranking';
 import { esc } from './html';
 
@@ -40,13 +40,14 @@ export function mountRankedLigas(main: HTMLElement, slug?: string): () => void {
       .map(
         (r) => `<tr class="${r.nickname === eu ? 'rk-eu' : ''}">
           <td class="rk-pos">${r.rank}º</td>
-          <td class="rk-nick">${esc(r.nickname)}${r.nickname === eu ? ' <span class="you">você</span>' : ''}</td>
+          <td class="rk-nick"><a class="rk-jog" href="${hrefPerfil(r.nickname)}">${avatarHtml(r.avatar, r.nickname)}<span>${esc(r.nickname)}</span></a>${r.nickname === eu ? ' <span class="you">você</span>' : ''}</td>
+          <td class="rk-num rk-liga-col">${emblemaHtml(b.league, '', r.division ?? 1)}</td>
           <td class="rk-num">${r.wins}/${r.games}</td>
           <td class="rk-num"><b>${formatPoints(r.points)}</b></td></tr>`,
       )
       .join('');
     const tabela = b.rows.length
-      ? `<div class="rk-tabela-wrap"><table class="rk-tabela"><thead><tr><th>#</th><th>Jogador</th><th class="rk-num" title="Vitórias / partidas na semana">V/P</th><th class="rk-num">Pontos</th></tr></thead>
+      ? `<div class="rk-tabela-wrap"><table class="rk-tabela"><thead><tr><th>#</th><th>Jogador</th><th class="rk-num" title="Divisão de cada um">Nível</th><th class="rk-num" title="Vitórias / partidas na semana">V/P</th><th class="rk-num">Pontos</th></tr></thead>
           <tbody>${linhas}</tbody></table></div>
         ${b.total > b.rows.length ? `<p class="fine">Mostrando os ${b.rows.length} primeiros de ${formatPoints(b.total)}.</p>` : ''}`
       : `<p class="muted rk-vazia">Ninguém no ${esc(nomeLiga(b.league))} ainda. ${b.league === 8 ? 'Quem vai ser o primeiro Radiante?' : ''}</p>`;

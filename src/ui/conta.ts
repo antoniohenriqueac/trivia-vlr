@@ -537,7 +537,7 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
         <button class="btn small" type="button" data-oauth="${p}">Vincular ${PROVIDER_NAME[p]}</button>${p === 'discord' ? '<small class="muted">necessário para o competitivo</small>' : ''}</li>`;
     };
     const algum = info.hasPassword || info.google.linked || info.discord.linked;
-    // Foto de perfil: a do Discord ou do Google vinculado (o Discord vale primeiro). Dá para atualizar ou esconder.
+    // Foto de perfil: a do Discord ou do Google vinculado (vale a atualizada por último). Dá para atualizar ou esconder.
     const foto = info.avatar ?? { url: null, has: false, hidden: false };
     const vinculados = PROVIDERS.filter((p) => info[p].linked);
     const fotoHtml = `<div class="conta-foto">
@@ -554,7 +554,7 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
                   : 'Ainda sem foto. Busque a foto do login vinculado:'
           }</p>
           <p class="conta-foto-acoes">${vinculados
-            .map((p) => `<button class="btn small" type="button" data-oauth="${p}" data-foto="1">${foto.has ? 'Atualizar' : 'Usar a foto'} do ${PROVIDER_NAME[p]}</button>`)
+            .map((p) => `<button class="btn small" type="button" data-oauth="${p}" data-foto="1">${vinculados.length > 1 || !foto.has ? 'Usar a foto' : 'Atualizar'} do ${PROVIDER_NAME[p]}</button>`)
             .join('')}${foto.has ? `<button class="btn small" type="button" data-foto-esconder="${foto.hidden ? '0' : '1'}">${foto.hidden ? 'Mostrar a foto' : 'Esconder a foto'}</button>` : ''}</p>
         </div>
       </div>`;
@@ -662,8 +662,8 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
         ? `<p class="muted">Partidas de colocação: <b>${m.placement.played} de ${m.placement.total}</b>.</p>`
         : `<p class="muted"><b>${m.record.wins} V · ${m.record.losses} D</b> no competitivo${m.entry ? ` · ${formatPoints(m.entry.points)} pts nesta semana` : ''}.</p>`;
     el.innerHTML = `<h2>🏅 Competitivo</h2>
-      <a class="conta-elo" href="#/ranked">${emblemaHtml(m.placement.done ? m.league : null, 'conta-emblema')}
-        <span><b class="conta-elo-nome">${esc(m.placement.done ? nomeLiga(m.league) : 'Sem elo ainda')}</b>${linha}</span></a>`;
+      <a class="conta-elo" href="#/ranked">${emblemaHtml(m.placement.done ? m.league : null, 'conta-emblema', m.division)}
+        <span><b class="conta-elo-nome">${esc(m.placement.done ? nomeLiga(m.league, m.division) : 'Sem elo ainda')}</b>${linha}</span></a>`;
     el.hidden = false;
   }
 

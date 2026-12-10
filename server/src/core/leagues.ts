@@ -3,15 +3,17 @@ import { todayBRT, weekRange } from './dates';
 
 /**
  * Ligas do ranked (código puro). Cada semana (segunda a domingo, Brasília) os jogadores de
- * uma liga disputam em grupos de até TAMANHO_GRUPO; na virada, os primeiros sobem e os
- * últimos caem uma liga. O 1º de um grupo grande sobe duas.
+ * uma liga disputam em grupos de até TAMANHO_GRUPO (as divisões 1, 2 e 3 da liga jogam juntas);
+ * na virada, os dois primeiros sobem duas divisões, os três seguintes sobem uma e os dois últimos caem uma.
  */
 
 export const LIGAS = ['Ferro', 'Bronze', 'Prata', 'Ouro', 'Platina', 'Diamante', 'Ascendente', 'Imortal', 'Radiante'] as const;
 export const LIGA_MAX = LIGAS.length - 1;
 export const TAMANHO_GRUPO = 20;
-/** Quantos sobem / caem num grupo cheio. */
-export const VAGAS = 3;
+/** Num grupo cheio: quantos sobem ao todo, quantos desses sobem duas divisões, e quantos caem. */
+export const VAGAS_SUBIDA = 5;
+export const VAGAS_DUPLA = 2;
+export const VAGAS_QUEDA = 2;
 /** Mínimo de partidas na semana para poder subir. */
 export const MIN_PARTIDAS_SUBIR = 5;
 
@@ -35,9 +37,23 @@ export function pontosDaPartida(resultado: 'win' | 'loss' | 'draw', minhaLiga: n
   return PONTOS_VITORIA + BONUS_POR_LIGA * Math.max(0, (ligaOponente ?? minhaLiga) - minhaLiga);
 }
 
-/** Quantos sobem / caem num grupo de `n` jogadores (grupos pequenos têm menos vagas). */
-export const vagasSubida = (n: number) => Math.min(VAGAS, Math.ceil(n / 4));
-export const vagasQueda = (n: number) => Math.min(VAGAS, Math.floor(n / 4));
+/**
+ * Quantos sobem (ao todo, contando os da subida dupla), quantos desses sobem duas divisões e quantos
+ * caem num grupo de `n` jogadores. Grupo cheio: 2 sobem duas, 3 sobem uma, 2 caem. Grupos pequenos têm menos vagas.
+ */
+export const vagasSubida = (n: number) => Math.min(VAGAS_SUBIDA, Math.ceil(n / 4));
+export const vagasDupla = (n: number) => Math.min(VAGAS_DUPLA, Math.floor(n / 8));
+export const vagasQueda = (n: number) => Math.min(VAGAS_QUEDA, Math.floor(n / 6));
+
+/** Divisões de cada liga (1 = a mais baixa). O Radiante, no topo, não tem divisões. */
+export const DIVISOES = 3;
+/** Posição na escada inteira: Ferro 1 = 0, Ferro 2 = 1 … Imortal 3 = 23, Radiante = 24. */
+export const degrau = (liga: number, divisao: number) => (liga >= LIGA_MAX ? LIGA_MAX * DIVISOES : liga * DIVISOES + Math.min(DIVISOES, Math.max(1, divisao)) - 1);
+export const DEGRAU_MAX = LIGA_MAX * DIVISOES;
+export function doDegrau(d: number): { league: number; division: number } {
+  const x = Math.min(DEGRAU_MAX, Math.max(0, d));
+  return x >= DEGRAU_MAX ? { league: LIGA_MAX, division: 1 } : { league: Math.floor(x / DIVISOES), division: (x % DIVISOES) + 1 };
+}
 
 export interface EntradaGrupo {
   playerId: string;
@@ -46,6 +62,8 @@ export interface EntradaGrupo {
   wins: number;
   /** Desempate final (rating interno). */
   rating: number;
+  /** Divisão do jogador dentro da liga do grupo (1 a 3); sem ela, 1. */
+  division?: number;
 }
 
 /** Classificação do grupo: pontos, depois vitórias, depois rating, depois menos partidas. */
@@ -55,33 +73,29 @@ export function ordenarGrupo<T extends EntradaGrupo>(entradas: T[]): T[] {
     .sort((a, b) => b.points - a.points || b.wins - a.wins || b.rating - a.rating || a.games - b.games || a.playerId.localeCompare(b.playerId));
 }
 
-/** Tamanho mínimo do grupo para o 1º colocado subir DUAS ligas de uma vez. */
-export const MIN_GRUPO_PROMOCAO_DUPLA = 10;
 /** A partir desta liga (Ouro) o rating do jogador fica visível para ele e ele entra no ranking global. */
 export const LIGA_RATING_VISIVEL = 3;
 
+/** 'sobe2' = sobe duas divisões; 'sobe' = uma; 'cai' = cai uma. */
 export type Zona = 'sobe2' | 'sobe' | 'cai' | null;
 
 /** Zona de cada posição da classificação AGORA (o que aconteceria se a semana fechasse já). */
 export function zonas<T extends EntradaGrupo>(ordenado: T[], liga: number): Zona[] {
   const n = ordenado.length;
   const zona: Zona[] = ordenado.map(() => null);
-  if (liga < LIGA_MAX) {
-    let vagas = vagasSubida(n);
-    for (let i = 0; i < n && vagas > 0; i++) {
-      // Sem o mínimo de partidas (ou sem pontos) a vaga não passa para o seguinte: fica vazia.
-      if (ordenado[i].games >= MIN_PARTIDAS_SUBIR && ordenado[i].points > 0) zona[i] = 'sobe';
-      vagas--;
-    }
-    // Promoção dupla: o 1º de um grupo grande pula uma liga (se houver duas acima).
-    if (zona[0] === 'sobe' && n >= MIN_GRUPO_PROMOCAO_DUPLA && liga + 2 <= LIGA_MAX) zona[0] = 'sobe2';
+  const dg = (e: T) => degrau(liga, e.division ?? 1);
+  let vagas = vagasSubida(n);
+  let duplas = vagasDupla(n);
+  for (let i = 0; i < n && vagas > 0; i++, vagas--, duplas--) {
+    const e = ordenado[i];
+    // Sem o mínimo de partidas (ou sem pontos) a vaga não passa para o seguinte: fica vazia. No topo não há para onde subir.
+    if (e.games < MIN_PARTIDAS_SUBIR || e.points <= 0 || dg(e) >= DEGRAU_MAX) continue;
+    zona[i] = duplas > 0 && dg(e) + 2 <= DEGRAU_MAX ? 'sobe2' : 'sobe';
   }
-  if (liga > 0) {
-    let vagas = vagasQueda(n);
-    for (let i = n - 1; i >= 0 && vagas > 0; i--) {
-      if (zona[i] === null) zona[i] = 'cai';
-      vagas--;
-    }
+  vagas = vagasQueda(n);
+  for (let i = n - 1; i >= 0 && vagas > 0; i--, vagas--) {
+    // Ninguém sobe e cai ao mesmo tempo; no Ferro 1 não há para onde cair.
+    if (zona[i] === null && dg(ordenado[i]) > 0) zona[i] = 'cai';
   }
   return zona;
 }
@@ -90,15 +104,15 @@ export interface FechoEntrada {
   playerId: string;
   result: 'subiu' | 'caiu' | 'ficou';
   newLeague: number;
+  newDivision: number;
 }
 
-/** Fecha um grupo: quem sobe, quem cai e a liga de cada um na semana seguinte. */
+/** Fecha um grupo: quem sobe, quem cai e a liga e a divisão de cada um na semana seguinte. */
 export function fecharGrupo(entradas: EntradaGrupo[], liga: number): FechoEntrada[] {
   const ordenado = ordenarGrupo(entradas);
   const z = zonas(ordenado, liga);
-  return ordenado.map((e, i) => ({
-    playerId: e.playerId,
-    result: z[i] === 'sobe' || z[i] === 'sobe2' ? 'subiu' : z[i] === 'cai' ? 'caiu' : 'ficou',
-    newLeague: z[i] === 'sobe2' ? liga + 2 : z[i] === 'sobe' ? liga + 1 : z[i] === 'cai' ? liga - 1 : liga,
-  }));
+  return ordenado.map((e, i) => {
+    const novo = doDegrau(degrau(liga, e.division ?? 1) + (z[i] === 'sobe2' ? 2 : z[i] === 'sobe' ? 1 : z[i] === 'cai' ? -1 : 0));
+    return { playerId: e.playerId, result: z[i] === 'sobe' || z[i] === 'sobe2' ? 'subiu' : z[i] === 'cai' ? 'caiu' : 'ficou', newLeague: novo.league, newDivision: novo.division };
+  });
 }

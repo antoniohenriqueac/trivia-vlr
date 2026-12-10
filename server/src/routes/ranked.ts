@@ -170,7 +170,7 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       league,
       total: counts[league],
       counts,
-      rows: rows.map((r, i) => ({ rank: i + 1, nickname: r.nickname, avatar: r.avatar ?? null, points: r.points, games: r.games, wins: r.wins })),
+      rows: rows.map((r, i) => ({ rank: i + 1, nickname: r.nickname, avatar: r.avatar ?? null, division: r.division ?? 1, points: r.points, games: r.games, wins: r.wins })),
     });
   });
 
@@ -196,7 +196,7 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       const z = zonas(ordenado, entry.league);
       group = {
         league: entry.league,
-        rows: ordenado.map((r, i) => ({ rank: i + 1, nickname: r.nickname, avatar: r.avatar ?? null, points: r.points, games: r.games, wins: r.wins, zone: z[i], me: r.playerId === player.id })),
+        rows: ordenado.map((r, i) => ({ rank: i + 1, nickname: r.nickname, avatar: r.avatar ?? null, division: r.division ?? 1, points: r.points, games: r.games, wins: r.wins, zone: z[i], me: r.playerId === player.id })),
       };
     }
     const last = await lastClosedEntry(c.env.DB, player.id, week);
@@ -213,6 +213,8 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       leagues: LIGAS,
       placement: { played: Math.min(rp.games, PARTIDAS_COLOCACAO), total: PARTIDAS_COLOCACAO, done: rp.league !== null },
       league: rp.league,
+      /** Divisão dentro da liga: 1, 2 ou 3 (1 = a mais baixa). O Radiante não tem divisões. */
+      division: rp.league === null ? null : rp.division,
       avatar: foto.url,
       /** Rating e a curva das últimas partidas: null até a liga em que ele fica visível (`visibleFrom`). */
       rating: serie ? { value: rp.rating, peak: Math.max(serie.peak, rp.rating), series: serie.series } : null,
@@ -225,7 +227,7 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       entry: entry ? { points: entry.points, games: entry.games, wins: entry.wins } : null,
       group,
       last: last
-        ? { week: last.week, league: last.league, result: last.result, newLeague: last.newLeague, position: posPassada || null, size: grupoPassado.length, points: last.points }
+        ? { week: last.week, league: last.league, division: last.division, result: last.result, newLeague: last.newLeague, newDivision: last.newDivision ?? 1, position: posPassada || null, size: grupoPassado.length, points: last.points }
         : null,
       /** A partida mais recente (a tela de fim de partida mostra os pontos que ela valeu). */
       lastMatch: ultima ? { at: ultima.at, opponent: ultima.opponent, outcome: ultima.outcome, points: ultima.points } : null,
@@ -260,7 +262,7 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
     c.header('Cache-Control', 'public, max-age=60');
     return c.json({
       visibleFrom: LIGA_RATING_VISIVEL,
-      rows: rows.map((r, i) => ({ rank: i + 1, nickname: r.nickname, avatar: r.avatar ?? null, league: r.league, rating: r.rating, games: r.games, wins: r.wins })),
+      rows: rows.map((r, i) => ({ rank: i + 1, nickname: r.nickname, avatar: r.avatar ?? null, league: r.league, division: r.division, rating: r.rating, games: r.games, wins: r.wins })),
     });
   });
 
@@ -277,6 +279,7 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       nickname: p.nickname,
       avatar: foto.url,
       league: rp.league,
+      division: rp.league === null ? null : rp.division,
       placement: { played: Math.min(rp.games, PARTIDAS_COLOCACAO), total: PARTIDAS_COLOCACAO, done: rp.league !== null },
       rating: serie ? { value: rp.rating, peak: Math.max(serie.peak, rp.rating), series: serie.series } : null,
       record: { games: rp.games, wins: rp.wins, losses: rp.losses, draws: rp.draws },

@@ -7,6 +7,10 @@ import {
   pontosDaPartida,
   semanaAnterior,
   semanaDe,
+  DEGRAU_MAX,
+  degrau,
+  doDegrau,
+  vagasDupla,
   vagasQueda,
   vagasSubida,
   zonas,
@@ -57,41 +61,64 @@ describe('grupo: quem sobe e quem cai', () => {
     Array.from({ length: n }, (_, i) => ({ playerId: `p${String(i).padStart(2, '0')}`, points: (n - i) * 10, games, wins: n - i, rating: 1000 }));
 
   it('vagas encolhem em grupos pequenos', () => {
-    expect([1, 4, 5, 8, 9, 20].map(vagasSubida)).toEqual([1, 1, 2, 2, 3, 3]);
-    expect([1, 3, 4, 7, 8, 11, 12, 20].map(vagasQueda)).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
+    expect([1, 4, 5, 8, 9, 13, 17, 20].map(vagasSubida)).toEqual([1, 1, 2, 2, 3, 4, 5, 5]);
+    expect([1, 7, 8, 15, 16, 20].map(vagasDupla)).toEqual([0, 0, 1, 1, 2, 2]);
+    expect([1, 5, 6, 11, 12, 20].map(vagasQueda)).toEqual([0, 0, 1, 1, 2, 2]);
   });
-  it('grupo cheio: top 3 sobe, últimos 3 caem', () => {
-    const f = fecharGrupo(grupo(20), 3);
-    expect(f.filter((x) => x.result === 'subiu').map((x) => x.playerId)).toEqual(['p00', 'p01', 'p02']);
-    expect(f.filter((x) => x.result === 'caiu').map((x) => x.playerId)).toEqual(['p17', 'p18', 'p19']);
-    // O 1º de um grupo grande sobe duas ligas; o 2º e o 3º, uma.
-    expect(f.slice(0, 3).map((x) => x.newLeague)).toEqual([5, 4, 4]);
-    expect(f[19].newLeague).toBe(2);
-    expect(f[10]).toMatchObject({ result: 'ficou', newLeague: 3 });
+  it('escada: Ferro 1 é o degrau 0, cada liga tem 3 divisões e o Radiante é um degrau só', () => {
+    expect([degrau(0, 1), degrau(0, 3), degrau(3, 2), degrau(7, 3), degrau(LIGA_MAX, 1), degrau(LIGA_MAX, 3)]).toEqual([0, 2, 10, 23, 24, 24]);
+    expect(DEGRAU_MAX).toBe(24);
+    expect([0, 2, 3, 10, 23, 24, 99, -5].map(doDegrau)).toEqual([
+      { league: 0, division: 1 },
+      { league: 0, division: 3 },
+      { league: 1, division: 1 },
+      { league: 3, division: 2 },
+      { league: 7, division: 3 },
+      { league: LIGA_MAX, division: 1 },
+      { league: LIGA_MAX, division: 1 },
+      { league: 0, division: 1 },
+    ]);
+  });
+  it('grupo cheio: os 2 primeiros sobem duas divisões, do 3º ao 5º sobem uma, os 2 últimos caem uma', () => {
+    const f = fecharGrupo(grupo(20), 3); // todos no Ouro 1
+    expect(f.filter((x) => x.result === 'subiu').map((x) => x.playerId)).toEqual(['p00', 'p01', 'p02', 'p03', 'p04']);
+    expect(f.slice(0, 5).map((x) => [x.newLeague, x.newDivision])).toEqual([[3, 3], [3, 3], [3, 2], [3, 2], [3, 2]]);
+    expect(f.filter((x) => x.result === 'caiu').map((x) => x.playerId)).toEqual(['p18', 'p19']);
+    // Do Ouro 1, cair uma divisão leva ao Prata 3.
+    expect(f[19]).toMatchObject({ newLeague: 2, newDivision: 3 });
+    expect(f[10]).toMatchObject({ result: 'ficou', newLeague: 3, newDivision: 1 });
+    expect(zonas(ordenarGrupo(grupo(20)), 3).slice(0, 6)).toEqual(['sobe2', 'sobe2', 'sobe', 'sobe', 'sobe', null]);
+  });
+  it('cada um sobe da própria divisão: passando da 3, vai para a liga de cima', () => {
+    const g = grupo(20);
+    g[0].division = 3; // Ouro 3 +2 = Platina 2
+    g[1].division = 2; // Ouro 2 +2 = Platina 1
+    g[2].division = 3; // Ouro 3 +1 = Platina 1
+    g[19].division = 2; // Ouro 2 -1 = Ouro 1
+    const f = fecharGrupo(g, 3);
+    expect(f.slice(0, 3).map((x) => [x.newLeague, x.newDivision])).toEqual([[4, 2], [4, 1], [4, 1]]);
+    expect(f[19]).toMatchObject({ result: 'caiu', newLeague: 3, newDivision: 1 });
   });
   it('sem o mínimo de partidas não sobe, e a vaga não passa para o seguinte', () => {
     const g = grupo(20);
     g[0].games = 2;
     const f = fecharGrupo(g, 3);
-    expect(f.filter((x) => x.result === 'subiu').map((x) => x.playerId)).toEqual(['p01', 'p02']);
+    expect(f.filter((x) => x.result === 'subiu').map((x) => x.playerId)).toEqual(['p01', 'p02', 'p03', 'p04']);
+    // A vaga dupla do 1º não vai para o 3º.
+    expect(f.slice(1, 3).map((x) => x.newDivision)).toEqual([3, 2]);
   });
-  it('Radiante não sobe; Ferro não cai; ninguém sobe e cai ao mesmo tempo', () => {
+  it('topo e fundo: Radiante não sobe, Imortal 3 sobe só um degrau, Ferro 1 não cai; ninguém sobe e cai ao mesmo tempo', () => {
     expect(fecharGrupo(grupo(20), LIGA_MAX).some((x) => x.result === 'subiu')).toBe(false);
+    const imortal = grupo(20);
+    imortal[0].division = 3;
+    expect(fecharGrupo(imortal, LIGA_MAX - 1)[0]).toMatchObject({ result: 'subiu', newLeague: LIGA_MAX, newDivision: 1 });
     expect(fecharGrupo(grupo(20), 0).some((x) => x.result === 'caiu')).toBe(false);
-    const pequeno = fecharGrupo(grupo(4), 3);
-    expect(pequeno.map((x) => x.result)).toEqual(['subiu', 'ficou', 'ficou', 'caiu']);
+    // No Ferro, quem está na divisão 2 ou 3 ainda cai.
+    const ferro = grupo(20);
+    ferro[19].division = 2;
+    expect(fecharGrupo(ferro, 0)[19]).toMatchObject({ result: 'caiu', newLeague: 0, newDivision: 1 });
+    expect(fecharGrupo(grupo(6), 3).map((x) => x.result)).toEqual(['subiu', 'subiu', 'ficou', 'ficou', 'ficou', 'caiu']);
     expect(fecharGrupo(grupo(1), 3).map((x) => x.result)).toEqual(['subiu']);
-  });
-  it('promoção dupla: só o 1º, só em grupo de 10 ou mais, e sem passar do Radiante', () => {
-    expect(zonas(ordenarGrupo(grupo(10)), 3).slice(0, 4)).toEqual(['sobe2', 'sobe', 'sobe', null]);
-    expect(zonas(ordenarGrupo(grupo(9)), 3)[0]).toBe('sobe');
-    expect(fecharGrupo(grupo(9), 3)[0].newLeague).toBe(4);
-    // No Imortal só há uma liga acima.
-    expect(fecharGrupo(grupo(20), LIGA_MAX - 1)[0]).toMatchObject({ result: 'subiu', newLeague: LIGA_MAX });
-    // Sem o mínimo de partidas, o 1º não sobe nem uma; a dupla não passa para o 2º.
-    const g = grupo(20);
-    g[0].games = 2;
-    expect(fecharGrupo(g, 3).slice(0, 2).map((x) => x.newLeague)).toEqual([3, 4]);
   });
   it('desempate: pontos, vitórias, rating', () => {
     const o = ordenarGrupo([
