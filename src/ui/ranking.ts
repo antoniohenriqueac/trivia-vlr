@@ -323,7 +323,8 @@ export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug
     <p class="eyebrow">${tab.duel ? 'Ranking do 1x1' : 'Ranking das diárias'}</p>
     <div class="rk-topo"><h1>🏆 Ranking</h1>
     <details class="rk-info"><summary>Como funciona</summary>
-      <p class="fine">${tab.duel ? 'As vitórias nas partidas 1x1 contra amigos.' : 'Os pontos dos jogos do dia.'} É só jogar com um apelido que você entra — sem elo, sem liga. ${esc(explain)}${tab.duel ? ' <a href="#/1x1">Desafiar alguém →</a>' : ' Só as diárias contam — modo livre, ilimitado, arquivo e categoria ficam de fora.'}</p></details></div>
+      <p class="fine">${tab.duel ? 'As vitórias nas partidas 1x1 contra amigos.' : 'Os pontos dos jogos do dia.'} É só jogar com um apelido que você entra — sem elo, sem liga. ${esc(explain)}${tab.duel ? ' <a href="#/1x1">Desafiar alguém →</a>' : ' Só as diárias contam — modo livre, ilimitado, arquivo e categoria ficam de fora.'}</p>
+      ${tab.duel ? '' : `<p class="fine"><b>Parcial</b>: ${tab.mode === 'all' || tab.mode === 'trivia_daily' ? 'enquanto o dia não fecha, a raridade real da Trivia ainda muda — os pontos de hoje podem subir ou descer.' : 'o dia ainda está aberto — a posição pode mudar até ele fechar.'}</p>`}</details></div>
     ${tipoHtml}
     <div class="rk-filtros">${jogoHtml}${perHtml}</div>
     <div data-rk-account></div>
