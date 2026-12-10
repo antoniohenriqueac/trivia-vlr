@@ -2628,3 +2628,24 @@ svg.rk-avatar { display: inline-block; vertical-align: middle; }
 .entrar-conta [data-entrar-msg]:empty { display: none; }
 .confirmar-modal.entrar-modal { width: min(460px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); overflow-y: auto; }
 .confirmar-modal.entrar-modal .fine { margin-bottom: 8px; }
+
+/* Skins do avatar: as animações das peças (só com movimento permitido). */
+.avx-gira, .avx-gira-lento, .avx-pulsa, .avx-pisca, .avx-flutua, .avx-chama, .avx-raio, .avx-cai, .avx-hue { transform-box: view-box; transform-origin: 140px 140px; }
+@media (prefers-reduced-motion: no-preference) {
+  .avx-gira { animation: avx-gira 6s linear infinite; }
+  .avx-gira-lento { animation: avx-gira 24s linear infinite; }
+  .avx-pulsa { animation: avx-pulsa 1.6s ease-in-out infinite; }
+  .avx-pisca { animation: avx-pulsa 2.4s ease-in-out infinite; }
+  .avx-raio { animation: avx-raio 3.2s steps(1) infinite; }
+  .avx-flutua { animation: avx-flutua 2.6s ease-in-out infinite; }
+  .avx-chama { animation: avx-chama 0.9s ease-in-out infinite alternate; transform-origin: 140px 280px; }
+  .avx-cai { animation: avx-cai 5s linear infinite; }
+  .avx-hue { animation: avx-hue 5s linear infinite; }
+}
+@keyframes avx-gira { to { transform: rotate(360deg); } }
+@keyframes avx-pulsa { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+@keyframes avx-raio { 0%, 100% { opacity: 0.25; } 8% { opacity: 1; } 14% { opacity: 0.3; } 20% { opacity: 1; } 30% { opacity: 0.25; } }
+@keyframes avx-flutua { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes avx-chama { from { transform: scaleY(1) skewX(0); } to { transform: scaleY(1.06) skewX(-2deg); } }
+@keyframes avx-cai { from { transform: translateY(-14px); } to { transform: translateY(14px); } }
+@keyframes avx-hue { to { filter: hue-rotate(360deg); } }
