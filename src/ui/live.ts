@@ -46,6 +46,7 @@ import { animarPista, mapaDe, pistaHtml, pistaInteira, pontinhos, revelaHtml, ur
 import { minimapaHtml, montarMinimapa } from './minimapa';
 import { nomeExibido, type Ponto, type RodadaRevelada } from '../game/mapas';
 import { answersTable, copyLinkRow, esc, shareOrCopy, tierBadge, wireCopyLink } from './html';
+import { setEstadoPresenca } from './amigos-barra';
 import { bandeira, linhaHtml, resumoJogador } from './jogador';
 import { nickForm, wireNickForm } from './ranking';
 import { getRankedMe, type RankedMe } from '../online/ranked';
@@ -484,6 +485,8 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     root.dataset.kind = v.kind;
     root.dataset.phase = v.phase;
     if (status === 'online') connEl.textContent = v.kind === 'link' ? 'conectado' : 'ao vivo';
+    // Para os amigos: "em partida" só com a partida ao vivo rolando (não na espera nem no resultado).
+    setEstadoPresenca(v.kind !== 'link' && (v.phase === 'ready' || v.phase === 'playing') ? 'partida' : 'online');
     vsEl.innerHTML = vsHtml();
     draw(false);
   }
@@ -1465,5 +1468,6 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     pararSubida();
     duelo.destroy();
     conn?.close();
+    setEstadoPresenca('online');
   };
 }

@@ -62,6 +62,7 @@ import { jogadorDoDiaServer, top5DoDiaServer, triviaDailyIds } from './core/dail
 import { playRoutes } from './routes/play';
 import { rankedRoutes } from './routes/ranked';
 import { friendsRoutes } from './routes/friends';
+import { contarOnline } from './ranked/friends';
 import { authRoutes } from './routes/auth';
 import { hashPassword, iterationsFrom, validateEmail, validatePassword } from './core/password';
 import { closePendingRankedWeeks } from './ranked/store';
@@ -306,6 +307,15 @@ export function createApp(opts: AppOptions = {}) {
     }
     c.header('Cache-Control', 'private, no-store');
     return c.json(statsCache.value);
+  });
+
+  /** Quantos jogadores (com conta) estão com o site aberto agora. Sem cache. Só o dono do site vê. */
+  app.get('/api/stats/online', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'entre com o seu apelido');
+    if (!isStatsOwner(player.nickname)) return err(c, 403, 'só o dono do site vê estes números');
+    c.header('Cache-Control', 'private, no-store');
+    return c.json(await contarOnline(c.env.DB, now().getTime()));
   });
 
   // ---------------------------------------------------------------- câmeras do modo Mapas (só o dono)

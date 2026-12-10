@@ -951,6 +951,13 @@ main { flex: 1; width: 100%; max-width: 960px; margin: 0 auto; padding: 24px 16p
    Números (#/numeros) e troca de apelido
    ============================================================ */
 .nm h1 { margin-bottom: 18px; }
+.nm-online { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 0 0 14px; padding: 12px 16px; border: 1px solid rgba(74, 222, 128, 0.3); border-radius: 14px; background: rgba(74, 222, 128, 0.07); }
+.nm-online b { font-size: 1.6rem; }
+.nm-online-ponto { width: 10px; height: 10px; border-radius: 50%; background: #4ade80; align-self: center; }
+.cv-topo { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+.cv-topo h1 { margin: 0; }
+.cv-topo .lead { margin: 4px 0 0; }
+.cv-foto { width: 84px; height: 84px; border-radius: 50%; flex: none; }
 .nm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
 .nm-card {
   display: flex; flex-direction: column; gap: 4px; padding: 16px 18px;

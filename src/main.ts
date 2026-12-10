@@ -57,6 +57,8 @@ import { emblemaHtml, getRankedMe, ligaGuardada } from './online/ranked';
 import { mostrarVirada } from './ui/ranked-fx';
 import { mountRankedLigas } from './ui/ranked-ligas';
 import { iniciarBarraAmigos, setEstadoPresenca } from './ui/amigos-barra';
+import { mountConvite } from './ui/convite';
+import { resgatarPendente } from './online/convite';
 import { mountRankedPartida } from './ui/ranked-partida';
 import { mountRankedPerfil } from './ui/ranked-perfil';
 import { mountRanked } from './ui/ranked';
@@ -1148,8 +1150,8 @@ function route() {
   const isOverlay =
     a === 'overlay' || ((a === 'subathon' || a === 'streamer-vs-chat') && b === 'overlay') || (a === 'mapas' && b === 'chat' && c === 'overlay');
   document.body.classList.toggle('overlay', isOverlay);
-  // Presença para os amigos: numa sala 1x1 (inclusive do competitivo), "em partida".
-  setEstadoPresenca(a === '1x1' && !!b && b !== 'novo' ? 'partida' : 'online');
+  // Presença para os amigos: a sala 1x1 marca "em partida" quando a partida começa; a fila do competitivo, "na fila".
+  setEstadoPresenca('online');
   document.documentElement.classList.toggle('overlay', isOverlay);
   const nav = document.querySelector<HTMLElement>('.nav')!;
   nav.innerHTML = navHtml(a, b);
@@ -1195,6 +1197,9 @@ function route() {
   } else if (a === 'ranked' && b === 'partida' && c && (!d || d === 'replay') && !parts[4]) {
     setTitle('Partida do competitivo');
     cleanup = mountRankedPartida(main, c, d === 'replay');
+  } else if (a === 'convite' && b && !c) {
+    setTitle('Convite de amigo');
+    cleanup = mountConvite(main, b.toLowerCase());
   } else if (a === 'perfil' && b && !c) {
     setTitle(`Perfil de ${b}`);
     cleanup = mountRankedPerfil(main, b);
@@ -1319,6 +1324,9 @@ window.addEventListener('storage', drawMeChip);
 drawMeChip();
 route();
 iniciarBarraAmigos();
+// Convite de amigo aberto antes de ter conta: vira amizade assim que existir uma (criada ou logada).
+window.addEventListener(ACCOUNT_EVENT, () => void resgatarPendente());
+void resgatarPendente();
 // Quem joga o competitivo e abre o site pelo início depois da virada da semana vê o resultado dela
 // (em #/ranked a própria tela mostra; nas outras rotas, como overlays e partidas, nada aparece por cima).
 if (/^#?\/?$/.test(location.hash) && onlineEnabled() && ligaGuardada() !== undefined) {

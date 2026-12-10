@@ -47,4 +47,7 @@ describe('barra de amigos', () => {
     expect(p).toContain('2 avisos');
     expect(pilulaHtml(lista())).not.toContain('ab-pil');
   });
+  it('tem o botão de convidar amigo', () => {
+    expect(barraHtml(lista(), { meuNick: 'Eu' })).toContain('Convidar amigo');
+  });
 });

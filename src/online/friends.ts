@@ -62,7 +62,8 @@ export function estadoAmizade(l: FriendsList, nick: string): 'amigo' | 'recebido
 }
 
 /** "Estou com o site aberto" (ou 'off' ao sair). Devolve de quanto em quanto tempo bater e quantos pedidos esperam resposta. */
-export const pingPresence = (state: EstadoPresenca | 'off') => api<{ everyMs: number; requests: number }>('/api/presence', { method: 'POST', body: { state } });
+export const pingPresence = (state: EstadoPresenca | 'off', o: { token?: string; keepalive?: boolean } = {}) =>
+  api<{ everyMs: number; requests: number }>('/api/presence', { method: 'POST', body: { state }, ...o });
 /** Chama o amigo para a sala 1x1 `code`, que você acabou de criar. */
 export const inviteFriend = (nickname: string, code: string, mode: string) => api<{ ok: boolean }>('/api/friends/invite', { method: 'POST', body: { nickname, code, mode } });
 /** Some com o convite que esse amigo mandou (você recusou ou já entrou). */

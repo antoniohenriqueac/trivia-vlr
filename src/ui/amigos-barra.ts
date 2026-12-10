@@ -14,6 +14,7 @@ import {
   type FriendsList,
 } from '../online/friends';
 import { LIVE_MODES, LIVE_MODE_EMOJI, LIVE_MODE_LABEL, createRoom, isLiveMode, type LiveMode } from '../online/live';
+import { CONVITE_EVENT, copiarLinkDeConvite, linkDeConvite } from '../online/convite';
 import { avatarHtml, emblemaHtml, fmtQuando, hrefPerfil } from '../online/ranked';
 import { esc } from './html';
 
@@ -84,7 +85,7 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
     ? '<p class="ab-vazio">Carregando…</p>'
     : amigos.length
       ? `<ul class="ab-lista">${amigos.map(linha).join('')}</ul>`
-      : '<p class="ab-vazio">Você ainda não tem amigos aqui. Adicione pelo apelido ou mande o seu link para a galera.</p>';
+      : '<p class="ab-vazio">Você ainda não tem amigos aqui. Adicione pelo apelido ou convide a galera pelo link: quem abrir já vira seu amigo.</p>';
   return `<div class="ab-topo"><b>Amigos</b><span class="ab-contagem${online ? ' ab-tem' : ''}">${online} online</span>
       <button type="button" class="ab-x" data-ab-fechar aria-label="Recolher a barra de amigos" title="Recolher">›</button></div>
     ${convites || pedidos ? `<ul class="ab-avisos">${convites}${pedidos}</ul>` : ''}
@@ -93,7 +94,7 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
       <form class="ab-form" data-ab-form><input name="nickname" type="text" minlength="3" maxlength="20" placeholder="Adicionar pelo apelido" aria-label="Apelido do amigo" autocomplete="off" autocapitalize="off" spellcheck="false" required />
         <button class="btn small primary" type="submit" aria-label="Adicionar amigo">+</button></form>
       <p class="ab-fb" role="status" data-ab-fb>${o.aviso ?? ''}</p>
-      <button type="button" class="btn small ab-link" data-ab-link="${esc(o.meuNick)}">Copiar meu link de amigo</button>
+      <button type="button" class="btn small ab-link" data-ab-link title="Copia o seu link de convite: quem abrir já vira seu amigo, e quem não tem conta cria uma na hora.">Convidar amigo</button>
       ${l ? `<label class="ab-chave" title="Desligado, ninguém consegue te mandar pedido de amizade. Você ainda pode adicionar quem quiser."><input type="checkbox" role="switch" data-ab-receber${l.acceptRequests === false ? '' : ' checked'} /><span>Receber pedidos de amizade</span></label>` : ''}
     </div>`;
 }
@@ -123,6 +124,8 @@ export function iniciarBarraAmigos() {
   let tBatida: number | undefined;
   let tLista: number | undefined;
   let conta = getAccount()?.playerId ?? null;
+  /** A chave da conta que está batendo presença (para avisar que saiu, mesmo depois de trocar de conta). */
+  let chave = getAccount()?.token ?? null;
   const vistos = new Set<string>();
 
   const preferida = (): boolean => {
@@ -176,6 +179,8 @@ export function iniciarBarraAmigos() {
     const r = await getFriends();
     if (!r.ok || !getAccount()) return;
     lista = r.data;
+    // Deixa o link de convite pronto: copiar precisa acontecer logo no clique.
+    void linkDeConvite();
     // Convite novo abre a barra, para o jogador ver.
     const novos = (lista.invites ?? []).filter((i) => !vistos.has(`${i.nickname}:${i.code}`));
     for (const i of lista.invites ?? []) vistos.add(`${i.nickname}:${i.code}`);
@@ -278,15 +283,7 @@ export function iniciarBarraAmigos() {
       await removeFriend(d.abRecusar);
       return void carregar();
     }
-    if (d.abLink !== undefined) {
-      const url = `${location.origin}${location.pathname}${hrefPerfil(d.abLink)}`;
-      try {
-        await navigator.clipboard.writeText(url);
-        fb('Link copiado! Quem abrir cai no seu perfil, com o botão de adicionar.');
-      } catch {
-        fb(`Seu link: <a href="${esc(url)}">${esc(url)}</a>`);
-      }
-    }
+    if ('abLink' in d) fb(await copiarLinkDeConvite(esc));
   });
 
   barra.addEventListener('change', async (e) => {
@@ -305,10 +302,38 @@ export function iniciarBarraAmigos() {
     draw();
   });
 
+  // Outras abas do site neste navegador: quando uma fecha (e avisa que saiu), as que ficaram batem de novo.
+  const canal = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('triviavlr:presenca');
+  let tRebater: number | undefined;
+  if (canal)
+    canal.onmessage = () => {
+      window.clearTimeout(tRebater);
+      tRebater = window.setTimeout(() => void batida(), 2000);
+    };
+  /** Fechou ou saiu da página: sai do ar na hora, em vez de esperar a presença vencer. */
+  const sair = () => {
+    if (!chave) return;
+    void pingPresence('off', { token: chave, keepalive: true });
+    canal?.postMessage('saiu');
+  };
+  window.addEventListener('pagehide', sair);
+  // Voltou do cache de "voltar/avançar" do navegador: bate de novo.
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) ligar();
+  });
+  // Convite de amigo resgatado (conta criada pelo link): mostra o amigo novo.
+  window.addEventListener(CONVITE_EVENT, (e) => {
+    aviso = `Você e ${esc(String((e as CustomEvent).detail ?? ''))} agora são amigos.`;
+    void carregar();
+  });
+
   document.addEventListener('visibilitychange', ligar);
   const contaMudou = () => {
     const agora = getAccount()?.playerId ?? null;
     if (agora === conta) return;
+    // A conta que estava aqui sai do ar.
+    if (chave) void pingPresence('off', { token: chave });
+    chave = getAccount()?.token ?? null;
     conta = agora;
     lista = null;
     chamando = null;
