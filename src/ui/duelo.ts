@@ -211,14 +211,13 @@ export function criarDuelo(h: DueloHost) {
   }
 
   /**
-   * O placar, no estilo das transmissões: cada lado é um painel com foto, emblema, nick, o multiplicador
-   * atual e a vida; a cor do painel É a vida (esvazia do centro para fora). No meio, a rodada e o relógio.
+   * O placar, no estilo das transmissões: cada lado é um painel com foto, emblema, nick e a vida; a cor do painel É a vida (esvazia do centro para fora). No meio, a rodada e o relógio.
    */
   function placar(g: DueloView, ultima: DueloRodada | null): string {
     const st = (quem: 'me' | 'opp') => {
       if (quem === 'opp' && h.oppOnline?.() === false) return { status: 'desconectado', statusClass: 'du-st-off' };
       // Com a rodada aberta, quem já palpitou; fechada, os pontos de cada um.
-      if (ultima) return { status: `${formatPoints(quem === 'me' ? ultima.pontos : ultima.opp.pontos)} pts na rodada`, statusClass: ultima.alvo && ultima.alvo !== quem ? 'du-st-ok' : '' };
+      if (ultima) return { status: `${formatPoints(quem === 'me' ? ultima.pontos : ultima.opp.pontos)} pts<span class="sb-so-pc"> na rodada</span>`, statusClass: ultima.alvo && ultima.alvo !== quem ? 'du-st-ok' : '' };
       const ja = quem === 'me' ? g.atual?.euPalpitei : g.atual?.oppPalpitou;
       return ja ? { status: '✓ já palpitou', statusClass: 'du-st-ok' } : { status: 'pensando…', statusClass: '' };
     };
@@ -228,28 +227,30 @@ export function criarDuelo(h: DueloHost) {
       const frac = g.vidaMax > 0 ? vida / g.vidaMax : 0;
       const golpe = ultima && ultima.alvo === quem ? ultima.dano : 0;
       const liga = h.ligaDe?.(quem);
-      const mult = g.mult[quem];
-      const seq = g.sequencia[quem];
       return `<div class="sb-lado ${quem === 'me' ? 'du-me' : 'du-opp'}${vida <= 0 ? ' du-zerou' : ''}${golpe ? ' du-golpe' : ''}${frac <= 0.25 ? ' du-baixa' : ''}">
           <span class="du-vida-barra" role="meter" aria-valuemin="0" aria-valuemax="${g.vidaMax}" aria-valuenow="${vida}" aria-label="Vida de ${esc(nome)}"><span style="width:${pct(vida, g.vidaMax)}%"></span></span>
           <span class="sb-ret">${avatarHtml(h.avatarDe?.(quem), nome, 'sb-foto')}${liga !== undefined ? emblemaHtml(liga, 'sb-emb') : ''}</span>
-          <span class="sb-info"><span class="sb-quem"><span class="sb-nick">${esc(nome)}</span>
-            <span class="sb-mult${mult > 1 ? ' sb-mult-on' : ''}" title="Multiplicador do dano de ${esc(nome)} agora${seq > 1 ? ` (${seq} rodadas seguidas vencidas)` : ''}. Dano = diferença de pontos (ou de distância em px, se for maior) × multiplicador. Cresce com rodadas seguidas vencidas e nas rodadas finais.">${fmtMult(mult)}</span></span>
+          <span class="sb-info"><span class="sb-quem"><span class="sb-nick">${esc(nome)}</span></span>
           <b class="du-vida-num">${golpe ? `<small class="du-dano">−${formatPoints(golpe)}</small> ` : ''}<span>${formatPoints(vida)}</span></b></span>
         </div>`;
     };
-    const stHtml = (quem: 'me' | 'opp') => {
+    // Embaixo de cada painel: o multiplicador atual de cada um e o que ele está fazendo.
+    const peHtml = (quem: 'me' | 'opp') => {
       const s = st(quem);
-      return `<span class="du-vida-st sb-st-${quem} ${s.statusClass}" data-du-st="${quem}">${s.status}</span>`;
+      const nome = quem === 'me' ? h.meName() : h.oppName();
+      const mult = g.mult[quem];
+      const seq = g.sequencia[quem];
+      return `<span class="sb-pe sb-pe-${quem}"><span class="sb-mult${mult > 1 ? ' sb-mult-on' : ''}" title="Multiplicador do dano de ${esc(nome)} agora${seq > 1 ? ` (${seq} rodadas seguidas vencidas)` : ''}. Dano = diferença de pontos (ou de distância em px, se for maior) × multiplicador. Cresce com rodadas seguidas vencidas e nas rodadas finais.">${fmtMult(mult)}</span>
+          <span class="du-vida-st ${s.statusClass}" data-du-st="${quem}">${s.status}</span></span>`;
     };
     return `<div class="sb">
         ${lado('me')}
         <div class="sb-meio"><span class="sb-rod">Rodada ${g.round + 1}</span><b class="sb-tempo" data-du-rel>${ultima ? '' : relogio(g.roundEnd - Date.now())}</b></div>
         ${lado('opp')}
       </div>
-      <p class="sb-sub">${stHtml('me')}
+      <p class="sb-sub">${peHtml('me')}
         <button type="button" class="du-som" data-du-som title="Som da partida: clique para trocar entre som e música, só efeitos e mudo">${ROTULO_SOM[modoSom()]}</button>
-        ${stHtml('opp')}</p>`;
+        ${peHtml('opp')}</p>`;
   }
 
   function html(g: DueloView): string {

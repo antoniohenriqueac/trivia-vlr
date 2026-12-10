@@ -1437,7 +1437,7 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .sb-quem { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); }
 .sb-lado.du-opp .sb-quem { flex-direction: row-reverse; }
 .sb-nick { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 0.12em; font: italic 800 1.1rem var(--display); letter-spacing: 0.02em; text-transform: uppercase; }
-.sb-mult { flex: none; padding: 1px 6px; border-radius: 6px; background: rgba(0, 0, 0, 0.4); color: #cfd6e4; font: 700 0.72rem var(--display); text-shadow: none; cursor: help; }
+.sb-mult { flex: none; padding: 2px 9px; border-radius: 7px; background: var(--surface-3); color: #cfd6e4; font: italic 800 0.95rem var(--display); cursor: help; }
 .sb-mult.sb-mult-on { background: var(--warn); color: #2a1c00; }
 .sb-lado .du-vida-num { display: inline-flex; align-items: baseline; gap: 7px; font: italic 800 2.1rem/1.1 var(--display); letter-spacing: -0.02em; padding-right: 0.08em; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3); }
 .sb-lado.du-opp .du-vida-num { flex-direction: row-reverse; }
@@ -1453,8 +1453,9 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .sb-meio-espera .sb-tempo { color: var(--faint); }
 .sb-meio-fim .sb-tempo { color: var(--accent-2); }
 .sb-sub { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; margin: 8px 0 12px; }
-.sb-sub .du-vida-st { grid-column: auto; font-weight: 600; }
-.sb-sub .sb-st-opp { text-align: right; }
+.sb-pe { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.sb-pe-opp { flex-direction: row-reverse; }
+.sb-sub .du-vida-st { grid-column: auto; min-width: 0; min-height: 0; font-weight: 600; }
 .sb-sub .du-som { margin: 0; }
 .du-vida-st.du-st-off { color: var(--accent-2); }
 @media (max-width: 560px) {
@@ -1469,7 +1470,9 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
   .sb-lado.du-opp .sb-info { align-items: flex-end; }
   .sb-quem { flex: none; max-width: 100%; gap: 4px; }
   .sb-nick { font-size: 0.68rem; }
-  .sb-mult { padding: 0 4px; font-size: 0.58rem; }
+  .sb-mult { padding: 1px 6px; font-size: 0.78rem; }
+  .sb-pe { gap: 5px; }
+  .sb-so-pc { display: none; }
   .sb-lado .du-vida-num { gap: 4px; font-size: 1.15rem; }
   .sb-lado .du-dano { font-size: 0.62rem; }
   .sb-meio { min-width: 80px; padding: 4px 15px 6px; }
