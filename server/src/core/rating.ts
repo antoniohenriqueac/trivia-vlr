@@ -4,8 +4,8 @@
  */
 
 export const RATING_INICIAL = 1000;
-/** Partidas de colocação (a "md10"): enquanto durarem, o jogador não tem liga. */
-export const PARTIDAS_COLOCACAO = 10;
+/** Partidas de colocação (a "md3"): enquanto durarem, o jogador não tem liga. */
+export const PARTIDAS_COLOCACAO = 3;
 export const K_COLOCACAO = 40;
 export const K_NORMAL = 24;
 
@@ -19,6 +19,10 @@ export function deltaRating(rating: number, partidas: number, ratingOponente: nu
   return Math.round(fatorK(partidas) * (resultado - esperado(rating, ratingOponente)));
 }
 
-/** Liga inicial (0 = Ferro … 4 = Platina, o teto da colocação) pelo rating ao fim da md10. */
-export const LIMITES_COLOCACAO = [900, 1000, 1100, 1200];
+/**
+ * Liga inicial (0 = Ferro … 3 = Ouro, o teto da colocação) pelo rating ao fim da md3. Contra adversários
+ * do mesmo nível, 3 vitórias levam a ~1057 (Ouro), 2 a ~1020 (Prata), 1 a ~980 (Bronze) e nenhuma a ~943 (Ferro);
+ * por ser pelo rating, vencer gente mais forte pesa mais.
+ */
+export const LIMITES_COLOCACAO = [960, 1000, 1040];
 export const ligaDaColocacao = (rating: number) => LIMITES_COLOCACAO.filter((lim) => rating >= lim).length;

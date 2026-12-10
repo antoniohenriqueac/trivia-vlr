@@ -201,11 +201,11 @@ describe('fila e partida ranked', () => {
     expect((await call('GET', '/api/ranked/me', { token: p.token })).json.hasLogin).toBe(true);
   });
 
-  it('novato: situação inicial (colocação 0/10, sem liga, sem grupo)', async () => {
+  it('novato: situação inicial (colocação 0/3, sem liga, sem grupo)', async () => {
     const p = await vinculado('Ana Clara', '111111');
     const me = await call('GET', '/api/ranked/me', { token: p.token });
     expect((await call('GET', '/api/ranked/status')).json).toEqual({ open: true });
-    expect(me.json).toMatchObject({ open: true, league: null, placement: { played: 0, total: 10, done: false }, entry: null, group: null, last: null });
+    expect(me.json).toMatchObject({ open: true, league: null, placement: { played: 0, total: 3, done: false }, entry: null, group: null, last: null });
     expect(me.json.leagues).toHaveLength(9);
     expect(me.json.week).toMatchObject({ from: '2026-11-30', endsAt: Date.parse('2026-12-07T03:00:00Z') });
   });

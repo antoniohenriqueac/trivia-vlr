@@ -88,7 +88,7 @@ const regrasHtml = () => `<details class="rk-regras"><summary>Como funciona o co
       quem chega mais perto tira vida do outro (a diferença de pontos × o multiplicador).</li>
     <li><b>Pressa:</b> quem palpita primeiro deixa só ${APRESSA_MS / 1000} s para o outro.</li>
     <li><b>Multiplicador:</b> cresce a cada rodada seguida que você vence e nas rodadas finais. A partida acaba quando a vida de alguém zera (ou em ${MAX_RODADAS} rodadas).</li>
-    <li><b>Colocação:</b> as 10 primeiras partidas definem a sua liga inicial (de Ferro a Platina).</li>
+    <li><b>Colocação:</b> as 3 primeiras partidas definem a sua liga inicial (de Ferro a Ouro).</li>
     <li><b>Semana:</b> cada liga é dividida em grupos de até 20. Vitória vale 25 pontos (+5 por liga que o adversário estiver acima), derrota tira 10.
       Só as 3 primeiras partidas da semana contra o mesmo adversário valem pontos.</li>
     <li><b>Virada (domingo para segunda, 00h00 de Brasília):</b> os 3 primeiros de cada grupo sobem de liga (com pelo menos 5 partidas na semana) e os 3 últimos caem.

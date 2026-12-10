@@ -30,8 +30,8 @@ describe('rating (Elo)', () => {
     expect(deltaRating(1000, 20, 1300, 1)).toBeGreaterThan(deltaRating(1000, 20, 1000, 1));
     expect(deltaRating(1300, 20, 1000, 0)).toBeLessThan(deltaRating(1000, 20, 1000, 0));
   });
-  it('liga da colocação: Ferro a Platina', () => {
-    expect([850, 899, 900, 1000, 1100, 1199, 1200, 1600].map(ligaDaColocacao)).toEqual([0, 0, 1, 2, 3, 3, 4, 4]);
+  it('liga da colocação: Ferro a Ouro', () => {
+    expect([850, 943, 959, 960, 980, 1000, 1020, 1039, 1040, 1057, 1600].map(ligaDaColocacao)).toEqual([0, 0, 0, 1, 1, 2, 2, 2, 3, 3, 3]);
   });
 });
 
