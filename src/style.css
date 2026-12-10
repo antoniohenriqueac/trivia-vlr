@@ -2630,3 +2630,35 @@ svg.rk-avatar { display: inline-block; vertical-align: middle; }
 .entrar-conta [data-entrar-msg]:empty { display: none; }
 .confirmar-modal.entrar-modal { width: min(460px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); overflow-y: auto; }
 .confirmar-modal.entrar-modal .fine { margin-bottom: 8px; }
+
+/* ---------- topo em duas linhas (tela larga) ----------
+   Linha 1: marca à esquerda, conta à direita. Linha 2: o menu centralizado, com o ícone em cima do nome.
+   Em tela estreita o topo continua numa linha só, sem ícones. */
+.nav-ico { display: none; }
+@media (min-width: 861px) {
+  .topbar { flex-wrap: wrap; gap: 6px 12px; padding-top: 10px; padding-bottom: 8px; }
+  .topbar .brand { order: 1; min-height: 36px; }
+  .topbar .me-chip, .topbar .me-entrar { order: 2; margin-left: auto; }
+  .topbar .nav {
+    order: 3; flex: 1 0 100%; margin: 0; justify-content: center; gap: 6px;
+    padding: 0; border: 0; border-radius: 0; background: none;
+  }
+  .topbar .nav a {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    min-width: 84px; padding: 7px 10px 9px; border-radius: 12px;
+    font: 700 0.68rem var(--display); letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .topbar .nav a:hover { background: var(--surface); }
+  .nav-ico { display: block; font-size: 1.45rem; line-height: 1; opacity: 0.8; transition: opacity 0.15s, transform 0.15s; }
+  .topbar .nav a:hover .nav-ico, .topbar .nav a[aria-current] .nav-ico { opacity: 1; transform: translateY(-1px); }
+  .nav-txt[data-largo] { font-size: 0; }
+  .nav-txt[data-largo]::after { content: attr(data-largo); font-size: 0.68rem; }
+  /* Marca da página atual: um losango embaixo do item. */
+  .topbar .nav a[aria-current]::after {
+    content: ''; position: absolute; left: 50%; bottom: 2px; width: 5px; height: 5px;
+    background: var(--accent); transform: translateX(-50%) rotate(45deg);
+  }
+  .topbar .nav a.nav-ranked[aria-current] { color: #f7d774; background: rgba(240, 180, 59, 0.16); }
+  .topbar .nav a.nav-ranked[aria-current]::after { background: #f0b43b; }
+  .jd-end { scroll-margin-top: 150px; }
+}
