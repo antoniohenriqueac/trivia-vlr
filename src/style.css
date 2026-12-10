@@ -1712,7 +1712,7 @@ body.mpo-claro .mpo-pausa { color: #4a5263; }
 .rk-lado .feedback:empty { display: none; }
 .rk-login-mini { margin: 0; font-size: 0.8rem; color: var(--muted); }
 .rk-cartao { display: flex; flex-direction: column; min-width: 0; }
-.rk-seletor { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.25); }
+.rk-seletor { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.25); }
 .rk-seletor button {
   font: 700 0.9rem var(--font); color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 10px;
   padding: 9px 4px; cursor: pointer; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -1972,3 +1972,21 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .rk-tabela td.rk-nick:has(.you) .rk-jog { max-width: calc(100% - 52px); }
 @media (max-width: 560px) { .rk-partida summary .rk-partida-rating { display: none; } }
 @media (max-width: 560px) { .rk-col-partidas { display: none; } .rk-tabela td.rk-nick:has(.rk-jog) .you { display: none; } .rk-tabela td.rk-nick:has(.you) .rk-jog { max-width: 100%; } }
+
+/* ---- Competitivo, fase 3: amigos ---- */
+.rk-amigos-form { display: flex; gap: 8px; margin: 4px 0 0; }
+.rk-amigos-form input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; }
+.rk-amigos-fb { min-height: 1.3em; margin: 6px 0 8px; }
+.rk-amigos-pedidos { margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); }
+.rk-amigos-pedidos h3 { margin: 0 0 8px; font-size: 0.92rem; display: flex; align-items: center; gap: 8px; }
+.rk-conta { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 0.72rem; font-weight: 800; }
+.rk-amigos-pedidos ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rk-amigos-pedidos li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.rk-amigos-pedidos .rk-jog { font-weight: 700; flex: 1; }
+.rk-amigos-acoes { display: flex; gap: 6px; flex: none; }
+.rk-amigos-x { width: 28px; padding-left: 0 !important; }
+.rk-amigos-x .link-btn, .rk-amigos-enviados .link-btn { color: var(--muted); font-size: 1.1rem; line-height: 1; text-decoration: none; padding: 2px 6px; }
+.rk-amigos-x .link-btn:hover, .rk-amigos-enviados .link-btn:hover { color: var(--accent-2); }
+.rk-amigos-enviados { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin-top: 10px; }
+.rk-perfil-amigo { margin-top: 10px !important; }
+@media (max-width: 560px) { .rk-seletor { gap: 1px; padding: 3px; } .rk-seletor button { font-size: 0.7rem; padding-left: 0; padding-right: 0; letter-spacing: -0.01em; } }

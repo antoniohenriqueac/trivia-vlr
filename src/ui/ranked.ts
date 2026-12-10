@@ -34,6 +34,8 @@ import { withAccount } from './live';
 import { confirmar } from './confirmar';
 import { mostrarVirada } from './ranked-fx';
 import { graficoRating } from './ranked-perfil';
+import { amigosHtml, wireAmigos } from './ranked-amigos';
+import { getFriends, type FriendsList } from '../online/friends';
 
 /**
  * Telas do ranked:
@@ -47,10 +49,11 @@ import { graficoRating } from './ranked-perfil';
 const chips = (atual: number | null = null) =>
   `<ul class="ranked-ligas" aria-label="Ligas">${LIGAS.map((l, i) => `<li class="${classeLiga(i)}${i === atual ? ' liga-atual' : ''}">${emblemaHtml(i)}${l}</li>`).join('')}</ul>`;
 
-type Aba = 'grupo' | 'melhores' | 'historico' | 'numeros';
+type Aba = 'grupo' | 'melhores' | 'amigos' | 'historico' | 'numeros';
 const ABAS: [Aba, string][] = [
   ['grupo', 'Grupo'],
   ['melhores', 'Melhores'],
+  ['amigos', 'Amigos'],
   ['historico', 'Histórico'],
   ['numeros', 'Números'],
 ];
@@ -116,6 +119,8 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   let board: LeagueBoard | 'erro' | null = null;
   /** Ranking global por rating (aba Melhores); vazio = ninguém com rating visível ainda (a aba mostra a liga). */
   let top: RankedTop | null = null;
+  let amigos: FriendsList | 'erro' | null = null;
+  let avisoAmigos = '';
   /** O Discord já era de outra conta: código para entrar nela (e, se quiser, juntar o histórico). */
   let entrar = codigoDeLogin(motivoDiscord);
   let pendente: LoginPendente | null = null;
@@ -326,7 +331,16 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       ([id, rot]) => `<button type="button" data-rk-tab="${id}"${id === aba ? ' aria-current="page"' : ''}>${rot}</button>`,
     ).join('')}</nav>`;
 
-  const abaHtml = (m: RankedMe) => (aba === 'grupo' ? grupoHtml(m) : aba === 'melhores' ? melhoresHtml(m) : aba === 'historico' ? historicoHtml() : numerosHtml(m));
+  const abaHtml = (m: RankedMe) =>
+    aba === 'grupo'
+      ? grupoHtml(m)
+      : aba === 'melhores'
+        ? melhoresHtml(m)
+        : aba === 'amigos'
+          ? amigosHtml(amigos, m, getAccount()?.nickname ?? '', avisoAmigos)
+          : aba === 'historico'
+            ? historicoHtml()
+            : numerosHtml(m);
 
   /** Redesenha só o corpo da aba (a fila, acima, continua como está). */
   function drawAba() {
@@ -339,6 +353,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
     el.innerHTML = abaHtml(me);
     el.querySelector('[data-act="rk-aba-retry"]')?.addEventListener('click', () => {
       if (aba === 'historico') historico = null;
+      else if (aba === 'amigos') amigos = null;
       else {
         board = null;
         top = null;
@@ -346,6 +361,17 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       drawAba();
       void carregarAba();
     });
+    if (aba === 'amigos')
+      wireAmigos(
+        el,
+        () => alive && aba === 'amigos',
+        (l, aviso = '') => {
+          amigos = l ?? 'erro';
+          avisoAmigos = aviso;
+          drawAba();
+          avisoAmigos = '';
+        },
+      );
   }
 
   /** Busca o que a aba aberta precisa e ainda não tem. */
@@ -356,6 +382,11 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       if (!alive) return;
       historico = r.ok ? r.data.matches : 'erro';
       if (aba === 'historico') drawAba();
+    } else if (aba === 'amigos' && amigos === null) {
+      const r = await getFriends();
+      if (!alive) return;
+      amigos = r.ok ? r.data : 'erro';
+      if (aba === 'amigos') drawAba();
     } else if (aba === 'melhores' && board === null) {
       const t = await getRankedTop();
       if (!alive) return;

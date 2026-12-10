@@ -61,6 +61,7 @@ import { loadCalendar, type Calendar } from './core/calendar';
 import { jogadorDoDiaServer, top5DoDiaServer, triviaDailyIds } from './core/dailies';
 import { playRoutes } from './routes/play';
 import { rankedRoutes } from './routes/ranked';
+import { friendsRoutes } from './routes/friends';
 import { authRoutes } from './routes/auth';
 import { hashPassword, iterationsFrom, validateEmail, validatePassword } from './core/password';
 import { closePendingRankedWeeks } from './ranked/store';
@@ -945,6 +946,7 @@ export function createApp(opts: AppOptions = {}) {
   });
 
   rankedRoutes(app as never, { now });
+  friendsRoutes(app as never, { now, writeLimit: (c, route, limit, windowSec) => writeLimit(c as never, route, limit, windowSec) });
 
   // ---------------------------------------------------------------- jogos (conteúdo só no servidor)
 

@@ -1,5 +1,6 @@
 import { formatPoints } from '../game/scoring';
-import { onlineEnabled } from '../online/api';
+import { getAccount, onlineEnabled } from '../online/api';
+import { acceptFriend, addFriend, estadoAmizade, getFriends } from '../online/friends';
 import { avatarHtml, classeLiga, emblemaHtml, fmtQuando, getRankedProfile, hrefPerfil, nomeLiga, type RankedOutcome, type RankedProfile } from '../online/ranked';
 import { esc } from './html';
 
@@ -65,7 +66,8 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
     main.innerHTML = casca(`<div class="rk-perfil-topo ${p.league === null ? '' : classeLiga(p.league)}">
         <div class="rk-retrato">${avatarHtml(p.avatar, p.nickname, 'rk-retrato-foto')}${emblemaHtml(p.league, 'rk-retrato-brasao', p.division)}</div>
         <div><h1>${esc(p.nickname)}</h1><p class="rk-perfil-liga">${liga}</p>
-          ${p.form.length ? `<p class="rk-forma" aria-label="Últimos resultados, do mais antigo para o mais novo">${p.form.map(resHtml).join('')}</p>` : ''}</div>
+          ${p.form.length ? `<p class="rk-forma" aria-label="Últimos resultados, do mais antigo para o mais novo">${p.form.map(resHtml).join('')}</p>` : ''}
+          <p class="rk-perfil-amigo" data-perfil-amigo></p></div>
       </div>
       <div class="stat-grid rk-numeros">
         ${stat(formatPoints(r.games), 'Partidas')}
@@ -78,6 +80,34 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
       ${p.rating ? `<div class="rk-rating"><div class="rk-rating-num"><b>${formatPoints(p.rating.value)}</b><span>Rating</span></div>${graficoRating(p.rating.series)}</div>` : ''}
       <h2 class="rk-perfil-h2">Últimas partidas</h2>
       ${partidas}`);
+    void amizade(p.nickname);
+  }
+
+  /** Botão de amizade (só para quem está numa conta e olha o perfil de outra pessoa). */
+  async function amizade(nick: string) {
+    const eu = getAccount();
+    const el = main.querySelector<HTMLElement>('[data-perfil-amigo]');
+    if (!eu || !el || eu.nickname === nick) return;
+    const r = await getFriends();
+    if (!alive || !r.ok) return;
+    const estado = estadoAmizade(r.data, nick);
+    el.innerHTML =
+      estado === 'amigo'
+        ? '<span class="muted">✓ Vocês são amigos</span>'
+        : estado === 'enviado'
+          ? '<span class="muted">Pedido de amizade enviado</span>'
+          : `<button type="button" class="btn small primary" data-amigo>${estado === 'recebido' ? 'Aceitar o pedido de amizade' : 'Adicionar amigo'}</button>`;
+    el.querySelector<HTMLButtonElement>('[data-amigo]')?.addEventListener('click', async (e) => {
+      const b = e.currentTarget as HTMLButtonElement;
+      b.disabled = true;
+      const x = estado === 'recebido' ? await acceptFriend(nick) : await addFriend(nick);
+      if (!alive) return;
+      if (x.ok) void amizade(nick);
+      else {
+        b.disabled = false;
+        el.insertAdjacentHTML('beforeend', ` <span class="bad">${esc(x.status === 0 ? 'Sem conexão agora.' : x.error)}</span>`);
+      }
+    });
   }
 
   async function load() {
