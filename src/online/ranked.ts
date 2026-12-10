@@ -9,7 +9,12 @@ import type { DueloRodada } from '../game/duelo';
  */
 
 export const LIGAS = ['Ferro', 'Bronze', 'Prata', 'Ouro', 'Platina', 'Diamante', 'Ascendente', 'Imortal', 'Radiante'] as const;
-export const nomeLiga = (i: number | null | undefined) => (i === null || i === undefined ? 'Sem liga' : (LIGAS[i] ?? 'Sem liga'));
+/** Divisões de cada liga (1 = a mais baixa). O Radiante, no topo, não tem divisões. */
+export const DIVISOES = 3;
+const temDivisao = (i: number, div: number | null | undefined): div is number => i < LIGAS.length - 1 && !!div && div >= 1 && div <= DIVISOES;
+/** "Ouro" ou, com a divisão, "Ouro 2". */
+export const nomeLiga = (i: number | null | undefined, div?: number | null) =>
+  i === null || i === undefined || !LIGAS[i] ? 'Sem liga' : temDivisao(i, div) ? `${LIGAS[i]} ${div}` : LIGAS[i];
 /** Classe do chip da liga (as cores vêm do cartaz: .liga-ferro … .liga-radiante). */
 export const classeLiga = (i: number) => `liga-${(LIGAS[i] ?? 'Ferro').toLowerCase()}`;
 
@@ -19,10 +24,13 @@ export const classeLiga = (i: number) => `liga-${(LIGAS[i] ?? 'Ferro').toLowerCa
  */
 export const slugLiga = (i: number) => SLUG_LIGA[i] ?? 'ferro';
 const SLUG_LIGA = ['ferro', 'bronze', 'prata', 'ouro', 'platina', 'diamante', 'ascendente', 'imortal', 'radiante'] as const;
-export const urlEmblema = (i: number | null | undefined) =>
-  `${import.meta.env.BASE_URL}ranked/ligas/${(i === null || i === undefined ? undefined : SLUG_LIGA[i]) ?? 'sem-liga'}.webp`;
-export const emblemaHtml = (i: number | null | undefined, cls = '') =>
-  `<img class="liga-emblema${cls ? ` ${cls}` : ''}" src="${urlEmblema(i)}" alt="${nomeLiga(i)}" title="${nomeLiga(i)}" width="128" height="128" loading="lazy" decoding="async" />`;
+export function urlEmblema(i: number | null | undefined, div?: number | null): string {
+  const slug = i === null || i === undefined ? undefined : SLUG_LIGA[i];
+  // Com a divisão, o emblema daquele nível (ouro-1, ouro-2, ouro-3); sem ela, o da liga.
+  return `${import.meta.env.BASE_URL}ranked/ligas/${slug ? (temDivisao(i!, div) ? `${slug}-${div}` : slug) : 'sem-liga'}.webp`;
+}
+export const emblemaHtml = (i: number | null | undefined, cls = '', div?: number | null) =>
+  `<img class="liga-emblema${cls ? ` ${cls}` : ''}" src="${urlEmblema(i, div)}" alt="${nomeLiga(i, div)}" title="${nomeLiga(i, div)}" width="128" height="128" loading="lazy" decoding="async" />`;
 
 /** Última liga vista deste aparelho (o topo do site mostra o emblema sem chamar a API). */
 const LIGA_KEY = 'triviavlr:liga';
@@ -51,7 +59,7 @@ function guardarLiga(m: RankedMe) {
   }
 }
 
-/** 'sobe2' = promoção dupla (o 1º de um grupo grande sobe duas ligas). */
+/** 'sobe2' = sobe duas divisões; 'sobe' = uma; 'cai' = cai uma. */
 export type Zona = 'sobe2' | 'sobe' | 'cai' | null;
 
 const escAttr = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -71,6 +79,8 @@ export interface RankedGroupRow {
   rank: number;
   nickname: string;
   avatar?: string | null;
+  /** Divisão do jogador dentro da liga do grupo (1 a 3). */
+  division?: number;
   points: number;
   games: number;
   wins: number;
@@ -87,6 +97,8 @@ export interface RankedMe {
   placement: { played: number; total: number; done: boolean };
   /** 0 = Ferro … 8 = Radiante; null = ainda na colocação. */
   league: number | null;
+  /** Divisão dentro da liga: 1, 2 ou 3 (1 = a mais baixa); null na colocação. */
+  division?: number | null;
   /** Foto de perfil (do login vinculado); null sem foto. */
   avatar?: string | null;
   /** Rating e a curva das últimas partidas; null até a liga em que ele fica visível. */
@@ -105,8 +117,10 @@ export interface RankedMe {
   last: {
     week: string;
     league: number;
+    division?: number;
     result: 'subiu' | 'caiu' | 'ficou';
     newLeague: number;
+    newDivision?: number;
     /** Posição final no grupo daquela semana, o tamanho do grupo e os pontos feitos. */
     position: number | null;
     size: number;
@@ -178,7 +192,7 @@ export const getRankedMatch = (id: string) => api<RankedMatch>(`/api/ranked/matc
 
 export interface RankedTop {
   visibleFrom: number;
-  rows: { rank: number; nickname: string; avatar: string | null; league: number; rating: number; games: number; wins: number }[];
+  rows: { rank: number; nickname: string; avatar: string | null; league: number; division?: number; rating: number; games: number; wins: number }[];
 }
 /** Ranking global por rating (público): só quem já tem o rating visível. */
 export const getRankedTop = () => api<RankedTop>('/api/ranked/top', { auth: false });
@@ -187,6 +201,7 @@ export interface RankedProfile {
   nickname: string;
   avatar: string | null;
   league: number | null;
+  division?: number | null;
   placement: { played: number; total: number; done: boolean };
   rating: RankedRating | null;
   record: { games: number; wins: number; losses: number; draws: number };
@@ -212,7 +227,7 @@ export interface LeagueBoard {
   total: number;
   /** Jogadores em cada liga (índice = liga). */
   counts: number[];
-  rows: { rank: number; nickname: string; avatar?: string | null; points: number; games: number; wins: number }[];
+  rows: { rank: number; nickname: string; avatar?: string | null; division?: number; points: number; games: number; wins: number }[];
 }
 /** Ranking de uma liga na semana (público). */
 export const getLeagueBoard = (league: number) => api<LeagueBoard>(`/api/ranked/leaderboard?league=${league}`, { auth: false });

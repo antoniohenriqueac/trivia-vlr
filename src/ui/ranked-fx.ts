@@ -1,7 +1,7 @@
 import { janelaDaSubida, subidaNoGrupo, type LinhaSubida } from '../game/ranked';
 import { formatPoints } from '../game/scoring';
 import { getAccount } from '../online/api';
-import { classeLiga, emblemaHtml, nomeLiga, type RankedMe } from '../online/ranked';
+import { DIVISOES, classeLiga, emblemaHtml, nomeLiga, type RankedMe } from '../online/ranked';
 import { esc } from './html';
 
 /**
@@ -140,17 +140,22 @@ export function mostrarVirada(m: RankedMe): boolean {
   if (!viradaPendente(m) || document.querySelector('.rkv')) return false;
   const l = m.last!;
   marcarViradaVista(m);
-  const liga = esc(nomeLiga(l.newLeague));
+  const liga = esc(nomeLiga(l.newLeague, l.newDivision));
+  // Quantos degraus da escada (divisões) o jogador andou.
+  const passos = Math.abs(l.newLeague * DIVISOES + (l.newDivision ?? 1) - (l.league * DIVISOES + (l.division ?? 1)));
+  const mudouLiga = l.newLeague !== l.league;
   const [selo, titulo, frase] =
     l.result === 'subiu'
-      ? l.newLeague - l.league >= 2
-        ? ['Promoção dupla', `Você subiu duas ligas, para o ${liga}!`, 'Parabéns! Primeiro do grupo: você pulou uma liga inteira.']
-        : ['Promoção', `Você subiu para o ${liga}!`, 'Parabéns! Semana nova, liga nova.']
+      ? [
+          mudouLiga ? 'Promoção' : passos >= 2 ? 'Subida dupla' : 'Subida',
+          passos >= 2 ? `Você subiu duas divisões, para o ${liga}!` : `Você subiu para o ${liga}!`,
+          mudouLiga ? 'Parabéns! Semana nova, liga nova.' : passos >= 2 ? 'Parabéns! Você ficou entre os dois primeiros do grupo.' : 'Parabéns! Mais um degrau.',
+        ]
       : l.result === 'caiu'
-        ? ['Rebaixamento', `Você caiu para o ${liga}`, 'Acontece. Bora recuperar nesta semana.']
+        ? [mudouLiga ? 'Rebaixamento' : 'Queda', `Você caiu para o ${liga}`, 'Acontece. Bora recuperar nesta semana.']
         : ['Semana fechada', `Você continua no ${liga}`, 'Faltou pouco? Esta semana é a sua.'];
   const resumo = l.position
-    ? `Semana passada você ficou em <b>${l.position}º de ${l.size}</b> no grupo ${esc(nomeLiga(l.league))}, com <b>${formatPoints(l.points)}</b> pts.`
+    ? `Semana passada você ficou em <b>${l.position}º de ${l.size}</b> no grupo ${esc(nomeLiga(l.league))}, como ${esc(nomeLiga(l.league, l.division))}, com <b>${formatPoints(l.points)}</b> pts.`
     : `Semana passada você jogou no ${esc(nomeLiga(l.league))}.`;
   const dlg = document.createElement('dialog');
   dlg.className = `rkv rkv-${l.result} ${classeLiga(l.newLeague)}`;
@@ -158,8 +163,8 @@ export function mostrarVirada(m: RankedMe): boolean {
   dlg.innerHTML = `<div class="rkv-caixa">
       <p class="rkv-selo">${selo}</p>
       <div class="rkv-brasao">${
-        l.result === 'ficou' ? '' : `<span class="rkv-antes">${emblemaHtml(l.league)}</span>`
-      }${emblemaHtml(l.newLeague, 'rkv-emblema')}</div>
+        l.result === 'ficou' ? '' : `<span class="rkv-antes">${emblemaHtml(l.league, '', l.division)}</span>`
+      }${emblemaHtml(l.newLeague, 'rkv-emblema', l.newDivision)}</div>
       <h2 id="rkv-titulo">${titulo}</h2>
       <p class="rkv-frase">${frase}</p>
       <p class="rkv-resumo">${resumo}</p>

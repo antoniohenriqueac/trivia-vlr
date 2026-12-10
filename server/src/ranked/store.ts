@@ -1,5 +1,6 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import {
+  DIVISOES,
   LIGA_MAX,
   MAX_PONTUADAS_MESMO_ADVERSARIO,
   TAMANHO_GRUPO,
@@ -38,13 +39,14 @@ export async function linkOf(db: D1Database, playerId: string, provider: Provide
 // ------------------------------------------------------------------ foto de perfil
 
 /**
- * Subconsulta com a foto de um jogador (`id` = expressão SQL com o id dele): a do login vinculado,
- * Discord antes do Google; NULL sem foto ou se ele escondeu.
+ * Subconsulta com a foto de um jogador (`id` = expressão SQL com o id dele): a do login vinculado
+ * que foi atualizada por último (com os dois, o jogador escolhe clicando em "Atualizar" no que quiser);
+ * NULL sem foto ou se ele escondeu.
  */
 export const avatarSql = (id: string) =>
   `(SELECT a.url FROM player_links k JOIN link_avatars a ON a.provider = k.provider AND a.external_id = k.external_id
      JOIN players pa ON pa.id = k.player_id
-    WHERE k.player_id = ${id} AND pa.avatar_hidden = 0 ORDER BY k.provider LIMIT 1)`;
+    WHERE k.player_id = ${id} AND pa.avatar_hidden = 0 ORDER BY a.updated_at DESC, k.provider LIMIT 1)`;
 
 /** Guarda (ou apaga, com `url` null) a foto que o provedor informou para este login. */
 export async function setLinkAvatar(db: D1Database, provider: string, externalId: string, url: string | null, now: number): Promise<void> {
@@ -230,11 +232,13 @@ export interface RankedPlayer {
   losses: number;
   draws: number;
   league: number | null;
+  /** Divisão dentro da liga (1 a 3; 1 = a mais baixa). */
+  division: number;
   lastOpponent: string | null;
 }
 
-const PLAYER_COLS = 'player_id AS playerId, rating, games, wins, losses, draws, league, last_opponent AS lastOpponent';
-const novato = (playerId: string): RankedPlayer => ({ playerId, rating: RATING_INICIAL, games: 0, wins: 0, losses: 0, draws: 0, league: null, lastOpponent: null });
+const PLAYER_COLS = 'player_id AS playerId, rating, games, wins, losses, draws, league, division, last_opponent AS lastOpponent';
+const novato = (playerId: string): RankedPlayer => ({ playerId, rating: RATING_INICIAL, games: 0, wins: 0, losses: 0, draws: 0, league: null, division: 1, lastOpponent: null });
 
 /** Situação no ranked (quem nunca jogou vem como novato, sem gravar nada). */
 export async function rankedPlayer(db: D1Database, playerId: string): Promise<RankedPlayer> {
@@ -258,13 +262,15 @@ export interface RankedEntry {
   playerId: string;
   groupId: number;
   league: number;
+  division: number;
   points: number;
   games: number;
   wins: number;
   result: string | null;
   newLeague: number | null;
+  newDivision: number | null;
 }
-const ENTRY_COLS = 'week, player_id AS playerId, group_id AS groupId, league, points, games, wins, result, new_league AS newLeague';
+const ENTRY_COLS = 'week, player_id AS playerId, group_id AS groupId, league, division, points, games, wins, result, new_league AS newLeague, new_division AS newDivision';
 
 export async function entryOf(db: D1Database, week: string, playerId: string): Promise<RankedEntry | null> {
   return db.prepare(`SELECT ${ENTRY_COLS} FROM ranked_entries WHERE week = ? AND player_id = ?`).bind(week, playerId).first<RankedEntry>();
@@ -281,7 +287,9 @@ export async function ensureEntry(db: D1Database, week: string, playerId: string
   if (!g) g = await db.prepare('INSERT INTO ranked_groups (week, league, size) VALUES (?, ?, 0) RETURNING id').bind(week, league).first<{ id: number }>();
   try {
     await db.batch([
-      db.prepare('INSERT INTO ranked_entries (week, player_id, group_id, league) VALUES (?, ?, ?, ?)').bind(week, playerId, g!.id, league),
+      db
+        .prepare('INSERT INTO ranked_entries (week, player_id, group_id, league, division) VALUES (?, ?, ?, ?, COALESCE((SELECT division FROM ranked_players WHERE player_id = ?), 1))')
+        .bind(week, playerId, g!.id, league, playerId),
       db.prepare('UPDATE ranked_groups SET size = size + 1 WHERE id = ?').bind(g!.id),
     ]);
   } catch (e) {
@@ -299,7 +307,7 @@ export interface GroupRow extends EntradaGrupo {
 export async function groupRows(db: D1Database, groupId: number): Promise<GroupRow[]> {
   const rows = await db
     .prepare(
-      `SELECT e.player_id AS playerId, p.nickname AS nickname, e.points AS points, e.games AS games, e.wins AS wins, COALESCE(r.rating, ${RATING_INICIAL}) AS rating,
+      `SELECT e.player_id AS playerId, p.nickname AS nickname, e.points AS points, e.games AS games, e.wins AS wins, COALESCE(r.rating, ${RATING_INICIAL}) AS rating, e.division AS division,
               ${avatarSql('e.player_id')} AS avatar
        FROM ranked_entries e JOIN players p ON p.id = e.player_id LEFT JOIN ranked_players r ON r.player_id = e.player_id
        WHERE e.group_id = ?`,
@@ -317,7 +325,7 @@ export async function leagueRows(db: D1Database, league: number, week: string, l
   const rows = await db
     .prepare(
       `SELECT r.player_id AS playerId, p.nickname AS nickname, COALESCE(e.points, 0) AS points, COALESCE(e.games, 0) AS games,
-              COALESCE(e.wins, 0) AS wins, r.rating AS rating, ${avatarSql('r.player_id')} AS avatar
+              COALESCE(e.wins, 0) AS wins, r.rating AS rating, r.division AS division, ${avatarSql('r.player_id')} AS avatar
        FROM ranked_players r JOIN players p ON p.id = r.player_id
        LEFT JOIN ranked_entries e ON e.player_id = r.player_id AND e.week = ?2
        WHERE r.league = ?1
@@ -465,6 +473,7 @@ export const rankedOutcomes = async (db: D1Database, playerId: string): Promise<
 export interface TopRow {
   nickname: string;
   league: number;
+  division: number;
   rating: number;
   games: number;
   wins: number;
@@ -475,7 +484,7 @@ export interface TopRow {
 export async function rankedTop(db: D1Database, ligaMin: number, limit = 50): Promise<TopRow[]> {
   const { results } = await db
     .prepare(
-      `SELECT p.nickname AS nickname, r.league AS league, r.rating AS rating, r.games AS games, r.wins AS wins,
+      `SELECT p.nickname AS nickname, r.league AS league, r.division AS division, r.rating AS rating, r.games AS games, r.wins AS wins,
               ${avatarSql('r.player_id')} AS avatar
        FROM ranked_players r JOIN players p ON p.id = r.player_id
        WHERE r.league IS NOT NULL AND r.league >= ?
@@ -544,7 +553,7 @@ export async function rankedHistory(db: D1Database, playerId: string, limit = 30
 
 /**
  * Fecha uma semana: em cada grupo os primeiros sobem e os últimos caem; quem já tinha liga
- * antes da semana começar e não jogou nenhuma ranked nela cai uma liga. Idempotente
+ * antes da semana começar e não jogou nenhuma ranked nela cai uma divisão. Idempotente
  * (`ranked_weeks`): rodar de novo não muda nada.
  */
 export async function closeRankedWeek(db: D1Database, week: string, now: number): Promise<{ closed: boolean; subiram: number; cairam: number }> {
@@ -558,18 +567,23 @@ export async function closeRankedWeek(db: D1Database, week: string, now: number)
     for (const f of fecharGrupo(await groupRows(db, g.id), g.league)) {
       if (f.result === 'subiu') subiram++;
       if (f.result === 'caiu') cairam++;
-      stmts.push(db.prepare('UPDATE ranked_entries SET result = ?, new_league = ? WHERE week = ? AND player_id = ?').bind(f.result, f.newLeague, week, f.playerId));
+      stmts.push(
+        db.prepare('UPDATE ranked_entries SET result = ?, new_league = ?, new_division = ? WHERE week = ? AND player_id = ?').bind(f.result, f.newLeague, f.newDivision, week, f.playerId),
+      );
       // A liga só muda se ainda for a da semana (não desfaz nada que tenha mudado depois).
-      if (f.result !== 'ficou') stmts.push(db.prepare('UPDATE ranked_players SET league = ? WHERE player_id = ? AND league = ?').bind(f.newLeague, f.playerId, g.league));
+      if (f.result !== 'ficou')
+        stmts.push(db.prepare('UPDATE ranked_players SET league = ?, division = ? WHERE player_id = ? AND league = ?').bind(f.newLeague, f.newDivision, f.playerId, g.league));
     }
   }
-  // Quem não jogou na semana (e já tinha liga quando ela começou) cai uma liga.
+  // Quem não jogou na semana (e já tinha liga quando ela começou) cai uma divisão (da 1, para a 3 da liga de baixo).
   const inicio = fimDaSemana(week) - 7 * 86_400_000;
   stmts.push(
     db
       .prepare(
-        `UPDATE ranked_players SET league = league - 1
-         WHERE league > 0 AND league <= ? AND placed_at IS NOT NULL AND placed_at < ?
+        `UPDATE ranked_players SET
+           league = CASE WHEN division > 1 THEN league ELSE league - 1 END,
+           division = CASE WHEN division > 1 THEN division - 1 ELSE ${DIVISOES} END
+         WHERE (league > 0 OR division > 1) AND league <= ? AND placed_at IS NOT NULL AND placed_at < ?
            AND player_id NOT IN (SELECT player_id FROM ranked_entries WHERE week = ?)`,
       )
       .bind(LIGA_MAX, inicio, week),

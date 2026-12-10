@@ -56,14 +56,14 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
         ? r.games
           ? `Em colocação <small>${p.placement.played} de ${p.placement.total}</small>`
           : 'Ainda não jogou o competitivo'
-        : `${esc(nomeLiga(p.league))}${p.rating ? ` <small title="Rating">${formatPoints(p.rating.value)}</small>` : ''}`;
+        : `${esc(nomeLiga(p.league, p.division))}${p.rating ? ` <small title="Rating">${formatPoints(p.rating.value)}</small>` : ''}`;
     const partidas = p.matches.length
       ? `<ul class="rk-perfil-partidas">${p.matches
           .map((m) => `<li>${resHtml(m.outcome)}<span>contra <a href="${hrefPerfil(m.opponent)}">${esc(m.opponent)}</a></span><span class="muted">${esc(fmtQuando(m.at))}</span></li>`)
           .join('')}</ul>`
       : '<p class="muted">Nenhuma partida competitiva ainda.</p>';
     main.innerHTML = casca(`<div class="rk-perfil-topo ${p.league === null ? '' : classeLiga(p.league)}">
-        <div class="rk-retrato">${avatarHtml(p.avatar, p.nickname, 'rk-retrato-foto')}${emblemaHtml(p.league, 'rk-retrato-brasao')}</div>
+        <div class="rk-retrato">${avatarHtml(p.avatar, p.nickname, 'rk-retrato-foto')}${emblemaHtml(p.league, 'rk-retrato-brasao', p.division)}</div>
         <div><h1>${esc(p.nickname)}</h1><p class="rk-perfil-liga">${liga}</p>
           ${p.form.length ? `<p class="rk-forma" aria-label="Últimos resultados, do mais antigo para o mais novo">${p.form.map(resHtml).join('')}</p>` : ''}</div>
       </div>

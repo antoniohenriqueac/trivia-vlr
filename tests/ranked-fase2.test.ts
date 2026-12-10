@@ -38,3 +38,18 @@ describe('gráfico do rating', () => {
     expect(graficoRating([1000, 1000])).not.toContain('NaN');
   });
 });
+
+describe('divisões', () => {
+  it('o nome leva a divisão; o Radiante e quem não tem divisão ficam só com a liga', async () => {
+    const { nomeLiga, urlEmblema } = await import('../src/online/ranked');
+    expect(nomeLiga(3, 2)).toBe('Ouro 2');
+    expect(nomeLiga(3)).toBe('Ouro');
+    expect(nomeLiga(8, 1)).toBe('Radiante');
+    expect(nomeLiga(3, 9)).toBe('Ouro');
+    expect(nomeLiga(null, 2)).toBe('Sem liga');
+    expect(urlEmblema(3, 2)).toMatch(/ranked\/ligas\/ouro-2\.webp$/);
+    expect(urlEmblema(3)).toMatch(/ranked\/ligas\/ouro\.webp$/);
+    expect(urlEmblema(8, 1)).toMatch(/ranked\/ligas\/radiante\.webp$/);
+    expect(urlEmblema(null, 1)).toMatch(/sem-liga\.webp$/);
+  });
+});

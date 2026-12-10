@@ -332,9 +332,10 @@ describe('fila e partida ranked', () => {
     await closeRankedWeek(db.db, semana, clock);
     const ma = (await call('GET', '/api/ranked/me', { token: a.token })).json;
     expect(ma.week.from).toBe('2026-12-07');
-    expect(ma).toMatchObject({ league: 3, last: { week: semana, league: 2, result: 'subiu', newLeague: 3, position: 1, size: 2, points: 60 }, lastMatch: null });
+    // Grupo de 2: uma vaga de subida, de uma divisão (Prata 1 para Prata 2).
+    expect(ma).toMatchObject({ league: 2, division: 2, last: { week: semana, league: 2, division: 1, result: 'subiu', newLeague: 2, newDivision: 2, position: 1, size: 2, points: 60 }, lastMatch: null });
     const mb = (await call('GET', '/api/ranked/me', { token: b.token })).json;
-    expect(mb.last).toMatchObject({ result: 'ficou', newLeague: 2, position: 2, size: 2, points: 20 });
+    expect(mb.last).toMatchObject({ result: 'ficou', newLeague: 2, newDivision: 1, position: 2, size: 2, points: 20 });
   });
 
   it('quem não aparece na sala em 30 s perde; se ninguém aparece, ninguém ganha', async () => {
@@ -393,9 +394,9 @@ describe('ranking das ligas', () => {
     expect(r.status).toBe(200);
     expect(r.json).toMatchObject({ week: '2026-11-30', league: 3, total: 3, counts: [0, 0, 1, 3, 0, 0, 0, 0, 1] });
     expect(r.json.rows).toEqual([
-      { rank: 1, nickname: 'Ouro Forte', avatar: null, points: 90, games: 4, wins: 4 },
-      { rank: 2, nickname: 'Ouro Medio', avatar: null, points: 90, games: 5, wins: 3 },
-      { rank: 3, nickname: 'Ouro Parado', avatar: null, points: 0, games: 0, wins: 0 },
+      { rank: 1, nickname: 'Ouro Forte', avatar: null, division: 1, points: 90, games: 4, wins: 4 },
+      { rank: 2, nickname: 'Ouro Medio', avatar: null, division: 1, points: 90, games: 5, wins: 3 },
+      { rank: 3, nickname: 'Ouro Parado', avatar: null, division: 1, points: 0, games: 0, wins: 0 },
     ]);
     // O rating não sai na resposta.
     expect(JSON.stringify(r.json)).not.toMatch(/rating|1300/);
@@ -411,8 +412,8 @@ describe('ranking das ligas', () => {
     expect(r.json).toEqual({
       visibleFrom: 3,
       rows: [
-        { rank: 1, nickname: 'Ouro Alto', avatar: null, league: 3, rating: 1300, games: 20, wins: 0 },
-        { rank: 2, nickname: 'Platina Baixa', avatar: null, league: 4, rating: 1100, games: 20, wins: 0 },
+        { rank: 1, nickname: 'Ouro Alto', avatar: null, league: 3, division: 1, rating: 1300, games: 20, wins: 0 },
+        { rank: 2, nickname: 'Platina Baixa', avatar: null, league: 4, division: 1, rating: 1100, games: 20, wins: 0 },
       ],
     });
   });

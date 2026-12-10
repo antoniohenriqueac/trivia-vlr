@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fimDaSemana } from '../src/core/leagues';
 import { duelStandings, insertLiveResults, insertPlayer } from '../src/db';
-import { applyRankedMatch, closePendingRankedWeeks, closeRankedWeek, ensureEntry, entryOf, groupRows, rankedHistory, rankedOutcomes, rankedPlayer, recentSeen } from '../src/ranked/store';
+import { applyRankedMatch, avatarOf, insertLink, setAvatarHidden, setLinkAvatar, closePendingRankedWeeks, closeRankedWeek, ensureEntry, entryOf, groupRows, rankedHistory, rankedOutcomes, rankedPlayer, recentSeen } from '../src/ranked/store';
 import { createTestDb } from './d1-sqlite';
 
 /** Rating, md3, pontos da semana, grupos e virada — no SQLite de verdade, com as migrations reais. */
@@ -134,32 +134,71 @@ describe('virada da semana', () => {
     expect(await closePendingRankedWeeks(t.db, new Date(fim - 1))).toEqual([]);
   });
 
-  it('top 3 sobe (o 1º, duas ligas), últimos 3 caem, o resto fica; rodar de novo não muda nada', async () => {
-    const ids = await semanaCom(20, 3);
+  it('os 2 primeiros sobem duas divisões, do 3º ao 5º sobem uma, os 2 últimos caem uma; rodar de novo não muda nada', async () => {
+    const ids = await semanaCom(20, 3); // todos no Ouro 1
+    // O 3º já estava no Ouro 3: subir uma divisão o leva ao Platina 1.
+    t.raw.prepare('UPDATE ranked_players SET division = 3 WHERE player_id = ?').run(ids[2]);
+    t.raw.prepare('UPDATE ranked_entries SET division = 3 WHERE player_id = ?').run(ids[2]);
     expect(await closePendingRankedWeeks(t.db, new Date(fim))).toEqual([WEEK]);
-    const liga = async (id: string) => (await rankedPlayer(t.db, id)).league;
-    expect(await Promise.all(ids.slice(0, 3).map(liga))).toEqual([5, 4, 4]);
-    expect(await Promise.all(ids.slice(17).map(liga))).toEqual([2, 2, 2]);
-    expect(await liga(ids[10])).toBe(3);
-    expect(await entryOf(t.db, WEEK, ids[0])).toMatchObject({ result: 'subiu', newLeague: 5 });
-    expect(await entryOf(t.db, WEEK, ids[19])).toMatchObject({ result: 'caiu', newLeague: 2 });
+    const onde = async (id: string) => {
+      const p = await rankedPlayer(t.db, id);
+      return [p.league, p.division];
+    };
+    expect(await Promise.all(ids.slice(0, 6).map(onde))).toEqual([[3, 3], [3, 3], [4, 1], [3, 2], [3, 2], [3, 1]]);
+    expect(await Promise.all(ids.slice(17).map(onde))).toEqual([[3, 1], [2, 3], [2, 3]]);
+    expect(await entryOf(t.db, WEEK, ids[0])).toMatchObject({ result: 'subiu', league: 3, division: 1, newLeague: 3, newDivision: 3 });
+    expect(await entryOf(t.db, WEEK, ids[2])).toMatchObject({ result: 'subiu', division: 3, newLeague: 4, newDivision: 1 });
+    expect(await entryOf(t.db, WEEK, ids[19])).toMatchObject({ result: 'caiu', newLeague: 2, newDivision: 3 });
+    expect(await entryOf(t.db, WEEK, ids[10])).toMatchObject({ result: 'ficou', newLeague: 3, newDivision: 1 });
     expect(await closePendingRankedWeeks(t.db, new Date(fim + 1000))).toEqual([]);
     expect(await closeRankedWeek(t.db, WEEK, fim + 2000)).toMatchObject({ closed: false });
-    expect(await liga(ids[0])).toBe(5);
+    expect(await onde(ids[0])).toEqual([3, 3]);
   });
 
-  it('quem tinha liga e não jogou na semana cai uma; Ferro e recém-colocados ficam', async () => {
+  it('a entrada da semana guarda a divisão que o jogador tinha', async () => {
+    const id = await jogador('div');
+    colocar(id, 4);
+    t.raw.prepare('UPDATE ranked_players SET division = 2 WHERE player_id = ?').run(id);
+    expect(await ensureEntry(t.db, WEEK, id, 4)).toMatchObject({ league: 4, division: 2 });
+  });
+
+  it('quem tinha liga e não jogou na semana cai uma divisão; Ferro 1 e recém-colocados ficam', async () => {
     await semanaCom(8, 3);
     const parado = await jogador('parado');
+    const parado3 = await jogador('parado3');
+    const ferro2 = await jogador('ferro2');
+    colocar(parado3, 5);
+    colocar(ferro2, 0);
+    t.raw.prepare('UPDATE ranked_players SET division = 3 WHERE player_id = ?').run(parado3);
+    t.raw.prepare('UPDATE ranked_players SET division = 2 WHERE player_id = ?').run(ferro2);
     const ferro = await jogador('ferro');
     const novo = await jogador('novo');
     colocar(parado, 5);
     colocar(ferro, 0);
     colocar(novo, 2, 1000, T); // colocado no meio da semana
     await closePendingRankedWeeks(t.db, new Date(fim));
-    expect((await rankedPlayer(t.db, parado)).league).toBe(4);
-    expect((await rankedPlayer(t.db, ferro)).league).toBe(0);
+    // Da divisão 1, cai para a 3 da liga de baixo; da 3, para a 2 da mesma liga.
+    expect(await rankedPlayer(t.db, parado)).toMatchObject({ league: 4, division: 3 });
+    expect(await rankedPlayer(t.db, parado3)).toMatchObject({ league: 5, division: 2 });
+    expect(await rankedPlayer(t.db, ferro2)).toMatchObject({ league: 0, division: 1 });
+    expect(await rankedPlayer(t.db, ferro)).toMatchObject({ league: 0, division: 1 });
     expect((await rankedPlayer(t.db, novo)).league).toBe(2);
+  });
+});
+
+describe('foto de perfil', () => {
+  it('com Discord e Google vinculados, vale a foto atualizada por último; escondida, não aparece', async () => {
+    const id = await jogador('foto');
+    await insertLink(t.db, { playerId: id, provider: 'discord', externalId: '111111', name: 'd', now: T });
+    await insertLink(t.db, { playerId: id, provider: 'google', externalId: 'g-1', name: 'g', now: T });
+    expect(await avatarOf(t.db, id)).toEqual({ url: null, hidden: false, has: false });
+    await setLinkAvatar(t.db, 'discord', '111111', 'https://cdn.discordapp.com/avatars/111111/a.png', T);
+    await setLinkAvatar(t.db, 'google', 'g-1', 'https://lh3.googleusercontent.com/a/x', T + 1000);
+    expect((await avatarOf(t.db, id)).url).toBe('https://lh3.googleusercontent.com/a/x');
+    await setLinkAvatar(t.db, 'discord', '111111', 'https://cdn.discordapp.com/avatars/111111/b.png', T + 2000);
+    expect((await avatarOf(t.db, id)).url).toBe('https://cdn.discordapp.com/avatars/111111/b.png');
+    await setAvatarHidden(t.db, id, true);
+    expect(await avatarOf(t.db, id)).toEqual({ url: null, hidden: true, has: true });
   });
 });
 
