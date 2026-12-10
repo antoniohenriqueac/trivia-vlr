@@ -25,6 +25,8 @@
   --t-comum: #5ddb94;
   --t-miss: #3a4152;
 
+  /* Largura máxima da página (topo, barra do jogo e conteúdo alinham por ela). */
+  --page: 1280px;
   --r: 16px;
   --r-lg: 22px;
   --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -78,7 +80,7 @@ p { margin: 0 0 0.8rem; }
 .topbar {
   position: sticky; top: 0; z-index: 10;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 12px max(16px, calc((100vw - 960px) / 2));
+  padding: 12px max(16px, calc((100vw - var(--page)) / 2));
   background: rgba(11, 13, 18, 0.94);
   backdrop-filter: saturate(160%) blur(14px);
   -webkit-backdrop-filter: saturate(160%) blur(14px);
@@ -100,7 +102,7 @@ p { margin: 0 0 0.8rem; }
 .nav a:hover { color: var(--text); }
 .nav a[aria-current] { color: var(--text); background: var(--surface-3); }
 
-main { flex: 1; width: 100%; max-width: 960px; margin: 0 auto; padding: 24px 16px 40px; outline: none; }
+main { flex: 1; width: 100%; max-width: var(--page); margin: 0 auto; padding: 24px 16px 40px; outline: none; }
 
 /* ---------- superfícies ---------- */
 .card {
@@ -691,7 +693,7 @@ main { flex: 1; width: 100%; max-width: 960px; margin: 0 auto; padding: 24px 16p
 .subnav { width: 100%; border-bottom: 1px solid var(--line); background: rgba(11, 13, 18, 0.5); }
 .subnav[hidden] { display: none; }
 .subnav-in {
-  display: flex; align-items: center; gap: 6px 14px; padding: 8px max(16px, calc((100vw - 960px) / 2));
+  display: flex; align-items: center; gap: 6px 14px; padding: 8px max(16px, calc((100vw - var(--page)) / 2));
   overflow-x: auto; scrollbar-width: none;
 }
 .subnav-in::-webkit-scrollbar { display: none; }
@@ -2339,7 +2341,7 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 /* Em tela larga a barra aberta empurra o site para o lado, em vez de cobrir. */
 @media (min-width: 1240px) {
   body.ab-aberta:not(.overlay) { padding-right: 268px; }
-  body.ab-aberta:not(.overlay) .topbar { padding-left: max(16px, calc((100vw - 268px - 960px) / 2)); padding-right: max(16px, calc((100vw - 268px - 960px) / 2)); }
+  body.ab-aberta:not(.overlay) .topbar { padding-left: max(16px, calc((100vw - 268px - var(--page)) / 2)); padding-right: max(16px, calc((100vw - 268px - var(--page)) / 2)); }
   .ab { box-shadow: none; }
 }
 @media (max-width: 900px) {
