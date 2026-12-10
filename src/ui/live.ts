@@ -873,8 +873,8 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       const last = g.round === g.total - 1;
       return `${head}<h1 class="question small">${esc(p.question)}</h1>
         <div class="live-round">
-          ${duelLine(v!.players[me()].nickname, r.me, !v!.link && r.me.points > r.opp.points)}
-          ${v!.link ? '' : duelLine(oppName(), r.opp, r.opp.points > r.me.points)}
+          ${duelLine(me(), r.me, !v!.link && r.me.points > r.opp.points)}
+          ${v!.link ? '' : duelLine(opp(), r.opp, r.opp.points > r.me.points)}
         </div>
         <p class="live-next">${last ? 'Último round! Calculando o resultado…' : 'Próximo round em <b data-next>6</b> s'}</p>
         ${answersTable(r.answers, r.me.answerId)}`;
@@ -910,10 +910,16 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       <p class="live-pulse" data-oppwait></p>`;
   }
 
-  function duelLine(name: string, side: TriviaSide, won: boolean): string {
+  /** Avatar + apelido de um assento, para as linhas de resultado. */
+  function quemHtml(seat: number): string {
+    const nome = seat === me() ? (v!.players[seat]?.nickname ?? 'Você') : oppName();
+    return `<span class="duel-who">${avatarHtml(v!.avatars?.[seat] ?? null, nome, 'duel-foto')}<span>${esc(nome)}</span></span>`;
+  }
+
+  function duelLine(seat: number, side: TriviaSide, won: boolean): string {
     const a = side.answer;
     return `<div class="duel-line${won ? ' won' : ''}">
-      <span class="duel-who">${esc(name)}</span>
+      ${quemHtml(seat)}
       <span class="duel-ans">${
         a
           ? `${esc(a.name)} ${tierBadge(a.rarity)}${side.usedHint ? ' <span class="chip">💡</span>' : ''}`
@@ -1399,8 +1405,8 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
         .map((r, i) => {
           const p = r.prompt;
           return `<li class="res-row"><div class="res-top"><span class="res-n">${i + 1}</span><span class="res-q">${esc(p.question)}</span></div>
-            ${duelLine(s.players[me()].nickname, r.me, r.me.points > r.opp.points)}
-            ${duelLine(oppName(), r.opp, r.opp.points > r.me.points)}
+            ${duelLine(me(), r.me, r.me.points > r.opp.points)}
+            ${duelLine(opp(), r.opp, r.opp.points > r.me.points)}
             ${answersTable(r.answers, r.me.answerId)}</li>`;
         })
         .join('');
@@ -1413,14 +1419,14 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       const rows = g.me.rodadas
         .map((r, i) => {
           const o = theirs[i];
-          const linha = (nome: string, x: RodadaRevelada | undefined, won: boolean) =>
-            `<div class="duel-line${won ? ' won' : ''}"><span class="duel-who">${esc(nome)}</span>
+          const linha = (seat: number, x: RodadaRevelada | undefined, won: boolean) =>
+            `<div class="duel-line${won ? ' won' : ''}">${quemHtml(seat)}
               <span class="duel-ans">${x ? (x.dist === null ? '<span class="muted">sem palpite</span>' : `a ${x.dist} px`) : '—'}</span>
               <span class="res-pts">${formatPoints(x?.pontos ?? 0)}</span></div>`;
           return `<li class="res-row"><div class="res-top"><span class="res-n">${i + 1}</span>
             <span class="res-q">${esc(nomeExibido(r))} <span class="muted">· ${esc(mapaDe(r.mapa).nome)}</span></span></div>
-            ${linha(s.players[me()].nickname, r, r.pontos > (o?.pontos ?? 0))}
-            ${linha(oppName(), o, (o?.pontos ?? 0) > r.pontos)}</li>`;
+            ${linha(me(), r, r.pontos > (o?.pontos ?? 0))}
+            ${linha(opp(), o, (o?.pontos ?? 0) > r.pontos)}</li>`;
         })
         .join('');
       return `<h2>Foto a foto</h2><ol class="res-list">${rows}</ol>`;
@@ -1445,8 +1451,8 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     const sq = (list: Cor[][]) => list.map((c) => c.map((x) => EMOJI_COR[x]).join('')).join('<br>');
     return `<div class="jd t5 live-t5"><p class="t5-evento">${esc(g.evento)} · ${esc(g.titulo)}</p>
       <h2>A ordem certa</h2><ol class="t5-list t5-resposta">${answer}</ol>
-      <div class="live-sqs"><div><b>${esc(s.players[me()].nickname)}</b><p>${sq(g.me.attempts.map((a) => a.colors)) || '—'}</p></div>
-        <div><b>${esc(oppName())}</b><p>${sq(g.opp.colors) || '—'}</p></div></div></div>`;
+      <div class="live-sqs"><div>${quemHtml(me())}<p>${sq(g.me.attempts.map((a) => a.colors)) || '—'}</p></div>
+        <div>${quemHtml(opp())}<p>${sq(g.opp.colors) || '—'}</p></div></div></div>`;
   }
 
   // ---------------------------------------------------------- eventos

@@ -484,18 +484,20 @@ export function criarDuelo(h: DueloHost) {
   /** Lista rodada a rodada, para a tela de resultado. */
   function resumoHtml(g: DueloView): string {
     if (!g.rodadas.length) return '';
-    const linha = (nome: string, x: Pick<DueloRodada, 'dist' | 'mapaErrado' | 'palpite' | 'pontos'>, won: boolean) =>
-      `<div class="duel-line${won ? ' won' : ''}"><span class="duel-who">${esc(nome)}</span>
+    const linha = (lado: 'me' | 'opp', x: Pick<DueloRodada, 'dist' | 'mapaErrado' | 'palpite' | 'pontos'>, won: boolean) => {
+      const nome = lado === 'me' ? h.meName() : h.oppName();
+      return `<div class="duel-line${won ? ' won' : ''}"><span class="duel-who">${avatarHtml(h.avatarDe?.(lado) ?? null, nome, 'duel-foto')}<span>${esc(nome)}</span></span>
         <span class="duel-ans">${x.palpite ? distTexto(x) : '<span class="muted">sem palpite</span>'}</span>
         <span class="res-pts">${formatPoints(x.pontos)}</span></div>`;
+    };
     const rows = g.rodadas
       .map((r, i) => {
         const dano =
           r.alvo === null ? 'empate' : `${r.alvo === 'opp' ? esc(h.meName()) : esc(h.oppName())} tirou ${formatPoints(r.dano)} (${fmtMult(r.mult)})`;
         return `<li class="res-row"><div class="res-top"><span class="res-n">${i + 1}</span>
           <span class="res-q">${esc(nomeExibido(r))} <span class="muted">· ${esc(mapaDe(r.mapa).nome)}${r.oculto ? ' · mapa escondido' : r.zoom > 1 ? ' · detalhe' : r.foto ? '' : ' · callout'}</span></span></div>
-          ${linha(h.meName(), r, r.pontos > r.opp.pontos)}
-          ${linha(h.oppName(), r.opp, r.opp.pontos > r.pontos)}
+          ${linha('me', r, r.pontos > r.opp.pontos)}
+          ${linha('opp', r.opp, r.opp.pontos > r.pontos)}
           <p class="fine du-res-dano">${dano}</p></li>`;
       })
       .join('');

@@ -427,6 +427,11 @@ main { flex: 1; width: 100%; max-width: 960px; margin: 0 auto; padding: 24px 16p
 }
 .duel-line.won { background: rgba(255, 204, 77, 0.07); border-color: rgba(255, 204, 77, 0.35); }
 .duel-who { color: var(--muted); font-weight: 700; font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.duel-who:has(.duel-foto) { display: flex; align-items: center; gap: 7px; min-width: 0; align-self: center; }
+.duel-who:has(.duel-foto) > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.duel-line:has(.duel-foto) { align-items: center; }
+.rk-avatar.duel-foto { width: 22px; height: 22px; flex: none; font-size: 0.7rem; }
+.live-sqs .duel-who { margin-bottom: 4px; }
 .duel-line .res-pts { color: var(--muted); }
 .duel-line.won .res-pts { color: var(--warn); }
 .steps { margin: 18px 0; }

@@ -3,7 +3,7 @@ import { REGRAS_DUELO, nomeExibido } from '../game/mapas';
 import { formatPoints } from '../game/scoring';
 import { getAccount, onlineEnabled } from '../online/api';
 import { watchRoom, type RoomView } from '../online/live';
-import { hrefPerfil } from '../online/ranked';
+import { avatarHtml, hrefPerfil } from '../online/ranked';
 import { avisoOcultoHtml, placarDueloHtml, relogio as relogioTxt } from './duelo';
 import { esc } from './html';
 import { mapaDe, pistaHtml, pistaInteira, urlAsset } from './mapas';
@@ -45,8 +45,8 @@ export function assistirHtml(v: Vista): string {
     const linhas = g.rodadas
       .map(
         (r, i) => `<li class="res-row"><div class="res-top"><span class="res-n">${i + 1}</span><span class="res-q">${esc(nomeExibido(r))} <span class="muted">· ${esc(mapaDe(r.mapa).nome)}</span></span></div>
-          <div class="duel-line${r.pontos > r.opp.pontos ? ' won' : ''}"><span class="duel-who">${esc(a.nickname)}</span><span class="duel-ans">${distTexto(r)}</span><span class="res-pts">${formatPoints(r.pontos)}</span></div>
-          <div class="duel-line${r.opp.pontos > r.pontos ? ' won' : ''}"><span class="duel-who">${esc(b.nickname)}</span><span class="duel-ans">${distTexto(r.opp)}</span><span class="res-pts">${formatPoints(r.opp.pontos)}</span></div></li>`,
+          <div class="duel-line${r.pontos > r.opp.pontos ? ' won' : ''}"><span class="duel-who">${avatarHtml(v.avatars?.[0] ?? null, a.nickname, 'duel-foto')}<span>${esc(a.nickname)}</span></span><span class="duel-ans">${distTexto(r)}</span><span class="res-pts">${formatPoints(r.pontos)}</span></div>
+          <div class="duel-line${r.opp.pontos > r.pontos ? ' won' : ''}"><span class="duel-who">${avatarHtml(v.avatars?.[1] ?? null, b.nickname, 'duel-foto')}<span>${esc(b.nickname)}</span></span><span class="duel-ans">${distTexto(r.opp)}</span><span class="res-pts">${formatPoints(r.opp.pontos)}</span></div></li>`,
       )
       .join('');
     return `${titulo}<div class="mapas live-mapas duelo">${placarHtml(v, g, null, true)}</div>

@@ -1311,12 +1311,8 @@ function drawMeChip() {
   }
   const liga = ligaGuardada();
   const foto = fotoGuardada();
-  // Sem foto (mas já buscada): o boneco sorteado pelo apelido, o mesmo que os outros veem.
-  const icone = foto !== undefined
-    ? `<span class="me-chip-ret">${avatarHtml(foto, acc.nickname, 'me-chip-foto')}${liga !== undefined ? emblemaHtml(liga, 'me-chip-emb') : ''}</span>`
-    : liga !== undefined
-      ? emblemaHtml(liga, 'me-chip-emblema')
-      : '<span class="me-chip-icon" aria-hidden="true">👤</span>';
+  // Sem foto (ou ainda não buscada): o boneco sorteado pelo apelido, o mesmo que os outros veem.
+  const icone = `<span class="me-chip-ret">${avatarHtml(foto ?? null, acc.nickname, 'me-chip-foto')}${liga !== undefined ? emblemaHtml(liga, 'me-chip-emb') : ''}</span>`;
   chip.innerHTML = `${icone}<span class="me-chip-nick">${esc(acc.nickname)}</span>`;
   if (fotoVelha() && !buscandoFoto) {
     // Busca a foto em segundo plano (no máximo uma vez a cada 12 h); o evento da conta redesenha o botão.
