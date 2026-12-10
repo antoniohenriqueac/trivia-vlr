@@ -10,7 +10,7 @@ import { candidataById, candidatasMapas, dadosMapas, fotoBaseById, fotoById, fot
 import { SLOTS_DETALHE, isEstadoDetalhe, lerDetalhes, marcarDetalhe } from './core/detalhes';
 import { camerasAte, historicoCameras, inicioDoDiaBRT, marcarCamera, sincronizarCameras } from './core/cameras';
 import { MIN_FOTOS_CAMERA_DIARIO } from '../../src/game/mapas';
-import { estadoMapas, normalizarMapas } from '../../src/game/mapas';
+import { estadoMapas, lerOpcoesMapas1x1, normalizarMapas } from '../../src/game/mapas';
 import { validateNickname, withSuffix } from './core/nickname';
 import { checkJogador, checkTop5 } from './core/puzzles';
 import { leaderboardView } from './core/ranking';
@@ -604,13 +604,16 @@ export function createApp(opts: AppOptions = {}) {
     const player = c.get('player');
     if (!player) return err(c, 401, 'crie um apelido antes de desafiar alguém');
     if (!(await writeLimit(c, 'live', 30, 3600))) return err(c, 429, 'muitas salas criadas deste IP, tente mais tarde');
-    const body = (await c.req.json().catch(() => null)) as { mode?: unknown; kind?: unknown } | null;
+    const body = (await c.req.json().catch(() => null)) as { mode?: unknown; kind?: unknown; opts?: unknown } | null;
     if (!isLiveMode(body?.mode)) return err(c, 400, 'modo inválido (trivia, jogador, top5, mapas ou duelo)');
     const kind = body.kind ?? 'live';
     if (!isRoomKind(kind)) return err(c, 400, 'tipo inválido (live ou link)');
+    // Mapas: quem cria escolhe fotos ou callouts e o nível (sem opções, o 1x1 de sempre).
+    const opts = body.mode === 'mapas' ? lerOpcoesMapas1x1(body.opts) : null;
+    if (opts === 'erro') return err(c, 400, 'opções de mapas inválidas');
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = newRoomCode();
-      const r = await roomCall(c, code, 'init', { code, mode: body.mode, kind, player: { playerId: player.id, nickname: player.nickname } });
+      const r = await roomCall(c, code, 'init', { code, mode: body.mode, kind, ...(opts ? { opts } : {}), player: { playerId: player.id, nickname: player.nickname } });
       if (r.status !== 409) return relay(c, r);
     }
     return err(c, 409, 'não deu para criar a sala, tente de novo');

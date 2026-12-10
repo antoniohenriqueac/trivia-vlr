@@ -13,7 +13,8 @@ import {
   type Friend,
   type FriendsList,
 } from '../online/friends';
-import { LIVE_MODES, LIVE_MODE_EMOJI, LIVE_MODE_LABEL, createRoom, isLiveMode, type LiveMode } from '../online/live';
+import { ESCOLHAS_MAPAS_1X1, lerOpcoesMapas1x1, type OpcoesMapas1x1 } from '../game/mapas';
+import { LIVE_MODES, LIVE_MODE_EMOJI, LIVE_MODE_LABEL, createRoom, isLiveMode, rotuloModo, type LiveMode } from '../online/live';
 import { CONVITE_EVENT, copiarLinkDeConvite, linkDeConvite } from '../online/convite';
 import { avatarHtml, emblemaHtml, fmtQuando, hrefPerfil } from '../online/ranked';
 import { esc } from './html';
@@ -48,7 +49,21 @@ export function statusAmigo(f: Friend, now = Date.now()): string {
   return f.lastSeen ? `visto ${fmtQuando(f.lastSeen, now)}` : 'offline';
 }
 
-export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; aviso?: string; meuNick: string }): string {
+/** O que diferencia os dois jogos de mapa no menu de chamar. */
+const DICA_JOGO: Partial<Record<LiveMode, string>> = { mapas: 'pontos · você escolhe fotos ou callouts e o nível', duelo: 'vida e dano · a regra do competitivo' };
+
+/** Mapas: fotos ou callouts, e o nível (um clique já cria a sala). */
+function escolhaMapasHtml(para: string): string {
+  const grupo = (v: 'foto' | 'nome', titulo: string) =>
+    `<p class="ab-jogos-tit">${titulo}</p>${ESCOLHAS_MAPAS_1X1.filter((e) => e.variante === v)
+      .map((e) => `<button type="button" class="btn small" data-ab-jogo="mapas" data-ab-var="${e.variante}" data-ab-dif="${e.dificuldade}" data-ab-para="${esc(para)}"><b>${esc(e.nome)}</b> <small>${esc(e.desc)}</small></button>`)
+      .join('')}`;
+  return `<div class="ab-jogos" role="group" aria-label="Mapas com ${esc(para)}: fotos ou callouts, e qual nível?">
+      ${grupo('foto', '📷 Fotos')}${grupo('nome', '🏷️ Callouts')}
+      <button type="button" class="btn small ghost" data-ab-voltar>← Outros jogos</button></div>`;
+}
+
+export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; mapas?: boolean; aviso?: string; meuNick: string }): string {
   const amigos = l ? ordemDaBarra(l.friends) : [];
   const online = amigos.filter((f) => f.online).length;
   const convites = (l?.invites ?? [])
@@ -70,9 +85,12 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
   const linha = (f: Friend) => {
     const menu =
       o.chamando === f.nickname
-        ? `<div class="ab-jogos" role="group" aria-label="Chamar ${esc(f.nickname)} para qual jogo?">${LIVE_MODES.map(
-            (m) => `<button type="button" class="btn small" data-ab-jogo="${m}" data-ab-para="${esc(f.nickname)}">${LIVE_MODE_EMOJI[m]} ${esc(LIVE_MODE_LABEL[m])}</button>`,
-          ).join('')}</div>`
+        ? o.mapas
+          ? escolhaMapasHtml(f.nickname)
+          : `<div class="ab-jogos" role="group" aria-label="Chamar ${esc(f.nickname)} para qual jogo?">${LIVE_MODES.map(
+              (m) =>
+                `<button type="button" class="btn small" data-ab-jogo="${m}" data-ab-para="${esc(f.nickname)}">${LIVE_MODE_EMOJI[m]} ${esc(LIVE_MODE_LABEL[m])}${DICA_JOGO[m] ? ` <small>${esc(DICA_JOGO[m]!)}</small>` : ''}</button>`,
+            ).join('')}</div>`
         : '';
     return `<li class="ab-amigo${f.online ? ' ab-online' : ''}">
         <a class="ab-foto" href="${hrefPerfil(f.nickname)}" title="Ver o perfil de ${esc(f.nickname)}">${avatarHtml(f.avatar, f.nickname)}<i class="ab-ponto" aria-hidden="true"></i></a>
@@ -119,6 +137,8 @@ export function iniciarBarraAmigos() {
 
   let lista: FriendsList | null = null;
   let chamando: string | null = null;
+  /** No menu de chamar: o jogador clicou em Mapas e está escolhendo fotos/callouts e o nível. */
+  let escolhendoMapas = false;
   let aviso = '';
   let batidaMs = 60_000;
   let tBatida: number | undefined;
@@ -157,7 +177,7 @@ export function iniciarBarraAmigos() {
     if (!aberta) return;
     // Não redesenha por cima de quem está digitando o apelido.
     const digitando = document.activeElement instanceof HTMLInputElement && barra.contains(document.activeElement) ? document.activeElement.value : null;
-    barra.innerHTML = barraHtml(lista, { chamando, aviso, meuNick: getAccount()!.nickname });
+    barra.innerHTML = barraHtml(lista, { chamando, mapas: escolhendoMapas, aviso, meuNick: getAccount()!.nickname });
     if (digitando !== null) {
       const inp = barra.querySelector<HTMLInputElement>('[data-ab-form] input');
       if (inp) {
@@ -234,25 +254,42 @@ export function iniciarBarraAmigos() {
     if ('abFechar' in d) {
       aberta = false;
       chamando = null;
+      escolhendoMapas = false;
       guardar();
       return draw();
     }
     if (d.abChamar) {
       chamando = chamando === d.abChamar ? null : d.abChamar;
+      escolhendoMapas = false;
+      return draw();
+    }
+    if ('abVoltar' in d) {
+      escolhendoMapas = false;
       return draw();
     }
     if (d.abJogo && d.abPara) {
       const modo = d.abJogo as LiveMode;
+      // Mapas: antes de criar a sala, fotos ou callouts e o nível.
+      let opts: OpcoesMapas1x1 | null = null;
+      if (modo === 'mapas') {
+        const o = lerOpcoesMapas1x1(d.abVar ? { variante: d.abVar, dificuldade: d.abDif } : undefined);
+        if (!o || o === 'erro') {
+          escolhendoMapas = true;
+          return draw();
+        }
+        opts = o;
+      }
       barra.querySelectorAll<HTMLButtonElement>('[data-ab-jogo]').forEach((x) => (x.disabled = true));
       fb('Criando a sala…');
-      const sala = await createRoom(modo);
+      const sala = await createRoom(modo, 'live', opts);
       if (!sala.ok) {
         draw();
         return erro(sala);
       }
       const c = await inviteFriend(d.abPara, sala.data.code, modo);
       chamando = null;
-      aviso = c.ok ? `Convite enviado para ${esc(d.abPara)}. Esperando ele entrar…` : '';
+      escolhendoMapas = false;
+      aviso = c.ok ? `Convite de ${esc(rotuloModo(modo, opts))} enviado para ${esc(d.abPara)}. Esperando ele entrar…` : '';
       draw();
       if (!c.ok) erro(c);
       location.hash = `#/1x1/${sala.data.code}`;

@@ -957,7 +957,7 @@ main { flex: 1; width: 100%; max-width: 960px; margin: 0 auto; padding: 24px 16p
 .cv-topo { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
 .cv-topo h1 { margin: 0; }
 .cv-topo .lead { margin: 4px 0 0; }
-.cv-foto { width: 84px; height: 84px; border-radius: 50%; flex: none; }
+.rk-avatar.cv-foto { width: 84px; height: 84px; border-radius: 50%; flex: none; font-size: 2rem; }
 .nm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
 .nm-card {
   display: flex; flex-direction: column; gap: 4px; padding: 16px 18px;
@@ -2033,7 +2033,14 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .ab-liga { width: 22px; height: 22px; }
 .ab-chamar { min-height: 28px !important; padding: 3px 9px !important; font-size: 0.76rem !important; }
 .ab-jogos { grid-column: 1 / -1; display: grid; gap: 4px; padding: 4px 0 6px; }
-.ab-jogos .btn { justify-content: flex-start; text-align: left; }
+.ab-jogos .btn { justify-content: flex-start; text-align: left; flex-wrap: wrap; gap: 2px 6px; }
+.ab-jogos .btn small { font-size: 0.7rem; font-weight: 400; color: var(--muted); }
+.ab-jogos-tit { margin: 6px 0 0; font-size: 0.74rem; font-weight: 700; color: var(--muted); }
+.live-mp-escolha { display: grid; gap: 16px; margin-top: 12px; }
+.live-mp-tit { margin: 0 0 8px; font-weight: 700; }
+.live-mp-botoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
+.live-mp-btn { flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; height: auto; padding: 10px 14px; }
+.live-mp-btn small { font-weight: 400; color: var(--muted); }
 .ab-vazio { margin: 6px 2px; font-size: 0.84rem; color: var(--muted); }
 .ab-fim { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .ab-form { display: flex; gap: 6px; }

@@ -159,6 +159,8 @@ export interface RoomState {
   rankedDeadline?: number;
   /** Ranked: liga de cada assento quando a sala foi criada (null = na colocação). */
   leagues?: (number | null)[];
+  /** Opções do modo, escolhidas por quem criou a sala (hoje só o Mapas tem: fotos/callouts e nível). Valem também na revanche. */
+  opts?: unknown;
 }
 
 export const isLink = (s: RoomState) => s.kind === 'link';
@@ -179,7 +181,7 @@ export interface LiveRules<G = any> {
    * as diárias ficam de fora (padrão: a largada e 1 dia — ao vivo). `evitar`: itens que os
    * jogadores viram há pouco (só o duelo ranked usa).
    */
-  create(ctx: { seed: string; startsAt: number; seats: number; cal?: Calendar | null; pickAt?: number; horizonDays?: number; evitar?: string[] }): G;
+  create(ctx: { seed: string; startsAt: number; seats: number; cal?: Calendar | null; pickAt?: number; horizonDays?: number; evitar?: string[]; opts?: unknown }): G;
   /**
    * Desafio por link: junta os jogos solo dos dois assentos num jogo de 2 assentos, com o
    * relógio do assento `base` (para reaproveitar `view`). `null` = ainda não começou.
@@ -213,6 +215,7 @@ export function newRoom(
   host: { playerId: string; nickname: string; ticketHash: string },
   now: number,
   kind: RoomKind = 'live',
+  opts?: unknown,
 ): RoomState {
   const s: RoomState = {
     v: 1,
@@ -228,6 +231,7 @@ export function newRoom(
     result: null,
     rematch: [],
   };
+  if (opts !== undefined && opts !== null) s.opts = opts;
   if (kind === 'link') {
     s.kind = 'link';
     s.solo = [pendingSolo()];
@@ -317,7 +321,7 @@ export function setReady(s: RoomState, seat: number, ready: boolean, now: number
     // Largada sincronizada: o jogo é sorteado agora e começa para os dois no mesmo instante.
     s.phase = 'ready';
     s.startsAt = now + COUNTDOWN_MS;
-    s.game = rules[s.mode].create({ seed: matchId(s), startsAt: s.startsAt, seats: 2, cal, evitar: s.evitar });
+    s.game = rules[s.mode].create({ seed: matchId(s), startsAt: s.startsAt, seats: 2, cal, evitar: s.evitar, opts: s.opts });
     s.result = null;
   }
   return { ok: true, changed: true };
@@ -532,6 +536,8 @@ export interface RoomView {
   ranked?: boolean;
   /** Ranked: liga de cada assento (null = na colocação). */
   leagues?: (number | null)[];
+  /** Opções do modo escolhidas por quem criou a sala (Mapas: fotos/callouts e nível). */
+  opts?: unknown;
   /** Só no desafio por link: prazo e situação de cada um (sem spoiler). */
   link?: { expiresAt: number; me: SoloView; opp: SoloView | null };
 }
@@ -568,6 +574,7 @@ export function view(s: RoomState, seat: number, now: number, rules: Registry): 
       : null,
     rematch: s.rematch,
     kind: 'live',
+    ...(s.opts ? { opts: s.opts } : {}),
     ...(s.ranked ? { ranked: true, leagues: s.leagues ?? [null, null] } : {}),
   };
 }
@@ -586,7 +593,7 @@ export function startSolo(s: RoomState, seat: number, now: number, rules: Regist
   p.status = 'countdown';
   p.startsAt = now + COUNTDOWN_MS;
   // Mesma semente e mesma data de sorteio para os dois: o mesmo desafio, em qualquer dia do prazo.
-  p.game = rules[s.mode].create({ seed: matchId(s), startsAt: p.startsAt, seats: 1, cal, pickAt: s.matchAt, horizonDays: LINK_HORIZON_DAYS });
+  p.game = rules[s.mode].create({ seed: matchId(s), startsAt: p.startsAt, seats: 1, cal, pickAt: s.matchAt, horizonDays: LINK_HORIZON_DAYS, opts: s.opts });
   s.updatedAt = now;
   return { ok: true, changed: true };
 }
@@ -733,6 +740,7 @@ function viewLink(s: RoomState, seat: number, now: number, rules: Registry): Roo
       : null,
     rematch: [],
     kind: 'link',
+    ...(s.opts ? { opts: s.opts } : {}),
     link: {
       expiresAt: finished ? s.updatedAt + LINK_TTL_MS : linkDeadline(s),
       me: soloView(r, mine, now),
