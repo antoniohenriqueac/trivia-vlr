@@ -321,16 +321,11 @@ export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug
 
   main.innerHTML = `<section class="card">
     <p class="eyebrow">${tab.duel ? 'Ranking do 1x1' : 'Ranking das diárias'}</p>
-    <h1>🏆 Ranking</h1>
-    <p class="lead rk-lead">${
-      tab.duel
-        ? 'As vitórias nas partidas 1x1 contra amigos. É só jogar com um apelido que você entra — sem elo, sem liga.'
-        : 'Os pontos dos jogos do dia. É só jogar a diária com um apelido que você entra — sem elo, sem liga.'
-    }</p>
+    <div class="rk-topo"><h1>🏆 Ranking</h1>
+    <details class="rk-info"><summary>Como funciona</summary>
+      <p class="fine">${tab.duel ? 'As vitórias nas partidas 1x1 contra amigos.' : 'Os pontos dos jogos do dia.'} É só jogar com um apelido que você entra — sem elo, sem liga. ${esc(explain)}${tab.duel ? ' <a href="#/1x1">Desafiar alguém →</a>' : ' Só as diárias contam — modo livre, ilimitado, arquivo e categoria ficam de fora.'}</p></details></div>
     ${tipoHtml}
     <div class="rk-filtros">${jogoHtml}${perHtml}</div>
-    <details class="rk-info"><summary>Como funciona este ranking</summary>
-      <p class="fine">${esc(explain)}${tab.duel ? ' <a href="#/1x1">Desafiar alguém →</a>' : ' Só as diárias contam — modo livre, ilimitado, arquivo e categoria ficam de fora.'}</p></details>
     <div data-rk-account></div>
     <div data-rk-board aria-live="polite"><p class="muted">Carregando…</p></div>
     ${tab.mode === 'mapas_daily' ? '<p class="fine">Tem também o <a href="#/mapas/semanal">🏆 Desafio semanal de mapas</a>, com ranking próprio (fora do Geral).</p>' : ''}
@@ -349,9 +344,9 @@ export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug
     const acc = getAccount();
     accountBox.innerHTML = acc
       ? `<div class="rk-me">
-          <p class="fine">Você joga como <b data-rk-me-nick>${esc(acc.nickname)}</b>.
-            <button class="link-btn" type="button" data-rk-rename aria-expanded="false" aria-controls="rk-rename">Trocar apelido</button>
-            · <a href="#/conta">Minha conta e chave de acesso</a></p>
+          <p class="fine rk-eu"><b data-rk-me-nick>${esc(acc.nickname)}</b><span class="rk-eu-pos" data-rk-me-pos></span>
+            <span class="rk-eu-acoes"><button class="link-btn" type="button" data-rk-rename aria-expanded="false" aria-controls="rk-rename">Trocar apelido</button>
+            · <a href="#/conta">Conta</a></span></p>
           <div id="rk-rename" hidden>${renameForm(acc.nickname)}</div>
         </div>`
       : `<div class="rk-panel"><p class="rk-title">Entre no ranking</p>
@@ -359,12 +354,21 @@ export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug
           ${nickForm('rk-nick-page', 'Criar apelido')}</div>`;
     wireNickForm(accountBox, () => {
       drawAccount();
-      void load();
+      void load().then(posNaFaixa);
     });
     wireRenameForm(accountBox, () => {
       drawAccount();
-      void load();
+      void load().then(posNaFaixa);
     });
+  };
+
+  /** A posição de quem está logado sobe para a faixa do apelido (uma linha só, em vez de duas). */
+  const posNaFaixa = () => {
+    const pos = accountBox.querySelector<HTMLElement>('[data-rk-me-pos]');
+    const mine = board.querySelector<HTMLElement>('[data-rk-mine]');
+    if (!pos || !mine) return;
+    pos.innerHTML = mine.innerHTML;
+    mine.remove();
   };
 
   const load = async () => {
@@ -394,7 +398,7 @@ export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug
   };
 
   drawAccount();
-  void load();
+  void load().then(posNaFaixa);
   return () => {
     alive = false;
   };
@@ -407,17 +411,17 @@ function renderBoard(b: Leaderboard): string {
   }
   const meOutside = b.me && !b.entries.some((e) => e.me) ? `<li class="rk-gap" aria-hidden="true">…</li>${row(b.me)}` : '';
   const mine = b.me
-    ? `<p class="rk-mine">Sua posição: <b>#${b.me.rank}</b> de ${formatPoints(b.totalPlayers)} · ${formatPoints(b.me.score)} pts</p>`
+    ? `<p class="rk-mine" data-rk-mine><b>#${b.me.rank}</b> de ${formatPoints(b.totalPlayers)} · ${formatPoints(b.me.score)} pts</p>`
     : getAccount()
-      ? '<p class="fine">Você ainda não pontuou neste período.</p>'
+      ? '<p class="rk-mine" data-rk-mine>sem pontos neste período</p>'
       : '';
   return `${mine}
-    <p class="fine">${esc(range)} · ${formatPoints(b.totalPlayers)} jogador${b.totalPlayers === 1 ? '' : 'es'}${
+    <p class="fine rk-meta">${b.from === b.to ? '' : `${esc(range)} · `}${formatPoints(b.totalPlayers)} jogador${b.totalPlayers === 1 ? '' : 'es'}${
       !b.provisional
         ? ''
-        : b.mode === 'jogador_do_dia' || b.mode === 'top5' || b.mode === 'mapas_daily'
-          ? ' · parcial (o dia ainda está aberto)'
-          : ' · parcial (a raridade real da Trivia muda até o dia fechar)'
+        : ` · <span class="rk-parcial" title="${
+            b.mode === 'jogador_do_dia' || b.mode === 'top5' || b.mode === 'mapas_daily' ? 'O dia ainda está aberto' : 'A raridade real da Trivia muda até o dia fechar'
+          }">parcial</span>`
     }</p>
     <ol class="rk-list">${b.entries.map(row).join('')}${meOutside}</ol>`;
 }
@@ -440,9 +444,9 @@ function renderDuelBoard(b: DuelBoard): string {
   }
   const meOutside = b.me && !b.entries.some((e) => e.me) ? `<li class="rk-gap" aria-hidden="true">…</li>${duelRow(b.me)}` : '';
   const mine = b.me
-    ? `<p class="rk-mine">Sua posição: <b>#${b.me.rank}</b> de ${formatPoints(b.totalPlayers)} · ${b.me.wins} vitória${b.me.wins === 1 ? '' : 's'} em ${b.me.played} partida${b.me.played === 1 ? '' : 's'}</p>`
+    ? `<p class="rk-mine" data-rk-mine><b>#${b.me.rank}</b> de ${formatPoints(b.totalPlayers)} · ${b.me.wins} vitória${b.me.wins === 1 ? '' : 's'} em ${b.me.played} partida${b.me.played === 1 ? '' : 's'}</p>`
     : '';
   return `${mine}
-    <p class="fine">${esc(range)} · ${formatPoints(b.totalPlayers)} jogador${b.totalPlayers === 1 ? '' : 'es'}</p>
+    <p class="fine rk-meta">${b.from === b.to ? '' : `${esc(range)} · `}${formatPoints(b.totalPlayers)} jogador${b.totalPlayers === 1 ? '' : 'es'}</p>
     <ol class="rk-list">${b.entries.map(duelRow).join('')}${meOutside}</ol>`;
 }

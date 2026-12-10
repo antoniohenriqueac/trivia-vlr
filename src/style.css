@@ -2500,4 +2500,19 @@ svg.rk-avatar { display: inline-block; vertical-align: middle; }
 .rk-info summary::after { content: '▾'; font-size: 0.75rem; transition: transform 0.15s; }
 .rk-info[open] summary::after { transform: rotate(180deg); }
 .rk-info summary:hover { color: var(--text); border-color: var(--line-strong); }
+/* Ranking enxuto: o "Como funciona" mora na linha dos filtros e a faixa de quem está logado é uma linha só. */
+.rk-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 0.6rem; }
+.rk-topo h1 { margin: 0; }
+.rk-topo .rk-info { margin: 0 0 0 auto; }
+.rk-topo .rk-info[open] { flex-basis: 100%; text-align: right; }
+.rk-topo .rk-info[open] p { text-align: left; }
+.rk-eu { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 12px 0 0; padding: 9px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; }
+.rk-eu > b { color: var(--text); font: 700 1rem var(--display); }
+.rk-eu-pos b { color: var(--text); }
+.rk-eu-pos:empty { display: none; }
+.rk-eu-acoes { margin-left: auto; font-size: 0.8rem; color: var(--faint); }
+.rk-eu-acoes .link-btn, .rk-eu-acoes a { margin: 0; color: var(--faint); font-weight: 600; text-decoration: none; }
+.rk-eu-acoes .link-btn:hover, .rk-eu-acoes a:hover { color: var(--text); text-decoration: underline; }
+.rk-meta { margin: 12px 2px 0; }
+.rk-parcial { border-bottom: 1px dotted currentColor; cursor: help; }
 .rk-info > p { margin: 8px 0 0; }
