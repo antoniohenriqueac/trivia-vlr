@@ -1719,6 +1719,8 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .det-slots { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
 .det-slot-atual { border-color: var(--warn); }
 .det-lista { display: flex; flex-wrap: wrap; gap: 6px; }
+.det-sit { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.det-sit b { opacity: 0.75; font-weight: 600; margin-left: 2px; }
 .det-slots-baixo { margin: 10px 0 4px; max-height: 120px; overflow-y: auto; }
 .adm-abas { display: flex; flex-wrap: wrap; gap: 8px; max-width: 1100px; margin: 0 auto 12px; }
 .det-pt { position: absolute; transform: translate(-50%, -50%); min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; border: 2px solid #fff; background: #5ddb94; color: #03130c; font: 700 0.72rem/1 var(--font); cursor: pointer; box-shadow: 0 0 0 1px #000; }
