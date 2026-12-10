@@ -1,5 +1,5 @@
 import { APRESSA_MS, RODADA_DUELO_MS, contaDuelo, fmtMult } from '../game/duelo';
-import { meioPlacarHtml, multPlacarHtml, painelPlacarHtml, relogio } from './duelo';
+import { avisoOcultoHtml, meioPlacarHtml, multPlacarHtml, painelPlacarHtml, relogio } from './duelo';
 import { duplaDe, parceiroDe, type DuplasPalpite, type DuplasRodada, type DuplasView } from '../game/duplas';
 import { REGRAS_DUELO, nomeExibido, type Ponto } from '../game/mapas';
 import { formatPoints } from '../game/scoring';
@@ -421,7 +421,7 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
       const golpe = r.alvo === null ? 'Empate na rodada: ninguém perde vida.' : r.alvo === minha ? `A outra dupla tirou <b>${formatPoints(r.dano)}</b> da vida de vocês` : `Vocês tiraram <b>${formatPoints(r.dano)}</b> de vida da outra dupla`;
       const linha = (seat: number) =>
         `<p class="mp-revela-num${r.melhor[duplaDe(seat)] === seat ? ' dp-melhor' : ''}"><span>${esc(s.players[seat]?.nickname ?? '?')}${seat === eu ? ' (você)' : ''}: <b>${distTexto(r.palpites[seat])}</b></span><span class="mp-revela-pts">${formatPoints(r.palpites[seat].pontos)} pts</span></p>`;
-      return `<div class="mapas live-mapas duelo">${placarDuplasHtml(s, g, r)}
+      return `<div class="mapas live-mapas duelo">${placarDuplasHtml(s, g, r)}${avisoOcultoHtml(g, g.vida[0] <= 0 || g.vida[1] <= 0)}
         <div class="mp-jogo"><div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}</div>
           <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
             <div class="mp-acoes"><div class="mp-revela du-revela" role="status">
@@ -444,7 +444,7 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
             <div class="mp-mapas-grade">${MAPAS.map((m) => `<button type="button" class="btn mp-mapa-btn" data-dp-mapa="${esc(m.id)}">${esc(m.nome)}</button>`).join('')}</div></div>`
         : `<p class="mp-mapa">${a.oculto ? 'Seu palpite: ' : 'Mapa: '}<b>${esc(mapa.nome)}</b>${a.oculto ? ' <button type="button" class="btn small ghost mp-trocar" data-dp-trocar>Trocar mapa</button>' : ''}</p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
           <div class="mp-acoes"><button class="btn primary big mp-confirmar" data-dp-pin disabled>Clique no minimapa</button></div>`;
-    return `<div class="mapas live-mapas duelo">${placarDuplasHtml(s, g, null)}
+    return `<div class="mapas live-mapas duelo">${placarDuplasHtml(s, g, null)}${avisoOcultoHtml(g)}
       <div class="mp-jogo"><div class="mp-pista">${pistaHtml(a, { ...REGRAS_DUELO, nome: 'Detalhe', zoom: a.zoom }, g.sal)}
           <div class="mp-tempo"><span class="mp-tempo-barra"><span data-dp-bar></span></span></div>
           <p class="du-aviso" role="status" aria-live="polite" data-dp-aviso></p></div>

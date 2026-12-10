@@ -4,7 +4,7 @@ import { formatPoints } from '../game/scoring';
 import { getAccount, onlineEnabled } from '../online/api';
 import { watchRoom, type RoomView } from '../online/live';
 import { hrefPerfil } from '../online/ranked';
-import { placarDueloHtml, relogio as relogioTxt } from './duelo';
+import { avisoOcultoHtml, placarDueloHtml, relogio as relogioTxt } from './duelo';
 import { esc } from './html';
 import { mapaDe, pistaHtml, pistaInteira, urlAsset } from './mapas';
 import { minimapaHtml, montarMinimapa, type Marca, type Minimapa } from './minimapa';
@@ -59,7 +59,7 @@ export function assistirHtml(v: Vista): string {
     const mapa = mapaDe(r.mapa);
     const golpe =
       r.alvo === null ? 'Empate na rodada: ninguém perde vida.' : `${esc(r.alvo === 'opp' ? a.nickname : b.nickname)} tirou <b>${formatPoints(r.dano)}</b> de vida de ${esc(r.alvo === 'opp' ? b.nickname : a.nickname)} <small>(${fmtMult(r.mult)})</small>`;
-    return `${titulo}<div class="mapas live-mapas duelo">${placarHtml(v, g, r)}
+    return `${titulo}<div class="mapas live-mapas duelo">${placarHtml(v, g, r)}${avisoOcultoHtml(g, g.vida.me <= 0 || g.vida.opp <= 0)}
       <div class="mp-jogo"><div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}</div>
         <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
           <div class="mp-acoes"><div class="mp-revela du-revela" role="status">
@@ -71,7 +71,7 @@ export function assistirHtml(v: Vista): string {
           <p class="live-pulse">Próxima rodada em <b data-as-next></b>…</p></div></div></div>`;
   }
   const at = g.atual;
-  return `${titulo}<div class="mapas live-mapas duelo">${placarHtml(v, g, null)}
+  return `${titulo}<div class="mapas live-mapas duelo">${placarHtml(v, g, null)}${avisoOcultoHtml(g)}
     <div class="mp-jogo"><div class="mp-pista">${pistaHtml(at, { ...REGRAS_DUELO, nome: 'Detalhe', zoom: at.zoom }, g.sal)}
         <div class="mp-tempo"><span class="mp-tempo-barra"><span data-as-bar></span></span></div></div>
       <div class="mp-lado"><p class="mp-mapa">${at.oculto ? 'Mapa escondido: eles também precisam acertar o mapa.' : `Mapa: <b>${esc(mapaDe(at.mapa).nome)}</b>`}</p>

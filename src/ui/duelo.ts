@@ -1,4 +1,4 @@
-import { APRESSA_MS, RODADA_DUELO_MS, contaDuelo, fmtMult, type DueloRodada, type DueloView } from '../game/duelo';
+import { APRESSA_MS, RODADA_DUELO_MS, RODADA_MAPA_OCULTO, contaDuelo, fmtMult, type DueloRodada, type DueloView } from '../game/duelo';
 import { avatarHtml, emblemaHtml } from '../online/ranked';
 import { REGRAS_DUELO, nomeExibido, type PalpiteRede, type Ponto } from '../game/mapas';
 import { formatPoints } from '../game/scoring';
@@ -54,6 +54,16 @@ export function painelPlacarHtml(quem: 'me' | 'opp', p: { nome: string; rotulo: 
 export const meioPlacarHtml = (rotulo: string, tempo: string) => `<div class="sb-meio"><span class="sb-rod">${rotulo}</span><b class="sb-tempo" data-du-rel>${tempo}</b></div>`;
 /** A etiqueta do multiplicador atual (amarela acima de ×1). */
 export const multPlacarHtml = (mult: number, title: string) => `<span class="sb-mult${mult > 1 ? ' sb-mult-on' : ''}" title="${title}">${fmtMult(mult)}</span>`;
+
+/**
+ * Aviso da virada para o mapa escondido (sem ele a regra parece surgir do nada): aparece na revelação
+ * da última rodada com o mapa à vista (`fechadas` = rodadas já fechadas) e durante a primeira rodada da regra.
+ */
+export function avisoOcultoHtml(g: { round: number; revealUntil: number | null; rodadas: unknown[] }, acabou = false): string {
+  const revelando = g.revealUntil !== null;
+  if (acabou || (revelando ? g.rodadas.length !== RODADA_MAPA_OCULTO : g.round !== RODADA_MAPA_OCULTO)) return '';
+  return `<p class="du-oculto-aviso" role="status">🕵️ <b>${revelando ? 'A partir da próxima rodada' : 'A partir desta rodada'}: mapa escondido.</b> Nas fotos, você escolhe o mapa antes de marcar o lugar; mapa errado vale 0.</p>`;
+}
 
 /** "0:18": o relógio do placar. */
 export const relogio = (ms: number) => {
@@ -281,7 +291,7 @@ export function criarDuelo(h: DueloHost) {
             ? `Você tirou <b>${formatPoints(r.dano)}</b> de vida de ${esc(h.oppName())}`
             : `${esc(h.oppName())} tirou <b>${formatPoints(r.dano)}</b> da sua vida`;
       const conta = r.alvo === null ? '' : ` <small>(${contaDuelo(r.dano, r.mult, r.pontos - r.opp.pontos)})</small>`;
-      return `<div class="mapas live-mapas duelo">${placar(g, r)}
+      return `<div class="mapas live-mapas duelo">${placar(g, r)}${avisoOcultoHtml(g, g.vida.me <= 0 || g.vida.opp <= 0)}
         <div class="mp-jogo"><div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}</div>
           <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
             <div class="mp-acoes"><div class="mp-revela du-revela" role="status">
@@ -309,7 +319,7 @@ export function criarDuelo(h: DueloHost) {
             a.oculto ? ' <button type="button" class="btn small ghost mp-trocar" data-du-trocar>Trocar mapa</button>' : ''
           }</p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
           <div class="mp-acoes"><button class="btn primary big mp-confirmar" data-act="du-pin" disabled>Clique no minimapa</button></div>`;
-    return `<div class="mapas live-mapas duelo">${placar(g, null)}
+    return `<div class="mapas live-mapas duelo">${placar(g, null)}${avisoOcultoHtml(g)}
       <div class="mp-jogo"><div class="mp-pista">${pistaHtml(a, regras, g.sal)}
           <div class="mp-tempo"><span class="mp-tempo-barra"><span data-du-bar></span></span></div>
           <p class="du-aviso" role="status" aria-live="polite" data-du-aviso></p></div>

@@ -1513,6 +1513,8 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .du-mult b { color: var(--warn); }
 .du-aviso { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; min-height: 1.3em; }
 .du-aviso-pressa { color: var(--accent-2); font-weight: 700; }
+.du-oculto-aviso { margin: 0 0 12px; padding: 10px 14px; border: 1px solid rgba(255, 200, 87, 0.45); border-radius: 12px; background: rgba(255, 200, 87, 0.08); color: var(--text); font-size: 0.92rem; }
+.du-oculto-aviso b { color: var(--warn); }
 .du-golpe-txt { margin-top: 8px !important; font-weight: 600; }
 .du-golpe-txt.bad { color: var(--accent-2); }
 .du-golpe-txt small, .du-res-dano { color: var(--muted); font-weight: 500; }
