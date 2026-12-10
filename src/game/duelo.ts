@@ -6,7 +6,7 @@ import type { PalpiteRede, RodadaPublica, RodadaRevelada } from './mapas';
  * pontos da rodada — ou, se for maior, a diferença de distância em px (os pontos zeram a 350 px;
  * sem isso, dois palpites longe quase não tiravam vida) — vezes o multiplicador. Quem não palpita
  * ou erra o mapa conta como DIST_SEM_PALPITE. O primeiro palpite aperta o relógio do outro
- * (APRESSA_MS). Acaba quando a vida de alguém zera, ou em MAX_RODADAS.
+ * (APRESSA_MS). Acaba quando a vida de alguém zera (MAX_RODADAS é só um teto de segurança).
  *
  * Aqui ficam só constantes, contas puras e os tipos do que o servidor mostra — nada de gabarito.
  */
@@ -18,8 +18,12 @@ export const RODADA_DUELO_MS = 40_000;
 export const APRESSA_MS = 10_000;
 /** Pausa entre rodadas, com os dois palpites e o dano na tela. */
 export const REVELA_DUELO_MS = 6_000;
-/** Teto de rodadas: chegou aqui, vence quem tiver mais vida. */
-export const MAX_RODADAS = 15;
+/**
+ * A partida vai até a vida de alguém zerar. Este teto é só de segurança (dois jogadores parados,
+ * rodada após rodada, não prendem a sala para sempre): chegou aqui, vence quem tiver mais vida.
+ * Com o multiplicador crescendo a cada rodada, uma partida de verdade acaba muito antes.
+ */
+export const MAX_RODADAS = 40;
 /** Até esta rodada (1-based) o multiplicador da rodada é ×1; depois sobe PASSO_RODADA por rodada. */
 export const RODADAS_SEM_ESCALADA = 5;
 export const PASSO_RODADA = 0.5;

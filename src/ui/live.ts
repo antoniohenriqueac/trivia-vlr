@@ -10,6 +10,7 @@ import {
   LIVE_ONLY_MODES,
   LIVE_MODE_EMOJI,
   LIVE_MODE_LABEL,
+  tempoAbandono,
   rotuloModo,
   LiveConnection,
   createRoom,
@@ -159,7 +160,7 @@ export function mountLiveLobby(main: HTMLElement): () => void {
     </form>
     <p class="feedback" role="status" data-fb></p>
     <p class="fine">${acc ? `Você joga como <b>${esc(acc.nickname)}</b>. ` : 'Precisa só de um apelido (sem cadastro nem e-mail). '}
-      Ao vivo, ficar mais de 45 s fora (ou desistir) conta como derrota. As partidas dos dois tipos entram no
+      Ao vivo, ficar mais de 45 s fora (2 min no Duelo de Mapas) ou desistir conta como derrota. As partidas dos dois tipos entram no
       <a href="#/ranking/1x1">ranking do 1x1</a> (vitórias e taxa de vitória), separado do ranking das diárias.</p>
     <p class="fine stream-entry">🎥 Faz live? Experimente o <a href="#/stream">modo streamer</a>: você joga a Trivia e o chat vota nas respostas.</p>
   </section>`;
@@ -742,7 +743,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       <h1>Partida encontrada!</h1>
       <p class="lead">Você contra <b>${esc(oppName())}</b>. ${esc(regraDe(v!.mode, v!.opts))}</p>
       <p class="live-pulse">Esperando ${esc(oppName())} entrar na sala… a partida começa sozinha.</p>
-      <p class="fine">Quem não aparecer em 30 s perde a partida. Durante a partida, ficar mais de 45 s sem conexão conta como derrota.</p>
+      <p class="fine">Quem não aparecer em 30 s perde a partida. Durante a partida, ficar mais de ${tempoAbandono(v!.mode)} sem conexão conta como derrota.</p>
     </div>`;
   }
 
@@ -761,7 +762,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       <button class="btn ${mine.ready ? '' : 'primary '}big" data-act="ready">${mine.ready ? 'Cancelar “pronto”' : 'Estou pronto'}</button>
       <p class="live-pulse">${otherMsg}</p>
       <p class="fine">Quando os dois confirmarem, a partida começa em 3 segundos para os dois ao mesmo tempo.
-        Durante a partida, ficar mais de 45 s sem conexão conta como derrota.</p>
+        Durante a partida, ficar mais de ${tempoAbandono(v!.mode)} sem conexão conta como derrota.</p>
     </div>`;
   }
 
@@ -1230,7 +1231,9 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
         : res.winner === null
           ? 'Empate!'
           : res.winner === meSeat
-            ? 'Você venceu! 🏆'
+            ? res.reason === 'abandono'
+              ? 'Vitória por abandono 🏆'
+              : 'Você venceu! 🏆'
             : `${oName} venceu.`;
     const unit = s.mode === 'jogador' ? 'palpites' : 'tentativas';
     const side = (seat: number) => {
@@ -1525,7 +1528,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     if (status !== 'online' && v.phase === 'playing') {
       connEl.title = v.link
         ? 'Sem conexão: o relógio continua correndo — volte logo.'
-        : 'Sem conexão: volte em até 45 s para não perder por abandono.';
+        : `Sem conexão: volte em até ${tempoAbandono(v.mode)} para não perder por abandono.`;
     }
   }
 

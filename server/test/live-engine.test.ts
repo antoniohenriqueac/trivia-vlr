@@ -3,6 +3,8 @@ import { serverPromptById, serverPrompts } from '../src/catalog';
 import { dailyPromptIds } from '../src/core/trivia';
 import {
   ABANDON_MS,
+  ABANDON_DUELO_MS,
+  abandonMs,
   COUNTDOWN_MS,
   ROOM_IDLE_MS,
   compareKeys,
@@ -420,5 +422,14 @@ describe('Top 5 1x1', () => {
     expect(s.result!.winner).toBe(0);
     expect(s.result!.reason).toBe('posicoes');
     expect(s.result!.outcomes[0].score).toBe(3);
+  });
+});
+
+describe('tempo de abandono por modo', () => {
+  it('2 min nos duelos de mapas (as rodadas seguem e tiram vida), 45 s nos outros', () => {
+    expect(abandonMs('duelo')).toBe(ABANDON_DUELO_MS);
+    expect(abandonMs('duplas')).toBe(ABANDON_DUELO_MS);
+    expect(ABANDON_DUELO_MS).toBe(120_000);
+    for (const m of ['trivia', 'jogador', 'top5', 'mapas'] as const) expect(abandonMs(m)).toBe(ABANDON_MS);
   });
 });

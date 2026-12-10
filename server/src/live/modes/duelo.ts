@@ -28,7 +28,7 @@ import { LATE_GRACE_MS } from './trivia';
  * o mapa escondido. O primeiro palpite corta o relógio do outro para APRESSA_MS. Fechada a
  * rodada, quem ficou mais longe perde vida: diferença de pontos × multiplicador (sequência
  * de rodadas vencidas × escalada da rodada). Acaba quando a vida de alguém zera ou em
- * MAX_RODADAS (vence quem tiver mais vida; empate, quem somou mais pontos; depois, o mais rápido).
+ * MAX_RODADAS, um teto só de segurança (vence quem tiver mais vida; empate, quem somou mais pontos; depois, o mais rápido).
  */
 
 export type DueloTipo = 'foto' | 'nome';

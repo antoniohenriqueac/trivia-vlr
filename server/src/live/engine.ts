@@ -60,6 +60,12 @@ export const teamOf = (seat: number) => (seat < 2 ? 0 : 1);
 export const COUNTDOWN_MS = 3_000;
 /** Desconectado por mais que isso durante a partida = abandono (derrota). */
 export const ABANDON_MS = 45_000;
+/**
+ * Nos duelos de mapas (1x1, ranked e duplas) a tolerância é maior: as rodadas seguem sem o jogador
+ * e cada uma sem palpite tira vida, então a partida costuma acabar na vida antes do abandono.
+ */
+export const ABANDON_DUELO_MS = 120_000;
+export const abandonMs = (mode: LiveMode) => (mode === 'duelo' || mode === 'duplas' ? ABANDON_DUELO_MS : ABANDON_MS);
 /** Sala parada (sem partida rolando) por mais que isso expira e é apagada. */
 export const ROOM_IDLE_MS = 2 * 3_600_000;
 /** Se gravar o resultado no D1 falhar, tenta de novo depois disso. */
@@ -385,7 +391,7 @@ export function tick(s: RoomState, now: number, rules: Registry): boolean {
   if (s.phase === 'ready' || s.phase === 'playing') {
     const gone = s.seats
       .map((p, seat) => ({ seat, away: p.awaySince }))
-      .filter((x) => x.away !== null && now - x.away >= ABANDON_MS);
+      .filter((x) => x.away !== null && now - x.away >= abandonMs(s.mode));
     if (gone.length && isTeams(s)) {
       const novos = gone.filter((g) => !s.out?.some((o) => o.seat === g.seat));
       if (novos.length) {
@@ -568,7 +574,7 @@ export function nextWake(s: RoomState, rules: Registry): number {
   if (s.phase === 'ready' && s.startsAt !== null) times.push(s.startsAt);
   if (s.phase === 'ready' || s.phase === 'playing') {
     s.seats.forEach((p, seat) => {
-      if (p.awaySince !== null && !s.out?.some((o) => o.seat === seat)) times.push(p.awaySince + ABANDON_MS);
+      if (p.awaySince !== null && !s.out?.some((o) => o.seat === seat)) times.push(p.awaySince + abandonMs(s.mode));
     });
   }
   if (s.phase === 'playing') {

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
-import { ABANDON_MS, COUNTDOWN_MS } from '../src/live/engine';
+import { ABANDON_DUELO_MS, COUNTDOWN_MS } from '../src/live/engine';
 import type { DuplasGame } from '../src/live/modes/duplas';
 import { localDoItem } from '../src/live/modes/duelo';
 import { APRESSA_MS, REVELA_DUELO_MS, RODADA_DUELO_MS, VIDA_INICIAL } from '../../src/game/duelo';
@@ -188,10 +188,10 @@ describe('duplas: partida', () => {
     expect(v.result.outcomes.map((o: any) => [o.result, o.status])).toEqual([['win', 'ok'], ['win', 'ok'], ['loss', 'desistiu'], ['loss', 'desistiu']]);
   });
 
-  it('quem cai por mais de 45 s sai, mas o parceiro segue; revanche pede os quatro', async () => {
+  it('quem cai por mais de 2 min sai, mas o parceiro segue; revanche pede os quatro', async () => {
     const { room, ws } = await jogando();
     await room.drop(ws[1]);
-    clock += ABANDON_MS;
+    clock += ABANDON_DUELO_MS;
     await room.runAlarm();
     let v = ultimo(ws[0]);
     expect([v.phase, v.out]).toEqual(['playing', [1]]);
