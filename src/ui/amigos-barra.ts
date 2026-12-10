@@ -8,6 +8,7 @@ import {
   ordemDaBarra,
   pingPresence,
   removeFriend,
+  setAcceptRequests,
   type EstadoPresenca,
   type Friend,
   type FriendsList,
@@ -93,6 +94,7 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
         <button class="btn small primary" type="submit" aria-label="Adicionar amigo">+</button></form>
       <p class="ab-fb" role="status" data-ab-fb>${o.aviso ?? ''}</p>
       <button type="button" class="btn small ab-link" data-ab-link="${esc(o.meuNick)}">Copiar meu link de amigo</button>
+      ${l ? `<label class="ab-chave" title="Desligado, ninguém consegue te mandar pedido de amizade. Você ainda pode adicionar quem quiser."><input type="checkbox" role="switch" data-ab-receber${l.acceptRequests === false ? '' : ' checked'} /><span>Receber pedidos de amizade</span></label>` : ''}
     </div>`;
 }
 
@@ -285,6 +287,22 @@ export function iniciarBarraAmigos() {
         fb(`Seu link: <a href="${esc(url)}">${esc(url)}</a>`);
       }
     }
+  });
+
+  barra.addEventListener('change', async (e) => {
+    const chave = (e.target as HTMLElement).closest<HTMLInputElement>('[data-ab-receber]');
+    if (!chave || !lista) return;
+    const quer = chave.checked;
+    chave.disabled = true;
+    // Ao desligar, os pedidos que estavam esperando também somem.
+    const r = await setAcceptRequests(quer, !quer);
+    if (!r.ok) {
+      draw();
+      return erro(r);
+    }
+    lista = { ...lista, acceptRequests: quer, incoming: quer ? lista.incoming : [] };
+    aviso = quer ? 'Você voltou a receber pedidos de amizade.' : 'Pronto: ninguém mais consegue te mandar pedido de amizade.';
+    draw();
   });
 
   document.addEventListener('visibilitychange', ligar);

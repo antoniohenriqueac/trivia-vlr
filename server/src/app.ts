@@ -945,7 +945,7 @@ export function createApp(opts: AppOptions = {}) {
     onAccountsChanged: () => boardCache.clear(),
   });
 
-  rankedRoutes(app as never, { now });
+  rankedRoutes(app as never, { now, isOwner: isStatsOwner, writeLimit: (c, route, limit, windowSec) => writeLimit(c as never, route, limit, windowSec) });
   friendsRoutes(app as never, { now, writeLimit: (c, route, limit, windowSec) => writeLimit(c as never, route, limit, windowSec) });
 
   // ---------------------------------------------------------------- jogos (conteúdo só no servidor)

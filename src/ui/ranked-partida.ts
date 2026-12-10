@@ -2,7 +2,21 @@ import { fmtMult } from '../game/duelo';
 import { nomeExibido } from '../game/mapas';
 import { formatPoints } from '../game/scoring';
 import { getAccount, onlineEnabled } from '../online/api';
-import { fmtQuando, getRankedMatch, type RankedMatch, type RankedMatchRound, type RankedOutcome } from '../online/ranked';
+import {
+  MAX_NOTA_DENUNCIA,
+  MOTIVOS_DENUNCIA,
+  ROTULO_MOTIVO,
+  fmtQuando,
+  getAdminReport,
+  getRankedMatch,
+  reportMatch,
+  type AdminReport,
+  type MotivoDenuncia,
+  type RankedMatch,
+  type RankedMatchRound,
+  type RankedOutcome,
+} from '../online/ranked';
+import { denunciaHtml, wireDenuncias } from './admin-denuncias';
 import { vidaHtml } from './duelo';
 import { esc } from './html';
 import { mapaDe, pistaHtml, urlAsset } from './mapas';
@@ -11,7 +25,8 @@ import { minimapaHtml, montarMinimapa, type Marca, type Minimapa } from './minim
 /**
  * Resultados de uma partida do competitivo (#/ranked/partida/<id>): rodada a rodada, a foto (ou o nome
  * do callout), o lugar certo e os dois palpites no minimapa, os pontos, o dano e a vida depois da rodada.
- * Com "/replay" no fim da rota (ou o botão), as rodadas passam sozinhas.
+ * Com "/replay" no fim da rota (ou o botão), as rodadas passam sozinhas. Quem jogou pode denunciar o adversário.
+ * Com `denuncia` (#/admin/denuncias/<id>, só o dono), mostra a partida de uma denúncia, vista por quem denunciou.
  */
 
 /** Tempo de cada rodada no replay. */
@@ -23,16 +38,35 @@ const distTexto = (r: Pick<RankedMatchRound, 'dist' | 'mapaErrado'>) =>
   r.mapaErrado ? `mapa errado (${esc(mapaDe(r.mapaErrado).nome)})` : r.dist === null ? 'sem palpite' : `a ${r.dist} px`;
 const tempoTexto = (ms: number | null) => (ms === null ? '' : ` <small class="muted">em ${(ms / 1000).toFixed(1).replace('.', ',')} s</small>`);
 
-export function mountRankedPartida(main: HTMLElement, matchId: string, replay = false): () => void {
+/** O formulário de denúncia do adversário (fechado, aberto ou já enviado). */
+export function denunciarHtml(o: { enviada: boolean; aberta: boolean; motivo: MotivoDenuncia | null; nota: string; erro: string; oponente: string }): string {
+  if (o.enviada) return '<p class="rkp-den-ok muted" role="status">🚩 Denúncia enviada. O dono do site vai rever esta partida.</p>';
+  if (!o.aberta) return `<p class="rkp-den-abrir"><button type="button" class="link-btn" data-rkp-den="abrir">🚩 Denunciar ${esc(o.oponente)}</button></p>`;
+  return `<form class="rkp-den" data-rkp-den-form>
+      <h2>Denunciar ${esc(o.oponente)}</h2>
+      <p class="muted">A denúncia vai para o dono do site, que revê a partida inteira. Denunciar não muda o resultado.</p>
+      <fieldset><legend class="sr-only">Motivo</legend>
+        ${MOTIVOS_DENUNCIA.map((m) => `<label><input type="radio" name="motivo" value="${m}"${o.motivo === m ? ' checked' : ''} required /> ${esc(ROTULO_MOTIVO[m])}</label>`).join('')}
+      </fieldset>
+      <textarea name="nota" rows="2" maxlength="${MAX_NOTA_DENUNCIA}" placeholder="O que aconteceu? (opcional)" aria-label="O que aconteceu?">${esc(o.nota)}</textarea>
+      <p class="rkp-den-fb" role="alert">${o.erro ? `<span class="bad">${esc(o.erro)}</span>` : ''}</p>
+      <div class="rkp-den-acoes"><button type="submit" class="btn small primary">Enviar denúncia</button><button type="button" class="btn small" data-rkp-den="fechar">Cancelar</button></div>
+    </form>`;
+}
+
+export function mountRankedPartida(main: HTMLElement, matchId: string, replay = false, denuncia?: number): () => void {
   let alive = true;
   let partida: RankedMatch | null = null;
   let i = 0;
   let tocando = false;
   let timer: number | undefined;
   let mm: Minimapa | null = null;
+  // Revisão do dono: a denúncia desta partida (os nomes na tela são os dos dois jogadores).
+  let revisao: { report: AdminReport; dias: number[] } | null = null;
+  const den = { enviada: false, aberta: false, motivo: null as MotivoDenuncia | null, nota: '', erro: '' };
 
-  const casca = (corpo: string) => `<section class="card ranked rkp"><p class="eyebrow">Competitivo · Partida</p>${corpo}
-      <p class="rkp-voltar"><a class="btn" href="#/ranked">← Voltar ao competitivo</a></p></section>`;
+  const casca = (corpo: string) => `<section class="card ranked rkp"><p class="eyebrow">Competitivo · ${denuncia ? 'Revisão de denúncia' : 'Partida'}</p>${corpo}
+      <p class="rkp-voltar"><a class="btn" href="${denuncia ? '#/admin/denuncias' : '#/ranked'}">← ${denuncia ? 'Voltar às denúncias' : 'Voltar ao competitivo'}</a></p></section>`;
 
   if (!onlineEnabled() || !getAccount()) {
     main.innerHTML = casca('<h1>Partida</h1><p class="muted">Entre na sua conta para rever as suas partidas.</p>');
@@ -65,13 +99,17 @@ export function mountRankedPartida(main: HTMLElement, matchId: string, replay = 
     if (!alive || !p) return;
     mm?.destroy();
     mm = null;
-    const eu = getAccount()?.nickname ?? 'Você';
+    const eu = revisao ? revisao.report.reporter : (getAccount()?.nickname ?? 'Você');
+    const euTxt = revisao ? esc(eu) : 'Você';
+    const painel = revisao ? `<div data-rkp-revisao>${denunciaHtml(revisao.report, revisao.dias)}</div>` : '';
+    const rodape = revisao ? '' : `<div data-rkp-denuncia>${denunciarHtml({ ...den, oponente: p.opponent })}</div>`;
     const cabeca = `<div class="rkp-topo">
-        <h1 class="rkp-tit rkp-${p.outcome}">${TITULO[p.outcome]} <small>contra ${esc(p.opponent)}</small></h1>
+        <h1 class="rkp-tit rkp-${p.outcome}">${revisao ? `${esc(eu)}: ${TITULO[p.outcome].toLowerCase()}` : TITULO[p.outcome]} <small>contra ${esc(p.opponent)}</small></h1>
         <span class="muted">${esc(fmtQuando(p.at))}${p.points ? ` · ${p.points > 0 ? '+' : '−'}${formatPoints(Math.abs(p.points))} pts na semana` : ''}</span>
       </div>`;
     if (!p.rounds.length) {
-      main.innerHTML = casca(`${cabeca}<p class="muted">Nenhuma rodada foi jogada nesta partida.</p>`);
+      main.innerHTML = casca(`${painel}${cabeca}<p class="muted">Nenhuma rodada foi jogada nesta partida.</p>${rodape}`);
+      wireExtras();
       return;
     }
     const r = p.rounds[i];
@@ -81,8 +119,8 @@ export function mountRankedPartida(main: HTMLElement, matchId: string, replay = 
       r.target === null
         ? 'Empate na rodada: ninguém perdeu vida.'
         : r.target === 'opp'
-          ? `Você tirou <b>${formatPoints(r.damage)}</b> de vida de ${esc(p.opponent)}`
-          : `${esc(p.opponent)} tirou <b>${formatPoints(r.damage)}</b> da sua vida`;
+          ? `${euTxt} tirou <b>${formatPoints(r.damage)}</b> de vida de ${esc(p.opponent)}`
+          : `${esc(p.opponent)} tirou <b>${formatPoints(r.damage)}</b> ${revisao ? `da vida de ${esc(eu)}` : 'da sua vida'}`;
     const conta = r.target === null ? '' : ` <small>(${formatPoints(Math.abs(r.pontos - r.opp.pontos))} de diferença ${fmtMult(r.mult)})</small>`;
     const selo = r.kind === 'nome' ? 'só o nome' : r.hidden ? 'mapa oculto' : r.zoom > 1 ? 'detalhe com zoom' : '';
     const pontos = p.rounds
@@ -91,10 +129,10 @@ export function mountRankedPartida(main: HTMLElement, matchId: string, replay = 
           `<li><button type="button" class="rkp-dot${n === i ? ' rkp-dot-on' : ''} ${x.target === 'opp' ? 'rkp-dot-bom' : x.target === 'me' ? 'rkp-dot-ruim' : ''}" data-rkp-ir="${n}" aria-label="Rodada ${n + 1}"${n === i ? ' aria-current="step"' : ''}>${n + 1}</button></li>`,
       )
       .join('');
-    main.innerHTML = casca(`${cabeca}
+    main.innerHTML = casca(`${painel}${cabeca}
       <div class="mapas live-mapas duelo rkp-jogo">
         <div class="du-placar">
-          ${vidaHtml(eu, r.life.me, p.startLife, { mine: true, golpe: r.target === 'me' ? r.damage : 0, status: `${formatPoints(r.pontos)} pts na rodada`, statusClass: r.target === 'opp' ? 'du-st-ok' : '' })}
+          ${vidaHtml(eu, r.life.me, p.startLife, { mine: !revisao, golpe: r.target === 'me' ? r.damage : 0, status: `${formatPoints(r.pontos)} pts na rodada`, statusClass: r.target === 'opp' ? 'du-st-ok' : '' })}
           <span class="du-vs" aria-hidden="true">VS</span>
           ${vidaHtml(p.opponent, r.life.opp, p.startLife, { golpe: r.target === 'opp' ? r.damage : 0, status: `${formatPoints(r.opp.pontos)} pts na rodada`, statusClass: r.target === 'me' ? 'du-st-ok' : '' })}
         </div>
@@ -111,13 +149,14 @@ export function mountRankedPartida(main: HTMLElement, matchId: string, replay = 
             ${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
             <div class="mp-acoes"><div class="mp-revela du-revela">
               <p class="mp-revela-nome">${esc(nomeExibido(r))} <span class="muted">· ${esc(mapa.nome)}</span></p>
-              <p class="mp-revela-num"><span>Você: <b>${distTexto(r)}</b>${tempoTexto(r.timeMs)}</span><span class="mp-revela-pts">${formatPoints(r.pontos)} pts</span></p>
+              <p class="mp-revela-num"><span>${euTxt}: <b>${distTexto(r)}</b>${tempoTexto(r.timeMs)}</span><span class="mp-revela-pts">${formatPoints(r.pontos)} pts</span></p>
               <p class="mp-revela-num"><span>${esc(p.opponent)}: <b>${distTexto(r.opp)}</b>${tempoTexto(r.opp.timeMs)}</span><span class="mp-revela-pts">${formatPoints(r.opp.pontos)} pts</span></p>
               <p class="du-golpe-txt${r.target === 'me' ? ' bad' : ''}">${golpe}${conta}</p>
             </div></div>
           </div>
         </div>
-      </div>`);
+      </div>${rodape}`);
+    wireExtras();
 
     const el = main.querySelector<HTMLElement>('[data-minimapa]');
     if (el) {
@@ -125,7 +164,7 @@ export function mountRankedPartida(main: HTMLElement, matchId: string, replay = 
       const marcas: Marca[] = [];
       // Palpite em outro mapa (mapa escondido) não tem lugar neste minimapa.
       if (r.opp.palpite && !r.opp.mapaErrado) marcas.push({ p: { x: r.opp.palpite[0], y: r.opp.palpite[1] }, tipo: 'outro', rotulo: p.opponent });
-      if (r.palpite && !r.mapaErrado) marcas.push({ p: { x: r.palpite[0], y: r.palpite[1] }, tipo: 'palpite', rotulo: 'Você' });
+      if (r.palpite && !r.mapaErrado) marcas.push({ p: { x: r.palpite[0], y: r.palpite[1] }, tipo: 'palpite', rotulo: revisao ? eu : 'Você' });
       mm.revelar(r, marcas);
     }
     const ir = (n: number) => {
@@ -147,8 +186,58 @@ export function mountRankedPartida(main: HTMLElement, matchId: string, replay = 
     });
   }
 
+  /** A denúncia do jogador (formulário) e, na revisão do dono, os botões de julgar. */
+  function wireExtras() {
+    const caixa = main.querySelector<HTMLElement>('[data-rkp-denuncia]');
+    if (!caixa || !partida) return;
+    const redesenhar = () => {
+      caixa.innerHTML = denunciarHtml({ ...den, oponente: partida!.opponent });
+      wireExtras();
+    };
+    caixa.querySelector('[data-rkp-den="abrir"]')?.addEventListener('click', () => {
+      parar();
+      den.aberta = true;
+      draw();
+      main.querySelector<HTMLElement>('[data-rkp-den-form] input')?.focus();
+    });
+    caixa.querySelector('[data-rkp-den="fechar"]')?.addEventListener('click', () => {
+      den.aberta = false;
+      den.erro = '';
+      redesenhar();
+    });
+    const form = caixa.querySelector<HTMLFormElement>('[data-rkp-den-form]');
+    if (!form) return;
+    // Guarda o que foi escolhido: trocar de rodada redesenha a tela.
+    form.addEventListener('input', () => {
+      const f = new FormData(form);
+      den.motivo = (f.get('motivo') as MotivoDenuncia | null) ?? null;
+      den.nota = String(f.get('nota') ?? '');
+    });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!den.motivo) return;
+      if (den.motivo === 'outro' && !den.nota.trim()) {
+        den.erro = 'Conte em poucas palavras o que aconteceu.';
+        return redesenhar();
+      }
+      form.querySelectorAll<HTMLButtonElement>('button').forEach((b) => (b.disabled = true));
+      const r = await reportMatch(matchId, den.motivo, den.nota);
+      if (!alive) return;
+      // 409: já tinha denunciado (em outra aba, por exemplo).
+      if (r.ok || r.status === 409) den.enviada = true;
+      else den.erro = r.status === 0 ? 'Sem conexão com o servidor agora.' : r.error.charAt(0).toUpperCase() + r.error.slice(1) + '.';
+      redesenhar();
+    });
+  }
+  const desligarRevisao = denuncia
+    ? wireDenuncias(main, (rep) => {
+        if (revisao) revisao = { ...revisao, report: rep };
+        draw();
+      })
+    : () => {};
+
   const teclas = (e: KeyboardEvent) => {
-    if (!partida || e.altKey || e.ctrlKey || e.metaKey || (e.target as HTMLElement | null)?.closest?.('[data-minimapa], input, textarea')) return;
+    if (!partida || e.altKey || e.ctrlKey || e.metaKey || (e.target as HTMLElement | null)?.closest?.('[data-minimapa], input, textarea, select')) return;
     if (e.key === 'ArrowLeft') main.querySelector<HTMLButtonElement>('[data-rkp="antes"]')?.click();
     else if (e.key === 'ArrowRight') main.querySelector<HTMLButtonElement>('[data-rkp="depois"]')?.click();
   };
@@ -156,7 +245,15 @@ export function mountRankedPartida(main: HTMLElement, matchId: string, replay = 
 
   async function load() {
     main.innerHTML = casca('<h1>Partida</h1><p class="muted">Carregando a partida…</p>');
-    const r = await getRankedMatch(matchId);
+    let r: Awaited<ReturnType<typeof getRankedMatch>>;
+    if (denuncia) {
+      const a = await getAdminReport(denuncia);
+      if (!alive) return;
+      if (a.ok && a.data.match) {
+        revisao = { report: a.data.report, dias: [1, 7, 30] };
+        r = { ...a, data: a.data.match };
+      } else r = a.ok ? { ok: false, status: 404, error: 'a partida desta denúncia não foi encontrada' } : a;
+    } else r = await getRankedMatch(matchId);
     if (!alive) return;
     if (!r.ok) {
       main.innerHTML = casca(`<h1>Partida</h1><p class="muted">${esc(r.status === 0 ? 'Sem conexão com o servidor agora.' : r.status === 404 ? 'Essa partida não foi encontrada entre as suas.' : r.error)}</p>
@@ -165,6 +262,7 @@ export function mountRankedPartida(main: HTMLElement, matchId: string, replay = 
       return;
     }
     partida = r.data;
+    den.enviada = !!partida.reported;
     if (replay && partida.rounds.length > 1) {
       tocando = true;
       agendar();
@@ -177,6 +275,7 @@ export function mountRankedPartida(main: HTMLElement, matchId: string, replay = 
     alive = false;
     parar();
     mm?.destroy();
+    desligarRevisao();
     document.removeEventListener('keydown', teclas);
   };
 }

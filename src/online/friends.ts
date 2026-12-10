@@ -33,6 +33,8 @@ export interface FriendInvite {
 
 export interface FriendsList {
   max: number;
+  /** O jogador aceita receber pedidos de amizade? (ausente = sim). */
+  acceptRequests?: boolean;
   /** Convites para um 1x1 que ainda valem. */
   invites?: FriendInvite[];
   /** Do nível mais alto para o mais baixo; no mesmo nível, por pontos da semana. */
@@ -49,6 +51,9 @@ export const addFriend = (nickname: string) => api<{ nickname: string; status: '
 export const acceptFriend = (nickname: string) => api<{ nickname: string; status: 'accepted' }>('/api/friends/accept', { method: 'POST', body: { nickname } });
 /** Desfaz a amizade, recusa o pedido recebido ou cancela o pedido feito. */
 export const removeFriend = (nickname: string) => api<{ ok: boolean }>('/api/friends/remove', { method: 'POST', body: { nickname } });
+
+/** Liga ou desliga o recebimento de pedidos de amizade; `clear` também recusa os que estavam esperando. */
+export const setAcceptRequests = (acceptRequests: boolean, clear = false) => api<{ ok: boolean; acceptRequests: boolean }>('/api/friends/settings', { method: 'POST', body: { acceptRequests, clear } });
 
 /** Em que pé está a amizade com `nick`, a partir da lista. */
 export function estadoAmizade(l: FriendsList, nick: string): 'amigo' | 'recebido' | 'enviado' | null {

@@ -456,6 +456,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
     // Duas colunas: o painel do jogador com o botão de jogar, e o cartão das abas.
     main.innerHTML = `<section class="ranked rk-tela" aria-label="Competitivo">
         ${aviso ? `<p class="rk-aviso ${aviso.ok ? 'rk-aviso-ok' : 'rk-aviso-erro'}" role="status">${esc(aviso.text)}</p>` : ''}
+        ${me.suspendedUntil ? `<p class="rk-aviso rk-aviso-erro" role="status">⛔ Você está suspenso do competitivo até ${esc(new Date(me.suspendedUntil).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }))}, depois de uma denúncia revista pelo dono do site. O resto do site continua liberado.</p>` : ''}
         <div class="rk-colunas">
           <aside class="card rk-lado">
             ${perfilHtml(me, acc.nickname)}

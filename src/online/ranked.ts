@@ -91,6 +91,8 @@ export interface RankedGroupRow {
 export interface RankedMe {
   /** O ranked está aberto neste servidor (fila e salas configuradas)? */
   open: boolean;
+  /** Suspenso do competitivo até este instante (depois de uma denúncia procedente); null = livre. */
+  suspendedUntil?: number | null;
   discord: { configured: boolean; linked: boolean; name: string | null };
   /** A conta tem senha, Google ou Discord? Sem nenhum, ela só existe na chave salva neste navegador. */
   hasLogin: boolean;
@@ -186,9 +188,54 @@ export interface RankedMatchRound extends Omit<DueloRodada, 'alvo' | 'dano' | 'o
 export interface RankedMatch extends Omit<RankedHistoryMatch, 'rounds' | 'delta'> {
   startLife: number;
   rounds: RankedMatchRound[];
+  /** O jogador já denunciou o adversário desta partida? */
+  reported?: boolean;
 }
 /** Uma partida do jogador, rodada a rodada (resultados e replay). */
 export const getRankedMatch = (id: string) => api<RankedMatch>(`/api/ranked/match/${encodeURIComponent(id)}`);
+
+// ------------------------------------------------------------------ denúncia e revisão
+
+export const MOTIVOS_DENUNCIA = ['trapaca', 'abandono', 'ofensa', 'outro'] as const;
+export type MotivoDenuncia = (typeof MOTIVOS_DENUNCIA)[number];
+export const ROTULO_MOTIVO: Record<MotivoDenuncia, string> = {
+  trapaca: 'Trapaça (mapa aberto ao lado, ajuda de fora)',
+  abandono: 'Abandonou ou entregou a partida de propósito',
+  ofensa: 'Apelido ou foto ofensivos',
+  outro: 'Outro motivo',
+};
+export const MAX_NOTA_DENUNCIA = 300;
+/** Denuncia o adversário de uma partida que o jogador jogou (uma vez por partida). */
+export const reportMatch = (matchId: string, reason: MotivoDenuncia, note: string) => api<{ ok: boolean }>('/api/ranked/report', { method: 'POST', body: { matchId, reason, note } });
+
+export type StatusDenuncia = 'aberta' | 'procedente' | 'improcedente';
+export interface AdminReport {
+  id: number;
+  matchId: string;
+  reporter: string;
+  reported: string;
+  reason: MotivoDenuncia;
+  note: string | null;
+  at: number;
+  status: StatusDenuncia;
+  resolvedAt: number | null;
+  /** Denúncias que o denunciado já recebeu, e quantas foram procedentes. */
+  reportedTotal: number;
+  reportedUpheld: number;
+  suspendedUntil: number | null;
+}
+export interface AdminReports {
+  open: number;
+  suspendDays: number[];
+  reports: AdminReport[];
+}
+/** Só o dono: a fila de denúncias (abertas, ou as já julgadas). */
+export const getAdminReports = (julgadas = false) => api<AdminReports>(`/api/admin/reports${julgadas ? '?done=1' : ''}`);
+/** Só o dono: uma denúncia com a partida inteira, vista por quem denunciou. */
+export const getAdminReport = (id: number) => api<{ report: AdminReport; match: RankedMatch | null }>(`/api/admin/reports/${id}`);
+/** Só o dono: julga a denúncia; `suspendDays` suspende o denunciado do competitivo (0 tira a suspensão). */
+export const judgeReport = (id: number, status: StatusDenuncia, suspendDays?: number) =>
+  api<{ ok: boolean; report: AdminReport | null }>('/api/admin/reports', { method: 'POST', body: { id, status, ...(suspendDays === undefined ? {} : { suspendDays }) } });
 
 export interface RankedTop {
   visibleFrom: number;

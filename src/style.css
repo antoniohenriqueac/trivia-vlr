@@ -2052,3 +2052,42 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
   .ab { width: min(300px, 86vw); }
   body.ab-jogando .ab-pilula { display: none !important; }
 }
+.ab-chave { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); cursor: pointer; padding: 2px 2px 0; }
+.ab-chave input { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 34px; height: 20px; margin: 0; border-radius: 99px; background: var(--surface-3); border: 1px solid var(--line-strong); cursor: pointer; transition: background 0.15s; }
+.ab-chave input::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--muted); transition: transform 0.15s, background 0.15s; }
+.ab-chave input:checked { background: rgba(93, 219, 148, 0.3); border-color: rgba(93, 219, 148, 0.6); }
+.ab-chave input:checked::after { transform: translateX(14px); background: var(--t-comum); }
+.ab-chave input:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+
+/* ---- Competitivo, fase 3: denúncia e revisão ---- */
+.rkp-den-abrir { margin: 14px 0 0; text-align: right; }
+.rkp-den-abrir .link-btn { color: var(--faint); font-size: 0.84rem; }
+.rkp-den-abrir .link-btn:hover { color: var(--accent-2); }
+.rkp-den-ok { margin: 14px 0 0; text-align: right; font-size: 0.86rem; }
+.rkp-den { margin: 16px 0 0; padding: 14px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface); display: grid; gap: 8px; }
+.rkp-den h2 { margin: 0; font-size: 1.02rem; }
+.rkp-den p { margin: 0; font-size: 0.86rem; }
+.rkp-den fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; }
+.rkp-den label { display: flex; align-items: center; gap: 8px; font-size: 0.92rem; cursor: pointer; }
+.rkp-den textarea { width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-2); color: var(--text); font: inherit; font-size: 0.9rem; resize: vertical; }
+.rkp-den-fb:empty { display: none; }
+.rkp-den-acoes { display: flex; gap: 8px; }
+.den-abas { margin: 6px 0 14px; }
+.den-lista { display: grid; gap: 12px; }
+.den { padding: 14px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--surface); display: grid; gap: 6px; }
+.den p { margin: 0; }
+.den-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.82rem; }
+.den-quem { font-size: 1.02rem; }
+.den-quem a { color: inherit; text-decoration-color: var(--line-strong); }
+.den-motivo { font-weight: 700; color: var(--warn); }
+.den-nota { margin: 0; padding: 8px 12px; border-left: 3px solid var(--line-strong); background: var(--bg-2); border-radius: 0 10px 10px 0; font-size: 0.92rem; overflow-wrap: anywhere; }
+.den-hist { font-size: 0.84rem; }
+.den-susp { font-size: 0.88rem; color: var(--accent-2); }
+.den-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
+.den-suspender { display: inline-flex; align-items: center; gap: 6px; }
+.den-suspender select { padding: 6px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-2); color: var(--text); font: inherit; font-size: 0.85rem; }
+.den-status { font-weight: 700; font-size: 0.88rem; }
+.den-procedente { color: var(--accent-2); }
+.den-improcedente { color: var(--muted); }
+.den-fb:empty { display: none; }
+[data-rkp-revisao] { margin-bottom: 16px; }
