@@ -52,7 +52,7 @@ import { ESCOLHAS_MAPAS_1X1, lerOpcoesMapas1x1, nomeExibido, regras1x1, type Pon
 import { answersTable, copyLinkRow, esc, shareOrCopy, tierBadge, wireCopyLink } from './html';
 import { bandeira, linhaHtml, resumoJogador } from './jogador';
 import { nickForm, wireNickForm } from './ranking';
-import { getRankedMe, type RankedMe } from '../online/ranked';
+import { avatarHtml, emblemaHtml, getRankedMe, type RankedMe } from '../online/ranked';
 import { setEstadoPresenca } from './amigos-barra';
 import { montarSubida } from './ranked-fx';
 
@@ -593,22 +593,77 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     return `${base}|${g.me.attempts.length}|${g.me.done}|${confirmForfeit}`;
   }
 
+  const fotoDe = (seat: number, cls: string) => {
+    const s = v!;
+    const liga = s.ranked ? s.leagues?.[seat] : undefined;
+    return `${avatarHtml(s.avatars?.[seat] ?? null, s.players[seat]?.nickname ?? '?', cls)}${liga !== undefined ? emblemaHtml(liga, 'lv-emb') : ''}`;
+  };
+
+  /** A tira de cima, só com o jogo rolando: fora dele quem aparece é o confronto grande (`confrontoHtml`). */
   function vsHtml(): string {
     const s = v!;
+    if (s.phase !== 'playing' && s.phase !== 'ready') return '';
     const side = (seat: number) => {
       const p = s.players[seat];
-      if (!p) {
-        return `<div class="live-p live-empty"><span class="live-name">${s.kind === 'link' ? 'Quem aceitar o link' : 'Aguardando oponente…'}</span><span class="live-stat">o link está abaixo</span></div>`;
-      }
+      if (!p) return `<div class="live-p live-empty"><span class="live-name">${s.kind === 'link' ? 'Quem aceitar o link' : 'Aguardando oponente…'}</span></div>`;
       const mine = seat === s.you;
-      const winner = s.phase === 'finished' && s.result?.winner === seat;
-      return `<div class="live-p${mine ? ' live-me' : ''}${winner ? ' won' : ''}">
-        <span class="live-name">${s.kind === 'link' ? '' : `<span class="live-dot ${p.connected ? 'on' : 'off'}" title="${p.connected ? 'conectado' : 'sem conexão'}"></span>`}${esc(p.nickname)}${mine ? ' <span class="you">você</span>' : ''}</span>
-        <span class="live-stat">${statOf(seat)}</span>
+      return `<div class="live-p${mine ? ' live-me' : ''}">
+        <span class="lv-ret">${fotoDe(seat, 'lv-foto')}</span>
+        <span class="live-p-txt">
+          <span class="live-name">${s.kind === 'link' ? '' : `<span class="live-dot ${p.connected ? 'on' : 'off'}" title="${p.connected ? 'conectado' : 'sem conexão'}"></span>`}${esc(p.nickname)}${mine ? ' <span class="you">você</span>' : ''}</span>
+          <span class="live-stat">${statOf(seat)}</span>
+        </span>
       </div>`;
     };
     return `${side(s.you)}<span class="duel-x" aria-hidden="true">×</span>${side(1 - s.you)}`;
   }
+
+  /** O confronto grande (foto, nome e a situação de cada um): sala de espera e fim de partida. */
+  function confrontoHtml(): string {
+    const s = v!;
+    const res = s.phase === 'finished' ? s.result : null;
+    const side = (seat: number, lado: 'me' | 'opp') => {
+      const p = s.players[seat];
+      if (!p) {
+        return `<div class="lv-c-lado lv-c-${lado} lv-c-vazio">
+          <span class="lv-ret"><span class="rk-avatar lv-foto lv-foto-vazia" aria-hidden="true">?</span></span>
+          <span class="lv-c-nick">${s.kind === 'link' ? 'Quem aceitar' : 'Oponente'}</span>
+          <span class="lv-c-stat"><span class="resume-dot" aria-hidden="true"></span> aguardando…</span>
+        </div>`;
+      }
+      const venceu = res?.winner === seat;
+      const perdeu = !!res && res.winner !== null && !venceu;
+      const fora = s.kind !== 'link' && !res && !p.connected;
+      return `<div class="lv-c-lado lv-c-${lado}${venceu ? ' lv-c-venceu' : ''}${perdeu ? ' lv-c-perdeu' : ''}${fora ? ' lv-c-fora' : ''}">
+        <span class="lv-ret">${venceu ? '<span class="lv-coroa" aria-hidden="true">👑</span>' : ''}${fotoDe(seat, 'lv-foto')}</span>
+        <span class="lv-c-nick">${esc(p.nickname)}${seat === s.you ? ' <small>você</small>' : ''}</span>
+        ${res ? placarFinal(seat) : `<span class="lv-c-stat">${fora ? 'sem conexão' : s.phase === 'created' && !s.link ? 'na sala' : statOf(seat)}</span>`}
+      </div>`;
+    };
+    return `<div class="lv-c">${side(s.you, 'me')}<span class="lv-c-vs" aria-hidden="true">VS</span>${side(1 - s.you, 'opp')}</div>`;
+  }
+
+  /** Fim de partida: o número grande de cada lado e, embaixo, a unidade e o tempo. */
+  function placarFinal(seat: number): string {
+    const s = v!;
+    const o = s.result!.outcomes[seat];
+    const unit = s.mode === 'jogador' ? 'palpites' : 'tentativas';
+    const pontos = s.mode === 'trivia' || s.mode === 'mapas' || s.mode === 'duelo';
+    const main = pontos ? formatPoints(o.score) : o.solved ? String(o.attempts) : MISS_EMOJI;
+    const sub = pontos
+      ? `${s.mode === 'duelo' ? 'de vida' : 'pts'} · ${fmtDuration(o.timeMs)}`
+      : o.solved
+        ? `${unit} · ${fmtDuration(o.timeMs)}`
+        : s.mode === 'top5'
+          ? `${o.score}/5 no lugar`
+          : 'não acertou';
+    const flag = o.status === 'abandono' ? 'abandonou' : o.status === 'desistiu' ? 'desistiu' : o.status === 'tempo' ? 'tempo esgotado' : '';
+    return `<b class="lv-c-num">${main}</b><span class="lv-c-stat">${esc(sub)}</span>${flag ? `<span class="lv-c-flag">${flag}</span>` : ''}`;
+  }
+
+  /** As regras e os avisos, recolhidos: quem quer ler abre. */
+  const regrasHtml = (...extra: string[]) =>
+    `<details class="lv-regras"><summary>Como funciona</summary><p>${esc(regraDe(v!.mode, v!.opts))}</p>${extra.map((e) => `<p>${e}</p>`).join('')}</details>`;
 
   /** Placar/progresso ao vivo de cada lado. */
   function statOf(seat: number): string {
@@ -698,11 +753,11 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     const text = s.link
       ? linkInviteText(nick, s.mode, url, mine?.status === 'done' && !mine.forfeited ? soloScoreText(s.mode, mine) : undefined)
       : liveInviteText(nick, s.mode, url);
-    return `<div class="share live-share">
-      <pre class="share-text" aria-label="Convite para compartilhar">${esc(text)}</pre>
-      <button class="btn primary" data-act="share-invite">Copiar convite</button>
+    return `<div class="lv-convite" data-share-box>
+      <pre hidden>${esc(text)}</pre>
       ${copyLinkRow(url, 'Link da sala')}
-      <p class="fine" role="status" data-share-status>Ou passe o código <b>${esc(s.code)}</b> — a pessoa entra em ${esc(location.host || 'triviavlr.com.br')}/#/1x1.</p>
+      <button class="btn primary big" data-act="share-invite">Compartilhar convite</button>
+      <p class="fine" role="status" data-share-status>ou passe o código <b class="lv-codigo">${esc(s.code)}</b></p>
     </div>`;
   }
 
@@ -717,20 +772,21 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     if (mine.status === 'pending') {
       const title =
         opp?.status === 'done'
-          ? `${esc(other ?? 'O oponente')} já jogou: ${esc(soloScoreText(s.mode, opp))}. Sua vez!`
+          ? `${esc(other ?? 'O oponente')} já jogou. Sua vez!`
           : s.matchNo > 1
-            ? 'Revanche! Sua vez de jogar'
+            ? 'Revanche! Sua vez'
             : needInvite
               ? 'Seu desafio está pronto'
               : `${esc(other ?? 'O oponente')} aceitou. Sua vez!`;
       return `<div class="live-wait">
+        ${confrontoHtml()}
         <h1>${title}</h1>
-        <p class="lead">${esc(regraDe(s.mode, s.opts))}</p>
         <button class="btn primary big" data-act="start">Jogar agora <span aria-hidden="true">→</span></button>
-        <p class="fine">O relógio começa depois de uma contagem de 3 s e é um jogo só (sem repetir). Fechou a aba no meio?
-          O relógio continua — o que você fizer até o tempo acabar é o que vale.</p>
-        ${needInvite ? `<h2 class="live-h">Mande o link</h2><p class="muted">Dá para jogar antes ou depois de mandar — a pessoa joga quando puder.</p>${inviteShare()}` : ''}
-        <p class="fine">${deadline}</p>
+        ${needInvite ? `<p class="lv-ou">e mande o link — a pessoa joga quando puder</p>${inviteShare()}` : ''}
+        ${regrasHtml(
+          'O relógio começa depois de uma contagem de 3 s e é um jogo só (sem repetir). Fechou a aba no meio? O relógio continua — o que você fizer até o tempo acabar é o que vale.',
+          deadline,
+        )}
       </div>`;
     }
     const wait = needInvite
@@ -739,31 +795,33 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
         ? `Esperando <b>${esc(other ?? '')}</b> jogar…`
         : `<b>${esc(other ?? '')}</b> está jogando agora!`;
     return `<div class="live-wait">
-      <h1>${mine.forfeited ? 'Você desistiu' : `Seu resultado: ${esc(soloScoreText(s.mode, mine))}`}</h1>
+      ${confrontoHtml()}
+      <h1>${mine.forfeited ? 'Você desistiu' : 'Você já jogou'}</h1>
       <p class="live-pulse"><span class="resume-dot" aria-hidden="true"></span> ${wait}</p>
       ${needInvite ? inviteShare() : ''}
-      <p class="fine">O resultado aparece aqui quando ${needInvite ? 'o oponente' : esc(other ?? 'o oponente')} terminar — com o jogo
-        dos dois. Pode fechar a aba: volte pelo link ou pela lista em <a href="#/1x1">1x1</a>. ${deadline}</p>
+      ${regrasHtml(
+        `O resultado aparece aqui quando ${needInvite ? 'o oponente' : esc(other ?? 'o oponente')} terminar — com o jogo dos dois. Pode fechar a aba: volte pelo link ou pela lista em <a href="#/1x1">1x1</a>.`,
+        deadline,
+      )}
     </div>`;
   }
 
   function createdHtml(): string {
     return `<div class="live-wait">
-      <h1>Chame alguém para a sala</h1>
-      <p class="lead">${esc(regraDe(v!.mode, v!.opts))}</p>
+      ${confrontoHtml()}
+      <h1>Convide alguém</h1>
       ${inviteShare()}
-      <p class="live-pulse"><span class="resume-dot" aria-hidden="true"></span> Aguardando o oponente entrar…</p>
-      <p class="fine">A sala fica aberta por 2 horas. Pode fechar esta aba: o link traz você de volta.</p>
+      ${regrasHtml('A sala fica aberta por 2 horas. Pode fechar esta aba: o link traz você de volta.')}
     </div>`;
   }
 
   /** Ranked: a fila já juntou os dois; a partida larga sozinha quando os dois conectam. */
   function rankedWaitHtml(): string {
     return `<div class="live-wait">
+      ${confrontoHtml()}
       <h1>Partida encontrada!</h1>
-      <p class="lead">Você contra <b>${esc(oppName())}</b>. ${esc(regraDe(v!.mode, v!.opts))}</p>
-      <p class="live-pulse">Esperando ${esc(oppName())} entrar na sala… a partida começa sozinha.</p>
-      <p class="fine">Quem não aparecer em 30 s perde a partida. Durante a partida, ficar mais de ${tempoAbandono(v!.mode)} sem conexão conta como derrota.</p>
+      <p class="live-pulse"><span class="resume-dot" aria-hidden="true"></span> A partida começa sozinha quando os dois entrarem.</p>
+      ${regrasHtml(`Quem não aparecer em 30 s perde a partida. Durante a partida, ficar mais de ${tempoAbandono(v!.mode)} sem conexão conta como derrota.`)}
     </div>`;
   }
 
@@ -772,17 +830,16 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     const mine = s.players[me()];
     const other = s.players[opp()];
     const otherMsg = !other.connected
-      ? `${esc(other.nickname)} saiu da sala — espere voltar (o link continua valendo).`
+      ? `${esc(other.nickname)} saiu da sala — o link continua valendo.`
       : other.ready
         ? `<b>${esc(other.nickname)}</b> já está pronto!`
         : `Esperando <b>${esc(other.nickname)}</b> confirmar…`;
     return `<div class="live-wait">
+      ${confrontoHtml()}
       <h1>${s.matchNo > 1 ? 'Revanche!' : 'Os dois na sala!'}</h1>
-      <p class="lead">${esc(regraDe(s.mode, s.opts))}</p>
       <button class="btn ${mine.ready ? '' : 'primary '}big" data-act="ready">${mine.ready ? 'Cancelar “pronto”' : 'Estou pronto'}</button>
       <p class="live-pulse">${otherMsg}</p>
-      <p class="fine">Quando os dois confirmarem, a partida começa em 3 segundos para os dois ao mesmo tempo.
-        Durante a partida, ficar mais de ${tempoAbandono(v!.mode)} sem conexão conta como derrota.</p>
+      ${regrasHtml(`Quando os dois confirmarem, a partida começa em 3 segundos para os dois ao mesmo tempo. Durante a partida, ficar mais de ${tempoAbandono(v!.mode)} sem conexão conta como derrota.`)}
     </div>`;
   }
 
@@ -1245,45 +1302,22 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     const oName = oppName();
     const winnerName = res.winner === null ? null : s.players[res.winner]?.nickname ?? null;
     const loserName = res.winner === null ? null : s.players[1 - res.winner]?.nickname ?? null;
-    const headline =
+    const [tom, headline] =
       res.reason === 'abandono_duplo'
-        ? 'Partida abandonada'
+        ? ['empate', 'Abandonada']
         : res.winner === null
-          ? 'Empate!'
+          ? ['empate', 'Empate']
           : res.winner === meSeat
-            ? res.reason === 'abandono'
-              ? 'Vitória por abandono 🏆'
-              : 'Você venceu! 🏆'
-            : `${oName} venceu.`;
-    const unit = s.mode === 'jogador' ? 'palpites' : 'tentativas';
-    const side = (seat: number) => {
-      const o = res.outcomes[seat];
-      const pontos = s.mode === 'trivia' || s.mode === 'mapas' || s.mode === 'duelo';
-      const main = pontos ? formatPoints(o.score) : o.solved ? String(o.attempts) : MISS_EMOJI;
-      const sub =
-        pontos
-          ? `${s.mode === 'duelo' ? 'de vida' : 'pts'} · ${fmtDuration(o.timeMs)}`
-          : o.solved
-            ? `${unit} · ${fmtDuration(o.timeMs)}`
-            : s.mode === 'top5'
-              ? `não acertou · ${o.score}/5 no lugar`
-              : 'não acertou';
-      const flag = o.status === 'abandono' ? 'abandonou' : o.status === 'desistiu' ? 'desistiu' : o.status === 'tempo' ? 'tempo esgotado' : '';
-      return `<div class="duel-side${res.winner === seat ? ' won' : ''}">
-        <span class="duel-name">${esc(s.players[seat].nickname)}</span>
-        <b>${main}</b>
-        <span class="duel-squares">${esc(sub)}${flag ? ` · <span class="bad">${flag}</span>` : ''}</span>
-      </div>`;
-    };
+            ? ['vitoria', 'Vitória']
+            : ['derrota', 'Derrota'];
     const wantMe = s.rematch.includes(meSeat);
     const wantOpp = s.rematch.includes(oSeat);
     const oppGone = !s.players[oSeat]?.connected;
     const rematch = s.ranked
       ? `<a class="btn primary big" href="#/ranked">Jogar de novo</a>
-         <p class="fine">O resultado já entrou na sua liga. No competitivo você busca a próxima partida.</p>`
+         `
       : s.link
-      ? `<button class="btn primary big" data-act="rematch">Revanche ⏳</button>
-         <p class="fine">Vira um desafio novo para os dois — cada um joga quando puder.</p>`
+      ? `<button class="btn primary big" data-act="rematch" title="Vira um desafio novo: cada um joga quando puder">Revanche ⏳</button>`
       : wantMe
       ? `<button class="btn big" disabled>Revanche pedida ✓</button><p class="live-pulse">Esperando ${esc(oName)} aceitar…${oppGone ? ' (está sem conexão)' : ''}</p>`
       : `<button class="btn primary big" data-act="rematch">${wantOpp ? 'Aceitar revanche ⚔️' : 'Pedir revanche ⚔️'}</button>${
@@ -1296,17 +1330,18 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       `${location.href.split('#')[0]}${s.ranked ? '#/ranked' : '#/1x1'}`,
     ].join('\n');
     return `<div class="live-result">
-      <h1 class="duel-headline">${esc(headline)}</h1>
-      <p class="lead">${esc(reasonText(res.reason, s.mode, winnerName, loserName))}</p>
-      <div class="duel-score">${side(meSeat)}<span class="duel-x" aria-hidden="true">×</span>${side(oSeat)}</div>
+      <h1 class="lv-fim lv-fim-${tom}">${headline}</h1>
+      ${confrontoHtml()}
+      <p class="lv-motivo">${esc(reasonText(res.reason, s.mode, winnerName, loserName))}</p>
       ${s.ranked ? '<div data-rk-fim></div>' : ''}
       <div class="live-rematch">${rematch}</div>
-      <div class="share">
-        <pre class="share-text" aria-label="Texto para compartilhar">${esc(shareText)}</pre>
-        <button class="btn" data-act="share-result">Compartilhar resultado</button>
-        <p class="fine" role="status" data-share-status>Sem spoiler: não mostra respostas.</p>
+      <div class="lv-acoes" data-share-box>
+        <pre hidden>${esc(shareText)}</pre>
+        <button class="btn small" data-act="share-result">Compartilhar</button>
+        ${s.ranked ? '' : '<a class="btn small ghost" href="#/1x1">Novo desafio</a><a class="btn small ghost" href="#/ranking/1x1">Ranking</a>'}
+        <a class="btn small ghost" href="#/">Jogos</a>
+        <p class="fine" role="status" data-share-status></p>
       </div>
-      <div class="hero-actions">${s.ranked ? '' : '<a class="btn" href="#/1x1">Novo desafio</a><a class="btn" href="#/ranking/1x1">Ranking 1x1</a>'}<a class="btn" href="#/">Jogos</a></div>
       ${revealHtml()}
     </div>`;
   }
@@ -1419,11 +1454,11 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
   function wireMain() {
     const s = v!;
     mainEl.querySelector('[data-act="share-invite"]')?.addEventListener('click', (e) => {
-      const box = (e.currentTarget as HTMLElement).closest<HTMLElement>('.share')!;
+      const box = (e.currentTarget as HTMLElement).closest<HTMLElement>('[data-share-box]')!;
       void shareOrCopy(box.querySelector('pre')!.textContent ?? '', box.querySelector<HTMLElement>('[data-share-status]')!);
     });
     mainEl.querySelector('[data-act="share-result"]')?.addEventListener('click', (e) => {
-      const box = (e.currentTarget as HTMLElement).closest<HTMLElement>('.share')!;
+      const box = (e.currentTarget as HTMLElement).closest<HTMLElement>('[data-share-box]')!;
       void shareOrCopy(box.querySelector('pre')!.textContent ?? '', box.querySelector<HTMLElement>('[data-share-status]')!);
     });
     mainEl.querySelector('[data-act="ready"]')?.addEventListener('click', () => send({ t: 'ready', ready: !s.players[me()].ready }));
