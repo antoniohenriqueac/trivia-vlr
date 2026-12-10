@@ -1,3 +1,4 @@
+import { FIGURAS_AVATAR, FUNDOS_AVATAR, avatarSvg, codigoAvatar, lerAvatar } from '../game/avatar';
 import { formatPoints } from '../game/scoring';
 import {
   ACCOUNT_EVENT,
@@ -15,6 +16,7 @@ import {
   PROVIDER_NAME,
   codigoDaVolta,
   getLoginInfo,
+  setAvatarCustom,
   setAvatarHidden,
   getProviders,
   loginWithPassword,
@@ -540,13 +542,31 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
     // Foto de perfil: a do Discord ou do Google vinculado (vale a atualizada por último). Dá para atualizar ou esconder.
     const foto = info.avatar ?? { url: null, has: false, hidden: false };
     const vinculados = PROVIDERS.filter((p) => info[p].linked);
+    const meu = lerAvatar(foto.custom);
+    let escolha = meu ?? { fundo: 0, figura: 0 };
+    const criarHtml = `<details class="conta-outra conta-avatar"${meu ? ' open' : ''}>
+        <summary>🎨 ${meu ? 'Trocar o meu avatar' : 'Criar um avatar'}</summary>
+        <p class="muted">Sem foto das redes, ou prefere não usar? Monte um avatar: escolha o fundo e a figura.</p>
+        <div class="conta-avatar-monta"><div data-av-previa>${avatarSvg(escolha, 'rk-avatar conta-foto-img')}</div>
+          <div><p class="conta-avatar-rot">Fundo</p><div class="conta-avatar-grade" role="group" aria-label="Fundo do avatar">${FUNDOS_AVATAR.map(
+            ([c1, c2], i) => `<button type="button" class="conta-av-op${i === escolha.fundo ? ' on' : ''}" data-av-fundo="${i}" style="background:linear-gradient(135deg,${c1},${c2})" aria-label="Fundo ${i + 1}" aria-pressed="${i === escolha.fundo}"></button>`,
+          ).join('')}</div>
+          <p class="conta-avatar-rot">Figura</p><div class="conta-avatar-grade" role="group" aria-label="Figura do avatar">${FIGURAS_AVATAR.map(
+            (f, i) => `<button type="button" class="conta-av-op conta-av-fig${i === escolha.figura ? ' on' : ''}" data-av-figura="${i}" aria-label="Figura ${f}" aria-pressed="${i === escolha.figura}">${f}</button>`,
+          ).join('')}</div></div></div>
+        <p class="conta-foto-acoes"><button class="btn primary small" type="button" data-av-salvar>Usar este avatar</button>${
+          meu ? `<button class="btn small" type="button" data-av-tirar>${foto.has ? 'Voltar para a foto das redes' : 'Tirar o avatar'}</button>` : ''
+        }</p>
+      </details>`;
     const fotoHtml = `<div class="conta-foto">
         ${avatarHtml(foto.url, info.nickname, 'conta-foto-img')}
         <div>
           <h2>📷 Foto de perfil</h2>
           <p class="muted">${
-            !vinculados.length
-              ? 'Vincule o Discord ou o Google (abaixo) e a foto de lá aparece no competitivo, ao lado do seu apelido.'
+            meu
+              ? 'Você está usando um avatar do site. Ele aparece ao lado do seu apelido no competitivo e para os amigos.'
+              : !vinculados.length
+              ? 'Crie um avatar aqui embaixo, ou vincule o Discord ou o Google (abaixo) e a foto de lá aparece no competitivo, ao lado do seu apelido.'
               : foto.hidden
                 ? 'A sua foto está escondida: os outros veem só a inicial do apelido.'
                 : foto.url
@@ -555,9 +575,9 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
           }</p>
           <p class="conta-foto-acoes">${vinculados
             .map((p) => `<button class="btn small" type="button" data-oauth="${p}" data-foto="1">${vinculados.length > 1 || !foto.has ? 'Usar a foto' : 'Atualizar'} do ${PROVIDER_NAME[p]}</button>`)
-            .join('')}${foto.has ? `<button class="btn small" type="button" data-foto-esconder="${foto.hidden ? '0' : '1'}">${foto.hidden ? 'Mostrar a foto' : 'Esconder a foto'}</button>` : ''}</p>
+            .join('')}${foto.has && !meu ? `<button class="btn small" type="button" data-foto-esconder="${foto.hidden ? '0' : '1'}">${foto.hidden ? 'Mostrar a foto' : 'Esconder a foto'}</button>` : ''}</p>
         </div>
-      </div>`;
+      </div>${criarHtml}`;
     el.innerHTML = `${fotoHtml}<h2>🔐 Formas de entrar</h2>
       <p class="muted">${
         algum
@@ -602,6 +622,27 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
 
     wireOAuth();
     olhos(el);
+    // Montar o avatar: cada clique troca a prévia; "Usar este avatar" grava.
+    el.querySelectorAll<HTMLButtonElement>('[data-av-fundo], [data-av-figura]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const d = b.dataset;
+        escolha = d.avFundo !== undefined ? { ...escolha, fundo: Number(d.avFundo) } : { ...escolha, figura: Number(d.avFigura) };
+        el.querySelectorAll<HTMLButtonElement>(d.avFundo !== undefined ? '[data-av-fundo]' : '[data-av-figura]').forEach((x) => {
+          x.classList.toggle('on', x === b);
+          x.setAttribute('aria-pressed', String(x === b));
+        });
+        el.querySelector<HTMLElement>('[data-av-previa]')!.innerHTML = avatarSvg(escolha, 'rk-avatar conta-foto-img');
+      }),
+    );
+    const gravarAvatar = async (b: HTMLButtonElement, code: string | null) => {
+      b.disabled = true;
+      const r = await setAvatarCustom(code);
+      if (!alive) return;
+      if (r.ok) drawFormas(el, { ...info, avatar: r.data.avatar });
+      else b.disabled = false;
+    };
+    el.querySelector<HTMLButtonElement>('[data-av-salvar]')?.addEventListener('click', (e) => void gravarAvatar(e.currentTarget as HTMLButtonElement, codigoAvatar(escolha.fundo, escolha.figura)));
+    el.querySelector<HTMLButtonElement>('[data-av-tirar]')?.addEventListener('click', (e) => void gravarAvatar(e.currentTarget as HTMLButtonElement, null));
     el.querySelector<HTMLButtonElement>('[data-foto-esconder]')?.addEventListener('click', async (e) => {
       const b = e.currentTarget as HTMLButtonElement;
       b.disabled = true;

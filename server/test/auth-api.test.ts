@@ -103,8 +103,21 @@ describe('conta com senha', () => {
       hasPassword: true,
       google: { configured: true, linked: false, name: null },
       discord: { configured: true, linked: false, name: null },
-      avatar: { url: null, has: false, hidden: false },
+      avatar: { url: null, has: false, hidden: false, custom: null },
     });
+  });
+
+  it('avatar do site: o jogador monta um, ele aparece para os outros e dá para voltar atrás', async () => {
+    const r = await call('POST', '/api/players', { body: { nickname: 'Com Avatar' } });
+    const token = r.json.token as string;
+    expect((await call('POST', '/api/me/avatar', { token, body: { custom: 'av:99:0' } })).status).toBe(400);
+    expect((await call('POST', '/api/me/avatar', { token, body: { custom: 'https://exemplo.com/x.png' } })).status).toBe(400);
+    const ok = await call('POST', '/api/me/avatar', { token, body: { custom: 'av:3:7' } });
+    expect(ok.json.avatar).toEqual({ url: 'av:3:7', has: false, hidden: false, custom: 'av:3:7' });
+    const perfil = await call('GET', '/api/ranked/profile/Com%20Avatar');
+    expect(perfil.json.avatar).toBe('av:3:7');
+    const volta = await call('POST', '/api/me/avatar', { token, body: { custom: null } });
+    expect(volta.json.avatar).toEqual({ url: null, has: false, hidden: false, custom: null });
   });
 
   it('senha errada, usuário inexistente e conta sem senha dão o mesmo erro', async () => {

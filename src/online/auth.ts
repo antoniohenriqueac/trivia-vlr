@@ -49,7 +49,11 @@ export interface AvatarInfo {
   url: string | null;
   has: boolean;
   hidden: boolean;
+  /** Avatar montado no site (código "av:…"); null = vale a foto do login vinculado. */
+  custom?: string | null;
 }
+/** Troca a foto por um avatar montado no site, ou (null) volta para a foto do login vinculado. */
+export const setAvatarCustom = (custom: string | null) => api<{ avatar: AvatarInfo }>('/api/me/avatar', { method: 'POST', body: { custom } });
 /** Esconde ou volta a mostrar a foto de perfil. */
 export const setAvatarHidden = (hidden: boolean) => api<{ avatar: AvatarInfo }>('/api/me/avatar', { method: 'POST', body: { hidden } });
 export const getLoginInfo = () => api<LoginInfo>('/api/me/login');

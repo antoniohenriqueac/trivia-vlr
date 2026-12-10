@@ -1,3 +1,4 @@
+import { lerAvatar } from '../../../src/game/avatar';
 import type { Context, Hono } from 'hono';
 import type { D1Database } from '@cloudflare/workers-types';
 import { burnPasswordTime, hashPassword, iterationsFrom, validateEmail, validatePassword, verifyPassword } from '../core/password';
@@ -22,6 +23,7 @@ import {
   linkOwner,
   linksOf,
   avatarOf,
+  setAvatarCustom,
   setAvatarHidden,
   setLinkAvatar,
   mergePlayers,
@@ -229,19 +231,23 @@ export function authRoutes(app: Hono<{ Bindings: AuthEnv; Variables: { player: P
       google: link('google'),
       discord: link('discord'),
       /** Foto de perfil (do Discord ou do Google): o endereço como os outros veem, se há foto e se está escondida. */
-      avatar: { url: foto.url, has: foto.has, hidden: foto.hidden },
+      avatar: { url: foto.url, has: foto.has, hidden: foto.hidden, custom: foto.custom },
     });
   });
 
-  /** Esconde ou volta a mostrar a foto de perfil. */
+  /** Esconde ou volta a mostrar a foto de perfil, ou troca a foto por um avatar montado no site. */
   app.post('/api/me/avatar', async (c) => {
     const player = c.get('player');
     if (!player) return err(c, 401, 'token ausente ou inválido');
     const b = await body(c);
-    if (typeof b.hidden !== 'boolean') return err(c, 400, 'informe hidden: true ou false');
-    await setAvatarHidden(c.env.DB, player.id, b.hidden);
+    // `custom`: o avatar montado no site ("av:<fundo>:<figura>"), ou null para voltar à foto do login vinculado.
+    if ('custom' in b) {
+      if (b.custom !== null && !lerAvatar(b.custom)) return err(c, 400, 'avatar inválido');
+      await setAvatarCustom(c.env.DB, player.id, b.custom as string | null);
+    } else if (typeof b.hidden === 'boolean') await setAvatarHidden(c.env.DB, player.id, b.hidden);
+    else return err(c, 400, 'informe hidden (true ou false) ou custom');
     const foto = await avatarOf(c.env.DB, player.id);
-    return c.json({ avatar: { url: foto.url, has: foto.has, hidden: foto.hidden } });
+    return c.json({ avatar: { url: foto.url, has: foto.has, hidden: foto.hidden, custom: foto.custom } });
   });
 
   app.post('/api/me/password', async (c) => {
