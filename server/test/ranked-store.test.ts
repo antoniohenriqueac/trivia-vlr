@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fimDaSemana } from '../src/core/leagues';
 import { duelStandings, insertLiveResults, insertPlayer } from '../src/db';
-import { applyRankedMatch, closePendingRankedWeeks, closeRankedWeek, ensureEntry, entryOf, groupRows, rankedPlayer, recentSeen } from '../src/ranked/store';
+import { applyRankedMatch, closePendingRankedWeeks, closeRankedWeek, ensureEntry, entryOf, groupRows, rankedHistory, rankedOutcomes, rankedPlayer, recentSeen } from '../src/ranked/store';
 import { createTestDb } from './d1-sqlite';
 
 /** Rating, md10, pontos da semana, grupos e virada — no SQLite de verdade, com as migrations reais. */
@@ -153,5 +153,28 @@ describe('virada da semana', () => {
     expect((await rankedPlayer(t.db, parado)).league).toBe(4);
     expect((await rankedPlayer(t.db, ferro)).league).toBe(0);
     expect((await rankedPlayer(t.db, novo)).league).toBe(2);
+  });
+});
+
+describe('histórico do jogador', () => {
+  it('lista as partidas da mais nova para a mais antiga, do lado de quem pede, com os pontos da semana', async () => {
+    const [a, b, c] = [await jogador('a'), await jogador('b'), await jogador('c')];
+    colocar(a, 2);
+    colocar(b, 2);
+    await partida(a, b, 0, T);
+    await partida(c, a, 0, T + 1000);
+    await partida(a, b, null, T + 2000);
+    expect(await rankedOutcomes(t.db, a)).toEqual(['win', 'loss', 'draw']);
+    expect(await rankedOutcomes(t.db, c)).toEqual(['win']);
+    const h = await rankedHistory(t.db, a);
+    expect(h.map((r) => [r.opponent, r.outcome, r.points])).toEqual([
+      ['b', 'draw', 0],
+      ['c', 'loss', -10],
+      ['b', 'win', 25],
+    ]);
+    // Sem o resultado do 1x1 gravado, a linha vem sem o resumo.
+    expect(h[0]).toMatchObject({ reason: null, data: null });
+    expect((await rankedHistory(t.db, b)).map((r) => r.outcome)).toEqual(['draw', 'loss']);
+    expect(await rankedHistory(t.db, a, 1)).toHaveLength(1);
   });
 });

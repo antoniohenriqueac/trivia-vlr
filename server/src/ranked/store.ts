@@ -11,6 +11,7 @@ import {
 } from '../core/leagues';
 import { PARTIDAS_COLOCACAO, RATING_INICIAL, deltaRating, ligaDaColocacao } from '../core/rating';
 import { isUniqueViolation } from '../db';
+import type { Resultado } from '../core/ranked-stats';
 
 /** Banco do ranked e das contas (D1): vínculos (Discord, Google), rating, partidas, grupos e a virada da semana. */
 
@@ -395,6 +396,48 @@ export async function applyRankedMatch(db: D1Database, m: RankedMatchInput): Pro
     }
   }
   return { applied: true, deltas, points };
+}
+
+// ------------------------------------------------------------------ histórico do jogador
+
+/** Resultados de todas as partidas ranked do jogador, da mais antiga para a mais nova. */
+export async function rankedOutcomes(db: D1Database, playerId: string): Promise<Resultado[]> {
+  const { results } = await db
+    .prepare('SELECT winner FROM ranked_matches WHERE player_a = ? OR player_b = ? ORDER BY created_at ASC, match_id ASC')
+    .bind(playerId, playerId)
+    .all<{ winner: string | null }>();
+  return results.map((r) => (r.winner === null ? 'draw' : r.winner === playerId ? 'win' : 'loss'));
+}
+
+export interface RankedHistoryRow {
+  matchId: string;
+  at: number;
+  opponent: string;
+  outcome: Resultado;
+  /** Pontos da semana que a partida valeu para o jogador (0 na colocação ou sem pontuar). */
+  points: number;
+  /** Como a partida acabou (do resultado do 1x1); null se o resultado não foi achado. */
+  reason: string | null;
+  /** JSON da partida gravado no 1x1 (assento, rodadas, vida); null se não foi achado. */
+  data: string | null;
+}
+
+/** As últimas partidas ranked do jogador, da mais nova para a mais antiga. */
+export async function rankedHistory(db: D1Database, playerId: string, limit = 30): Promise<RankedHistoryRow[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT m.match_id AS matchId, m.created_at AS at, m.winner AS winner,
+              CASE WHEN m.player_a = ? THEN m.points_a ELSE m.points_b END AS points,
+              p.nickname AS opponent, l.reason AS reason, l.data AS data
+       FROM ranked_matches m
+       JOIN players p ON p.id = CASE WHEN m.player_a = ? THEN m.player_b ELSE m.player_a END
+       LEFT JOIN live_results l ON l.match_id = m.match_id AND l.player_id = ?
+       WHERE m.player_a = ? OR m.player_b = ?
+       ORDER BY m.created_at DESC, m.match_id DESC LIMIT ?`,
+    )
+    .bind(playerId, playerId, playerId, playerId, playerId, limit)
+    .all<Omit<RankedHistoryRow, 'outcome'> & { winner: string | null }>();
+  return results.map(({ winner, ...r }) => ({ ...r, outcome: winner === null ? 'draw' : winner === playerId ? 'win' : 'loss' }));
 }
 
 // ------------------------------------------------------------------ virada da semana

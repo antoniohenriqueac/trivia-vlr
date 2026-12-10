@@ -260,7 +260,28 @@ describe('fila e partida ranked', () => {
     const modos = db.raw.prepare('SELECT DISTINCT mode FROM live_results').all();
     expect(modos).toEqual([{ mode: 'ranked_duelo' }]);
     expect((await call('GET', '/api/leaderboard/1x1')).json.entries).toEqual([]);
-    expect((await call('GET', '/api/ranked/me', { token: a.token })).json).toMatchObject({ placement: { played: 1 }, record: { games: 1, wins: 1 } });
+    expect((await call('GET', '/api/ranked/me', { token: a.token })).json).toMatchObject({
+      placement: { played: 1 },
+      record: { games: 1, wins: 1 },
+      form: ['win'],
+      streak: { current: 1, best: 1 },
+    });
+    expect((await call('GET', '/api/ranked/me', { token: b.token })).json).toMatchObject({ form: ['loss'], streak: { current: 0, best: 0 } });
+
+    // Histórico: a partida aparece para os dois, cada um do seu lado, com o resumo das rodadas.
+    expect((await call('GET', '/api/ranked/history')).status).toBe(401);
+    const ha = (await call('GET', '/api/ranked/history', { token: a.token })).json.matches;
+    const hb = (await call('GET', '/api/ranked/history', { token: b.token })).json.matches;
+    expect(ha).toHaveLength(1);
+    expect(ha[0]).toMatchObject({ opponent: 'Beto Vlr', outcome: 'win', reason: 'vida', life: { opp: 0 } });
+    expect(hb[0]).toMatchObject({ opponent: 'Ana Clara', outcome: 'loss', reason: 'vida', life: { me: 0 } });
+    expect(ha[0].rounds.length).toBeGreaterThan(0);
+    expect(ha[0].rounds[0]).toMatchObject({ me: 1000, target: 'opp' });
+    expect(hb[0].rounds[0]).toMatchObject({ opp: 1000, target: 'me' });
+    expect(typeof ha[0].rounds[0].place).toBe('string');
+    expect(ha[0].rounds[0].damage).toBe(hb[0].rounds[0].damage);
+    // Nada de gabarito nem palpites crus na resposta.
+    expect(JSON.stringify(ha)).not.toMatch(/palpites|itens/);
   });
 
   it('quem não aparece na sala em 30 s perde; se ninguém aparece, ninguém ganha', async () => {
