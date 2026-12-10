@@ -1687,6 +1687,68 @@ button.rk-tab { font-family: inherit; cursor: pointer; }
   .rk-numeros .stat b { font-size: 1.5rem; }
 }
 
+/* Competitivo: grupo no fim da partida (a posição do jogador muda de lugar) */
+.rkf { margin: 16px auto 0; max-width: 520px; padding: 12px 12px 8px; border-radius: var(--r); border: 1px solid var(--line-strong); background: rgba(0, 0, 0, 0.28); text-align: left; }
+.rkf-tit { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-weight: 800; }
+.rkf-tit span { margin-left: auto; color: var(--muted); font-weight: 600; font-size: 0.82rem; }
+.rkf-tit .liga-emblema { width: 26px; height: 26px; }
+.rkf .muted, .rkf .fine { margin: 8px 0 4px; color: var(--muted); }
+.rkf-lista { position: relative; list-style: none; margin: 0; padding: 0; }
+.rkf-linha {
+  position: absolute; left: 0; right: 0; top: 0; height: 40px; display: flex; align-items: center; gap: 10px; padding: 0 12px;
+  border-radius: 10px; border: 1px solid transparent; color: var(--text); font-variant-numeric: tabular-nums;
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s ease;
+}
+.rkf-eu { z-index: 1; background: var(--surface-2); border-color: var(--line-strong); }
+.rkf-subiu { box-shadow: 0 0 0 1px rgba(93, 219, 148, 0.7), 0 6px 22px rgba(93, 219, 148, 0.22); }
+.rkf-desceu { box-shadow: 0 0 0 1px rgba(255, 122, 134, 0.6); }
+.rkf-pos { width: 1.8em; color: var(--muted); font-weight: 700; }
+.rkf-nick { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.rkf-nick .you { --tc: var(--accent-2); }
+.rkf-delta { font-weight: 800; opacity: 0; transform: translateY(6px); transition: opacity 0.4s ease 0.2s, transform 0.4s ease 0.2s; }
+.rkf-delta.rkf-on { opacity: 1; transform: none; }
+.rkf-bom { color: var(--t-comum); }
+.rkf-ruim { color: var(--accent-2); }
+.rkf-pts { min-width: 3ch; text-align: right; }
+.rkf-espera { margin: 14px 0 0; color: var(--muted); }
+
+/* Competitivo: tela da virada da semana */
+.rkv { border: 0; padding: 0; background: transparent; max-width: min(92vw, 440px); width: 100%; overflow: visible; }
+.rkv::backdrop { background: rgba(4, 6, 12, 0.82); backdrop-filter: blur(4px); }
+.rkv-caixa {
+  display: grid; justify-items: center; gap: 6px; padding: 26px 22px 22px; text-align: center; border-radius: 20px;
+  border: 1px solid var(--line-strong); background: var(--bg-2, #12151f); box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+  animation: rkv-entra 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.rkv-selo { margin: 0; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.rkv-subiu .rkv-selo { color: var(--t-comum); }
+.rkv-caiu .rkv-selo { color: var(--accent-2); }
+.rkv-brasao { position: relative; width: 200px; height: 200px; margin: 6px 0 2px; display: grid; place-items: center; }
+.rkv-brasao::before {
+  content: ''; position: absolute; inset: 8%; border-radius: 50%; background: currentColor; opacity: 0.22; filter: blur(34px);
+  animation: rkv-brilho 2.6s ease-in-out 0.9s infinite alternate;
+}
+.rkv .rkv-emblema { position: relative; width: 200px; height: 200px; filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.55)); animation: rkv-brasao 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) 0.35s both; }
+.rkv-antes { position: absolute; inset: 0; display: grid; place-items: center; animation: rkv-some 0.7s ease 0.1s both; }
+.rkv-antes .liga-emblema { width: 120px; height: 120px; }
+.rkv h2 { margin: 4px 0 0; font: 800 clamp(1.5rem, 6vw, 2rem) var(--display); line-height: 1.15; color: currentColor; }
+.rkv-ficou h2 { color: var(--text); }
+.rkv-frase { margin: 0; font-weight: 600; color: var(--text); }
+.rkv-resumo { margin: 6px 0 12px; color: var(--muted); font-size: 0.95rem; }
+.rkv-resumo b { color: var(--text); }
+@keyframes rkv-entra { from { opacity: 0; transform: translateY(18px) scale(0.96); } }
+@keyframes rkv-brasao { from { opacity: 0; transform: scale(0.3) rotate(-12deg); } }
+@keyframes rkv-some { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.5); } }
+@keyframes rkv-brilho { to { opacity: 0.42; } }
+.rkv-caiu .rkv-emblema.rkv-emblema { animation-name: rkv-cai; animation-timing-function: ease-out; }
+@keyframes rkv-cai { from { opacity: 0; transform: translateY(-40px); } }
+@media (max-width: 420px) { .rkv-brasao, .rkv .rkv-emblema { width: 160px; height: 160px; } }
+@media (prefers-reduced-motion: reduce) {
+  .rkf-linha, .rkf-delta { transition: none; }
+  .rkv-caixa, .rkv .rkv-emblema, .rkv-brasao::before { animation: none; }
+  .rkv-antes { display: none; }
+}
+
 /* Emblemas das ligas do ranked (public/ranked/ligas) */
 .liga-emblema { display: inline-block; width: 1.3em; height: 1.3em; object-fit: contain; vertical-align: -0.3em; flex: none; }
 .ranked-ligas li { display: inline-flex; align-items: center; gap: 5px; }

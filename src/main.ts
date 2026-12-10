@@ -53,7 +53,8 @@ import { mountVsOverlay } from './ui/vs-overlay';
 import { ACCOUNT_EVENT, flushQueue, getAccount, onlineEnabled, queueResult } from './online/api';
 import { triviaPayload } from './online/payload';
 import { ativarCartazRanked, rankedTeaserHtml } from './ui/ranked-teaser';
-import { emblemaHtml, ligaGuardada } from './online/ranked';
+import { emblemaHtml, getRankedMe, ligaGuardada } from './online/ranked';
+import { mostrarVirada } from './ui/ranked-fx';
 import { mountRankedLigas } from './ui/ranked-ligas';
 import { mountRanked } from './ui/ranked';
 import {
@@ -1302,5 +1303,12 @@ window.addEventListener(ACCOUNT_EVENT, drawMeChip);
 window.addEventListener('storage', drawMeChip);
 drawMeChip();
 route();
+// Quem joga o competitivo e abre o site pelo início depois da virada da semana vê o resultado dela
+// (em #/ranked a própria tela mostra; nas outras rotas, como overlays e partidas, nada aparece por cima).
+if (/^#?\/?$/.test(location.hash) && onlineEnabled() && ligaGuardada() !== undefined) {
+  void getRankedMe().then((r) => {
+    if (r.ok && r.data.open && /^#?\/?$/.test(location.hash)) mostrarVirada(r.data);
+  });
+}
 // Partidas diárias que ficaram na fila (API fora do ar, ou jogadas antes de criar o apelido).
 void flushQueue();

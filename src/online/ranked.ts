@@ -80,7 +80,18 @@ export interface RankedMe {
   entry: { points: number; games: number; wins: number } | null;
   group: { league: number; rows: RankedGroupRow[] } | null;
   /** Última semana fechada em que o jogador disputou. */
-  last: { week: string; league: number; result: 'subiu' | 'caiu' | 'ficou'; newLeague: number } | null;
+  last: {
+    week: string;
+    league: number;
+    result: 'subiu' | 'caiu' | 'ficou';
+    newLeague: number;
+    /** Posição final no grupo daquela semana, o tamanho do grupo e os pontos feitos. */
+    position: number | null;
+    size: number;
+    points: number;
+  } | null;
+  /** A partida competitiva mais recente do jogador. */
+  lastMatch: { at: number; opponent: string; outcome: RankedOutcome; points: number } | null;
 }
 
 export type RankedOutcome = 'win' | 'loss' | 'draw';

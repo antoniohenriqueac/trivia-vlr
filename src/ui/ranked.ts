@@ -28,6 +28,7 @@ import {
 import { esc } from './html';
 import { withAccount } from './live';
 import { confirmar } from './confirmar';
+import { mostrarVirada } from './ranked-fx';
 
 /**
  * Telas do ranked:
@@ -514,6 +515,8 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
     }
     me = r.data;
     draw();
+    // Primeira entrada depois da virada da semana: o brasão grande com o resultado.
+    if (me.open && !buscando) mostrarVirada(me);
   }
 
   if (motivoDiscord) void voltaDoDiscord(motivoDiscord);
