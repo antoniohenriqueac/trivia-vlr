@@ -1,4 +1,7 @@
-import { emblemaHtml, rankedOpen } from '../online/ranked';
+import { avatarHtml, emblemaHtml, getRankedDestaques, hrefPerfil, nomeLiga, rankedOpen, type RankedDestaques } from '../online/ranked';
+import { formatPoints } from '../game/scoring';
+import { FUNDADOR_ATE, PRIMEIRA_LIGA_COM_SELO, TEMPORADA_ATUAL, diaMesBR, faltaTemporada } from '../game/temporada';
+import { esc } from './html';
 
 /**
  * Cartaz "Rankeds em breve": anúncio no início e no ranking. Quando o ranked abre no servidor
@@ -25,4 +28,40 @@ export async function ativarCartazRanked(root: ParentNode) {
   el.querySelector('.ranked-selo')!.textContent = 'Novo';
   el.querySelector('.ranked-titulo')!.textContent = 'O competitivo chegou!!';
     el.insertAdjacentHTML('beforeend', '<p class="ranked-cta"><a class="btn primary big" href="#/ranked">Jogar competitivo</a></p>');
+  const d = await getRankedDestaques();
+  if (!d.ok || !el.isConnected) return;
+  el.insertAdjacentHTML('beforeend', destaquesHtml(d.data));
+}
+
+/**
+ * Destaques do competitivo no cartaz do início: a temporada, o top da semana, quem subiu de liga e
+ * os "1º a chegar". Sem nada ainda, os convites (selo Fundador e o 1º de cada liga).
+ */
+export function destaquesHtml(d: RankedDestaques, agora = Date.now()): string {
+  const jog = (nick: string, avatar: string | null) => `<a class="rd-jog" href="${hrefPerfil(nick)}">${avatarHtml(avatar, nick)}<span>${esc(nick)}</span></a>`;
+  const blocos: string[] = [];
+  if (d.top.length)
+    blocos.push(`<div class="rd-bloco"><p class="rd-tit">🔥 Top da semana</p><ol class="rd-lista">${d.top
+      .map((t, i) => `<li><b class="rd-pos">${i + 1}º</b>${jog(t.nickname, t.avatar)}${emblemaHtml(t.league, '', t.division)}<span class="rd-pts">${formatPoints(t.points)} pts</span></li>`)
+      .join('')}</ol></div>`);
+  if (d.promoted.rows.length)
+    blocos.push(`<div class="rd-bloco"><p class="rd-tit">⬆️ Subiram de liga</p><ul class="rd-lista">${d.promoted.rows
+      .map((p) => `<li>${jog(p.nickname, p.avatar)}<span class="rd-sobe">→ ${emblemaHtml(p.para, '', p.division)}${esc(nomeLiga(p.para, p.division))}</span></li>`)
+      .join('')}</ul></div>`);
+  if (d.firsts.length)
+    blocos.push(`<div class="rd-bloco"><p class="rd-tit">🥇 Primeiros a chegar</p><ul class="rd-lista">${d.firsts
+      .map((f) => `<li>${emblemaHtml(f.league)}<span class="rd-1o">1º ${esc(nomeLiga(f.league))}</span>${jog(f.nickname, f.avatar)}</li>`)
+      .join('')}</ul></div>`);
+  const convites: string[] = [];
+  if (agora < d.founderUntil) convites.push(`🛡️ Termine a MD3 até ${diaMesBR(FUNDADOR_ATE)} e ganhe o selo <b>Fundador</b> no perfil.`);
+  const livre = [PRIMEIRA_LIGA_COM_SELO, 5, 6, 7, 8].find((l) => !d.firsts.some((f) => f.league === l));
+  if (livre !== undefined) convites.push(`🥇 O primeiro a chegar ao <b>${esc(nomeLiga(livre))}</b> ganha selo permanente.`);
+  const temporada = d.season.ended
+    ? `Temporada ${d.season.number} encerrada`
+    : `Temporada ${TEMPORADA_ATUAL} · termina em ${diaMesBR(d.season.endsAt)} (faltam ${faltaTemporada(agora)}) · o elo final fica no perfil`;
+  return `<div class="rd">
+      <p class="rd-temporada">${temporada}</p>
+      ${blocos.length ? `<div class="rd-blocos">${blocos.join('')}</div>` : ''}
+      ${convites.length ? `<ul class="rd-convites">${convites.map((c) => `<li>${c}</li>`).join('')}</ul>` : ''}
+    </div>`;
 }

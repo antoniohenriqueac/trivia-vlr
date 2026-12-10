@@ -36,6 +36,7 @@ import { mostrarVirada } from './ranked-fx';
 import { graficoRating } from './ranked-perfil';
 import { amigosHtml, wireAmigos } from './ranked-amigos';
 import { setEstadoPresenca } from './amigos-barra';
+import { FIM_TEMPORADA, FUNDADOR_ATE, TEMPORADA_ATUAL, diaMesBR } from '../game/temporada';
 import { getFriends, type FriendsList } from '../online/friends';
 
 /**
@@ -105,6 +106,8 @@ const regrasLista = () => `
     <li><b>Virada (domingo para segunda, 00h00 de Brasília):</b> em cada grupo, os 2 primeiros sobem <b>duas divisões</b>, o 3º, o 4º e o 5º sobem uma
       (com pelo menos 5 partidas na semana) e os 2 últimos caem uma. Grupos pequenos têm menos vagas. Quem não joga nenhuma partida competitiva na semana cai uma divisão.</li>
     <li><b>Rating:</b> a partir do Ouro você vê o seu rating (a medida do seu nível, que sobe e desce a cada partida) e entra no ranking global dos Melhores.</li>
+    <li><b>Temporada ${TEMPORADA_ATUAL}:</b> termina em ${diaMesBR(FIM_TEMPORADA)}/2027. O elo que você tiver nessa hora fica gravado no perfil.</li>
+    <li><b>Selos:</b> quem terminar a colocação até ${diaMesBR(FUNDADOR_ATE)}/2027 ganha o selo <b>Fundador</b>. O primeiro jogador a chegar a cada liga, da Platina ao Radiante, ganha o selo “1º da liga” para sempre.</li>
     <li>Sair da partida (mais de 2 min fora) ou desistir conta como derrota. Enquanto estiver fora, cada rodada sem palpite tira vida.</li>
   </ul>`;
 const regrasHtml = () => `<details class="rk-regras"><summary>Como funciona o competitivo</summary>${regrasLista()}</details>`;

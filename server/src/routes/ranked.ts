@@ -3,6 +3,7 @@ import type { D1Database, DurableObjectNamespace } from '@cloudflare/workers-typ
 import { LIGAS, LIGA_RATING_VISIVEL, MIN_PARTIDAS_SUBIR, fimDaSemana, ordenarGrupo, semanaDe, zonas } from '../core/leagues';
 import { PARTIDAS_COLOCACAO, RATING_INICIAL } from '../core/rating';
 import { nicknameKey } from '../core/nickname';
+import { FIM_TEMPORADA, FUNDADOR_ATE, PRIMEIRA_LIGA_COM_SELO, TEMPORADA_ATUAL } from '../../../src/game/temporada';
 import { VIDA_INICIAL } from '../../../src/game/duelo';
 import { credentialsOf, type PlayerRow } from '../db';
 import { formaRecente, sequencias, serieRating } from '../core/ranked-stats';
@@ -12,7 +13,7 @@ import { detDoItem, localDoItem, type DueloItem } from '../live/modes/duelo';
 import { DIAS_SUSPENSAO, MAX_NOTA_DENUNCIA, contarAbertas, denunciaPorId, denunciar, isMotivoDenuncia, isStatusDenuncia, jaDenunciou, julgarDenuncia, listarDenuncias, suspender, suspensoAte } from '../ranked/reports';
 import { MIN_PARTIDAS_RANKING_DUPLAS, duplasHistory, duplasPlayer, duplasRank, duplasTop } from '../ranked/duplas-store';
 import { amizade } from '../ranked/friends';
-import { avatarOf, entryOf, groupRows, lastClosedEntry, leagueCounts, divisionCounts, leagueRows, linksOf, rankedHistory, rankedLog, rankedMatchOf, rankedPlayer, rankedTop, type RankedHistoryRow } from '../ranked/store';
+import { avatarOf, entryOf, groupRows, lastClosedEntry, leagueCounts, divisionCounts, leagueRows, linksOf, primeirosDasLigas, selosDe, subiramDeLiga, topDaSemana, rankedHistory, rankedLog, rankedMatchOf, rankedPlayer, rankedTop, type RankedHistoryRow } from '../ranked/store';
 
 /**
  * Rotas do ranked (o login com o Discord fica em routes/auth.ts, junto do Google e da senha):
@@ -22,7 +23,8 @@ import { avatarOf, entryOf, groupRows, lastClosedEntry, leagueCounts, divisionCo
  *   GET    /api/ranked/history         as últimas partidas do jogador, com o resumo rodada a rodada
  *   GET    /api/ranked/match/:id       uma partida do jogador, rodada a rodada, com os dois palpites (tela de resultados e replay)
  *   GET    /api/ranked/top             público: ranking global por rating (só quem já tem rating visível, de Ouro para cima)
- *   GET    /api/ranked/profile/:nick   público: perfil de um jogador no competitivo
+ *   GET    /api/ranked/profile/:nick   público: perfil de um jogador no competitivo (com os selos)
+ *   GET    /api/ranked/destaques       público: temporada, top da semana, quem subiu de liga e os 1º a chegar
  *   POST   /api/ranked/report          denuncia o adversário de uma partida do jogador (uma vez por partida)
  *   GET    /api/admin/reports          só o dono: a fila de denúncias (?done=1 para as já julgadas)
  *   GET    /api/admin/reports/:id      só o dono: a denúncia e a partida inteira, vista por quem denunciou
@@ -187,7 +189,17 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
     const week = semanaDe(deps.now());
     // O Radiante (a última liga) não tem divisões.
     const divisoes = league === LIGAS.length - 1 ? 1 : 3;
-    const [rows, counts, divCounts] = await Promise.all([leagueRows(c.env.DB, league, week), leagueCounts(c.env.DB, LIGAS.length), divisionCounts(c.env.DB, league, divisoes)]);
+    // ?division=N: só a lista daquela divisão (cada divisão tem a sua classificação).
+    const rawDiv = c.req.query('division');
+    const division = rawDiv === undefined ? undefined : /^\d$/.test(rawDiv) ? Number(rawDiv) : NaN;
+    if (division !== undefined && !(division >= 1 && division <= divisoes)) return err(c, 400, 'divisão inválida');
+    const [rows, counts, divCounts, primeiros] = await Promise.all([
+      leagueRows(c.env.DB, league, week, 100, division),
+      leagueCounts(c.env.DB, LIGAS.length),
+      divisionCounts(c.env.DB, league, divisoes),
+      primeirosDasLigas(c.env.DB),
+    ]);
+    const primeiro = primeiros.find((p) => p.league === league);
     c.header('Cache-Control', 'public, max-age=30');
     return c.json({
       week,
@@ -196,6 +208,9 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       total: counts[league],
       counts,
       divCounts,
+      division: division ?? null,
+      first: primeiro ? { nickname: primeiro.nickname, at: primeiro.at } : null,
+      firstBadge: league >= PRIMEIRA_LIGA_COM_SELO,
       rows: rows.map((r, i) => ({ rank: i + 1, nickname: r.nickname, avatar: r.avatar ?? null, division: r.division ?? 1, points: r.points, games: r.games, wins: r.wins })),
     });
   });
@@ -379,7 +394,13 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
     const key = nicknameKey(c.req.param('nick').slice(0, 64));
     const p = key ? await c.env.DB.prepare('SELECT id, nickname FROM players WHERE nickname_key = ?').bind(key).first<{ id: string; nickname: string }>() : null;
     if (!p) return err(c, 404, 'jogador não encontrado');
-    const [rp, log, foto, partidas] = await Promise.all([rankedPlayer(c.env.DB, p.id), rankedLog(c.env.DB, p.id), avatarOf(c.env.DB, p.id), rankedHistory(c.env.DB, p.id, 10)]);
+    const [rp, log, foto, partidas, selos] = await Promise.all([
+      rankedPlayer(c.env.DB, p.id),
+      rankedLog(c.env.DB, p.id),
+      avatarOf(c.env.DB, p.id),
+      rankedHistory(c.env.DB, p.id, 10),
+      selosDe(c.env.DB, p.id),
+    ]);
     const resultados = log.map((r) => r.outcome);
     const serie = ratingVisivel(rp.league) ? serieRating(log.map((r) => r.delta), RATING_INICIAL) : null;
     c.header('Cache-Control', 'public, max-age=60');
@@ -394,6 +415,20 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       form: formaRecente(resultados),
       streak: sequencias(resultados),
       matches: partidas.map((m) => ({ at: m.at, opponent: m.opponent, outcome: m.outcome })),
+      badges: selos,
+    });
+  });
+
+  app.get('/api/ranked/destaques', async (c) => {
+    const agora = deps.now();
+    const [top, subiram, primeiros] = await Promise.all([topDaSemana(c.env.DB, semanaDe(agora), 3), subiramDeLiga(c.env.DB, 6), primeirosDasLigas(c.env.DB)]);
+    c.header('Cache-Control', 'public, max-age=60');
+    return c.json({
+      season: { number: TEMPORADA_ATUAL, endsAt: FIM_TEMPORADA, ended: agora.getTime() >= FIM_TEMPORADA },
+      founderUntil: FUNDADOR_ATE,
+      top,
+      promoted: subiram,
+      firsts: primeiros,
     });
   });
 

@@ -3,7 +3,8 @@ import { getAccount, onlineEnabled } from '../online/api';
 import { copiarLinkDeConvite, linkDeConvite, marcarCopiado } from '../online/convite';
 import { acceptFriend, addFriend, estadoAmizade, getFriends, removeFriend } from '../online/friends';
 import { confirmar } from './confirmar';
-import { avatarHtml, classeLiga, emblemaHtml, fmtQuando, getRankedProfile, hrefPerfil, nomeLiga, type RankedOutcome, type RankedProfile } from '../online/ranked';
+import { avatarHtml, classeLiga, emblemaHtml, fmtQuando, getRankedProfile, hrefPerfil, nomeLiga, type RankedOutcome, type RankedProfile, LIGAS } from '../online/ranked';
+import { FUNDADOR_ATE, diaMesBR } from '../game/temporada';
 import { esc } from './html';
 import { withAccount } from './live';
 
@@ -20,6 +21,20 @@ const resHtml = (r: RankedOutcome) => `<i class="rk-res rk-res-${r}" title="${NO
  * Gráfico de linha do rating (o primeiro ponto é o de partida; o último, o rating de agora).
  * Sem eixos: o menor e o maior valor aparecem escritos ao lado.
  */
+/** Selos do competitivo: Fundador, "1º a chegar" e o elo final de cada temporada. */
+export function selosHtml(p: Pick<RankedProfile, 'badges'>): string {
+  const b = p.badges;
+  if (!b) return '';
+  const itens: string[] = [];
+  if (b.fundador)
+    itens.push(`<li class="rk-selo rk-selo-fundador" title="Terminou a MD3 antes de ${diaMesBR(FUNDADOR_ATE)}/2027, nas primeiras semanas do competitivo">🛡️ <span>Fundador</span></li>`);
+  for (const l of [...b.primeiros].sort((x, y) => y - x))
+    itens.push(`<li class="rk-selo rk-selo-primeiro ${classeLiga(l)}" title="O primeiro jogador a chegar ao ${esc(LIGAS[l] ?? '')}">${emblemaHtml(l)}<span>1º ${esc(LIGAS[l] ?? '')} do Trivia VLR</span></li>`);
+  for (const t of b.temporadas)
+    itens.push(`<li class="rk-selo rk-selo-temporada ${classeLiga(t.league)}" title="Elo no fim da Temporada ${t.season}">${emblemaHtml(t.league, '', t.division)}<span>Temporada ${t.season}: ${esc(nomeLiga(t.league, t.division))}</span></li>`);
+  return itens.length ? `<ul class="rk-selos" aria-label="Selos">${itens.join('')}</ul>` : '';
+}
+
 export function graficoRating(series: number[]): string {
   if (series.length < 2) return '<p class="fine rk-grafico-vazio">O gráfico aparece depois da próxima partida.</p>';
   const min = Math.min(...series);
@@ -72,6 +87,7 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
           ${p.form.length ? `<p class="rk-forma" aria-label="Últimos resultados, do mais antigo para o mais novo">${p.form.map(resHtml).join('')}</p>` : ''}
           <p class="rk-perfil-amigo" data-perfil-amigo></p></div>
       </div>
+      ${selosHtml(p)}
       <div class="stat-grid rk-numeros">
         ${stat(formatPoints(r.games), 'Partidas')}
         ${stat(`${taxa}%`, 'Taxa de vitória')}
