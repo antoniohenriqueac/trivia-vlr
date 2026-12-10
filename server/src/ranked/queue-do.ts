@@ -1,5 +1,6 @@
 import type { D1Database, DurableObjectNamespace, DurableObjectState } from '@cloudflare/workers-types';
 import { QueueHost, type QueuePlayer } from './queue';
+import { DuoQueueHost, type DuoPlayer } from './queue-duplas';
 import { recentSeen } from './store';
 
 /**
@@ -44,18 +45,50 @@ export async function createRankedRoom(env: { DB: D1Database | null; ROOMS: Dura
   return null;
 }
 
+/** Cria a sala da fila de duplas: quatro jogadores já sentados (0 e 1 contra 2 e 3). */
+export async function createDuplasRankedRoom(env: { DB: D1Database | null; ROOMS: DurableObjectNamespace }, quatro: { playerId: string; nickname: string }[]) {
+  const ids = quatro.map((p) => p.playerId);
+  const evitar = env.DB ? await recentSeen(env.DB, ids).catch(() => []) : [];
+  const players = quatro.map((p) => ({ playerId: p.playerId, nickname: p.nickname }));
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = newRoomCode();
+    const res = await env.ROOMS.get(env.ROOMS.idFromName(code)).fetch('https://sala/init-ranked', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, mode: 'duplas', players, evitar }),
+    });
+    if (res.status === 201) return (await res.json()) as { code: string; tickets: string[] };
+    if (res.status !== 409) return null;
+  }
+  return null;
+}
+
 export class MatchQueue {
   private host: QueueHost;
+  /** A fila de duplas (2v2) mora no mesmo objeto: quem entra em uma sai da outra. */
+  private duplas: DuoQueueHost;
 
   constructor(_ctx: DurableObjectState, env: Env) {
     this.host = new QueueHost({ now: () => Date.now(), createRoom: (a, b) => createRankedRoom(env, a, b) });
+    this.duplas = new DuoQueueHost({ now: () => Date.now(), createRoom: (quatro) => createDuplasRankedRoom(env, quatro) });
   }
 
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
-    const body = (await request.json().catch(() => null)) as { player?: QueuePlayer; playerId?: string } | null;
-    if (request.method === 'POST' && url.pathname === '/beat' && body?.player) return json(await this.host.beat(body.player));
-    if (request.method === 'POST' && url.pathname === '/leave' && body?.playerId) return json(this.host.leave(body.playerId));
+    const body = (await request.json().catch(() => null)) as { player?: QueuePlayer; duo?: DuoPlayer; playerId?: string } | null;
+    if (request.method === 'POST' && url.pathname === '/beat' && body?.player) {
+      this.duplas.leave(body.player.playerId);
+      return json(await this.host.beat(body.player));
+    }
+    if (request.method === 'POST' && url.pathname === '/beat-duplas' && body?.duo) {
+      this.host.leave(body.duo.playerId);
+      return json(await this.duplas.beat(body.duo));
+    }
+    if (request.method === 'POST' && url.pathname === '/leave' && body?.playerId) {
+      this.duplas.leave(body.playerId);
+      return json(this.host.leave(body.playerId));
+    }
+    if (request.method === 'POST' && url.pathname === '/leave-duplas' && body?.playerId) return json(this.duplas.leave(body.playerId));
     return json({ error: 'rota não encontrada' }, 404);
   }
 }
