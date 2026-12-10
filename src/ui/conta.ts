@@ -135,7 +135,11 @@ function olhos(root: HTMLElement) {
   });
 }
 
-export function mountConta(main: HTMLElement, provider?: Provider, motivo?: string): () => void {
+/** As abas da página da conta (`#/conta/<aba>`). */
+export const ABAS_CONTA = ['perfil', 'login', 'trocar', 'admin'] as const;
+export const isAbaConta = (s: string | undefined): s is (typeof ABAS_CONTA)[number] => (ABAS_CONTA as readonly string[]).includes(s ?? '');
+
+export function mountConta(main: HTMLElement, provider?: Provider, motivo?: string, abaInicial?: (typeof ABAS_CONTA)[number]): () => void {
   let alive = true;
   let aviso: { ok: boolean; text: string } | null = null;
   /** Volta do Google/Discord com código: entrar numa conta que já existe, ou criar uma. */
@@ -143,6 +147,25 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
   if (provider && motivo && !volta) aviso = mensagemOAuth(provider, motivo);
   // A volta não fica no endereço (recarregar não repete).
   if (provider) history.replaceState(null, '', '#/conta');
+
+  type Aba = (typeof ABAS_CONTA)[number];
+  let aba: Aba = abaInicial && (abaInicial !== 'admin' || isOwner()) ? abaInicial : 'perfil';
+  const abas = () =>
+    [
+      { id: 'perfil', label: 'Perfil' },
+      { id: 'login', label: 'Login', title: 'Formas de entrar, senha, e-mail e chave de acesso' },
+      { id: 'trocar', label: 'Trocar conta', title: 'Entrar em outra conta ou sair deste aparelho' },
+      ...(isOwner() ? [{ id: 'admin', label: 'Admin' }] : []),
+    ] as { id: Aba; label: string; title?: string }[];
+  /** Mostra só o painel da aba escolhida (os outros continuam montados, só escondidos). */
+  const mostrarAba = (a: Aba) => {
+    main.querySelectorAll<HTMLElement>('[data-painel]').forEach((el) => (el.hidden = el.dataset.painel !== a));
+    main.querySelectorAll<HTMLElement>('[data-conta-aba]').forEach((b) => {
+      const on = b.dataset.contaAba === a;
+      b.setAttribute('aria-selected', String(on));
+      b.toggleAttribute('aria-current', on);
+    });
+  };
 
   const avisoHtml = () => (aviso ? `<p class="rk-aviso ${aviso.ok ? 'rk-aviso-ok' : 'rk-aviso-erro'}" role="status">${esc(aviso.text)}</p>` : '');
 
@@ -420,9 +443,12 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
         </div>
       </div>
 
-      <div class="conta-bloco" data-conta-foto><p class="muted">Carregando a foto…</p></div>
+      <nav class="rk-seg-grupo rk-seg-tipo conta-abas" aria-label="Seções da conta"><div class="rk-seg" role="tablist">${abas()
+        .map((a) => `<button type="button" class="rk-seg-op" role="tab" data-conta-aba="${a.id}"${a.title ? ` title="${a.title}"` : ''} aria-selected="${a.id === aba}"${a.id === aba ? ' aria-current="true"' : ''}>${a.label}</button>`)
+        .join('')}</div></nav>
 
-      ${isOwner() ? '<div class="conta-bloco conta-dono"><h2>🔒 Só para você</h2><p class="hero-actions"><a class="btn small" href="#/numeros">📊 Números do site</a><a class="btn small" href="#/admin">🛠️ Admin de Mapas (detalhes e câmeras)</a></p></div>' : ''}
+      <div class="conta-painel" data-painel="perfil">
+      <div class="conta-bloco" data-conta-foto><p class="muted">Carregando a foto…</p></div>
       <div class="conta-bloco" data-conta-ranked hidden></div>
 
       <div class="conta-bloco">
@@ -433,6 +459,9 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
         ).join('')}</ul>
       </div>
 
+      </div>
+
+      <div class="conta-painel" data-painel="login">
       <div class="conta-bloco" data-formas>
         <h2>🔐 Formas de entrar</h2>
         <p class="muted">Carregando…</p>
@@ -451,6 +480,9 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
         <p class="fine" role="status" data-chave-msg></p>
       </div>
 
+      </div>
+
+      <div class="conta-painel" data-painel="trocar">
       <div class="conta-bloco">
         <h2>Entrar em outra conta</h2>
         <details class="conta-outra">
@@ -469,7 +501,18 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
           o Google, o Discord ou a chave.</p>
         <button class="btn small" type="button" data-sair>Sair deste aparelho</button>
       </div>
+      </div>
+
+      ${isOwner() ? '<div class="conta-painel" data-painel="admin"><div class="conta-bloco conta-dono"><h2>🔒 Só para você</h2><p class="hero-actions"><a class="btn small" href="#/numeros">📊 Números do site</a><a class="btn small" href="#/admin">🛠️ Admin de Mapas (detalhes e câmeras)</a></p></div></div>' : ''}
     </section>`;
+    mostrarAba(aba);
+    main.querySelectorAll<HTMLButtonElement>('[data-conta-aba]').forEach((b) =>
+      b.addEventListener('click', () => {
+        aba = b.dataset.contaAba as Aba;
+        mostrarAba(aba);
+        history.replaceState(null, '', `#/conta/${aba}`);
+      }),
+    );
 
     wireRenameForm(main, () => {
       const n = getAccount()?.nickname ?? '';

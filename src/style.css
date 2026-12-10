@@ -2526,3 +2526,10 @@ svg.rk-avatar { display: inline-block; vertical-align: middle; }
 .rk-meta { margin: 12px 2px 0; }
 .rk-parcial { border-bottom: 1px dotted currentColor; cursor: help; }
 .rk-info > p { margin: 8px 0 0; }
+
+/* Conta em abas: Perfil | Login e segurança | Trocar de conta | Admin. */
+.conta-abas { margin: 18px 0 4px; }
+.conta-abas .rk-seg-op { background: none; border-top: 0; border-left: 0; border-right: 0; cursor: pointer; font-family: inherit; }
+.conta-painel[hidden] { display: none; }
+.conta-painel > .conta-bloco:first-child { margin-top: 4px; border-top: 0; }
+@media (max-width: 560px) { .conta-abas .rk-seg { gap: 16px; } }

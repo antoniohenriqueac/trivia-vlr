@@ -40,7 +40,7 @@ import { isAbaAdmin, mountAdminPage, type AbaAdmin } from './ui/admin';
 import { gameName, navHtml, subnavHtml } from './ui/nav';
 import { annotateTriviaRounds, annotateTriviaStats, mountRankingPage, mountRankingPanel } from './ui/ranking';
 import { mountApoie } from './ui/apoie';
-import { mountConta } from './ui/conta';
+import { isAbaConta, mountConta } from './ui/conta';
 import { getLoginInfo, isProvider } from './online/auth';
 import { liveInviteBox, mountLiveCreate, mountLiveLobby, mountLiveRoom } from './ui/live';
 import { LINK_DAYS } from './online/live';
@@ -1269,9 +1269,9 @@ function route() {
   else if (a === 'ranking') {
     setTitle('Ranking');
     cleanup = mountRankingPage(main, b, c, d, /(^|&)eu(=|&|$)/.test(query));
-  } else if (a === 'conta' && (!b || (isProvider(b) && c && !d))) {
+  } else if (a === 'conta' && (!b || (isProvider(b) && c && !d) || (isAbaConta(b) && !c))) {
     setTitle('Minha conta');
-    cleanup = mountConta(main, isProvider(b) ? b : undefined, c);
+    cleanup = isAbaConta(b) ? mountConta(main, undefined, undefined, b) : mountConta(main, isProvider(b) ? b : undefined, c);
   } else if (a === 'numeros' && !b && isOwner()) {
     setTitle('Números');
     cleanup = mountNumbersPage(main);
