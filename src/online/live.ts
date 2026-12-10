@@ -1,4 +1,5 @@
 import { nomeOpcoesMapas1x1, type OpcoesMapas1x1, type RodadaPublica, type RodadaRevelada } from '../game/mapas';
+import { nomeOpcoesDuelo, opcoesDuelo, opcoesMapas, type OpcoesSala } from '../game/duelo';
 import type { PublicAnswer, PublicPrompt } from './play';
 import type { PlayerCard } from '../data/players';
 import { API_URL, api, getAccount, onlineEnabled, type Period } from './api';
@@ -21,8 +22,12 @@ export const LIVE_MODES: LiveMode[] = ['trivia', 'jogador', 'top5', 'mapas', 'du
 export const LIVE_ONLY_MODES: LiveMode[] = ['duelo'];
 export const LIVE_MODE_LABEL: Record<LiveMode, string> = { trivia: 'Trivia', jogador: 'Jogador do dia', top5: 'Top 5', mapas: 'Mapas', duelo: 'Duelo de Mapas' };
 export const LIVE_MODE_EMOJI: Record<LiveMode, string> = { trivia: '🎯', jogador: '🕵️', top5: '🏆', mapas: '🗺️', duelo: '❤️‍🔥' };
-/** Nome do jogo da sala: "Mapas · Callouts · Difícil" quando o Mapas tem opções. */
-export const rotuloModo = (mode: LiveMode, opts?: OpcoesMapas1x1 | null) => (mode === 'mapas' && opts ? `${LIVE_MODE_LABEL.mapas} · ${nomeOpcoesMapas1x1(opts)}` : LIVE_MODE_LABEL[mode]);
+/** Nome do jogo da sala: "Mapas · Callouts · Difícil", "Duelo de Mapas · Só fotos" quando a sala tem opções. */
+export const rotuloModo = (mode: LiveMode, opts?: OpcoesSala | null) => {
+  const m = mode === 'mapas' ? opcoesMapas(opts) : null;
+  const d = mode === 'duelo' ? opcoesDuelo(opts) : null;
+  return m ? `${LIVE_MODE_LABEL.mapas} · ${nomeOpcoesMapas1x1(m)}` : d ? `${LIVE_MODE_LABEL.duelo} · ${nomeOpcoesDuelo(d)}` : LIVE_MODE_LABEL[mode];
+};
 /** Quanto tempo fora da partida vira abandono: 2 min no Duelo de Mapas (as rodadas seguem e tiram vida), 45 s nos outros. */
 export const tempoAbandono = (mode: LiveMode) => (mode === 'duelo' ? '2 min' : '45 s');
 export const isLiveMode = (s: unknown): s is LiveMode => typeof s === 'string' && (LIVE_MODES as string[]).includes(s);
@@ -96,8 +101,8 @@ export interface RoomInfo {
   code: string;
   mode: LiveMode;
   kind: RoomKind;
-  /** Mapas: o que quem criou escolheu (fotos ou callouts, e o nível). */
-  opts?: OpcoesMapas1x1;
+  /** O que quem criou escolheu: Mapas (fotos ou callouts, e o nível) ou Duelo (só fotos / só callouts). */
+  opts?: OpcoesSala;
   phase: Phase;
   players: string[];
   /** Partida do ranked (criada pela fila). */
@@ -108,9 +113,9 @@ export interface RoomInfo {
   expiresAt?: number | null;
 }
 
-/** `opts`: só o Mapas tem (fotos ou callouts, e o nível); sem elas, o 1x1 de sempre. */
-export async function createRoom(mode: LiveMode, kind: RoomKind = 'live', opts?: OpcoesMapas1x1 | null) {
-  const r = await api<RoomTicket>('/api/live/rooms', { method: 'POST', body: { mode, kind, ...(mode === 'mapas' && opts ? { opts } : {}) } });
+/** `opts`: o Mapas (fotos ou callouts, e o nível) e o Duelo (só fotos / só callouts) têm; sem elas, o 1x1 de sempre. */
+export async function createRoom(mode: LiveMode, kind: RoomKind = 'live', opts?: OpcoesSala | null) {
+  const r = await api<RoomTicket>('/api/live/rooms', { method: 'POST', body: { mode, kind, ...((mode === 'mapas' || mode === 'duelo') && opts ? { opts } : {}) } });
   if (r.ok) saveTicket(r.data.code, r.data.ticket);
   return r;
 }
@@ -172,8 +177,8 @@ export interface RoomView<G = unknown> {
   phase: Phase;
   matchNo: number;
   you: number;
-  /** Mapas: o que quem criou escolheu (fotos ou callouts, e o nível). */
-  opts?: OpcoesMapas1x1;
+  /** O que quem criou escolheu: Mapas (fotos ou callouts, e o nível) ou Duelo (só fotos / só callouts). */
+  opts?: OpcoesSala;
   players: { nickname: string; ready: boolean; connected: boolean }[];
   startsAt: number | null;
   endsAt: number | null;

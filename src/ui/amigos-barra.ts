@@ -13,7 +13,8 @@ import {
   type Friend,
   type FriendsList,
 } from '../online/friends';
-import { ESCOLHAS_MAPAS_1X1, lerOpcoesMapas1x1, type OpcoesMapas1x1 } from '../game/mapas';
+import { ESCOLHAS_MAPAS_1X1, lerOpcoesMapas1x1 } from '../game/mapas';
+import { ESCOLHAS_DUELO, lerOpcoesDuelo, type OpcoesSala } from '../game/duelo';
 import { LIVE_MODES, LIVE_MODE_EMOJI, LIVE_MODE_LABEL, createRoom, isLiveMode, rotuloModo, type LiveMode } from '../online/live';
 import { CONVITE_EVENT, copiarLinkDeConvite, linkDeConvite } from '../online/convite';
 import { avatarHtml, emblemaHtml, fmtQuando, hrefPerfil } from '../online/ranked';
@@ -54,7 +55,7 @@ export function statusAmigo(f: Friend, now = Date.now()): string {
 }
 
 /** O que diferencia os dois jogos de mapa no menu de chamar. */
-const DICA_JOGO: Partial<Record<LiveMode, string>> = { mapas: 'pontos · você escolhe fotos ou callouts e o nível', duelo: 'vida e dano · a regra do competitivo' };
+const DICA_JOGO: Partial<Record<LiveMode, string>> = { mapas: 'pontos · você escolhe fotos ou callouts e o nível', duelo: 'vida e dano · misturado, só fotos ou só callouts' };
 
 /** Mapas: fotos ou callouts, e o nível (um clique já cria a sala). */
 function escolhaMapasHtml(para: string): string {
@@ -67,7 +68,16 @@ function escolhaMapasHtml(para: string): string {
       <button type="button" class="btn small ghost" data-ab-voltar>← Outros jogos</button></div>`;
 }
 
-export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; mapas?: boolean; aviso?: string; meuNick: string }): string {
+/** Duelo: misturado (como no competitivo), só fotos ou só callouts. */
+function escolhaDueloHtml(para: string): string {
+  return `<div class="ab-jogos" role="group" aria-label="Duelo de Mapas com ${esc(para)}: fotos, callouts ou os dois?">
+      <p class="ab-jogos-tit">❤️‍🔥 Duelo de Mapas: o que aparece?</p>${ESCOLHAS_DUELO.map(
+        (e) => `<button type="button" class="btn small" data-ab-jogo="duelo" data-ab-tipo="${e.tipo}" data-ab-para="${esc(para)}"><b>${esc(e.nome)}</b> <small>${esc(e.desc)}</small></button>`,
+      ).join('')}
+      <button type="button" class="btn small ghost" data-ab-voltar>← Outros jogos</button></div>`;
+}
+
+export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; mapas?: boolean; duelo?: boolean; aviso?: string; meuNick: string }): string {
   const amigos = l ? ordemDaBarra(l.friends) : [];
   const online = amigos.filter((f) => f.online).length;
   const convites = (l?.invites ?? [])
@@ -91,7 +101,9 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
       o.chamando === f.nickname
         ? o.mapas
           ? escolhaMapasHtml(f.nickname)
-          : `<div class="ab-jogos" role="group" aria-label="Chamar ${esc(f.nickname)} para qual jogo?">${LIVE_MODES.map(
+          : o.duelo
+            ? escolhaDueloHtml(f.nickname)
+            : `<div class="ab-jogos" role="group" aria-label="Chamar ${esc(f.nickname)} para qual jogo?">${LIVE_MODES.map(
               (m) =>
                 `<button type="button" class="btn small" data-ab-jogo="${m}" data-ab-para="${esc(f.nickname)}">${LIVE_MODE_EMOJI[m]} ${esc(LIVE_MODE_LABEL[m])}${DICA_JOGO[m] ? ` <small>${esc(DICA_JOGO[m]!)}</small>` : ''}</button>`,
             ).join('')}<button type="button" class="btn small ab-duo" data-ab-fila="${esc(f.nickname)}">👥 Fila de duplas (2v2), juntos</button><button type="button" class="btn small" data-ab-jogo="duplas" data-ab-para="${esc(f.nickname)}">👥 Sala de duplas, amistoso</button></div>`
@@ -149,6 +161,7 @@ export function iniciarBarraAmigos() {
   let chamando: string | null = null;
   /** No menu de chamar: o jogador clicou em Mapas e está escolhendo fotos/callouts e o nível. */
   let escolhendoMapas = false;
+  let escolhendoDuelo = false;
   let aviso = '';
   let batidaMs = 60_000;
   let tBatida: number | undefined;
@@ -187,7 +200,7 @@ export function iniciarBarraAmigos() {
     if (!aberta) return;
     // Não redesenha por cima de quem está digitando o apelido.
     const digitando = document.activeElement instanceof HTMLInputElement && barra.contains(document.activeElement) ? document.activeElement.value : null;
-    barra.innerHTML = barraHtml(lista, { chamando, mapas: escolhendoMapas, aviso, meuNick: getAccount()!.nickname });
+    barra.innerHTML = barraHtml(lista, { chamando, mapas: escolhendoMapas, duelo: escolhendoDuelo, aviso, meuNick: getAccount()!.nickname });
     if (digitando !== null) {
       const inp = barra.querySelector<HTMLInputElement>('[data-ab-form] input');
       if (inp) {
@@ -264,17 +277,17 @@ export function iniciarBarraAmigos() {
     if ('abFechar' in d) {
       aberta = false;
       chamando = null;
-      escolhendoMapas = false;
+      escolhendoMapas = escolhendoDuelo = false;
       guardar();
       return draw();
     }
     if (d.abChamar) {
       chamando = chamando === d.abChamar ? null : d.abChamar;
-      escolhendoMapas = false;
+      escolhendoMapas = escolhendoDuelo = false;
       return draw();
     }
     if ('abVoltar' in d) {
-      escolhendoMapas = false;
+      escolhendoMapas = escolhendoDuelo = false;
       return draw();
     }
     if (d.abFila) {
@@ -291,7 +304,17 @@ export function iniciarBarraAmigos() {
       const duplas = d.abJogo === 'duplas';
       const modo = d.abJogo as LiveMode;
       // Mapas: antes de criar a sala, fotos ou callouts e o nível.
-      let opts: OpcoesMapas1x1 | null = null;
+      let opts: OpcoesSala | null = null;
+      if (modo === 'duelo') {
+        // Duelo: antes de criar a sala, misturado, só fotos ou só callouts.
+        if (!d.abTipo) {
+          escolhendoDuelo = true;
+          return draw();
+        }
+        const o = lerOpcoesDuelo(d.abTipo === 'misto' ? undefined : { tipo: d.abTipo });
+        if (o === 'erro') return;
+        opts = o;
+      }
       if (modo === 'mapas') {
         const o = lerOpcoesMapas1x1(d.abVar ? { variante: d.abVar, dificuldade: d.abDif } : undefined);
         if (!o || o === 'erro') {
@@ -310,7 +333,7 @@ export function iniciarBarraAmigos() {
       }
       const c = await inviteFriend(d.abPara, sala.data.code, duplas ? 'duplas' : modo);
       chamando = null;
-      escolhendoMapas = false;
+      escolhendoMapas = escolhendoDuelo = false;
       aviso = c.ok ? `Convite de ${esc(duplas ? 'Duplas (2v2)' : rotuloModo(modo, opts))} enviado para ${esc(d.abPara)}. Esperando ele entrar…` : '';
       draw();
       if (!c.ok) erro(c);

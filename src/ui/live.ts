@@ -42,11 +42,11 @@ import {
   type TriviaSide,
   type TriviaView,
 } from '../online/live';
-import type { DueloView } from '../game/duelo';
+import { ESCOLHAS_DUELO, lerOpcoesDuelo, opcoesDuelo, opcoesMapas, type DueloView, type OpcoesSala } from '../game/duelo';
 import { criarDuelo } from './duelo';
 import { animarPista, escolhaMapaHtml, mapaDe, pistaHtml, pistaInteira, pontinhos, revelaHtml, urlAsset } from './mapas';
 import { minimapaHtml, montarMinimapa } from './minimapa';
-import { ESCOLHAS_MAPAS_1X1, lerOpcoesMapas1x1, nomeExibido, regras1x1, type OpcoesMapas1x1, type Ponto, type RodadaRevelada } from '../game/mapas';
+import { ESCOLHAS_MAPAS_1X1, lerOpcoesMapas1x1, nomeExibido, regras1x1, type Ponto, type RodadaRevelada } from '../game/mapas';
 import { answersTable, copyLinkRow, esc, shareOrCopy, tierBadge, wireCopyLink } from './html';
 import { bandeira, linhaHtml, resumoJogador } from './jogador';
 import { nickForm, wireNickForm } from './ranking';
@@ -75,8 +75,11 @@ const RULE: Record<LiveMode, string> = {
   duelo: 'Cada um começa com 6.000 de vida. O mesmo lugar para os dois: quem marca mais perto tira vida do outro, e o primeiro palpite deixa só 10 s para o oponente. Vencer rodadas seguidas aumenta o dano.',
 };
 /** A regra da sala: no Mapas com opções, o texto fala do que foi escolhido. */
-function regraDe(mode: LiveMode, opts?: OpcoesMapas1x1 | null): string {
-  if (mode !== 'mapas' || !opts) return RULE[mode];
+function regraDe(mode: LiveMode, sala?: OpcoesSala | null): string {
+  const d = mode === 'duelo' ? opcoesDuelo(sala) : null;
+  if (d) return `${RULE.duelo} Nesta sala: ${d.tipo === 'nome' ? 'só nomes de callout' : 'só fotos'}.`;
+  const opts = mode === 'mapas' ? opcoesMapas(sala) : null;
+  if (!opts) return RULE[mode];
   const r = regras1x1(opts);
   const fim = 'Mais pontos vence; empate, o mais rápido.';
   if (opts.variante === 'nome') return `Os mesmos 5 callouts para os dois: aparece só o nome do lugar, marque no minimapa onde ele fica (${r.tempo} s por callout). ${fim}`;
@@ -253,7 +256,8 @@ export function mountLiveCreate(main: HTMLElement, mode: string, kind: RoomKind 
     <div data-box><p class="muted">Criando ${what}…</p></div>
   </section>`;
   const box = main.querySelector<HTMLElement>('[data-box]')!;
-  let opts: OpcoesMapas1x1 | null = null;
+  let opts: OpcoesSala | null = null;
+  let escolheu = false;
   const create = async () => {
     box.innerHTML = `<p class="muted">Criando ${what}…</p>`;
     const r = await createRoom(m, kind, opts);
@@ -275,6 +279,19 @@ export function mountLiveCreate(main: HTMLElement, mode: string, kind: RoomKind 
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-mp-var]');
       const o = b && lerOpcoesMapas1x1({ variante: b.dataset.mpVar, dificuldade: b.dataset.mpDif });
       if (!o || o === 'erro' || opts) return;
+      opts = o;
+      seguir();
+    });
+  } else if (m === 'duelo') {
+    // Duelo: misturado (como no competitivo), só fotos ou só callouts.
+    box.innerHTML = `<p class="rk-title">O que aparece nas rodadas?</p><div class="live-mp-escolha"><div class="live-mp-botoes">${ESCOLHAS_DUELO.map(
+      (e) => `<button type="button" class="btn live-mp-btn" data-du-tipo="${e.tipo}"><b>${esc(e.nome)}</b><small>${esc(e.desc)}</small></button>`,
+    ).join('')}</div></div>`;
+    box.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-du-tipo]');
+      const o = b && lerOpcoesDuelo(b.dataset.duTipo === 'misto' ? undefined : { tipo: b.dataset.duTipo });
+      if (!b || o === 'erro' || escolheu) return;
+      escolheu = true;
       opts = o;
       seguir();
     });
@@ -662,7 +679,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
         return s.link ? linkWaitHtml() : s.ranked ? rankedWaitHtml() : waitingHtml();
       case 'ready':
         return `<div class="live-countdown"><p class="reveal-label">${s.link ? 'Seu jogo começa em' : 'Largada sincronizada'}</p>
-          <p class="live-cd" data-cd>3</p><p class="muted">${esc(regraDe(s.mode, s.opts))}</p></div>`;
+          <p class="live-cd live-cd-zoom" data-cd>3</p><p class="muted">${esc(regraDe(s.mode, s.opts))}</p></div>`;
       case 'playing':
         return `${s.mode === 'trivia' ? triviaHtml() : s.mode === 'jogador' ? jogadorHtml() : s.mode === 'mapas' ? mapasLiveHtml() : s.mode === 'duelo' ? duelo.html(s.game as DueloView) : top5Html()}${forfeitHtml()}`;
       case 'finished':
@@ -1478,7 +1495,14 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     const now = conn.serverNow();
     if (v.phase === 'ready' && v.startsAt) {
       const cd = mainEl.querySelector<HTMLElement>('[data-cd]');
-      if (cd) cd.textContent = String(Math.max(1, Math.ceil((v.startsAt - now) / 1000)));
+      const n = String(Math.max(1, Math.ceil((v.startsAt - now) / 1000)));
+      if (cd && cd.textContent !== n) {
+        cd.textContent = n;
+        // Cada número chega de longe e cresce.
+        cd.classList.remove('live-cd-zoom');
+        void cd.offsetWidth;
+        cd.classList.add('live-cd-zoom');
+      }
       // Alarme atrasado: pede o estado (no máximo 1x por segundo).
       if (now >= v.startsAt + 1500 && Date.now() - lastSync > 1000) {
         lastSync = Date.now();

@@ -1397,6 +1397,32 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .du-dano { color: var(--accent-2); font: 700 0.85rem var(--font); }
 .du-vida.du-golpe { animation: du-golpe 0.5s ease-out; }
 @keyframes du-golpe { 0% { transform: translateX(0); } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 100% { transform: translateX(0); } }
+/* O golpe: os pontos dos dois no meio da tela, que viram o dano e voam até a vida de quem perdeu. */
+.du-fx { position: fixed; z-index: 60; left: 50%; top: 34%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: clamp(14px, 4vw, 44px); pointer-events: none; }
+.du-fx::before { content: ''; position: absolute; z-index: -1; inset: -70px -160px; background: radial-gradient(closest-side, rgba(8, 10, 16, 0.88), rgba(8, 10, 16, 0.6) 55%, transparent); animation: du-fx-fundo 0.3s both; }
+@keyframes du-fx-fundo { from { opacity: 0; } }
+.du-fx-n { display: inline-block; font: 800 clamp(2.6rem, 9vw, 5.5rem)/1 var(--display); font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 4px 0 rgba(0, 0, 0, 0.45), 0 0 34px rgba(0, 0, 0, 0.7); animation: du-fx-entra 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.du-fx-n[data-fx='opp'] { animation-delay: 0.18s; }
+.du-fx-x { font: 800 1.4rem var(--display); color: var(--muted); animation: du-fx-entra 0.4s 0.1s both; }
+.du-fx-dano { color: var(--accent-2); text-shadow: 0 4px 0 rgba(0, 0, 0, 0.45), 0 0 40px rgba(255, 77, 94, 0.75); animation: du-fx-dano 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.du-fx-dano small { margin-left: 0.25em; font-size: 0.42em; color: var(--warn); vertical-align: middle; }
+.du-fx-empate { color: var(--muted); animation: du-fx-empate 1.6s ease-out both; }
+.du-fx-some { transition: opacity 0.4s; opacity: 0; }
+@keyframes du-fx-entra { from { opacity: 0; transform: scale(0.2); filter: blur(6px); } to { opacity: 1; transform: scale(1); filter: blur(0); } }
+@keyframes du-fx-dano { from { opacity: 0; transform: scale(2.2); } to { opacity: 1; transform: scale(1); } }
+@keyframes du-fx-empate { 0% { opacity: 0; transform: scale(0.6); } 20%, 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.1); } }
+.du-vida.du-fx-espera .du-dano { visibility: hidden; }
+.du-vida.du-fx-hit { animation: du-golpe 0.5s ease-out, du-fx-hit 0.9s ease-out; }
+.du-vida.du-fx-hit .du-vida-num > span { color: var(--accent-2); transition: color 0.9s 0.9s; }
+@keyframes du-fx-hit { 0% { box-shadow: 0 0 0 0 rgba(255, 77, 94, 0.9), inset 0 0 0 999px rgba(255, 77, 94, 0.35); } 100% { box-shadow: 0 0 0 22px rgba(255, 77, 94, 0), inset 0 0 0 999px rgba(255, 77, 94, 0); } }
+/* Contagem por cima do jogo: o número chega de longe, cresce e some. */
+.du-cd { position: fixed; z-index: 61; top: 0; bottom: 0; left: 0; width: 100%; display: grid; place-items: center; pointer-events: none; opacity: 0; font: 800 clamp(8rem, 38vw, 20rem)/1 var(--display); color: #fff; text-shadow: 0 0 60px rgba(120, 140, 255, 0.85), 0 0 14px rgba(120, 140, 255, 0.9), 0 8px 0 rgba(0, 0, 0, 0.35); }
+.du-cd.du-cd-vai { font-size: clamp(4.5rem, 20vw, 12rem); color: var(--warn); text-shadow: 0 0 60px rgba(255, 190, 80, 0.8), 0 8px 0 rgba(0, 0, 0, 0.35); }
+.du-cd.du-cd-on { animation: du-cd 0.95s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+@keyframes du-cd { 0% { opacity: 0; transform: scale(0.08); filter: blur(10px); } 30% { opacity: 1; transform: scale(1); filter: blur(0); } 70% { opacity: 1; transform: scale(1.06); } 100% { opacity: 0; transform: scale(1.5); } }
+.live-cd.live-cd-zoom { animation: du-cd-fica 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+@keyframes du-cd-fica { 0% { opacity: 0; transform: scale(0.1); filter: blur(8px); } 35% { opacity: 1; transform: scale(1.15); filter: blur(0); } 100% { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .du-fx, .du-cd { display: none; } .live-cd.live-cd-zoom { animation: none; } }
 .du-mult b { color: var(--warn); }
 .du-aviso { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; min-height: 1.3em; }
 .du-aviso-pressa { color: var(--accent-2); font-weight: 700; }

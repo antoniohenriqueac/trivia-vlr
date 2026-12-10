@@ -69,6 +69,17 @@ describe('Duelo de Mapas', () => {
     g.itens.forEach((it) => expect(temFoto(localDoItem(it))).toBe(it.tipo === 'foto'));
   });
 
+  it('a sala pode pedir só fotos ou só callouts; sem opção, misturado', () => {
+    const com = (opts: unknown) => dueloRules.create({ seed: 'sala-1', startsAt: T0, seats: 2, cal: null, opts }).itens;
+    const fotos = com({ tipo: 'foto' });
+    const nomes = com({ tipo: 'nome' });
+    expect(fotos).toHaveLength(MAX_RODADAS);
+    expect(nomes).toHaveLength(MAX_RODADAS);
+    expect(fotos.every((i) => i.tipo === 'foto')).toBe(true);
+    expect(nomes.every((i) => i.tipo === 'nome' && !i.oculto)).toBe(true);
+    expect(com(undefined)).toEqual(novo().itens);
+  });
+
   it('respeita `evitar` no sorteio', () => {
     const base = novo().itens.map(chaveItem);
     const g = dueloRules.create({ seed: 'sala-1', startsAt: T0, seats: 2, cal: null, evitar: base });
