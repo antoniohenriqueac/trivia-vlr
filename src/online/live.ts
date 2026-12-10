@@ -23,6 +23,8 @@ export const LIVE_MODE_LABEL: Record<LiveMode, string> = { trivia: 'Trivia', jog
 export const LIVE_MODE_EMOJI: Record<LiveMode, string> = { trivia: '🎯', jogador: '🕵️', top5: '🏆', mapas: '🗺️', duelo: '❤️‍🔥' };
 /** Nome do jogo da sala: "Mapas · Callouts · Difícil" quando o Mapas tem opções. */
 export const rotuloModo = (mode: LiveMode, opts?: OpcoesMapas1x1 | null) => (mode === 'mapas' && opts ? `${LIVE_MODE_LABEL.mapas} · ${nomeOpcoesMapas1x1(opts)}` : LIVE_MODE_LABEL[mode]);
+/** Quanto tempo fora da partida vira abandono: 2 min no Duelo de Mapas (as rodadas seguem e tiram vida), 45 s nos outros. */
+export const tempoAbandono = (mode: LiveMode) => (mode === 'duelo' ? '2 min' : '45 s');
 export const isLiveMode = (s: unknown): s is LiveMode => typeof s === 'string' && (LIVE_MODES as string[]).includes(s);
 
 /** Código da sala: 6 caracteres, sem 0/O/1/I/L. */
@@ -503,7 +505,7 @@ export function reasonText(reason: string, mode: LiveMode, winnerName: string | 
   const unidade = mode === 'jogador' ? 'palpites' : 'tentativas';
   switch (reason) {
     case 'abandono':
-      return `${loserName ?? 'O oponente'} saiu da partida (ficou mais de 45 s fora) — abandono conta como derrota.`;
+      return `${loserName ?? 'O oponente'} saiu da partida (ficou mais de ${tempoAbandono(mode)} fora) — abandono conta como derrota.`;
     case 'abandono_duplo':
       return 'Os dois saíram da partida — derrota para ambos.';
     case 'desistencia_dupla':

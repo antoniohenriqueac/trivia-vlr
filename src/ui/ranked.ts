@@ -1,4 +1,4 @@
-import { APRESSA_MS, MAX_RODADAS, VIDA_INICIAL } from '../game/duelo';
+import { APRESSA_MS, VIDA_INICIAL } from '../game/duelo';
 import { formatPoints } from '../game/scoring';
 import { getAccount, onlineEnabled } from '../online/api';
 import {
@@ -94,9 +94,10 @@ const ligasLink = () => `<p class="rk-ligas-link"><a class="btn" href="#/ranked/
 const regrasLista = () => `
   <ul>
     <li><b>A partida</b> é um Duelo de Mapas: cada um começa com ${formatPoints(VIDA_INICIAL)} de vida. Os dois veem o mesmo lugar e marcam no minimapa;
-      quem chega mais perto tira vida do outro (a diferença de pontos × o multiplicador).</li>
+      quem chega mais perto tira vida do outro: a diferença de pontos — ou a de distância, quando os dois ficam longe — × o multiplicador.
+      Quem não palpita conta como o mais longe possível.</li>
     <li><b>Pressa:</b> quem palpita primeiro deixa só ${APRESSA_MS / 1000} s para o outro.</li>
-    <li><b>Multiplicador:</b> cresce a cada rodada seguida que você vence e nas rodadas finais. A partida acaba quando a vida de alguém zera (ou em ${MAX_RODADAS} rodadas).</li>
+    <li><b>Multiplicador:</b> cresce a cada rodada seguida que você vence e nas rodadas finais. A partida só acaba quando a vida de alguém zera.</li>
     <li><b>Colocação:</b> as 3 primeiras partidas definem a sua liga inicial (de Ferro 1 a Ouro 1).</li>
     <li><b>Semana:</b> cada liga é dividida em grupos de até 20 (as três divisões da liga jogam juntas). Vitória vale 25 pontos (+5 por liga que o adversário estiver acima), derrota tira 10.
       Só as 3 primeiras partidas da semana contra o mesmo adversário valem pontos.</li>
@@ -104,7 +105,7 @@ const regrasLista = () => `
     <li><b>Virada (domingo para segunda, 00h00 de Brasília):</b> em cada grupo, os 2 primeiros sobem <b>duas divisões</b>, o 3º, o 4º e o 5º sobem uma
       (com pelo menos 5 partidas na semana) e os 2 últimos caem uma. Grupos pequenos têm menos vagas. Quem não joga nenhuma partida competitiva na semana cai uma divisão.</li>
     <li><b>Rating:</b> a partir do Ouro você vê o seu rating (a medida do seu nível, que sobe e desce a cada partida) e entra no ranking global dos Melhores.</li>
-    <li>Sair da partida (mais de 45 s fora) ou desistir conta como derrota.</li>
+    <li>Sair da partida (mais de 2 min fora) ou desistir conta como derrota. Enquanto estiver fora, cada rodada sem palpite tira vida.</li>
   </ul>`;
 const regrasHtml = () => `<details class="rk-regras"><summary>Como funciona o competitivo</summary>${regrasLista()}</details>`;
 

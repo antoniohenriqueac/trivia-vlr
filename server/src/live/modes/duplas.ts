@@ -1,5 +1,5 @@
 import { hashString } from '../../../../src/game/daily';
-import { APRESSA_MS, MAX_RODADAS, REVELA_DUELO_MS, RODADA_DUELO_MS, VIDA_INICIAL, danoDuelo, multDuelo } from '../../../../src/game/duelo';
+import { APRESSA_MS, MAX_RODADAS, REVELA_DUELO_MS, RODADA_DUELO_MS, VIDA_INICIAL, baseDuelo, danoDuelo, distDuelo, multDuelo, vencedorDuelo } from '../../../../src/game/duelo';
 import { duplaDe, parceiroDe, type DuplasRodada, type DuplasView } from '../../../../src/game/duplas';
 import { lerPalpites, revelar } from '../../../../src/game/mapas';
 import { idsMapas } from '../../core/mapas';
@@ -59,17 +59,18 @@ function closeRound(g: DuplasGame, at: number) {
       e.elapsedMs = Math.max(0, g.roundEnd - g.roundStart);
     }
   }
-  const pontos = es.map((e) => revelar(l, e.p).pontos);
-  // De cada dupla vale o melhor palpite (no empate, o mais rápido).
-  const melhorDe = (t: number) => SEATS.filter((s) => duplaDe(s) === t).sort((a, b) => pontos[b] - pontos[a] || (es[a].elapsedMs ?? 0) - (es[b].elapsedMs ?? 0))[0];
+  const rev = es.map((e) => revelar(l, e.p));
+  const pontos = rev.map((r) => r.pontos);
+  // De cada dupla vale o melhor palpite (no empate de pontos, o mais perto; depois, o mais rápido).
+  const melhorDe = (t: number) =>
+    SEATS.filter((s) => duplaDe(s) === t).sort((a, b) => pontos[b] - pontos[a] || distDuelo(rev[a].dist) - distDuelo(rev[b].dist) || (es[a].elapsedMs ?? 0) - (es[b].elapsedMs ?? 0))[0];
   const melhor: [number, number] = [melhorDe(0), melhorDe(1)];
-  const pa = pontos[melhor[0]];
-  const pb = pontos[melhor[1]];
   const fecho: DuplasFecho = { pontos, melhor, alvo: null, dano: 0, mult: 1 };
-  if (pa !== pb) {
-    const v = pa > pb ? 0 : 1;
+  // Vence a dupla com mais pontos; com as duas zeradas, a que ficou mais perto.
+  const v = vencedorDuelo(rev[melhor[0]], rev[melhor[1]]);
+  if (v !== null) {
     fecho.mult = multDuelo(g.round, g.sequencia[v]);
-    fecho.dano = danoDuelo(Math.max(pa, pb), Math.min(pa, pb), fecho.mult);
+    fecho.dano = danoDuelo(baseDuelo(rev[melhor[v]], rev[melhor[1 - v]]), 0, fecho.mult);
     fecho.alvo = 1 - v;
     g.vida[1 - v] = Math.max(0, g.vida[1 - v] - fecho.dano);
     g.sequencia[v] += 1;

@@ -1,4 +1,4 @@
-import { fmtMult } from '../game/duelo';
+import { contaDuelo } from '../game/duelo';
 import { nomeExibido } from '../game/mapas';
 import { formatPoints } from '../game/scoring';
 import { getAccount, onlineEnabled } from '../online/api';
@@ -121,7 +121,7 @@ export function mountRankedPartida(main: HTMLElement, matchId: string, replay = 
         : r.target === 'opp'
           ? `${euTxt} tirou <b>${formatPoints(r.damage)}</b> de vida de ${esc(p.opponent)}`
           : `${esc(p.opponent)} tirou <b>${formatPoints(r.damage)}</b> ${revisao ? `da vida de ${esc(eu)}` : 'da sua vida'}`;
-    const conta = r.target === null ? '' : ` <small>(${formatPoints(Math.abs(r.pontos - r.opp.pontos))} de diferença ${fmtMult(r.mult)})</small>`;
+    const conta = r.target === null ? '' : ` <small>(${contaDuelo(r.damage, r.mult, r.pontos - r.opp.pontos)})</small>`;
     const selo = r.kind === 'nome' ? 'só o nome' : r.hidden ? 'mapa oculto' : r.zoom > 1 ? 'detalhe com zoom' : '';
     const pontos = p.rounds
       .map(

@@ -8,7 +8,9 @@ import {
   VIDA_INICIAL,
   ZOOM_ALVO,
   ZOOM_DETALHE,
+  baseDuelo,
   danoDuelo,
+  vencedorDuelo,
   multDuelo,
   type DueloRodada,
   type DueloView,
@@ -29,7 +31,7 @@ import { LATE_GRACE_MS } from './trivia';
  * o mapa escondido. O primeiro palpite corta o relógio do outro para APRESSA_MS. Fechada a
  * rodada, quem ficou mais longe perde vida: diferença de pontos × multiplicador (sequência
  * de rodadas vencidas × escalada da rodada). Acaba quando a vida de alguém zera ou em
- * MAX_RODADAS (vence quem tiver mais vida; empate, quem somou mais pontos; depois, o mais rápido).
+ * MAX_RODADAS, um teto só de segurança (vence quem tiver mais vida; empate, quem somou mais pontos; depois, o mais rápido).
  */
 
 export type DueloTipo = 'foto' | 'nome';
@@ -156,12 +158,14 @@ function closeRound(g: DueloGame, at: number) {
       e.elapsedMs = Math.max(0, g.roundEnd - g.roundStart);
     }
   }
-  const pontos = es.map((e) => revelar(l, e.p).pontos);
+  const rev = es.map((e) => revelar(l, e.p));
+  const pontos = rev.map((r) => r.pontos);
   const fecho: DueloFecho = { pontos, alvo: null, dano: 0, mult: 1 };
-  if (pontos.length === 2 && pontos[0] !== pontos[1]) {
-    const v = pontos[0] > pontos[1] ? 0 : 1;
+  // Vence quem fez mais pontos; com os dois zerados (longe demais, sem palpite), quem ficou mais perto.
+  const v = rev.length === 2 ? vencedorDuelo(rev[0], rev[1]) : null;
+  if (v !== null) {
     fecho.mult = multDuelo(g.round, g.sequencia[v]);
-    fecho.dano = danoDuelo(pontos[v], pontos[1 - v], fecho.mult);
+    fecho.dano = danoDuelo(baseDuelo(rev[v], rev[1 - v]), 0, fecho.mult);
     fecho.alvo = 1 - v;
     g.vida[1 - v] = Math.max(0, g.vida[1 - v] - fecho.dano);
     g.sequencia[v] += 1;

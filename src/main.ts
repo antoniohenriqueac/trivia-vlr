@@ -1113,7 +1113,7 @@ function viewHelp() {
       <li><b>Jogador do dia:</b> o servidor sorteia um pro player secreto (nunca o da diária). Ganha quem acertar com menos
         palpites; empate, o mais rápido. Você vê quantos palpites o oponente já usou.</li>
       <li><b>Top 5:</b> a mesma lista para os dois. Menos tentativas vence; empate, o mais rápido.</li>
-      <li>Caiu a conexão? Abra o link de novo e você volta para a mesma partida. Ficar mais de 45 s fora, desistir ou
+      <li>Caiu a conexão? Abra o link de novo e você volta para a mesma partida. Ficar mais de 45 s fora (2 min no Duelo de Mapas), desistir ou
         estourar o tempo conta como derrota. No fim, dá para pedir <b>revanche</b> na mesma sala.</li>
       <li>As partidas entram no <b>ranking do 1x1</b> (vitórias e taxa de vitória), separado do ranking das diárias.</li>
     </ul>
