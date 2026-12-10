@@ -15,6 +15,7 @@ import {
 } from '../online/friends';
 import { LIVE_MODES, LIVE_MODE_EMOJI, LIVE_MODE_LABEL, createRoom, isLiveMode, type LiveMode } from '../online/live';
 import { avatarHtml, emblemaHtml, fmtQuando, hrefPerfil } from '../online/ranked';
+import { createDuplasRoom } from './duplas';
 import { esc } from './html';
 
 /**
@@ -56,8 +57,8 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
   const convites = (l?.invites ?? [])
     .map(
       (i) => `<li class="ab-convite">${avatarHtml(i.avatar, i.nickname)}
-        <span class="ab-txt"><b>${esc(i.nickname)}</b><small>chamou você para ${esc(isLiveMode(i.mode) ? LIVE_MODE_LABEL[i.mode] : 'um 1x1')}</small></span>
-        <span class="ab-acoes"><button type="button" class="btn small primary" data-ab-entrar="${esc(i.code)}" data-ab-de="${esc(i.nickname)}">Entrar</button>
+        <span class="ab-txt"><b>${esc(i.nickname)}</b><small>chamou você para ${esc(i.mode === 'duplas' ? 'Duplas (2v2)' : isLiveMode(i.mode) ? LIVE_MODE_LABEL[i.mode] : 'um 1x1')}</small></span>
+        <span class="ab-acoes"><button type="button" class="btn small primary" data-ab-entrar="${esc(i.code)}" data-ab-de="${esc(i.nickname)}" data-ab-modo="${i.mode === 'duplas' ? 'duplas' : '1x1'}">Entrar</button>
           <button type="button" class="ab-x" data-ab-dispensar="${esc(i.nickname)}" aria-label="Dispensar o convite de ${esc(i.nickname)}">×</button></span></li>`,
     )
     .join('');
@@ -74,7 +75,7 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
       o.chamando === f.nickname
         ? `<div class="ab-jogos" role="group" aria-label="Chamar ${esc(f.nickname)} para qual jogo?">${LIVE_MODES.map(
             (m) => `<button type="button" class="btn small" data-ab-jogo="${m}" data-ab-para="${esc(f.nickname)}">${LIVE_MODE_EMOJI[m]} ${esc(LIVE_MODE_LABEL[m])}</button>`,
-          ).join('')}</div>`
+          ).join('')}<button type="button" class="btn small ab-duo" data-ab-jogo="duplas" data-ab-para="${esc(f.nickname)}">👥 Duplas (2v2), na sua dupla</button></div>`
         : '';
     return `<li class="ab-amigo${f.online ? ' ab-online' : ''}">
         <a class="ab-foto" href="${hrefPerfil(f.nickname)}" title="Ver o perfil de ${esc(f.nickname)}">${avatarHtml(f.avatar, f.nickname)}<i class="ab-ponto" aria-hidden="true"></i></a>
@@ -246,20 +247,22 @@ export function iniciarBarraAmigos() {
       return draw();
     }
     if (d.abJogo && d.abPara) {
+      const duplas = d.abJogo === 'duplas';
       const modo = d.abJogo as LiveMode;
       barra.querySelectorAll<HTMLButtonElement>('[data-ab-jogo]').forEach((x) => (x.disabled = true));
       fb('Criando a sala…');
-      const sala = await createRoom(modo);
+      // Duplas: quem cria e o primeiro a entrar ficam na mesma dupla.
+      const sala = duplas ? await createDuplasRoom() : await createRoom(modo);
       if (!sala.ok) {
         draw();
         return erro(sala);
       }
-      const c = await inviteFriend(d.abPara, sala.data.code, modo);
+      const c = await inviteFriend(d.abPara, sala.data.code, duplas ? 'duplas' : modo);
       chamando = null;
       aviso = c.ok ? `Convite enviado para ${esc(d.abPara)}. Esperando ele entrar…` : '';
       draw();
       if (!c.ok) erro(c);
-      location.hash = `#/1x1/${sala.data.code}`;
+      location.hash = `#/${duplas ? 'duplas' : '1x1'}/${sala.data.code}`;
       return;
     }
     if (d.abEntrar && d.abDe) {
@@ -267,7 +270,7 @@ export function iniciarBarraAmigos() {
       void dismissInvite(d.abDe);
       if (lista) lista = { ...lista, invites: (lista.invites ?? []).filter((i) => i.nickname !== d.abDe) };
       draw();
-      location.hash = `#/1x1/${d.abEntrar}`;
+      location.hash = `#/${d.abModo === 'duplas' ? 'duplas' : '1x1'}/${d.abEntrar}`;
       return;
     }
     if (d.abDispensar) {

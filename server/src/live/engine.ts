@@ -25,7 +25,7 @@
 
 import type { Calendar } from '../core/calendar';
 
-export const LIVE_MODES = ['trivia', 'jogador', 'top5', 'mapas', 'duelo'] as const;
+export const LIVE_MODES = ['trivia', 'jogador', 'top5', 'mapas', 'duelo', 'duplas'] as const;
 export type LiveMode = (typeof LIVE_MODES)[number];
 export const isLiveMode = (s: unknown): s is LiveMode => typeof s === 'string' && (LIVE_MODES as readonly string[]).includes(s);
 
@@ -36,6 +36,8 @@ export const LIVE_RESULT_MODE: Record<LiveMode, string> = {
   top5: '1x1_top5',
   mapas: '1x1_mapas',
   duelo: '1x1_duelo',
+  // 2v2: fora do ranking do 1x1.
+  duplas: 'duplas_duelo',
 };
 export const LIVE_MODE_NAMES: Record<LiveMode, string> = {
   trivia: 'Trivia',
@@ -43,9 +45,16 @@ export const LIVE_MODE_NAMES: Record<LiveMode, string> = {
   top5: 'Top 5',
   mapas: 'Mapas',
   duelo: 'Duelo de Mapas',
+  duplas: 'Duplas (2v2)',
 };
 /** Modos que só existem ao vivo (rodadas sincronizadas): não dá para jogar por link. */
-export const LIVE_ONLY_MODES: readonly LiveMode[] = ['duelo'];
+export const LIVE_ONLY_MODES: readonly LiveMode[] = ['duelo', 'duplas'];
+
+/** Quantos jogadores a sala do modo comporta: 4 no 2v2 (duas duplas), 2 nos outros. */
+export const seatsOf = (mode: LiveMode) => (mode === 'duplas' ? 4 : 2);
+/** Sala de duplas? Os assentos 0 e 1 são a dupla A; 2 e 3, a dupla B. */
+export const isTeams = (s: Pick<RoomState, 'mode'>) => seatsOf(s.mode) === 4;
+export const teamOf = (seat: number) => (seat < 2 ? 0 : 1);
 
 /** Contagem regressiva entre "os dois prontos" e a largada. */
 export const COUNTDOWN_MS = 3_000;
@@ -159,6 +168,8 @@ export interface RoomState {
   rankedDeadline?: number;
   /** Ranked: liga de cada assento quando a sala foi criada (null = na colocação). */
   leagues?: (number | null)[];
+  /** Duplas: assentos que saíram da partida em curso (desistiram ou caíram). */
+  out?: { seat: number; status: 'abandono' | 'desistiu' }[];
 }
 
 export const isLink = (s: RoomState) => s.kind === 'link';
@@ -201,6 +212,8 @@ export interface LiveRules<G = any> {
   view(g: G, seat: number, finished: boolean, now: number): unknown;
   /** Resumo para gravar no D1. */
   summary(g: G): unknown;
+  /** Duplas: o assento saiu da partida (desistiu ou caiu); a dupla segue com quem ficou. */
+  drop?(g: G, seat: number, now: number): void;
 }
 
 export type Registry = Record<LiveMode, LiveRules>;
@@ -283,10 +296,12 @@ export function join(s: RoomState, p: { playerId: string; nickname: string; tick
     s.updatedAt = now;
     return { ok: true, seat: mine, rejoined: true };
   }
-  if (s.seats.length >= 2) return { ok: false, status: 409, error: 'essa sala já tem dois jogadores' };
+  const size = seatsOf(s.mode);
+  if (s.seats.length >= size) return { ok: false, status: 409, error: size === 4 ? 'essa sala já tem os quatro jogadores' : 'essa sala já tem dois jogadores' };
   s.seats.push({ ...p, ready: false, connected: false, awaySince: null });
   s.solo?.push(pendingSolo());
-  s.phase = 'waiting';
+  // A sala de duplas só sai de "created" com os quatro sentados.
+  if (s.seats.length >= size) s.phase = 'waiting';
   s.updatedAt = now;
   return { ok: true, seat: s.seats.length - 1, rejoined: false };
 }
@@ -307,18 +322,19 @@ export type OpResult = { ok: true; changed: boolean; reply?: Record<string, unkn
 /** `cal` = calendário secreto das diárias (para o 1x1 nunca sortear a diária de ninguém). */
 export function setReady(s: RoomState, seat: number, ready: boolean, now: number, rules: Registry, cal?: Calendar | null): OpResult {
   if (isLink(s)) return { ok: false, error: 'no desafio por link cada um joga quando quiser' };
-  if (s.phase === 'created') return { ok: false, error: 'espere o oponente entrar na sala' };
+  if (s.phase === 'created') return { ok: false, error: isTeams(s) ? 'espere os quatro jogadores entrarem na sala' : 'espere o oponente entrar na sala' };
   if (s.phase !== 'waiting') return { ok: false, error: 'a partida já começou' };
   const p = s.seats[seat];
   if (p.ready === ready) return { ok: true, changed: false };
   p.ready = ready;
   s.updatedAt = now;
-  if (s.seats.length === 2 && s.seats.every((x) => x.ready)) {
+  if (s.seats.length === seatsOf(s.mode) && s.seats.every((x) => x.ready)) {
     // Largada sincronizada: o jogo é sorteado agora e começa para os dois no mesmo instante.
     s.phase = 'ready';
     s.startsAt = now + COUNTDOWN_MS;
-    s.game = rules[s.mode].create({ seed: matchId(s), startsAt: s.startsAt, seats: 2, cal, evitar: s.evitar });
+    s.game = rules[s.mode].create({ seed: matchId(s), startsAt: s.startsAt, seats: seatsOf(s.mode), cal, evitar: s.evitar });
     s.result = null;
+    s.out = undefined;
   }
   return { ok: true, changed: true };
 }
@@ -345,6 +361,12 @@ export function forfeit(s: RoomState, seat: number, now: number, rules: Registry
   if (isLink(s)) return forfeitLink(s, seat, now, rules);
   tick(s, now, rules);
   if (s.phase !== 'playing' && s.phase !== 'ready') return { ok: false, error: 'não há partida rolando' };
+  if (isTeams(s)) {
+    // Duplas: quem desiste sai; a partida só acaba quando a dupla inteira saiu.
+    sair(s, [{ seat, status: 'desistiu' }], now, rules);
+    s.updatedAt = now;
+    return { ok: true, changed: true };
+  }
   finish(s, now, rules, [{ seat, status: 'desistiu' }]);
   return { ok: true, changed: true };
 }
@@ -360,7 +382,13 @@ export function tick(s: RoomState, now: number, rules: Registry): boolean {
     const gone = s.seats
       .map((p, seat) => ({ seat, away: p.awaySince }))
       .filter((x) => x.away !== null && now - x.away >= ABANDON_MS);
-    if (gone.length) {
+    if (gone.length && isTeams(s)) {
+      const novos = gone.filter((g) => !s.out?.some((o) => o.seat === g.seat));
+      if (novos.length) {
+        changed = true;
+        if (sair(s, novos.map((g) => ({ seat: g.seat, status: 'abandono' as const })), now, rules)) return true;
+      }
+    } else if (gone.length) {
       finish(s, now, rules, gone.map((g) => ({ seat: g.seat, status: 'abandono' as const })));
       return true;
     }
@@ -379,6 +407,23 @@ export function tick(s: RoomState, now: number, rules: Registry): boolean {
   }
   if (changed) s.updatedAt = now;
   return changed;
+}
+
+/**
+ * Duplas: tira assentos da partida (desistência ou abandono). A dupla segue com quem ficou;
+ * se uma dupla inteira saiu, a partida acaba com a derrota dela. Devolve true se acabou.
+ */
+function sair(s: RoomState, quem: { seat: number; status: 'abandono' | 'desistiu' }[], now: number, rules: Registry): boolean {
+  s.out ??= [];
+  for (const q of quem) {
+    if (s.out.some((o) => o.seat === q.seat)) continue;
+    s.out.push(q);
+    if (s.game) rules[s.mode].drop?.(s.game, q.seat, now);
+  }
+  const fora = [0, 1].filter((t) => s.seats.every((_, seat) => teamOf(seat) !== t || s.out!.some((o) => o.seat === seat)));
+  if (!fora.length) return false;
+  finish(s, now, rules, s.out.filter((o) => fora.includes(teamOf(o.seat))));
+  return true;
 }
 
 /** Compara chaves lexicograficamente: >0 se `a` é melhor, <0 se `b` é melhor, 0 = empate. Devolve também a posição que decidiu. */
@@ -409,6 +454,25 @@ function decide(outcomes: Outcome[], forfeits: { seat: number; status: 'abandono
   return { winner, reason };
 }
 
+/** Duplas: `forfeits` traz os assentos das duplas que saíram INTEIRAS. O vencedor é a DUPLA (0 ou 1). */
+function decideTeams(outcomes: Outcome[], forfeits: { seat: number; status: 'abandono' | 'desistiu' }[], r: LiveRules) {
+  const fora = [0, 1].filter((t) => forfeits.some((f) => teamOf(f.seat) === t));
+  let winner: number | null = null;
+  let reason: string;
+  if (fora.length === 2) reason = forfeits.every((f) => f.status === 'desistiu') ? 'desistencia_dupla' : 'abandono_duplo';
+  else if (fora.length === 1) {
+    winner = 1 - fora[0];
+    reason = forfeits.every((f) => f.status === 'desistiu') ? 'desistencia' : 'abandono';
+  } else {
+    // A chave é da dupla: os dois assentos dela têm a mesma.
+    const { cmp, index } = compareKeys(outcomes[0]?.key ?? [], outcomes[2]?.key ?? []);
+    winner = cmp > 0 ? 0 : cmp < 0 ? 1 : null;
+    reason = winner === null ? 'empate' : r.reason(index, true);
+  }
+  outcomes.forEach((o, i) => (o.result = fora.length === 2 ? 'loss' : winner === null ? 'draw' : teamOf(i) === winner ? 'win' : 'loss'));
+  return { winner, reason };
+}
+
 /** Encerra a partida e decide o vencedor. `forfeits` = quem abandonou/desistiu (derrota direta). */
 export function finish(s: RoomState, now: number, rules: Registry, forfeits: { seat: number; status: 'abandono' | 'desistiu' }[]) {
   const r = rules[s.mode];
@@ -422,7 +486,7 @@ export function finish(s: RoomState, now: number, rules: Registry, forfeits: { s
     return { ...o, status, result: 'draw' };
   });
 
-  const { winner, reason } = decide(outcomes, forfeits, r);
+  const { winner, reason } = isTeams(s) ? decideTeams(outcomes, forfeits, r) : decide(outcomes, forfeits, r);
   s.phase = 'finished';
   s.rematch = [];
   s.seats.forEach((p) => (p.ready = false));
@@ -464,13 +528,14 @@ export function requestRematch(s: RoomState, seat: number, now: number): OpResul
   }
   if (!s.rematch.includes(seat)) s.rematch.push(seat);
   s.updatedAt = now;
-  if (s.rematch.length === 2) {
+  if (s.rematch.length === s.seats.length) {
     s.phase = 'waiting';
     s.matchNo += 1;
     s.startsAt = null;
     s.game = null;
     s.result = null;
     s.rematch = [];
+    s.out = undefined;
     s.seats.forEach((p) => (p.ready = false));
   }
   return { ok: true, changed: true };
@@ -498,7 +563,9 @@ export function nextWake(s: RoomState, rules: Registry): number {
   if (s.ranked && s.phase === 'waiting' && s.rankedDeadline !== undefined) times.push(s.rankedDeadline);
   if (s.phase === 'ready' && s.startsAt !== null) times.push(s.startsAt);
   if (s.phase === 'ready' || s.phase === 'playing') {
-    for (const p of s.seats) if (p.awaySince !== null) times.push(p.awaySince + ABANDON_MS);
+    s.seats.forEach((p, seat) => {
+      if (p.awaySince !== null && !s.out?.some((o) => o.seat === seat)) times.push(p.awaySince + ABANDON_MS);
+    });
   }
   if (s.phase === 'playing') {
     const r = rules[s.mode];
@@ -532,6 +599,10 @@ export interface RoomView {
   ranked?: boolean;
   /** Ranked: liga de cada assento (null = na colocação). */
   leagues?: (number | null)[];
+  /** Duplas (2v2): assentos 0 e 1 contra 2 e 3; `result.winner` é a dupla. */
+  teams?: true;
+  /** Duplas: assentos que saíram da partida. */
+  out?: number[];
   /** Só no desafio por link: prazo e situação de cada um (sem spoiler). */
   link?: { expiresAt: number; me: SoloView; opp: SoloView | null };
 }
@@ -569,6 +640,8 @@ export function view(s: RoomState, seat: number, now: number, rules: Registry): 
     rematch: s.rematch,
     kind: 'live',
     ...(s.ranked ? { ranked: true, leagues: s.leagues ?? [null, null] } : {}),
+    // Duplas: assentos 0 e 1 contra 2 e 3; `result.winner` é a dupla (0 ou 1).
+    ...(isTeams(s) ? { teams: true as const, out: (s.out ?? []).map((o) => o.seat) } : {}),
   };
 }
 

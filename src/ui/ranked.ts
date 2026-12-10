@@ -433,6 +433,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
         </div>`
       : `<div class="rk-fila"><button class="btn primary big" data-act="rk-buscar">Jogar competitivo</button>
           <a class="btn" href="#/1x1/novo/duelo">Treinar com um amigo</a>
+          <a class="btn" href="#/duplas">👥 Duplas (2v2) com amigos</a>
           <p class="feedback" role="status" data-rk-fb></p></div>`;
   }
 

@@ -2104,3 +2104,47 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .ab-assistir { text-decoration: none; }
 /* Quem assiste não palpita: o aviso de como marcar o detalhe não aparece. */
 .as .mp-foto-aviso, .as .mp-foto-dica { display: none; }
+
+/* ---- Duplas (2v2) ---- */
+.dp h1 small { color: var(--muted); font-weight: 500; font-size: 0.5em; }
+.dp-times { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin: 18px 0; }
+.dp-time { padding: 14px; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--surface); }
+.dp-time-meu { border-color: rgba(255, 77, 94, 0.55); background: rgba(255, 77, 94, 0.06); }
+.dp-time h2 { margin: 0 0 10px; font-size: 1rem; }
+.dp-time h2 small, .dp-lado small { color: var(--muted); font-weight: 500; }
+.dp-jogs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; grid-column: 1 / -1; }
+.dp-vaga, .dp-jog { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 0.92rem; }
+.dp-vaga { padding: 8px 10px; border-radius: 10px; background: var(--bg-2); min-height: 40px; }
+.dp-vazia { border: 1px dashed var(--line-strong); background: none; }
+.dp-nick { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.dp-st { margin-left: auto; flex: none; font-size: 0.78rem; color: var(--muted); }
+.dp-st.du-st-ok { color: var(--t-comum); }
+.dp-fora { opacity: 0.5; text-decoration: line-through; }
+.dp-acao { display: grid; gap: 10px; justify-items: start; }
+.dp-acao .copy-link { width: 100%; }
+.dp-convidar { width: 100%; }
+.dp-convidar h3 { margin: 8px 0; font-size: 0.92rem; }
+.dp-convidar ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.dp-convidar li { display: flex; align-items: center; gap: 8px; }
+.dp-convidar li .btn { margin-left: auto; }
+.dp-placar .dp-lado { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; }
+.dp-placar .du-vida-barra { grid-column: 1 / -1; }
+.dp-placar .dp-jogs { margin-top: 4px; gap: 2px; }
+.dp-placar .dp-jog { font-size: 0.82rem; }
+.dp-melhor b { color: var(--t-lendaria); }
+.dp-desistir { margin: 14px 0 0; text-align: right; font-size: 0.86rem; }
+.dp-desistir .link-btn { color: var(--faint); }
+.dp-fim-tit.dp-ganhou { color: var(--t-comum); }
+.dp-fim-tit.dp-perdeu { color: var(--accent-2); }
+.dp-final { margin: 12px 0 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.dp-final p { margin: 2px 0; }
+.ab-duo { border-color: rgba(255, 200, 87, 0.5) !important; }
+@media (max-width: 640px) {
+  .dp-times { grid-template-columns: 1fr; }
+  .dp-times .du-vs { justify-self: center; }
+}
+.dp-vc { flex: none; margin-left: 6px; color: var(--muted); font-weight: 500; font-size: 0.78rem; }
+@media (max-width: 640px) {
+  .dp-placar { grid-template-columns: 1fr !important; display: grid; gap: 8px; }
+  .dp-placar .du-vs { display: none; }
+}
