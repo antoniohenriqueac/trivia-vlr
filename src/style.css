@@ -1646,6 +1646,47 @@ body.mpo-claro .mpo-pausa { color: #4a5263; }
 .rk-regras b { color: var(--text); }
 @media (prefers-reduced-motion: reduce) { .rk-spin { animation: none; } }
 
+/* Competitivo: forma recente, abas, histórico e números */
+.rk-forma { display: flex; flex-wrap: wrap; gap: 5px; margin: 12px 0 0; }
+.rk-res {
+  display: inline-grid; place-items: center; width: 1.7em; height: 1.7em; border-radius: 7px; flex: none;
+  font: 800 0.78rem var(--font); font-style: normal; color: #fff; background: var(--surface-3);
+}
+.rk-res-win { background: #1f8f5f; }
+.rk-res-loss { background: #c0424f; }
+.rk-abas { margin: 20px 0 12px; }
+button.rk-tab { font-family: inherit; cursor: pointer; }
+.rk-aba h2 { margin: 4px 0 6px; font-size: 1.1rem; }
+.rk-aba > .muted { margin: 0 0 10px; }
+.rk-vazia { padding: 18px 0; }
+.rk-partidas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.rk-partida { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.rk-partida[open] { border-color: var(--line-strong); }
+.rk-partida summary { display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; list-style: none; }
+.rk-partida summary::-webkit-details-marker { display: none; }
+.rk-partida-adv { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rk-partida-pts { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rk-partida-quando { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+.rk-partida > .muted { margin: 0; padding: 0 12px 10px; font-size: 0.9rem; }
+.rk-partida .rk-tabela-wrap { padding: 0 12px 10px; }
+.rk-rodadas { font-size: 0.9rem; }
+.rk-rodadas .rk-pos { width: 2.2em; }
+.rk-rodadas .rk-nick { white-space: normal; }
+.rk-selo { color: var(--muted); font-size: 0.78em; white-space: nowrap; }
+.rk-melhor { font-weight: 700; }
+.rk-dano-bom { color: var(--t-comum); }
+.rk-dano-ruim { color: var(--accent-2); }
+.rk-numeros { margin: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 520px) {
+  .rk-partida summary { gap: 8px; padding: 10px; }
+  .rk-partida-quando { font-size: 0.78rem; }
+  .rk-rodadas { font-size: 0.82rem; }
+  .rk-rodadas th, .rk-rodadas td { padding: 7px 4px; }
+  .rk-partida .rk-tabela-wrap { padding: 0 8px 10px; }
+  .rk-numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rk-numeros .stat b { font-size: 1.5rem; }
+}
+
 /* Emblemas das ligas do ranked (public/ranked/ligas) */
 .liga-emblema { display: inline-block; width: 1.3em; height: 1.3em; object-fit: contain; vertical-align: -0.3em; flex: none; }
 .ranked-ligas li { display: inline-flex; align-items: center; gap: 5px; }

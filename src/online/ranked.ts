@@ -72,12 +72,50 @@ export interface RankedMe {
   /** 0 = Ferro … 8 = Radiante; null = ainda na colocação. */
   league: number | null;
   record: { games: number; wins: number; losses: number; draws: number };
+  /** Últimos resultados (até 10), do mais antigo para o mais novo. */
+  form: RankedOutcome[];
+  /** Sequência de vitórias atual e a melhor de todas. */
+  streak: { current: number; best: number };
   week: { from: string; endsAt: number; minGamesToPromote: number };
   entry: { points: number; games: number; wins: number } | null;
   group: { league: number; rows: RankedGroupRow[] } | null;
   /** Última semana fechada em que o jogador disputou. */
   last: { week: string; league: number; result: 'subiu' | 'caiu' | 'ficou'; newLeague: number } | null;
 }
+
+export type RankedOutcome = 'win' | 'loss' | 'draw';
+
+export interface RankedRound {
+  /** Nome do lugar e do mapa (null se a foto saiu do jogo). */
+  place: string | null;
+  map: string | null;
+  kind: 'foto' | 'nome';
+  /** Foto recortada (detalhe). */
+  zoom: boolean;
+  /** Rodada com o mapa escondido. */
+  hidden: boolean;
+  me: number;
+  opp: number;
+  damage: number;
+  mult: number;
+  /** Quem levou o dano. */
+  target: 'me' | 'opp' | null;
+}
+
+export interface RankedHistoryMatch {
+  matchId: string;
+  at: number;
+  opponent: string;
+  outcome: RankedOutcome;
+  /** Pontos da semana que a partida valeu (0 = colocação ou não pontuou). */
+  points: number;
+  reason: string | null;
+  life: { me: number; opp: number } | null;
+  rounds: RankedRound[];
+}
+
+/** As últimas partidas competitivas do jogador, da mais nova para a mais antiga. */
+export const getRankedHistory = () => api<{ matches: RankedHistoryMatch[] }>('/api/ranked/history');
 
 export type QueueStatus =
   | { status: 'waiting'; waitedMs: number; inQueue: number; pollMs: number }
@@ -208,4 +246,15 @@ export function mensagemDiscord(motivo: string): { ok: boolean; text: string } {
     default:
       return { ok: false, text: 'Não deu para falar com o Discord agora. Tente de novo em instantes.' };
   }
+}
+
+/** "agora", "há 12 min", "há 3 h", "ontem" ou a data ("5 de dez."). */
+export function fmtQuando(at: number, now = Date.now()): string {
+  const min = Math.floor((now - at) / 60_000);
+  if (min < 1) return 'agora';
+  if (min < 60) return `há ${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `há ${h} h`;
+  if (h < 48) return 'ontem';
+  return new Date(at).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', timeZone: 'America/Sao_Paulo' });
 }

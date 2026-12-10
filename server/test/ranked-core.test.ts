@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { formaRecente, sequencias, taxaVitoria } from '../src/core/ranked-stats';
 import {
   LIGA_MAX,
   fecharGrupo,
@@ -146,5 +147,23 @@ describe('fila', () => {
     expect(await host.beat(p('b'))).toMatchObject({ status: 'waiting' });
     ok = true;
     expect(await host.beat(p('a'))).toMatchObject({ status: 'matched' });
+  });
+});
+
+describe('números do jogador', () => {
+  it('sequência atual e melhor sequência: derrota e empate quebram', () => {
+    expect(sequencias([])).toEqual({ current: 0, best: 0 });
+    expect(sequencias(['win', 'win', 'loss', 'win'])).toEqual({ current: 1, best: 2 });
+    expect(sequencias(['win', 'win', 'win', 'draw'])).toEqual({ current: 0, best: 3 });
+  });
+  it('forma recente: os últimos 10, do mais antigo para o mais novo', () => {
+    const r = Array.from({ length: 12 }, (_, i) => (i % 2 ? 'win' : 'loss') as 'win' | 'loss');
+    expect(formaRecente(r)).toHaveLength(10);
+    expect(formaRecente(r).at(-1)).toBe('win');
+    expect(formaRecente(['win'])).toEqual(['win']);
+  });
+  it('taxa de vitória', () => {
+    expect(taxaVitoria(0, 0)).toBe(0);
+    expect(taxaVitoria(6, 15)).toBe(40);
   });
 });
