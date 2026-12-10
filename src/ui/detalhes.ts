@@ -54,6 +54,8 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
   let lugar: Ponto | null = null;
   let sugerido = false;
   let salvarDepois: number | undefined;
+  /** Fotos mexidas nesta visita: continuam na lista mesmo com "só pendentes", para dar para voltar nelas. */
+  const mexidas = new Set<string>();
 
   const mapaDe = (id: string) => view!.mapas.find((m) => m.id === id)!;
   const det = (f: FotoDetalhes, s = slot): DetalheFoto | undefined => f.detalhes.find((d) => d.slot === s);
@@ -67,7 +69,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
   const estadoTxt = (f: FotoDetalhes) => {
     const n = oks(f).length;
     const d0 = n ? undefined : f.detalhes[0];
-    const base = f.nova ? '<b class="det-nova">foto nova · fora do jogo</b>' : 'foto do jogo';
+    const base = f.nova ? `<b class="det-nova">foto nova · ${f.camera ? 'entra no jogo pela câmera' : 'fora do jogo até ter câmera'}</b>` : 'foto do jogo';
     const st = n
       ? `<b class="cam-ok">${n} detalhe${n === 1 ? '' : 's'} marcado${n === 1 ? '' : 's'}</b>`
       : !d0
@@ -86,7 +88,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
     return `<b>${total}</b> detalhe${total === 1 ? '' : 's'} marcado${total === 1 ? '' : 's'} ao todo ·
       Fotos do jogo: <b>${ok(jogo)}</b> de ${jogo.length} com detalhe · Fotos novas: <b>${ok(novas)}</b> de ${novas.length} com detalhe,
       ${novas.filter((f) => f.detalhes.some((d) => d.estado === 'descartada')).length} descartadas.
-      <b>Nada disto vale no jogo ainda.</b>`;
+      <b>Os detalhes ainda não valem no jogo.</b> Foto nova com câmera marcada entra no jogo no dia seguinte, valendo a câmera.`;
   };
 
   /** Recorte que o jogador veria (zoom do Difícil), centrado na mira e preso dentro da foto. */
@@ -177,7 +179,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
 
   function filtrar(manterId?: string) {
     visiveis = view!.fotos.filter(
-      (f) => (!filtroMapa || f.mapa === filtroMapa) && (!tipo || (tipo === 'novas') === f.nova) && (!soPendentes || !resolvida(f) || f.id === manterId),
+      (f) => (!filtroMapa || f.mapa === filtroMapa) && (!tipo || (tipo === 'novas') === f.nova) && (!soPendentes || !resolvida(f) || f.id === manterId || mexidas.has(f.id)),
     );
     const k = manterId ? visiveis.findIndex((f) => f.id === manterId) : -1;
     i = k >= 0 ? k : Math.min(i, Math.max(0, visiveis.length - 1));
@@ -249,17 +251,18 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
           </div>
           ${minimapaHtml(m, urlAsset(m.minimapa))}
           <p class="cam-legenda"><span><i class="cam-camera"></i>${alvo === 'camera' ? 'câmera' : 'detalhe'}</span><span><i class="cam-callout"></i>${alvo === 'camera' ? 'detalhe' : 'câmera'}</span></p>
+          <div class="det-slots det-slots-baixo"><span class="fine muted">Detalhes desta foto:</span><span class="det-lista" data-det-lista></span></div>
           <p class="fine" data-det-dica></p>
           <p class="fine" role="status" data-det-msg></p>
           <div class="cam-acoes">
             <button class="btn primary" data-det-ok>✓ Confirmar e próxima</button>
+            <button class="btn" data-det-ficar title="Salva e continua nesta foto para marcar outro detalhe (Shift+Enter)">✓ Confirmar e ficar nesta foto</button>
             <button class="btn" data-det-ant${i === 0 ? ' disabled' : ''}>← Anterior</button>
             <button class="btn" data-det-pular>Pular →</button>
             <button class="btn" data-det-sem>${f.nova ? 'Descartar foto' : 'Sem detalhe bom'}</button>
             <button class="btn" data-det-apagar hidden>Apagar este detalhe</button>
           </div>
-          <div class="det-slots det-slots-baixo"><span class="fine muted">Detalhes desta foto:</span><span class="det-lista" data-det-lista></span></div>
-          <p class="fine muted"><kbd>Enter</kbd> confirma e vai para a próxima foto · <kbd>N</kbd> detalhe novo · <kbd>←</kbd>/<kbd>→</kbd> navegam sem salvar · <kbd>Delete</kbd> apaga o detalhe aberto.
+          <p class="fine muted"><kbd>Enter</kbd> confirma e vai para a próxima foto · <kbd>Shift</kbd>+<kbd>Enter</kbd> confirma e fica · <kbd>N</kbd> detalhe novo · <kbd>←</kbd>/<kbd>→</kbd> navegam sem salvar · <kbd>Delete</kbd> apaga o detalhe aberto.
             No mapa: <kbd>+</kbd>/<kbd>−</kbd> ou roda do mouse dão zoom, e com zoom dá para arrastar.</p>
         </div>
       </div>`;
@@ -271,7 +274,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
     mm = montarMinimapa(box.querySelector<HTMLElement>('[data-minimapa]')!, {
       fixas: [...demais, ...(outro && alvo !== 'camera' ? [{ p: outro, tipo: 'outro' as const }] : [])],
       onPalpite: (p) => marcarDepois(f, p),
-      onConfirmar: confirmar,
+      onConfirmar: () => confirmar(),
     });
     const meu = alvo === 'camera' ? f.camera : lugar;
     if (meu) mm.setPalpite(meu);
@@ -306,6 +309,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
   /** Grava o slot aberto com a mira e o lugar atuais. */
   async function salvarDetalhe(f: FotoDetalhes, s = slot, m = mira, l = lugar) {
     if (!l) return;
+    mexidas.add(f.id);
     f.detalhes = [...f.detalhes.filter((d) => d.slot !== s), { slot: s, estado: 'ok' as const, fx: m.x, fy: m.y, x: l.x, y: l.y }].sort((a, b) => a.slot - b.slot);
     if (visiveis[i] === f) atualizarTextos();
     const r = await setDetalhe(f.id, s, { estado: 'ok', fx: m.x, fy: m.y, x: l.x, y: l.y });
@@ -316,6 +320,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
   async function marcarEstado(f: FotoDetalhes, estado: 'sem' | 'descartada' | 'apagada', s = slot) {
     clearTimeout(salvarDepois);
     salvarDepois = undefined;
+    mexidas.add(f.id);
     f.detalhes = f.detalhes.filter((d) => d.slot !== s);
     if (estado !== 'apagada') f.detalhes = [{ slot: s, estado, fx: null, fy: null, x: null, y: null }, ...f.detalhes];
     const r = await setDetalhe(f.id, s, { estado });
@@ -343,7 +348,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
     abrir();
   }
   /** Enter / "Confirmar e próxima": aceita a sugestão (se ainda for só sugestão), salva e segue. */
-  function confirmar() {
+  function confirmar(ficar = false) {
     const f = visiveis[i];
     if (!f) return;
     if (alvo === 'detalhe') {
@@ -360,11 +365,10 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       }
     } else flush();
     msg = '';
-    if (soPendentes) filtrar(visiveis[i + 1]?.id);
-    else {
-      i = Math.min(visiveis.length - 1, i + 1);
-      abrir();
-    }
+    // "Ficar": salva e já deixa pronto para mais um detalhe na mesma foto.
+    if (ficar) return novoDetalhe();
+    i = Math.min(visiveis.length - 1, i + 1);
+    abrir();
   }
 
   function wire() {
@@ -402,7 +406,8 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       alvo = el.checked ? 'camera' : 'detalhe';
       render();
     });
-    on('[data-det-ok]', 'click', confirmar);
+    on('[data-det-ok]', 'click', () => confirmar());
+    on('[data-det-ficar]', 'click', () => confirmar(true));
     on('[data-det-ant]', 'click', () => ir(i - 1));
     on('[data-det-pular]', 'click', () => ir(i + 1));
     on('[data-det-sem]', 'click', () => {
@@ -410,8 +415,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       // Vale para a foto inteira: os detalhes que ela tinha são apagados.
       for (const d of oks(f)) if (d.slot !== 0) void marcarEstado(f, 'apagada', d.slot);
       void marcarEstado(f, f.nova ? 'descartada' : 'sem', 0);
-      if (soPendentes) filtrar(visiveis[i + 1]?.id);
-      else ir(i + 1);
+      ir(i + 1);
     });
     on('[data-det-apagar]', 'click', apagar);
   }
@@ -428,7 +432,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
     if (!view || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement) return;
     // Dentro do minimapa, setas/Enter/+/− são dele (mover o ponto, confirmar, zoom).
     if ((e.target as HTMLElement).closest?.('[data-minimapa]')) return;
-    if (e.key === 'Enter') confirmar();
+    if (e.key === 'Enter') confirmar(e.shiftKey);
     else if (e.key === 'ArrowRight') ir(i + 1);
     else if (e.key === 'ArrowLeft') ir(i - 1);
     else if (e.key === 'Delete' || e.key === 'Backspace') apagar();

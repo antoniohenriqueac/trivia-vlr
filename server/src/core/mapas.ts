@@ -20,6 +20,7 @@ import {
 } from '../../../src/game/mapas';
 import { saltFor, type Calendar } from './calendar';
 import { camerasAte, historicoCameras, inicioDoDiaBRT, sincronizarCameras } from './cameras';
+import { descartadasAte, historicoDescartes, sincronizarDescartes } from './detalhes';
 import { todayBRT } from './dates';
 
 /**
@@ -30,6 +31,41 @@ import { todayBRT } from './dates';
 const brutos = dadosJson as unknown as DadosMapas;
 /** Posições originais (marcador do callout na wiki), para voltar quando uma câmera é apagada. */
 const originais = new Map(brutos.fotos.map((f) => [f.id, { x: f.x, y: f.y }]));
+/** As fotos de sempre (as 294 da wiki com marcador). `brutos.fotos` também ganha as fotos novas que valem hoje. */
+const base: LocalFoto[] = [...brutos.fotos];
+const baseIds = new Set(base.map((f) => f.id));
+/** true = é uma das fotos de sempre (não uma foto nova). */
+export const fotoBaseById = (id: string) => baseIds.has(id);
+const candidatasLista: readonly FotoCandidata[] = brutos.candidatas ?? [];
+
+/** Callout mais perto de um ponto, no mesmo mapa: dá o nome de lugar a uma foto nova (o título da wiki não serve). */
+function calloutMaisPerto(mapa: string, p: { x: number; y: number }): LocalCallout | undefined {
+  let melhor: LocalCallout | undefined;
+  let d2 = Infinity;
+  for (const c of brutos.callouts) {
+    if (c.mapa !== mapa) continue;
+    const d = (c.x - p.x) ** 2 + (c.y - p.y) ** 2;
+    if (d < d2) [melhor, d2] = [c, d];
+  }
+  return melhor;
+}
+
+/** Foto nova como foto do jogo: vale a câmera marcada; o nome é o do callout mais perto dela. */
+function candidataComoFoto(c: FotoCandidata, camera: { x: number; y: number }): LocalFoto {
+  const perto = calloutMaisPerto(c.mapa, camera);
+  return { id: c.id, mapa: c.mapa, nome: perto?.nome ?? c.nome, ...(perto?.nomePt ? { nomePt: perto.nomePt } : {}), site: 0, foto: c.foto, x: camera.x, y: camera.y, camera: true };
+}
+
+/**
+ * Fotos novas que valem no dia `date`: as que tinham câmera marcada antes de o dia começar e não
+ * estavam descartadas. Marcar (ou descartar) hoje só muda o jogo a partir de amanhã.
+ */
+export function candidatasNoDia(date: string): LocalFoto[] {
+  const corte = inicioDoDiaBRT(date);
+  const cameras = camerasAte(historicoCameras(), corte);
+  const fora = descartadasAte(historicoDescartes(), corte);
+  return candidatasLista.filter((c) => cameras.has(c.id) && !fora.has(c.id)).map((c) => candidataComoFoto(c, cameras.get(c.id)!));
+}
 /**
  * Os dados do modo. As fotos são ajustadas NO LUGAR para as câmeras que valem hoje
  * (`prepararCameras`), então `fotoById`, os modos livres e o 1x1 já usam a câmera.
@@ -38,28 +74,40 @@ export const dadosMapas: DadosMapas = brutos;
 
 /** As fotos com as câmeras que valiam no começo do dia `date` (cópias; o diário usa estas). */
 export function fotosNoDia(date: string): LocalFoto[] {
-  return aplicarCameras(
-    brutos.fotos.map((f) => ({ ...f, ...originais.get(f.id)!, camera: undefined })),
-    camerasAte(historicoCameras(), inicioDoDiaBRT(date)),
-  ).map(({ camera, ...f }) => (camera ? { ...f, camera } : f));
+  return [
+    ...aplicarCameras(
+      base.map((f) => ({ ...f, ...originais.get(f.id)!, camera: undefined })),
+      camerasAte(historicoCameras(), inicioDoDiaBRT(date)),
+    ).map(({ camera, ...f }) => (camera ? { ...f, camera } : f)),
+    ...candidatasNoDia(date),
+  ];
 }
 
-let aplicado: { hist: unknown; dia: string } | null = null;
+let aplicado: { hist: unknown; desc: unknown; dia: string } | null = null;
 /** Relê as câmeras do D1 (com cache) e ajusta as fotos para as de hoje. Chame antes de usar posições. */
 export async function prepararCameras(db: D1Database | null | undefined, agora: Date) {
   await sincronizarCameras(db, agora.getTime());
+  await sincronizarDescartes(db, agora.getTime());
   const dia = todayBRT(agora);
   const hist = historicoCameras();
-  if (aplicado && aplicado.hist === hist && aplicado.dia === dia) return;
-  const hoje = new Map(fotosNoDia(dia).map((f) => [f.id, f]));
-  for (const f of brutos.fotos) {
+  const desc = historicoDescartes();
+  if (aplicado && aplicado.hist === hist && aplicado.desc === desc && aplicado.dia === dia) return;
+  const doDia = fotosNoDia(dia);
+  const hoje = new Map(doDia.map((f) => [f.id, f]));
+  for (const f of base) {
     const h = hoje.get(f.id)!;
     f.x = h.x;
     f.y = h.y;
     if (h.camera) f.camera = true;
     else delete f.camera;
   }
-  aplicado = { hist, dia };
+  // As fotos novas que valem hoje entram na lista do jogo (modos livres, 1x1, duelo).
+  const novas = doDia.filter((f) => !baseIds.has(f.id));
+  brutos.fotos.length = 0;
+  brutos.fotos.push(...base, ...novas);
+  fotoPorId.clear();
+  for (const f of brutos.fotos) fotoPorId.set(f.id, f);
+  aplicado = { hist, desc, dia };
 }
 const porId = new Map<string, Local>([...dadosMapas.fotos, ...dadosMapas.callouts].map((l) => [l.id, l]));
 /** Ids dos mapas (o que vale como "mapa escolhido" na Extrema). */
@@ -71,13 +119,23 @@ export const localById = (id: string) => porId.get(id);
  */
 const fotoPorId = new Map<string, LocalFoto>(dadosMapas.fotos.map((l) => [l.id, l]));
 const calloutPorId = new Map<string, LocalCallout>(dadosMapas.callouts.map((l) => [l.id, l]));
-export const fotoById = (id: string) => fotoPorId.get(id);
+/**
+ * Foto do jogo pelo id. Uma partida já sorteada (1x1 por link vale 7 dias) pode guardar uma foto nova
+ * que saiu do jogo depois (descartada, câmera apagada): ela continua resolvendo, pela última câmera marcada.
+ */
+export const fotoById = (id: string): LocalFoto | undefined => {
+  const f = fotoPorId.get(id);
+  if (f) return f;
+  const c = candidataPorId.get(id);
+  if (!c) return undefined;
+  return candidataComoFoto(c, camerasAte(historicoCameras(), Infinity).get(id) ?? { x: 0.5, y: 0.5 });
+};
 
 /**
- * Fotos novas (da wiki, sem marcador no mapa) que AINDA NÃO estão no jogo: só a ferramenta de
- * marcação (#/detalhes, do dono) as vê. Nenhum sorteio lê esta lista.
+ * Fotos novas (da wiki, sem marcador no mapa). Entram no jogo quando o dono marca a câmera delas
+ * (a partir do dia seguinte, ver `candidatasNoDia`) e saem se forem descartadas.
  */
-export const candidatasMapas: readonly FotoCandidata[] = brutos.candidatas ?? [];
+export const candidatasMapas: readonly FotoCandidata[] = candidatasLista;
 const candidataPorId = new Map<string, FotoCandidata>(candidatasMapas.map((f) => [f.id, f]));
 export const candidataById = (id: string) => candidataPorId.get(id);
 export const calloutById = (id: string) => calloutPorId.get(id);
@@ -96,7 +154,7 @@ export function fotosDasDiarias(today: string, cal: Calendar | null | undefined,
 }
 
 /** Código hex do nome neutro da foto → id do local (para a lista de fotos já vistas que o cliente manda). */
-const porCodigo = new Map<string, string>(dadosMapas.fotos.map((f) => [codigoFoto(f.foto) ?? '', f.id]));
+const porCodigo = new Map<string, string>([...base, ...candidatasLista].map((f) => [codigoFoto(f.foto) ?? '', f.id]));
 
 /** Lê a lista de fotos vistas do cliente (códigos hex); ignora lixo e corta no máximo. */
 export function lerVistas(raw: unknown): string[] {

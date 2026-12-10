@@ -1724,7 +1724,7 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .det-pt { position: absolute; transform: translate(-50%, -50%); min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; border: 2px solid #fff; background: #5ddb94; color: #03130c; font: 700 0.72rem/1 var(--font); cursor: pointer; box-shadow: 0 0 0 1px #000; }
 .det-alvo { margin-left: auto; font-size: 0.85rem; color: var(--muted); }
 .det-nova { color: var(--t-incomum); }
-.det-page [hidden] { display: none !important; }
+.cam-page [hidden] { display: none !important; }
 .mp-extras-tit { margin: 22px 0 8px; color: var(--faint); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 .mp-extras { display: flex; flex-wrap: wrap; gap: 8px; }
 .mp-extra { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line, rgba(255,255,255,.12)); background: rgba(255,255,255,.03); color: var(--text); text-decoration: none; font-size: 0.9rem; transition: background 0.15s, border-color 0.15s; }
