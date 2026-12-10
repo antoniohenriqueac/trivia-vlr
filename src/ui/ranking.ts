@@ -225,7 +225,7 @@ const TABS: { slug: string; mode: LeaderboardMode; label: string; short?: string
   { slug: 'top5', mode: 'top5', label: 'Top 5' },
   { slug: 'mapas', mode: 'mapas_daily', label: 'Mapas' },
   // 1x1 ao vivo: ranking à parte (vitórias e taxa de vitória), que NÃO entra no Geral.
-  { slug: '1x1', mode: 'all', label: '⚔️ 1x1', duel: true },
+  { slug: '1x1', mode: 'all', label: '1x1', duel: true },
 ];
 /** Recorte do ranking do 1x1 por jogo (4º segmento da rota: #/ranking/1x1/<período>/<jogo>). */
 const DUEL_MODES: { slug: string; mode: LiveMode | 'all'; label: string }[] = [
@@ -286,9 +286,9 @@ export function rankingTipoHtml(atual: 'diarias' | '1x1' | 'competitivo', href: 
   return seg(
     'Ranking de',
     [
-      { href: href.diarias ?? '#/ranking', label: '📅 Diárias', on: atual === 'diarias' },
-      { href: href.duelo ?? '#/ranking/1x1', label: '⚔️ 1x1', on: atual === '1x1' },
-      { href: '#/ranked/ligas', label: '🏅 Competitivo', on: atual === 'competitivo' },
+      { href: href.diarias ?? '#/ranking', label: 'Diárias', on: atual === 'diarias' },
+      { href: href.duelo ?? '#/ranking/1x1', label: '1x1', on: atual === '1x1' },
+      { href: '#/ranked/ligas', label: 'Competitivo', on: atual === 'competitivo' },
     ],
     'rk-seg-tipo',
   );
