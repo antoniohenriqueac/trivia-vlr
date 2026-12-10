@@ -366,6 +366,37 @@ export async function queueBeat() {
 
 export const queueLeave = () => api<{ ok: boolean }>('/api/ranked/queue', { method: 'DELETE' });
 
+// ------------------------------------------------------------------ duplas (2v2): fila e ranking próprios
+
+export type DuoQueueStatus =
+  | { status: 'waiting'; waitedMs: number; inQueue: number; pollMs: number; /** 'ok' = dupla formada; 'waiting' = falta o amigo entrar na fila; null = entrou sozinho. */ partner: 'ok' | 'waiting' | null }
+  | { status: 'matched'; code: string; ticket: string; partner: string; opponents: string[] };
+
+export interface DuplasMe {
+  open: boolean;
+  suspendedUntil: number | null;
+  rating: number;
+  record: { games: number; wins: number; losses: number; draws: number };
+  /** Posição no ranking das duplas; null até jogar `minGames` partidas. */
+  rank: number | null;
+  minGames: number;
+  matches: { at: number; outcome: RankedOutcome; delta: number; partner: string; opponents: string[] }[];
+}
+export interface DuplasTop {
+  minGames: number;
+  rows: { rank: number; nickname: string; avatar: string | null; rating: number; games: number; wins: number }[];
+}
+
+/** Uma batida na fila de duplas; `partner` = apelido do amigo com quem entrar junto. */
+export async function duoQueueBeat(partner?: string | null) {
+  const r = await api<DuoQueueStatus>('/api/ranked/duplas/queue', { method: 'POST', body: partner ? { partner } : {} });
+  if (r.ok && r.data.status === 'matched') saveTicket(r.data.code, r.data.ticket);
+  return r;
+}
+export const duoQueueLeave = () => api<{ ok: boolean }>('/api/ranked/duplas/queue', { method: 'DELETE' });
+export const getDuplasMe = () => api<DuplasMe>('/api/ranked/duplas/me');
+export const getDuplasTop = () => api<DuplasTop>('/api/ranked/duplas/top', { auth: false });
+
 /** "2 d 5 h", "3 h 20 min", "12 min" até a virada da semana. */
 export function fmtAteVirada(ms: number): string {
   if (ms <= 0) return 'a qualquer momento';

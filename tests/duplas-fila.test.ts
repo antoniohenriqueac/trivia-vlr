@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import { deltaHtml, filaDuplasHtml, fimHtml, hubDuplasHtml, salaHtml, type HubDuplas } from '../src/ui/duplas';
+import { barraHtml } from '../src/ui/amigos-barra';
+
+const me = { open: true, suspendedUntil: null, rating: 1024, record: { games: 4, wins: 3, losses: 1, draws: 0 }, rank: 2, minGames: 3, matches: [{ at: 1, outcome: 'win' as const, delta: 12, partner: 'Beto', opponents: ['Caio', 'Duda'] }] };
+const amigo = (nickname: string, online: boolean) => ({ nickname, avatar: null, online, state: 'online', lastSeen: 1 }) as any;
+const base: HubDuplas = { me, top: { minGames: 3, rows: [{ rank: 1, nickname: 'Ana', avatar: null, rating: 1100, games: 9, wins: 7 }] }, amigos: [amigo('Beto', true), amigo('Zeca', false)], fila: null, meuNick: 'Ana' };
+
+describe('duplas: fila e ranking na tela', () => {
+  it('mostra o rating, a posição, o ranking e só os amigos online para entrar em dupla', () => {
+    const h = hubDuplasHtml(base);
+    expect(h).toContain('1024');
+    expect(h).toContain('2º');
+    expect(h).toContain('data-dp-solo');
+    expect(h).toContain('data-dp-com="Beto"');
+    expect(h).not.toContain('data-dp-com="Zeca"');
+    expect(h).toContain('rk-eu');
+    expect(h).toContain('com Beto');
+  });
+
+  it('na fila: espera o amigo, depois avisa que a dupla fechou', () => {
+    const espera = filaDuplasHtml({ ...base, fila: { parceiro: 'Beto', status: { status: 'waiting', waitedMs: 0, inQueue: 1, pollMs: 2000, partner: 'waiting' } } });
+    expect(espera).toContain('Esperando <b>Beto</b> entrar na fila');
+    const ok = filaDuplasHtml({ ...base, fila: { parceiro: 'Beto', status: { status: 'waiting', waitedMs: 0, inQueue: 2, pollMs: 2000, partner: 'ok' } } });
+    expect(ok).toContain('formada');
+    expect(ok).toContain('2 de 4');
+    expect(filaDuplasHtml({ ...base, fila: { parceiro: null, status: null } })).toContain('Procurando partida de duplas');
+  });
+
+  it('a variação do rating no fim da partida', () => {
+    expect(deltaHtml(12, me)).toContain('+12');
+    expect(deltaHtml(-9, { ...me, rank: null, record: { ...me.record, games: 1 } })).toContain('faltam 2');
+  });
+
+  it('partida da fila não tem "pronto" nem revanche', () => {
+    const v: any = { phase: 'waiting', you: 0, ranked: true, rematch: [], players: ['A', 'B', 'C', 'D'].map((nickname) => ({ nickname, ready: false, connected: true })), result: null };
+    expect(salaHtml(v, { amigos: [], convidados: [], url: 'x' })).not.toContain('data-dp-pronto');
+    const fim = fimHtml({ ...v, phase: 'finished', result: { winner: 0, reason: 'vida' } }, null, false);
+    expect(fim).not.toContain('data-dp-revanche');
+    expect(fim).toContain('data-dp-delta');
+  });
+
+  it('o convite para a fila de duplas aparece na barra de amigos', () => {
+    const h = barraHtml({ friends: [], incoming: [], outgoing: [], invites: [{ nickname: 'Beto', avatar: null, code: '', mode: 'fila2v2', at: 1, expiresAt: 2 }] } as any, { meuNick: 'Ana' });
+    expect(h).toContain('fila de duplas');
+    expect(h).toContain('data-ab-modo="fila2v2"');
+  });
+});

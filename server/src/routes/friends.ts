@@ -141,10 +141,12 @@ export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { pla
     if (!(await deps.writeLimit(c, 'invite', 60, 3600))) return err(c, 429, 'muitos convites, tente mais tarde');
     const b = (await c.req.json().catch(() => null)) as { nickname?: unknown; code?: unknown; mode?: unknown } | null;
     const code = typeof b?.code === 'string' ? b.code.toUpperCase() : '';
-    if (!isRoomCode(code) || !isLiveMode(b?.mode)) return err(c, 400, 'convite inválido');
+    // 'fila2v2' = entrar junto na fila de duplas: não há sala ainda, o convite leva para a fila.
+    const fila = b?.mode === 'fila2v2';
+    if (!fila && (!isRoomCode(code) || !isLiveMode(b?.mode))) return err(c, 400, 'convite inválido');
     const outro = await alvo(c, b);
     if (!outro || (await amizade(c.env.DB, player.id, outro.id))?.status !== 'accepted') return err(c, 404, 'vocês ainda não são amigos');
-    await convidar(c.env.DB, player.id, outro.id, code, b.mode, deps.now().getTime());
+    await convidar(c.env.DB, player.id, outro.id, fila ? '' : code, fila ? 'fila2v2' : (b!.mode as string), deps.now().getTime());
     return c.json({ ok: true, nickname: outro.nickname });
   });
 

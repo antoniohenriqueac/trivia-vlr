@@ -2,10 +2,10 @@ import { APRESSA_MS, RODADA_DUELO_MS, fmtMult } from '../game/duelo';
 import { duplaDe, parceiroDe, type DuplasPalpite, type DuplasRodada, type DuplasView } from '../game/duplas';
 import { REGRAS_DUELO, nomeExibido, type Ponto } from '../game/mapas';
 import { formatPoints } from '../game/scoring';
-import { API_URL, api, forgetAccount } from '../online/api';
-import { getFriends, inviteFriend, type Friend } from '../online/friends';
+import { API_URL, api, forgetAccount, getAccount } from '../online/api';
+import { getFriends, inviteFriend, ordemDaBarra, type Friend } from '../online/friends';
 import { RoomSocket, getTicket, isRoomCode, joinRoom, liveEnabled, normalizeCode, saveTicket, wsUrl, type ConnStatus, type RoomTicket, type RoomView } from '../online/live';
-import { avatarHtml } from '../online/ranked';
+import { avatarHtml, duoQueueBeat, duoQueueLeave, getDuplasMe, getDuplasTop, type DuoQueueStatus, type DuplasMe, type DuplasTop } from '../online/ranked';
 import { setEstadoPresenca } from './amigos-barra';
 import { copyLinkRow, esc, offlineHtml, wireCopyLink } from './html';
 import { withAccount } from './live';
@@ -96,7 +96,9 @@ export function salaHtml(v: Vista, o: { amigos: Friend[]; convidados: string[]; 
   const acao =
     v.phase === 'ready'
       ? '<p class="live-pulse dp-larga">Todos prontos! Largada em <b data-dp-larga></b>…</p>'
-      : cheia
+      : v.ranked
+        ? '<p class="live-pulse">Partida encontrada! Esperando os quatro conectarem… a partida larga sozinha.</p>'
+        : cheia
         ? `<button type="button" class="btn primary big" data-dp-pronto="${eu?.ready ? '0' : '1'}">${eu?.ready ? 'Cancelar o pronto' : 'Estou pronto'}</button>
            <p class="muted">A partida larga quando os quatro confirmarem.</p>`
         : `<p class="muted">Faltam <b>${4 - v.players.length}</b> jogador${4 - v.players.length === 1 ? '' : 'es'}. Quem entra primeiro completa a dupla A; os dois seguintes formam a dupla B.</p>
@@ -126,36 +128,226 @@ export function fimHtml(v: Vista, g: DuplasView | null, pediu: boolean): string 
   return `<h1 class="dp-fim-tit ${w === null ? '' : w === minha ? 'dp-ganhou' : 'dp-perdeu'}">${titulo}</h1>
     <p class="lead">${esc(txtMotivo)}</p>
     <div class="dp-final"><p><b>${NOME_DUPLA[0]}</b> · ${nomes(0)} · <b>${formatPoints(g?.vida[0] ?? 0)}</b> de vida</p><p><b>${NOME_DUPLA[1]}</b> · ${nomes(1)} · <b>${formatPoints(g?.vida[1] ?? 0)}</b> de vida</p></div>
-    <div class="hero-actions"><button type="button" class="btn primary" data-dp-revanche${pediu ? ' disabled' : ''}>${pediu ? `Revanche pedida (${v.rematch.length}/4)` : `Revanche${v.rematch.length ? ` (${v.rematch.length}/4)` : ''}`}</button>
-      <a class="btn" href="#/duplas">Nova sala de duplas</a><a class="btn" href="#/ranked">Competitivo</a></div>
+    ${v.ranked ? '<p class="dp-delta" data-dp-delta role="status"></p>' : ''}
+    <div class="hero-actions">${
+      v.ranked
+        ? '<a class="btn primary" href="#/duplas">Jogar de novo</a>'
+        : `<button type="button" class="btn primary" data-dp-revanche${pediu ? ' disabled' : ''}>${pediu ? `Revanche pedida (${v.rematch.length}/4)` : `Revanche${v.rematch.length ? ` (${v.rematch.length}/4)` : ''}`}</button>
+      <a class="btn" href="#/duplas">Nova sala de duplas</a>`
+    }<a class="btn" href="#/ranked">Competitivo</a></div>
     ${linhas ? `<h2>Rodada a rodada</h2><ol class="res-list">${linhas}</ol>` : ''}`;
 }
 
-/** #/duplas: cria a sala e leva para ela. */
-export function mountDuplasNova(main: HTMLElement): () => void {
+const sinal = (n: number) => (n > 0 ? `+${n}` : String(n));
+
+/** "+12 de rating nas duplas · agora 1012 · 4º no ranking". */
+export function deltaHtml(delta: number, me: Pick<DuplasMe, 'rating' | 'rank' | 'record' | 'minGames'>): string {
+  const pos = me.rank ? ` · <b>${me.rank}º</b> no ranking` : ` · faltam ${Math.max(1, me.minGames - me.record.games)} para entrar no ranking`;
+  return `<b class="${delta > 0 ? 'ok' : delta < 0 ? 'bad' : ''}">${sinal(delta)}</b> de rating nas duplas · agora <b>${me.rating}</b>${pos}`;
+}
+
+export interface HubDuplas {
+  me: DuplasMe | null;
+  top: DuplasTop | null;
+  amigos: Friend[];
+  /** Procurando partida: com quem (apelido) ou sozinho (null), e a última resposta da fila. */
+  fila: { parceiro: string | null; status: DuoQueueStatus | null } | null;
+  meuNick: string;
+}
+
+/** O bloco da fila: os botões de entrar, ou a busca em andamento. */
+export function filaDuplasHtml(o: HubDuplas): string {
+  if (o.fila) {
+    const st = o.fila.status?.status === 'waiting' ? o.fila.status : null;
+    const tit = !o.fila.parceiro
+      ? 'Procurando partida de duplas…'
+      : st?.partner === 'ok'
+        ? `Dupla com <b>${esc(o.fila.parceiro)}</b> formada: procurando adversários…`
+        : `Esperando <b>${esc(o.fila.parceiro)}</b> entrar na fila…`;
+    const info = !st
+      ? 'Deixe esta tela aberta: a partida abre sozinha.'
+      : o.fila.parceiro && st.partner !== 'ok'
+        ? 'O convite foi para a barra de amigos dele. Assim que ele aceitar, a busca começa.'
+        : st.inQueue >= 4
+          ? 'Tem gente na fila: montando uma partida equilibrada…'
+          : `Na fila agora: ${st.inQueue} de 4. Deixe esta tela aberta: a partida abre sozinha.`;
+    return `<div class="rk-fila rk-fila-on" role="status" aria-live="polite">
+      <p class="rk-fila-tit"><span class="rk-spin" aria-hidden="true"></span> <span>${tit}</span> <b data-dp-espera>0s</b></p>
+      <p class="rk-fila-info">${info}</p>
+      <button type="button" class="btn small" data-dp-cancelar>Cancelar</button></div>`;
+  }
+  if (o.me?.suspendedUntil) return '<p class="muted">Você está suspenso do competitivo no momento.</p>';
+  const online = ordemDaBarra(o.amigos).filter((f) => f.online);
+  const amigos = online.length
+    ? `<ul class="dp-fila-amigos">${online
+        .map((f) => `<li>${avatarHtml(f.avatar, f.nickname)}<span class="dp-nick">${esc(f.nickname)}</span><button type="button" class="btn small" data-dp-com="${esc(f.nickname)}">Entrar em dupla</button></li>`)
+        .join('')}</ul>`
+    : '<p class="muted dp-sem-amigos">Nenhum amigo online agora. Dá para entrar sozinho: a fila acha um parceiro do seu nível.</p>';
+  return `<div class="rk-fila"><button type="button" class="btn primary big" data-dp-solo>Procurar partida 2v2</button>
+      <p class="rk-fila-info">Sozinho, a fila escolhe o seu parceiro. Ou entre com um amigo online:</p></div>${amigos}`;
+}
+
+/** #/duplas: o seu rating nas duplas, a fila e o ranking. */
+export function hubDuplasHtml(o: HubDuplas): string {
+  const me = o.me;
+  const numeros = me
+    ? `<div class="dp-meu"><p class="dp-meu-rating"><b>${me.rating}</b><small>rating nas duplas</small></p>
+        <p class="dp-meu-linha">${me.record.games ? `${me.record.wins} V · ${me.record.losses} D${me.record.draws ? ` · ${me.record.draws} E` : ''}` : 'Nenhuma partida ainda'}${
+          me.rank ? ` · <b>${me.rank}º</b> no ranking` : me.record.games ? ` · faltam ${Math.max(1, me.minGames - me.record.games)} para entrar no ranking` : ''
+        }</p></div>`
+    : '';
+  const ultimas = me?.matches.length
+    ? `<h3>Últimas partidas</h3><ul class="dp-ultimas">${me.matches
+        .slice(0, 5)
+        .map(
+          (m) => `<li class="dp-ult dp-ult-${m.outcome}"><b>${m.outcome === 'win' ? 'Vitória' : m.outcome === 'loss' ? 'Derrota' : 'Empate'}</b>
+            <span>com ${esc(m.partner)} <small class="muted">contra ${m.opponents.map(esc).join(' e ')}</small></span><span class="rk-num ${m.delta > 0 ? 'ok' : m.delta < 0 ? 'bad' : ''}">${sinal(m.delta)}</span></li>`,
+        )
+        .join('')}</ul>`
+    : '';
+  const top = !o.top
+    ? '<p class="muted">Carregando o ranking…</p>'
+    : o.top.rows.length
+      ? `<div class="rk-tabela-wrap rk-rolagem"><table class="rk-tabela"><thead><tr><th>#</th><th>Jogador</th><th class="rk-num" title="Vitórias / partidas">V/P</th><th class="rk-num">Rating</th></tr></thead><tbody>${o.top.rows
+          .map(
+            (r) => `<tr${r.nickname === o.meuNick ? ' class="rk-eu"' : ''}><td>${r.rank}</td><td><span class="rk-jog">${avatarHtml(r.avatar, r.nickname)}<a href="#/ranked/perfil/${encodeURIComponent(r.nickname)}">${esc(r.nickname)}</a></span></td>
+              <td class="rk-num">${r.wins}/${r.games}</td><td class="rk-num"><b>${r.rating}</b></td></tr>`,
+          )
+          .join('')}</tbody></table></div>`
+      : `<p class="muted">Ninguém no ranking ainda. Entra quem jogar ${o.top.minGames} partidas na fila de duplas.</p>`;
+  return `<div class="dp-hub"><div class="dp-hub-lado">${numeros}<div data-dp-fila>${filaDuplasHtml(o)}</div><p class="feedback" role="status" data-dp-fb></p>
+      <details class="dp-regras"><summary>Como funciona</summary><p>Cada dupla tem uma vida só e vale o <b>melhor palpite</b> da dupla em cada rodada. O rating das duplas é separado do x1: os dois da dupla ganham ou perdem juntos.</p></details>
+      <p class="dp-amistoso"><button type="button" class="btn small" data-dp-sala>Criar sala com amigos</button> <small class="muted">amistoso, não vale rating</small></p></div>
+    <div class="dp-hub-corpo"><h2>Ranking das duplas</h2>${top}${ultimas}</div></div>`;
+}
+
+/** #/duplas (e #/duplas/fila/<apelido>, de quem aceitou o convite de um amigo): a fila e o ranking das duplas. */
+export function mountDuplasNova(main: HTMLElement, comAmigo?: string): () => void {
   if (!liveEnabled()) {
     main.innerHTML = offlineHtml();
     return () => {};
   }
   let alive = true;
-  main.innerHTML = `<section class="card live-lobby"><p class="eyebrow">Competitivo · Duplas</p><h1>👥 Nova sala de duplas (2v2)</h1>
-    <p class="lead">Chame um amigo para ser a sua dupla e outra dupla para enfrentar. Cada dupla tem uma vida só e vale o melhor palpite.</p><div data-box></div></section>`;
+  let poll: number | undefined;
+  let relogio: number | undefined;
+  const o: HubDuplas = { me: null, top: null, amigos: [], fila: null, meuNick: '' };
+  main.innerHTML = `<section class="card dp-pagina"><p class="eyebrow">Competitivo · Duplas</p><h1>👥 Duplas (2v2)</h1>
+    <p class="lead">Entre na fila sozinho ou com um amigo. As duplas têm rating e ranking próprios.</p><div data-box></div></section>`;
   const box = main.querySelector<HTMLElement>('[data-box]')!;
-  const criar = async () => {
-    box.innerHTML = '<p class="muted">Criando a sala…</p>';
+  const fb = (html: string) => {
+    const el = box.querySelector<HTMLElement>('[data-dp-fb]');
+    if (el) el.innerHTML = html;
+  };
+  const parar = () => {
+    window.clearTimeout(poll);
+    window.clearInterval(relogio);
+    if (o.fila) {
+      o.fila = null;
+      void duoQueueLeave();
+      setEstadoPresenca('online');
+    }
+  };
+  const desenhaFila = () => {
+    const el = box.querySelector<HTMLElement>('[data-dp-fila]');
+    if (!el) return;
+    const espera = el.querySelector<HTMLElement>('[data-dp-espera]')?.textContent;
+    el.innerHTML = filaDuplasHtml(o);
+    const novo = el.querySelector<HTMLElement>('[data-dp-espera]');
+    if (novo && espera) novo.textContent = espera;
+    wire();
+  };
+  const buscar = (parceiro: string | null) => {
+    o.fila = { parceiro, status: null };
+    setEstadoPresenca('fila');
+    fb('');
+    desenhaFila();
+    const desde = Date.now();
+    const bater = async () => {
+      if (!alive || !o.fila) return;
+      const r = await duoQueueBeat(parceiro);
+      if (!alive || !o.fila) return;
+      if (!r.ok) {
+        // 401/403/404 não se resolvem tentando de novo; o resto (rede, 429, 503) espera e tenta.
+        if (r.status === 401 || r.status === 403 || r.status === 404) {
+          parar();
+          desenhaFila();
+          return fb(`<span class="bad">${esc(cap(r.error))}.</span>`);
+        }
+        poll = window.setTimeout(bater, 4000);
+        return;
+      }
+      if (r.data.status === 'matched') {
+        o.fila = null; // a sala já existe: não sair da fila ao deixar esta tela
+        window.clearInterval(relogio);
+        location.hash = `#/duplas/${r.data.code}`;
+        return;
+      }
+      const antes = o.fila.status;
+      o.fila.status = r.data;
+      if (!antes || antes.status !== 'waiting' || antes.partner !== r.data.partner || antes.inQueue !== r.data.inQueue) desenhaFila();
+      poll = window.setTimeout(bater, r.data.pollMs);
+    };
+    window.clearInterval(relogio);
+    relogio = window.setInterval(() => {
+      const el = box.querySelector<HTMLElement>('[data-dp-espera]');
+      if (el) el.textContent = `${Math.floor((Date.now() - desde) / 1000)}s`;
+    }, 1000);
+    void bater();
+  };
+  const criarSala = async () => {
+    fb('Criando a sala…');
     const r = await createDuplasRoom();
     if (!alive) return;
-    if (r.ok) return location.replace(`#/duplas/${r.data.code}`);
-    if (r.status === 401) {
-      forgetAccount();
-      return withAccount(box, '', 'Criar sala', () => void criar());
-    }
-    box.innerHTML = `<p class="muted">${esc(r.status === 0 ? 'Sem conexão com o servidor agora.' : cap(r.error) + '.')}</p><button class="btn primary" data-retry>Tentar de novo</button>`;
-    box.querySelector('[data-retry]')!.addEventListener('click', () => void criar());
+    if (r.ok) return void (location.hash = `#/duplas/${r.data.code}`);
+    fb(`<span class="bad">${esc(r.status === 0 ? 'Sem conexão com o servidor agora.' : cap(r.error) + '.')}</span>`);
   };
-  withAccount(box, '', 'Criar sala', () => void criar());
+  function wire() {
+    box.querySelector('[data-dp-solo]')?.addEventListener('click', () => buscar(null));
+    box.querySelector('[data-dp-cancelar]')?.addEventListener('click', () => {
+      parar();
+      desenhaFila();
+    });
+    box.querySelectorAll<HTMLButtonElement>('[data-dp-com]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        const nick = b.dataset.dpCom!;
+        b.disabled = true;
+        // O amigo recebe o convite na barra de amigos; ao aceitar, ele entra na fila apontando para você.
+        const c = await inviteFriend(nick, '', 'fila2v2');
+        if (!alive) return;
+        if (!c.ok) {
+          b.disabled = false;
+          return fb(`<span class="bad">${esc(cap(c.error))}.</span>`);
+        }
+        buscar(nick);
+      }),
+    );
+    box.querySelector('[data-dp-sala]')?.addEventListener('click', () => void criarSala());
+  }
+  const abrir = async () => {
+    o.meuNick = getAccount()?.nickname ?? '';
+    box.innerHTML = hubDuplasHtml(o);
+    wire();
+    if (comAmigo) buscar(comAmigo);
+    const [me, top, amigos] = await Promise.all([getDuplasMe(), getDuplasTop(), getFriends()]);
+    if (!alive) return;
+    if (me.status === 401) {
+      forgetAccount();
+      parar();
+      return withAccount(box, '', 'Entrar', () => void abrir());
+    }
+    o.me = me.ok ? me.data : null;
+    o.top = top.ok ? top.data : { minGames: 3, rows: [] };
+    o.amigos = amigos.ok ? amigos.data.friends : [];
+    const espera = box.querySelector<HTMLElement>('[data-dp-espera]')?.textContent;
+    box.innerHTML = hubDuplasHtml(o);
+    const novo = box.querySelector<HTMLElement>('[data-dp-espera]');
+    if (novo && espera) novo.textContent = espera;
+    wire();
+  };
+  withAccount(box, '', 'Entrar', () => void abrir());
   return () => {
     alive = false;
+    parar();
   };
 }
 
@@ -343,6 +535,17 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
     if (v.phase === 'finished') {
       el.innerHTML = fimHtml(v, g, v.rematch.includes(v.you));
       el.querySelector('[data-dp-revanche]')?.addEventListener('click', () => send({ t: 'rematch' }));
+      // Partida da fila: mostra quanto o rating das duplas mudou (o servidor grava logo depois do fim).
+      const dEl = el.querySelector<HTMLElement>('[data-dp-delta]');
+      const fim = v.result?.endedAt ?? 0;
+      const buscar = async (tentativa: number) => {
+        const r = await getDuplasMe();
+        if (!alive || !dEl?.isConnected) return;
+        const m = r.ok ? r.data.matches.find((x) => Math.abs(x.at - fim) < 5000) : undefined;
+        if (r.ok && m) dEl.innerHTML = deltaHtml(m.delta, r.data);
+        else if (tentativa < 4) window.setTimeout(() => void buscar(tentativa + 1), 1500);
+      };
+      if (dEl) void buscar(0);
     } else if (v.phase === 'playing' && g) {
       el.innerHTML = jogoHtml(v, g);
       wireJogo(v, g);

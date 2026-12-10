@@ -1152,7 +1152,7 @@ function route() {
   document.body.classList.toggle('overlay', isOverlay);
   // Presença para os amigos: numa sala 1x1 (inclusive do competitivo), "em partida".
   // (em partida de Duelo de Mapas, a própria tela do 1x1 avisa a sala, para os amigos assistirem)
-  if (!((a === '1x1' && !!b && b !== 'novo') || (a === 'duplas' && !!b))) setEstadoPresenca('online');
+  if (!((a === '1x1' && !!b && b !== 'novo') || (a === 'duplas' && !!b && b !== 'fila'))) setEstadoPresenca('online');
   else setEstadoPresenca('partida');
   document.documentElement.classList.toggle('overlay', isOverlay);
   const nav = document.querySelector<HTMLElement>('.nav')!;
@@ -1202,6 +1202,9 @@ function route() {
   } else if (a === 'duplas' && !b) {
     setTitle('Duplas (2v2)');
     cleanup = mountDuplasNova(main);
+  } else if (a === 'duplas' && b === 'fila' && c && !d) {
+    setTitle('Duplas (2v2)');
+    cleanup = mountDuplasNova(main, decodeURIComponent(c));
   } else if (a === 'duplas' && b && !c) {
     setTitle(`Sala ${b.toUpperCase()} · Duplas`);
     cleanup = mountDuplasRoom(main, b);

@@ -10,6 +10,8 @@ import { nomeExibido, revelar, type PalpiteRede } from '../../../src/game/mapas'
 import { dadosMapas } from '../core/mapas';
 import { localDoItem, type DueloItem } from '../live/modes/duelo';
 import { DIAS_SUSPENSAO, MAX_NOTA_DENUNCIA, contarAbertas, denunciaPorId, denunciar, isMotivoDenuncia, isStatusDenuncia, jaDenunciou, julgarDenuncia, listarDenuncias, suspender, suspensoAte } from '../ranked/reports';
+import { MIN_PARTIDAS_RANKING_DUPLAS, duplasHistory, duplasPlayer, duplasRank, duplasTop } from '../ranked/duplas-store';
+import { amizade } from '../ranked/friends';
 import { avatarOf, entryOf, groupRows, lastClosedEntry, leagueCounts, leagueRows, linksOf, rankedHistory, rankedLog, rankedMatchOf, rankedPlayer, rankedTop, type RankedHistoryRow } from '../ranked/store';
 
 /**
@@ -27,6 +29,10 @@ import { avatarOf, entryOf, groupRows, lastClosedEntry, leagueCounts, leagueRows
  *   POST   /api/admin/reports          só o dono: julga a denúncia e, se quiser, suspende o denunciado
  *   POST   /api/ranked/queue           entra/continua na fila (bater a cada ~2 s)
  *   DELETE /api/ranked/queue           sai da fila
+ *   POST   /api/ranked/duplas/queue    fila de duplas (2v2): { partner?: apelido de um amigo } para entrar junto
+ *   DELETE /api/ranked/duplas/queue    sai da fila de duplas
+ *   GET    /api/ranked/duplas/me       rating, números, posição e últimas partidas do jogador nas duplas
+ *   GET    /api/ranked/duplas/top      público: ranking das duplas por rating
  *
  * Qualquer conta joga o ranked; vincular o Discord (ou Google, ou senha) é opcional, só para entrar na conta.
  */
@@ -413,5 +419,59 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
     if (!c.env.QUEUE) return c.json({ ok: true });
     await queueCall(c, 'leave', { playerId: player.id });
     return c.json({ ok: true });
+  });
+
+  // ---------------------------------------------------------------- duplas (2v2): fila e ranking próprios
+
+  app.post('/api/ranked/duplas/queue', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'crie um apelido antes de jogar o competitivo');
+    if (!c.env.QUEUE || !c.env.ROOMS) return err(c, 503, 'o competitivo está indisponível agora');
+    const preso = await suspensoAte(c.env.DB, player.id, deps.now().getTime());
+    if (preso) return err(c, 403, `você está suspenso do competitivo até ${dataBR(preso)}`, { suspendedUntil: preso });
+    const b = ((await c.req.json().catch(() => null)) ?? {}) as { partner?: unknown };
+    let partner: string | null = null;
+    if (typeof b.partner === 'string' && b.partner.trim()) {
+      const key = nicknameKey(b.partner.slice(0, 64));
+      const outro = key ? await c.env.DB.prepare('SELECT id FROM players WHERE nickname_key = ?').bind(key).first<{ id: string }>() : null;
+      // Só entre amigos aceitos: ninguém puxa um desconhecido para a própria dupla.
+      if (!outro || outro.id === player.id || (await amizade(c.env.DB, player.id, outro.id))?.status !== 'accepted') return err(c, 404, 'para entrar em dupla, vocês precisam ser amigos');
+      partner = outro.id;
+    }
+    const dp = await duplasPlayer(c.env.DB, player.id);
+    const r = await queueCall(c, 'beat-duplas', { duo: { playerId: player.id, nickname: player.nickname, rating: dp.rating, partner } });
+    c.header('Cache-Control', 'no-store');
+    return c.json(r.data, r.status === 200 ? 200 : 503);
+  });
+
+  app.delete('/api/ranked/duplas/queue', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'token ausente ou inválido');
+    if (c.env.QUEUE) await queueCall(c, 'leave-duplas', { playerId: player.id });
+    return c.json({ ok: true });
+  });
+
+  app.get('/api/ranked/duplas/me', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'token ausente ou inválido');
+    const dp = await duplasPlayer(c.env.DB, player.id);
+    const [rank, matches, preso] = await Promise.all([duplasRank(c.env.DB, dp), duplasHistory(c.env.DB, player.id), suspensoAte(c.env.DB, player.id, deps.now().getTime())]);
+    c.header('Cache-Control', 'no-store');
+    return c.json({
+      open: rankedOn(c.env),
+      suspendedUntil: preso,
+      rating: dp.rating,
+      record: { games: dp.games, wins: dp.wins, losses: dp.losses, draws: dp.draws },
+      /** Posição no ranking das duplas; null até jogar `minGames` partidas. */
+      rank,
+      minGames: MIN_PARTIDAS_RANKING_DUPLAS,
+      matches,
+    });
+  });
+
+  app.get('/api/ranked/duplas/top', async (c) => {
+    const rows = await duplasTop(c.env.DB);
+    c.header('Cache-Control', 'public, max-age=60');
+    return c.json({ minGames: MIN_PARTIDAS_RANKING_DUPLAS, rows: rows.map((r, i) => ({ rank: i + 1, nickname: r.nickname, avatar: r.avatar ?? null, rating: r.rating, games: r.games, wins: r.wins })) });
   });
 }

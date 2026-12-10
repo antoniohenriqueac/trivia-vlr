@@ -2148,3 +2148,30 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
   .dp-placar { grid-template-columns: 1fr !important; display: grid; gap: 8px; }
   .dp-placar .du-vs { display: none; }
 }
+
+/* Duplas: fila e ranking próprios (#/duplas) */
+.dp-hub { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 22px; align-items: start; margin-top: 14px; }
+.dp-hub-lado { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel, rgba(255, 255, 255, 0.03)); }
+.dp-hub-lado .rk-fila { margin: 0; justify-items: stretch; }
+.dp-hub-lado .rk-fila .btn.big { width: 100%; justify-content: center; }
+.dp-hub-lado .rk-fila-tit { flex-wrap: wrap; }
+.dp-hub-corpo h2 { margin: 0 0 10px; font-size: 1.1rem; }
+.dp-hub-corpo h3 { margin: 18px 0 8px; font-size: 0.95rem; }
+.dp-meu { display: grid; gap: 2px; }
+.dp-meu p { margin: 0; }
+.dp-meu-rating { display: flex; align-items: baseline; gap: 8px; }
+.dp-meu-rating b { font-size: 2rem; line-height: 1; }
+.dp-meu-rating small, .dp-meu-linha { color: var(--muted); font-size: 0.86rem; }
+.dp-fila-amigos, .dp-ultimas { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.dp-fila-amigos li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.dp-fila-amigos .dp-nick { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dp-sem-amigos, .dp-amistoso, .dp-regras p { margin: 0; font-size: 0.86rem; }
+.dp-regras summary { cursor: pointer; color: var(--muted); font-size: 0.86rem; }
+.dp-regras p { margin-top: 6px; color: var(--muted); }
+.dp-ult { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 0.9rem; }
+.dp-ult-win b:first-child { color: var(--ok, #46d38a); }
+.dp-ult-loss b:first-child { color: var(--bad, #ff4d5e); }
+.dp-delta { margin: 4px 0 0; font-size: 1rem; }
+.dp-delta .ok, .dp-ult .ok { color: var(--ok, #46d38a); }
+.dp-delta .bad, .dp-ult .bad { color: var(--bad, #ff4d5e); }
+@media (max-width: 760px) { .dp-hub { grid-template-columns: minmax(0, 1fr); } }

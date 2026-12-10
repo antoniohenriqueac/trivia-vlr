@@ -68,6 +68,8 @@ export const SAVE_RETRY_MS = 30_000;
 export const RANKED_JOIN_MS = 30_000;
 /** Nome do modo das partidas ranked na tabela de resultados (fora do ranking do 1x1). */
 export const RANKED_RESULT_MODE = 'ranked_duelo';
+/** O mesmo para as partidas da fila de duplas (2v2), que têm rating e ranking próprios. */
+export const RANKED_DUPLAS_RESULT_MODE = 'ranked_duplas';
 /** Desafio por link: prazo para os dois jogarem (e quanto tempo o resultado fica guardado). */
 export const LINK_TTL_MS = 7 * 86_400_000;
 /** Desafio por link: evita as diárias de ontem até LINK_HORIZON_DAYS dias depois da criação. */
@@ -252,11 +254,11 @@ export function newRoom(
 /** Sala do ranked: a fila já traz os dois jogadores; fica esperando os dois conectarem. */
 export function newRankedRoom(code: string, mode: LiveMode, players: { playerId: string; nickname: string; ticketHash: string }[], evitar: string[], now: number, leagues?: unknown[]): RoomState {
   const s = newRoom(code, mode, players[0], now);
-  join(s, players[1], now);
+  for (const p of players.slice(1)) join(s, p, now);
   s.ranked = true;
   s.evitar = evitar;
   s.rankedDeadline = now + RANKED_JOIN_MS;
-  s.leagues = [0, 1].map((i) => {
+  s.leagues = players.map((_, i) => {
     const l = leagues?.[i];
     return typeof l === 'number' && Number.isInteger(l) && l >= 0 && l <= 8 ? l : null;
   });
@@ -271,12 +273,18 @@ export function tickRanked(s: RoomState, now: number, rules: Registry, cal?: Cal
   if (!s.ranked || s.phase !== 'waiting') return false;
   if (s.seats.every((p) => p.connected)) {
     s.seats.forEach((p) => (p.ready = false));
-    setReady(s, 0, true, now, rules, cal);
-    setReady(s, 1, true, now, rules, cal);
+    s.seats.forEach((_, seat) => setReady(s, seat, true, now, rules, cal));
     return true;
   }
   if (s.rankedDeadline !== undefined && now >= s.rankedDeadline) {
     const faltou = s.seats.flatMap((p, seat) => (p.connected ? [] : [{ seat, status: 'abandono' as const }]));
+    if (isTeams(s)) {
+      // Duplas: a partida larga com quem veio. Quem faltou fica fora; a dupla que faltou inteira perde.
+      s.seats.forEach((p) => (p.ready = false));
+      s.seats.forEach((_, seat) => setReady(s, seat, true, now, rules, cal));
+      sair(s, faltou, now, rules);
+      return true;
+    }
     finish(s, now, rules, faltou);
     return true;
   }
