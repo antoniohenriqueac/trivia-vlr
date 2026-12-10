@@ -9,6 +9,10 @@ import {
   getLeagueBoard,
   getRankedHistory,
   getRankedMe,
+  getRankedTop,
+  avatarHtml,
+  hrefPerfil,
+  type RankedTop,
   avisarVoltaDiscord,
   codigoDeLogin,
   discordLogin,
@@ -29,6 +33,7 @@ import { esc } from './html';
 import { withAccount } from './live';
 import { confirmar } from './confirmar';
 import { mostrarVirada } from './ranked-fx';
+import { graficoRating } from './ranked-perfil';
 
 /**
  * Telas do ranked:
@@ -92,7 +97,8 @@ const regrasLista = () => `
     <li><b>Semana:</b> cada liga é dividida em grupos de até 20. Vitória vale 25 pontos (+5 por liga que o adversário estiver acima), derrota tira 10.
       Só as 3 primeiras partidas da semana contra o mesmo adversário valem pontos.</li>
     <li><b>Virada (domingo para segunda, 00h00 de Brasília):</b> os 3 primeiros de cada grupo sobem de liga (com pelo menos 5 partidas na semana) e os 3 últimos caem.
-      Grupos pequenos têm menos vagas. Quem não joga nenhuma partida competitiva na semana cai uma liga.</li>
+      Em grupos de 10 ou mais, o 1º sobe <b>duas ligas</b> de uma vez. Grupos pequenos têm menos vagas. Quem não joga nenhuma partida competitiva na semana cai uma liga.</li>
+    <li><b>Rating:</b> a partir do Ouro você vê o seu rating (a medida do seu nível, que sobe e desce a cada partida) e entra no ranking global dos Melhores.</li>
     <li>Sair da partida (mais de 45 s fora) ou desistir conta como derrota.</li>
   </ul>`;
 const regrasHtml = () => `<details class="rk-regras"><summary>Como funciona o competitivo</summary>${regrasLista()}</details>`;
@@ -107,6 +113,8 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   /** Histórico e ranking da liga: carregados só quando a aba abre. `'erro'` = falhou (a aba oferece tentar de novo). */
   let historico: RankedHistoryMatch[] | 'erro' | null = null;
   let board: LeagueBoard | 'erro' | null = null;
+  /** Ranking global por rating (aba Melhores); vazio = ninguém com rating visível ainda (a aba mostra a liga). */
+  let top: RankedTop | null = null;
   /** O Discord já era de outra conta: código para entrar nela (e, se quiser, juntar o histórico). */
   let entrar = codigoDeLogin(motivoDiscord);
   let pendente: LoginPendente | null = null;
@@ -137,14 +145,22 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
     return () => {};
   }
 
+  /** Com foto: a foto grande com o brasão da liga no canto. Sem foto: só o brasão. */
+  const retratoHtml = (m: RankedMe, nick: string) =>
+    m.avatar ? `<div class="rk-retrato">${avatarHtml(m.avatar, nick, 'rk-retrato-foto')}${emblemaHtml(m.league, 'rk-retrato-brasao')}</div>` : emblemaHtml(m.league, 'rk-brasao');
+
+  /** Jogador numa tabela: foto pequena (ou inicial) e o apelido, com link para o perfil. */
+  const jogadorHtml = (nick: string, avatar: string | null | undefined, eu: boolean) =>
+    `<a class="rk-jog" href="${hrefPerfil(nick)}">${avatarHtml(avatar, nick)}<span>${esc(nick)}</span></a>${eu ? ' <span class="you">você</span>' : ''}`;
+
   /** Painel do jogador: brasão, apelido, liga (ou a colocação), pontos da semana e posição no grupo. */
   function perfilHtml(m: RankedMe, nick: string): string {
     if (m.league === null) {
       const falta = m.placement.total - m.placement.played;
       const pips = Array.from({ length: m.placement.total }, (_, i) => `<i class="rk-pip${i < m.placement.played ? ' rk-pip-ok' : ''}"></i>`).join('');
       return `<div class="rk-perfil rk-colocacao">
-          ${emblemaHtml(null, 'rk-brasao')}
-          <p class="rk-perfil-nick">${esc(nick)}</p>
+          ${retratoHtml(m, nick)}
+          <p class="rk-perfil-nick"><a href="${hrefPerfil(nick)}">${esc(nick)}</a></p>
           <p class="rk-perfil-liga">Colocação <small>${m.placement.played} de ${m.placement.total}</small></p>
           <p class="rk-pips" aria-hidden="true">${pips}</p>
           <p class="rk-perfil-sub">${falta === 1 ? 'Falta 1 partida' : `Faltam ${falta} partidas`} para descobrir a sua liga.</p>
@@ -152,9 +168,9 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
     }
     const eu = m.group?.rows.find((r) => r.me);
     return `<div class="rk-perfil ${classeLiga(m.league)}">
-        ${emblemaHtml(m.league, 'rk-brasao')}
-        <p class="rk-perfil-nick">${esc(nick)}</p>
-        <p class="rk-perfil-liga">${esc(nomeLiga(m.league))}</p>
+        ${retratoHtml(m, nick)}
+        <p class="rk-perfil-nick"><a href="${hrefPerfil(nick)}">${esc(nick)}</a></p>
+        <p class="rk-perfil-liga">${esc(nomeLiga(m.league))}${m.rating ? ` <small title="Rating">${formatPoints(m.rating.value)}</small>` : ''}</p>
         ${
           m.entry
             ? `<p class="rk-perfil-sub">Esta semana: <b>${formatPoints(m.entry.points)} pts</b>${eu && m.group ? ` · <b>${eu.rank}º</b> de ${m.group.rows.length}` : ''}</p>`
@@ -175,16 +191,19 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
           : 'Você ainda não está num grupo nesta semana. Jogue uma partida competitiva para entrar.'
       }</p>`;
     const g = m.group;
-    const ultimoSobe = g.rows.reduce((acc, r, i) => (r.zone === 'sobe' ? i : acc), -1);
+    const ultimoSobe = g.rows.reduce((acc, r, i) => (r.zone === 'sobe' || r.zone === 'sobe2' ? i : acc), -1);
+    const dupla = g.rows.findIndex((r) => r.zone === 'sobe2');
     const primeiroCai = g.rows.findIndex((r) => r.zone === 'cai');
     const faixa = (cls: string, txt: string) => `<tr class="rk-faixa ${cls}"><td colspan="4"><span>${txt}</span></td></tr>`;
     const linhas = g.rows
       .map(
-        (r, i) => `${i === primeiroCai ? faixa('rk-faixa-cai', `▼ Caem para ${esc(nomeLiga(g.league - 1))}`) : ''}<tr class="${r.me ? 'rk-eu ' : ''}${r.zone ? `rk-zona-${r.zone}` : ''}">
+        (r, i) => `${i === primeiroCai ? faixa('rk-faixa-cai', `▼ Caem para ${esc(nomeLiga(g.league - 1))}`) : ''}<tr class="${r.me ? 'rk-eu ' : ''}${r.zone ? `rk-zona-${r.zone === 'sobe2' ? 'sobe rk-zona-sobe2' : r.zone}` : ''}">
           <td class="rk-pos">${r.rank}</td>
-          <td class="rk-nick">${esc(r.nickname)}${r.me ? ' <span class="you">você</span>' : ''}</td>
+          <td class="rk-nick">${jogadorHtml(r.nickname, r.avatar, r.me)}</td>
           <td class="rk-num">${r.games}</td>
-          <td class="rk-num"><b>${formatPoints(r.points)}</b></td></tr>${i === ultimoSobe ? faixa('rk-faixa-sobe', `▲ Sobem para ${esc(nomeLiga(g.league + 1))}`) : ''}`,
+          <td class="rk-num"><b>${formatPoints(r.points)}</b></td></tr>${
+            i === dupla && i !== ultimoSobe ? faixa('rk-faixa-sobe rk-faixa-sobe2', `▲▲ Sobe duas ligas, para ${esc(nomeLiga(g.league + 2))}`) : ''
+          }${i === ultimoSobe ? faixa('rk-faixa-sobe', `▲ Sobem para ${esc(nomeLiga(g.league + 1))}`) : ''}`,
       )
       .join('');
     return `<div class="rk-aba-topo"><h2>${emblemaHtml(g.league)} Grupo ${esc(nomeLiga(g.league))}</h2>
@@ -195,16 +214,33 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   }
 
   function melhoresHtml(m: RankedMe): string {
-    if (board === null) return '<p class="muted">Carregando o ranking…</p>';
+    if (board === null && top === null) return '<p class="muted">Carregando o ranking…</p>';
     if (board === 'erro') return `<p class="muted">Não deu para carregar o ranking agora.</p><button class="btn" data-act="rk-aba-retry">Tentar de novo</button>`;
-    const b = board;
     const eu = getAccount()?.nickname;
+    // Ranking global: por rating, entre quem já tem o rating visível.
+    if (top?.rows.length) {
+      const linhas = top.rows
+        .map(
+          (r) => `<tr class="${r.nickname === eu ? 'rk-eu' : ''}">
+          <td class="rk-pos">${r.rank}º</td>
+          <td class="rk-nick">${jogadorHtml(r.nickname, r.avatar, r.nickname === eu)}</td>
+          <td class="rk-num rk-liga-col">${emblemaHtml(r.league)}</td>
+          <td class="rk-num"><b>${formatPoints(r.rating)}</b></td></tr>`,
+        )
+        .join('');
+      return `<div class="rk-aba-topo"><h2>Melhores do competitivo</h2><span>por rating, de ${esc(nomeLiga(top.visibleFrom))} para cima</span></div>
+        <div class="rk-tabela-wrap rk-rolagem"><table class="rk-tabela"><thead><tr><th>#</th><th>Jogador</th><th class="rk-num">Liga</th><th class="rk-num">Rating</th></tr></thead>
+          <tbody>${linhas}</tbody></table></div>
+        <p class="rk-ligas-link"><a href="#/ranked/ligas">Ver o ranking de cada liga →</a></p>`;
+    }
+    if (board === null) return '<p class="muted">Carregando o ranking…</p>';
+    const b = board;
     const linhas = b.rows
       .slice(0, TOP_MELHORES)
       .map(
         (r) => `<tr class="${r.nickname === eu ? 'rk-eu' : ''}">
           <td class="rk-pos">${r.rank}º</td>
-          <td class="rk-nick">${esc(r.nickname)}${r.nickname === eu ? ' <span class="you">você</span>' : ''}</td>
+          <td class="rk-nick">${jogadorHtml(r.nickname, r.avatar, r.nickname === eu)}</td>
           <td class="rk-num">${r.wins}/${r.games}</td>
           <td class="rk-num"><b>${formatPoints(r.points)}</b></td></tr>`,
       )
@@ -217,6 +253,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
               <tbody>${linhas}</tbody></table></div>`
           : '<p class="muted rk-vazia">Ninguém nesta liga ainda.</p>'
       }
+      <p class="fine">O ranking global por rating aparece quando houver jogadores de ${esc(nomeLiga(top?.visibleFrom ?? 3))} para cima.</p>
       <p class="rk-ligas-link"><a href="#/ranked/ligas/${slugLiga(b.league)}">Ver o ranking completo de cada liga →</a></p>`;
   }
 
@@ -241,6 +278,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
         <summary>${resHtml(p.outcome)}
           <span class="rk-partida-adv">contra <b>${esc(p.opponent)}</b></span>
           ${p.points ? `<span class="rk-partida-pts ${p.points > 0 ? 'rk-dano-bom' : 'rk-dano-ruim'}">${sinal(p.points)} pts</span>` : ''}
+          ${p.delta ? `<span class="rk-partida-pts rk-partida-rating ${p.delta > 0 ? 'rk-dano-bom' : 'rk-dano-ruim'}" title="Variação do rating">${sinal(p.delta)} rating</span>` : ''}
           <span class="rk-partida-quando">${esc(fmtQuando(p.at))}</span></summary>
         <p class="muted">${[motivoPartida(p), vida].filter(Boolean).join(' ')}</p>
         ${
@@ -249,6 +287,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
                 <tbody>${rodadas}</tbody></table></div>`
             : '<p class="muted">Nenhuma rodada foi jogada.</p>'
         }
+        ${p.rounds.length ? `<p class="rk-partida-ver"><a class="btn small" href="#/ranked/partida/${encodeURIComponent(p.matchId)}">Ver a partida no mapa</a><a class="btn small primary" href="#/ranked/partida/${encodeURIComponent(p.matchId)}/replay">▶ Replay</a></p>` : ''}
       </details>`;
   }
 
@@ -256,7 +295,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
     if (historico === null) return '<p class="muted">Carregando as suas partidas…</p>';
     if (historico === 'erro') return `<p class="muted">Não deu para carregar o histórico agora.</p><button class="btn" data-act="rk-aba-retry">Tentar de novo</button>`;
     if (!historico.length) return '<p class="muted rk-vazia">As suas partidas competitivas vão aparecer aqui.</p>';
-    return `<div class="rk-partidas rk-rolagem">${historico.map(partidaHtml).join('')}</div><p class="fine">Toque numa partida para ver rodada a rodada.</p>`;
+    return `<div class="rk-partidas rk-rolagem">${historico.map(partidaHtml).join('')}</div><p class="fine">Toque numa partida para ver rodada a rodada, rever no mapa ou assistir ao replay.</p>`;
   }
 
   function numerosHtml(m: RankedMe): string {
@@ -270,7 +309,12 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
         ${stat(m.entry ? formatPoints(m.entry.points) : '–', 'Pontos nesta semana')}
         ${stat(String(m.streak.current), 'Sequência de vitórias')}
         ${stat(String(m.streak.best), 'Melhor sequência')}
-      </div>`;
+      </div>
+      ${
+        m.rating
+          ? `<div class="rk-rating"><div class="rk-rating-num"><b>${formatPoints(m.rating.value)}</b><span>Rating</span><small>pico ${formatPoints(m.rating.peak)}</small></div>${graficoRating(m.rating.series)}</div>`
+          : `<p class="fine rk-rating-aviso">O seu rating e o gráfico das últimas partidas aparecem a partir do ${esc(nomeLiga(m.ratingVisibleFrom ?? 3))}.</p>`
+      }`;
   }
 
   const abasHtml = () =>
@@ -291,7 +335,10 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
     el.innerHTML = abaHtml(me);
     el.querySelector('[data-act="rk-aba-retry"]')?.addEventListener('click', () => {
       if (aba === 'historico') historico = null;
-      else board = null;
+      else {
+        board = null;
+        top = null;
+      }
       drawAba();
       void carregarAba();
     });
@@ -306,7 +353,14 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       historico = r.ok ? r.data.matches : 'erro';
       if (aba === 'historico') drawAba();
     } else if (aba === 'melhores' && board === null) {
-      // Ainda na colocação: mostra a liga mais alta que tem gente.
+      const t = await getRankedTop();
+      if (!alive) return;
+      top = t.ok ? t.data : { visibleFrom: me.ratingVisibleFrom ?? 3, rows: [] };
+      if (top.rows.length) {
+        if (aba === 'melhores') drawAba();
+        return;
+      }
+      // Ninguém com rating visível ainda: o ranking da liga do jogador (na colocação, a mais alta que tem gente).
       let r = await getLeagueBoard(me.league ?? LIGAS.length - 1);
       if (r.ok && me.league === null && r.data.total === 0) {
         const alta = r.data.counts.reduce((acc, n, i) => (n > 0 ? i : acc), -1);

@@ -56,6 +56,8 @@ import { ativarCartazRanked, rankedTeaserHtml } from './ui/ranked-teaser';
 import { emblemaHtml, getRankedMe, ligaGuardada } from './online/ranked';
 import { mostrarVirada } from './ui/ranked-fx';
 import { mountRankedLigas } from './ui/ranked-ligas';
+import { mountRankedPartida } from './ui/ranked-partida';
+import { mountRankedPerfil } from './ui/ranked-perfil';
 import { mountRanked } from './ui/ranked';
 import {
   triviaCategories,
@@ -1187,6 +1189,12 @@ function route() {
   else if (a === 'ranked' && b === 'ligas' && !d) {
     setTitle('Ranking das ligas');
     cleanup = mountRankedLigas(main, c);
+  } else if (a === 'ranked' && b === 'partida' && c && (!d || d === 'replay') && !parts[4]) {
+    setTitle('Partida do competitivo');
+    cleanup = mountRankedPartida(main, c, d === 'replay');
+  } else if (a === 'perfil' && b && !c) {
+    setTitle(`Perfil de ${b}`);
+    cleanup = mountRankedPerfil(main, b);
   } else if (a === 'ranked' && (!b || (b === 'discord' && c && !d))) {
     setTitle('Competitivo');
     cleanup = mountRanked(main, b === 'discord' ? c : undefined);

@@ -1,5 +1,6 @@
 import { ACCOUNT_EVENT, api, getAccount, onlineEnabled, setAccount } from './api';
 import { saveTicket } from './live';
+import type { DueloRodada } from '../game/duelo';
 
 /**
  * Cliente do ranked (Duelo de Mapas com ligas semanais). A conta é a de sempre; o ranked
@@ -50,11 +51,26 @@ function guardarLiga(m: RankedMe) {
   }
 }
 
-export type Zona = 'sobe' | 'cai' | null;
+/** 'sobe2' = promoção dupla (o 1º de um grupo grande sobe duas ligas). */
+export type Zona = 'sobe2' | 'sobe' | 'cai' | null;
+
+const escAttr = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/**
+ * Foto de perfil redonda (a do Discord ou do Google de quem vinculou o login). Sem foto, um disco com a
+ * inicial do apelido. Só endereços https entram no `src`.
+ */
+export function avatarHtml(url: string | null | undefined, nick: string, cls = ''): string {
+  const c = `rk-avatar${cls ? ` ${cls}` : ''}`;
+  if (url && /^https:\/\//.test(url))
+    return `<img class="${c}" src="${escAttr(url)}" alt="" width="128" height="128" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'${c} rk-avatar-vazio',textContent:this.dataset.l||'?'}))" data-l="${escAttr((nick.trim()[0] ?? '?').toUpperCase())}" />`;
+  return `<span class="${c} rk-avatar-vazio" aria-hidden="true">${escAttr((nick.trim()[0] ?? '?').toUpperCase())}</span>`;
+}
+export const hrefPerfil = (nick: string) => `#/perfil/${encodeURIComponent(nick)}`;
 
 export interface RankedGroupRow {
   rank: number;
   nickname: string;
+  avatar?: string | null;
   points: number;
   games: number;
   wins: number;
@@ -71,6 +87,12 @@ export interface RankedMe {
   placement: { played: number; total: number; done: boolean };
   /** 0 = Ferro … 8 = Radiante; null = ainda na colocação. */
   league: number | null;
+  /** Foto de perfil (do login vinculado); null sem foto. */
+  avatar?: string | null;
+  /** Rating e a curva das últimas partidas; null até a liga em que ele fica visível. */
+  rating?: RankedRating | null;
+  /** A partir de qual liga o rating aparece. */
+  ratingVisibleFrom?: number;
   record: { games: number; wins: number; losses: number; draws: number };
   /** Últimos resultados (até 10), do mais antigo para o mais novo. */
   form: RankedOutcome[];
@@ -95,6 +117,14 @@ export interface RankedMe {
 }
 
 export type RankedOutcome = 'win' | 'loss' | 'draw';
+
+export interface RankedRating {
+  value: number;
+  /** O maior rating que o jogador já teve. */
+  peak: number;
+  /** O rating depois de cada uma das últimas partidas (o primeiro ponto é o de partida). */
+  series: number[];
+}
 
 export interface RankedRound {
   /** Nome do lugar e do mapa (null se a foto saiu do jogo). */
@@ -123,7 +153,49 @@ export interface RankedHistoryMatch {
   reason: string | null;
   life: { me: number; opp: number } | null;
   rounds: RankedRound[];
+  /** Variação do rating na partida; null para quem ainda não vê o rating. */
+  delta?: number | null;
 }
+
+/** Uma rodada da partida vista de novo: o lugar certo, os dois palpites, o dano e a vida depois dela. */
+export interface RankedMatchRound extends Omit<DueloRodada, 'alvo' | 'dano' | 'oculto' | 'zoom' | 'opp'> {
+  kind: 'foto' | 'nome';
+  zoom: number;
+  hidden: boolean;
+  timeMs: number | null;
+  opp: DueloRodada['opp'] & { timeMs: number | null };
+  target: 'me' | 'opp' | null;
+  damage: number;
+  life: { me: number; opp: number };
+}
+
+export interface RankedMatch extends Omit<RankedHistoryMatch, 'rounds' | 'delta'> {
+  startLife: number;
+  rounds: RankedMatchRound[];
+}
+/** Uma partida do jogador, rodada a rodada (resultados e replay). */
+export const getRankedMatch = (id: string) => api<RankedMatch>(`/api/ranked/match/${encodeURIComponent(id)}`);
+
+export interface RankedTop {
+  visibleFrom: number;
+  rows: { rank: number; nickname: string; avatar: string | null; league: number; rating: number; games: number; wins: number }[];
+}
+/** Ranking global por rating (público): só quem já tem o rating visível. */
+export const getRankedTop = () => api<RankedTop>('/api/ranked/top', { auth: false });
+
+export interface RankedProfile {
+  nickname: string;
+  avatar: string | null;
+  league: number | null;
+  placement: { played: number; total: number; done: boolean };
+  rating: RankedRating | null;
+  record: { games: number; wins: number; losses: number; draws: number };
+  form: RankedOutcome[];
+  streak: { current: number; best: number };
+  matches: { at: number; opponent: string; outcome: RankedOutcome }[];
+}
+/** Perfil público de um jogador no competitivo. */
+export const getRankedProfile = (nick: string) => api<RankedProfile>(`/api/ranked/profile/${encodeURIComponent(nick)}`, { auth: false });
 
 /** As últimas partidas competitivas do jogador, da mais nova para a mais antiga. */
 export const getRankedHistory = () => api<{ matches: RankedHistoryMatch[] }>('/api/ranked/history');
@@ -140,7 +212,7 @@ export interface LeagueBoard {
   total: number;
   /** Jogadores em cada liga (índice = liga). */
   counts: number[];
-  rows: { rank: number; nickname: string; points: number; games: number; wins: number }[];
+  rows: { rank: number; nickname: string; avatar?: string | null; points: number; games: number; wins: number }[];
 }
 /** Ranking de uma liga na semana (público). */
 export const getLeagueBoard = (league: number) => api<LeagueBoard>(`/api/ranked/leaderboard?league=${league}`, { auth: false });

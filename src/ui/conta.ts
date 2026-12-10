@@ -15,6 +15,7 @@ import {
   PROVIDER_NAME,
   codigoDaVolta,
   getLoginInfo,
+  setAvatarHidden,
   getProviders,
   loginWithPassword,
   mensagemOAuth,
@@ -29,7 +30,7 @@ import {
   type OAuthPendente,
   type Provider,
 } from '../online/auth';
-import { emblemaHtml, getRankedMe, nomeLiga, rankedOpen } from '../online/ranked';
+import { avatarHtml, emblemaHtml, getRankedMe, nomeLiga, rankedOpen } from '../online/ranked';
 import { esc } from './html';
 import { renameForm, wireRenameForm } from './ranking';
 import { confirmar } from './confirmar';
@@ -206,7 +207,7 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
         const msg = b.closest('.conta-bloco')?.querySelector<HTMLElement>('[data-oauth-msg]');
         b.disabled = true;
         if (msg) msg.textContent = `Abrindo o ${PROVIDER_NAME[p]}…`;
-        const r = await startOAuth(p, 'conta');
+        const r = await startOAuth(p, 'conta', b.dataset.foto === '1');
         if (!alive) return;
         if (!r.ok) {
           b.disabled = false;
@@ -536,7 +537,28 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
         <button class="btn small" type="button" data-oauth="${p}">Vincular ${PROVIDER_NAME[p]}</button>${p === 'discord' ? '<small class="muted">necessário para o competitivo</small>' : ''}</li>`;
     };
     const algum = info.hasPassword || info.google.linked || info.discord.linked;
-    el.innerHTML = `<h2>🔐 Formas de entrar</h2>
+    // Foto de perfil: a do Discord ou do Google vinculado (o Discord vale primeiro). Dá para atualizar ou esconder.
+    const foto = info.avatar ?? { url: null, has: false, hidden: false };
+    const vinculados = PROVIDERS.filter((p) => info[p].linked);
+    const fotoHtml = `<div class="conta-foto">
+        ${avatarHtml(foto.url, info.nickname, 'conta-foto-img')}
+        <div>
+          <h2>📷 Foto de perfil</h2>
+          <p class="muted">${
+            !vinculados.length
+              ? 'Vincule o Discord ou o Google (abaixo) e a foto de lá aparece no competitivo, ao lado do seu apelido.'
+              : foto.hidden
+                ? 'A sua foto está escondida: os outros veem só a inicial do apelido.'
+                : foto.url
+                  ? 'Aparece no competitivo, ao lado do seu apelido. É a foto do seu Discord ou Google.'
+                  : 'Ainda sem foto. Busque a foto do login vinculado:'
+          }</p>
+          <p class="conta-foto-acoes">${vinculados
+            .map((p) => `<button class="btn small" type="button" data-oauth="${p}" data-foto="1">${foto.has ? 'Atualizar' : 'Usar a foto'} do ${PROVIDER_NAME[p]}</button>`)
+            .join('')}${foto.has ? `<button class="btn small" type="button" data-foto-esconder="${foto.hidden ? '0' : '1'}">${foto.hidden ? 'Mostrar a foto' : 'Esconder a foto'}</button>` : ''}</p>
+        </div>
+      </div>`;
+    el.innerHTML = `${fotoHtml}<h2>🔐 Formas de entrar</h2>
       <p class="muted">${
         algum
           ? 'Você entra nesta conta em qualquer aparelho com:'
@@ -580,6 +602,14 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
 
     wireOAuth();
     olhos(el);
+    el.querySelector<HTMLButtonElement>('[data-foto-esconder]')?.addEventListener('click', async (e) => {
+      const b = e.currentTarget as HTMLButtonElement;
+      b.disabled = true;
+      const r = await setAvatarHidden(b.dataset.fotoEsconder === '1');
+      if (!alive) return;
+      if (r.ok) drawFormas(el, { ...info, avatar: r.data.avatar });
+      else b.disabled = false;
+    });
 
     const senhaForm = el.querySelector<HTMLFormElement>('[data-senha-form]')!;
     senhaForm.addEventListener('submit', async (e) => {
