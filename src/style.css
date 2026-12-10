@@ -2091,3 +2091,16 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .den-improcedente { color: var(--muted); }
 .den-fb:empty { display: none; }
 [data-rkp-revisao] { margin-bottom: 16px; }
+
+/* ---- Assistir partida ---- */
+.as-topo h1 { margin: 2px 0 14px; font-size: clamp(1.3rem, 3.4vw, 1.9rem); }
+.as-topo h1 a { color: inherit; text-decoration: none; }
+.as-topo h1 a:hover { color: var(--accent-2); }
+.as-topo h1 small { color: var(--muted); font-weight: 500; font-size: 0.6em; }
+.as-aovivo { color: var(--accent); font-weight: 800; }
+.as-espera { margin-top: 10px; padding: 14px; border: 1px dashed var(--line-strong); border-radius: 14px; }
+.as-fim { margin: 16px 0; font-size: 1.15rem; }
+.as-voltar { margin: 18px 0 0; }
+.ab-assistir { text-decoration: none; }
+/* Quem assiste não palpita: o aviso de como marcar o detalhe não aparece. */
+.as .mp-foto-aviso, .as .mp-foto-dica { display: none; }

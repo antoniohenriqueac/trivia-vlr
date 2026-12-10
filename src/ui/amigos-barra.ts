@@ -32,11 +32,14 @@ const LISTA_MS = 15_000;
 const ROTULO_ESTADO: Record<EstadoPresenca, string> = { online: 'online', fila: 'na fila do competitivo', partida: 'em partida' };
 
 let estado: EstadoPresenca = 'online';
+let salaAtual: string | null = null;
 let bater: (() => void) | null = null;
 /** O que o jogador está fazendo agora (a rota e a fila do competitivo avisam). */
-export function setEstadoPresenca(e: EstadoPresenca) {
-  if (e === estado) return;
+/** `sala`: o código da sala do Duelo de Mapas em jogo (os amigos podem assistir). */
+export function setEstadoPresenca(e: EstadoPresenca, sala: string | null = null) {
+  if (e === estado && sala === salaAtual) return;
   estado = e;
+  salaAtual = sala;
   if (typeof document !== 'undefined') document.body.classList.toggle('ab-jogando', e === 'partida');
   bater?.();
 }
@@ -77,7 +80,13 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
         <a class="ab-foto" href="${hrefPerfil(f.nickname)}" title="Ver o perfil de ${esc(f.nickname)}">${avatarHtml(f.avatar, f.nickname)}<i class="ab-ponto" aria-hidden="true"></i></a>
         <span class="ab-txt"><b>${esc(f.nickname)}</b><small>${esc(statusAmigo(f))}</small></span>
         ${f.league === null ? '' : emblemaHtml(f.league, 'ab-liga', f.division)}
-        ${f.online ? `<button type="button" class="btn small ab-chamar" data-ab-chamar="${esc(f.nickname)}" aria-expanded="${o.chamando === f.nickname}">Chamar</button>` : ''}
+        ${
+          f.online && f.state === 'partida' && f.room && /^[A-Z0-9]{6}$/.test(f.room)
+            ? `<a class="btn small ab-chamar ab-assistir" href="#/assistir/${f.room}" title="Assistir à partida de ${esc(f.nickname)}">👁 Assistir</a>`
+            : f.online
+              ? `<button type="button" class="btn small ab-chamar" data-ab-chamar="${esc(f.nickname)}" aria-expanded="${o.chamando === f.nickname}">Chamar</button>`
+              : ''
+        }
         ${menu}</li>`;
   };
   const lista = !l
@@ -186,7 +195,7 @@ export function iniciarBarraAmigos() {
 
   async function batida() {
     if (!getAccount() || document.hidden) return;
-    const r = await pingPresence(estado);
+    const r = await pingPresence(estado, salaAtual);
     if (r.ok && r.data.everyMs >= 15_000) batidaMs = r.data.everyMs;
   }
   bater = () => void batida();
