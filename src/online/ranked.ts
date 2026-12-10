@@ -45,6 +45,37 @@ export function ligaGuardada(): number | null | undefined {
     return undefined;
   }
 }
+/** A foto de perfil deste aparelho (o botão do apelido, no topo, mostra sem chamar a API). undefined = nunca buscada. */
+const FOTO_KEY = 'triviavlr:foto';
+const FOTO_VALE_MS = 12 * 60 * 60 * 1000;
+export function fotoGuardada(): string | null | undefined {
+  try {
+    const v = JSON.parse(localStorage.getItem(FOTO_KEY) ?? 'null') as { playerId: string; url: string | null; at: number } | null;
+    return v && v.playerId === getAccount()?.playerId ? v.url : undefined;
+  } catch {
+    return undefined;
+  }
+}
+/** A foto guardada está velha (ou nunca foi buscada) para esta conta? */
+export function fotoVelha(): boolean {
+  try {
+    const v = JSON.parse(localStorage.getItem(FOTO_KEY) ?? 'null') as { playerId: string; at: number } | null;
+    return !v || v.playerId !== getAccount()?.playerId || Date.now() - v.at > FOTO_VALE_MS;
+  } catch {
+    return true;
+  }
+}
+export function guardarFoto(url: string | null | undefined) {
+  const acc = getAccount();
+  if (!acc || url === undefined) return;
+  try {
+    const mudou = fotoGuardada() !== url;
+    localStorage.setItem(FOTO_KEY, JSON.stringify({ playerId: acc.playerId, url, at: Date.now() }));
+    if (mudou) window.dispatchEvent(new Event(ACCOUNT_EVENT));
+  } catch {
+    /* ignore */
+  }
+}
 function guardarLiga(m: RankedMe) {
   const acc = getAccount();
   if (!acc) return;
@@ -315,7 +346,10 @@ export const getRankedDestaques = () => api<RankedDestaques>('/api/ranked/destaq
 
 export async function getRankedMe() {
   const r = await api<RankedMe>('/api/ranked/me');
-  if (r.ok) guardarLiga(r.data);
+  if (r.ok) {
+    guardarLiga(r.data);
+    guardarFoto(r.data.avatar);
+  }
   return r;
 }
 

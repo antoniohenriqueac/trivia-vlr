@@ -41,7 +41,7 @@ import { gameName, navHtml, subnavHtml } from './ui/nav';
 import { annotateTriviaRounds, annotateTriviaStats, mountRankingPage, mountRankingPanel } from './ui/ranking';
 import { mountApoie } from './ui/apoie';
 import { mountConta } from './ui/conta';
-import { isProvider } from './online/auth';
+import { getLoginInfo, isProvider } from './online/auth';
 import { liveInviteBox, mountLiveCreate, mountLiveLobby, mountLiveRoom } from './ui/live';
 import { LINK_DAYS } from './online/live';
 import { mountStreamHost, mountStreamLobby } from './ui/stream-host';
@@ -54,7 +54,7 @@ import { mountVsOverlay } from './ui/vs-overlay';
 import { ACCOUNT_EVENT, flushQueue, getAccount, onlineEnabled, queueResult } from './online/api';
 import { triviaPayload } from './online/payload';
 import { ativarCartazRanked, rankedTeaserHtml } from './ui/ranked-teaser';
-import { emblemaHtml, getRankedMe, ligaGuardada } from './online/ranked';
+import { avatarHtml, emblemaHtml, fotoGuardada, fotoVelha, getRankedMe, guardarFoto, ligaGuardada } from './online/ranked';
 import { mostrarVirada } from './ui/ranked-fx';
 import { mountRankedLigas } from './ui/ranked-ligas';
 import { iniciarBarraAmigos, setEstadoPresenca } from './ui/amigos-barra';
@@ -1298,6 +1298,7 @@ function route() {
   window.scrollTo(0, 0);
 }
 
+let buscandoFoto = false;
 /** Mostra no topo com qual apelido a pessoa está jogando no ranking (só com o ranking ativo). */
 function drawMeChip() {
   const chip = document.querySelector<HTMLAnchorElement>('.me-chip');
@@ -1309,7 +1310,21 @@ function drawMeChip() {
     return;
   }
   const liga = ligaGuardada();
-  chip.innerHTML = `${liga !== undefined ? emblemaHtml(liga, 'me-chip-emblema') : '<span class="me-chip-icon" aria-hidden="true">👤</span>'}<span class="me-chip-nick">${esc(acc.nickname)}</span>`;
+  const foto = fotoGuardada();
+  const icone = foto
+    ? `<span class="me-chip-ret">${avatarHtml(foto, acc.nickname, 'me-chip-foto')}${liga !== undefined ? emblemaHtml(liga, 'me-chip-emb') : ''}</span>`
+    : liga !== undefined
+      ? emblemaHtml(liga, 'me-chip-emblema')
+      : '<span class="me-chip-icon" aria-hidden="true">👤</span>';
+  chip.innerHTML = `${icone}<span class="me-chip-nick">${esc(acc.nickname)}</span>`;
+  if (fotoVelha() && !buscandoFoto) {
+    // Busca a foto em segundo plano (no máximo uma vez a cada 12 h); o evento da conta redesenha o botão.
+    buscandoFoto = true;
+    void getLoginInfo().then((r) => {
+      buscandoFoto = false;
+      if (r.ok) guardarFoto(r.data.avatar?.url ?? null);
+    });
+  }
   chip.setAttribute('aria-label', `Jogando como ${acc.nickname} — minha conta: posição no ranking, trocar apelido e formas de entrar`);
   chip.title = `Jogando como ${acc.nickname} · minha conta`;
 }

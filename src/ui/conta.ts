@@ -32,7 +32,7 @@ import {
   type OAuthPendente,
   type Provider,
 } from '../online/auth';
-import { avatarHtml, emblemaHtml, getRankedMe, nomeLiga, rankedOpen } from '../online/ranked';
+import { avatarHtml, emblemaHtml, fotoGuardada, getRankedMe, guardarFoto, nomeLiga, rankedOpen } from '../online/ranked';
 import { esc } from './html';
 import { renameForm, wireRenameForm } from './ranking';
 import { confirmar } from './confirmar';
@@ -413,12 +413,14 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
       <p class="eyebrow">Conta</p>
       ${avisoHtml()}
       <div class="conta-topo">
-        <h1>👤 <span data-rk-me-nick>${esc(acc.nickname)}</span></h1>
+        <h1 class="conta-h1"><span data-conta-h1-foto>${avatarHtml(fotoGuardada() ?? null, acc.nickname, 'conta-h1-foto')}</span><span data-rk-me-nick>${esc(acc.nickname)}</span></h1>
         <div class="rk-me conta-nick">
           <p class="fine"><button class="btn small" type="button" data-rk-rename aria-expanded="false" aria-controls="rk-rename">Trocar apelido</button></p>
           <div id="rk-rename" hidden>${renameForm(acc.nickname)}</div>
         </div>
       </div>
+
+      <div class="conta-bloco" data-conta-foto><p class="muted">Carregando a foto…</p></div>
 
       ${isOwner() ? '<div class="conta-bloco conta-dono"><h2>🔒 Só para você</h2><p class="hero-actions"><a class="btn small" href="#/numeros">📊 Números do site</a><a class="btn small" href="#/admin">🛠️ Admin de Mapas (detalhes e câmeras)</a></p></div>' : ''}
       <div class="conta-bloco" data-conta-ranked hidden></div>
@@ -518,6 +520,7 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
     if (!alive || !el) return;
     if (!r.ok) {
       el.innerHTML = `<h2>🔐 Formas de entrar</h2><p class="muted">${esc(r.status === 0 ? 'Sem conexão com o servidor agora.' : erroFrase(r.error))}</p>`;
+      main.querySelector('[data-conta-foto]')?.remove();
       return;
     }
     drawFormas(el, r.data);
@@ -558,8 +561,8 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
           meu ? `<button class="btn small" type="button" data-av-tirar>${foto.has ? 'Voltar para a foto das redes' : 'Tirar o avatar'}</button>` : ''
         }</p>
       </details>`;
+    // A foto em si fica no título (ao lado do apelido): aqui só o que dá para fazer com ela.
     const fotoHtml = `<div class="conta-foto">
-        ${avatarHtml(foto.url, info.nickname, 'conta-foto-img')}
         <div>
           <h2>📷 Foto de perfil</h2>
           <p class="muted">${
@@ -577,8 +580,13 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
             .map((p) => `<button class="btn small" type="button" data-oauth="${p}" data-foto="1">${vinculados.length > 1 || !foto.has ? 'Usar a foto' : 'Atualizar'} do ${PROVIDER_NAME[p]}</button>`)
             .join('')}${foto.has && !meu ? `<button class="btn small" type="button" data-foto-esconder="${foto.hidden ? '0' : '1'}">${foto.hidden ? 'Mostrar a foto' : 'Esconder a foto'}</button>` : ''}</p>
         </div>
-      </div>${criarHtml}`;
-    el.innerHTML = `${fotoHtml}<h2>🔐 Formas de entrar</h2>
+      </div>${criarHtml}<p class="feedback" role="status" data-oauth-msg></p>`;
+    guardarFoto(foto.url);
+    const h1Foto = main.querySelector<HTMLElement>('[data-conta-h1-foto]');
+    if (h1Foto) h1Foto.innerHTML = avatarHtml(foto.url, info.nickname, 'conta-h1-foto');
+    const fotoEl = main.querySelector<HTMLElement>('[data-conta-foto]') ?? el;
+    fotoEl.innerHTML = fotoHtml;
+    el.innerHTML = `<h2>🔐 Formas de entrar</h2>
       <p class="muted">${
         algum
           ? 'Você entra nesta conta em qualquer aparelho com:'
@@ -623,15 +631,15 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
     wireOAuth();
     olhos(el);
     // Montar o avatar: cada clique troca a prévia; "Usar este avatar" grava.
-    el.querySelectorAll<HTMLButtonElement>('[data-av-fundo], [data-av-figura]').forEach((b) =>
+    fotoEl.querySelectorAll<HTMLButtonElement>('[data-av-fundo], [data-av-figura]').forEach((b) =>
       b.addEventListener('click', () => {
         const d = b.dataset;
         escolha = d.avFundo !== undefined ? { ...escolha, fundo: Number(d.avFundo) } : { ...escolha, figura: Number(d.avFigura) };
-        el.querySelectorAll<HTMLButtonElement>(d.avFundo !== undefined ? '[data-av-fundo]' : '[data-av-figura]').forEach((x) => {
+        fotoEl.querySelectorAll<HTMLButtonElement>(d.avFundo !== undefined ? '[data-av-fundo]' : '[data-av-figura]').forEach((x) => {
           x.classList.toggle('on', x === b);
           x.setAttribute('aria-pressed', String(x === b));
         });
-        el.querySelector<HTMLElement>('[data-av-previa]')!.innerHTML = avatarSvg(escolha, 'rk-avatar conta-foto-img');
+        fotoEl.querySelector<HTMLElement>('[data-av-previa]')!.innerHTML = avatarSvg(escolha, 'rk-avatar conta-foto-img');
       }),
     );
     const gravarAvatar = async (b: HTMLButtonElement, code: string | null) => {
@@ -641,9 +649,9 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
       if (r.ok) drawFormas(el, { ...info, avatar: r.data.avatar });
       else b.disabled = false;
     };
-    el.querySelector<HTMLButtonElement>('[data-av-salvar]')?.addEventListener('click', (e) => void gravarAvatar(e.currentTarget as HTMLButtonElement, codigoAvatar(escolha.fundo, escolha.figura)));
-    el.querySelector<HTMLButtonElement>('[data-av-tirar]')?.addEventListener('click', (e) => void gravarAvatar(e.currentTarget as HTMLButtonElement, null));
-    el.querySelector<HTMLButtonElement>('[data-foto-esconder]')?.addEventListener('click', async (e) => {
+    fotoEl.querySelector<HTMLButtonElement>('[data-av-salvar]')?.addEventListener('click', (e) => void gravarAvatar(e.currentTarget as HTMLButtonElement, codigoAvatar(escolha.fundo, escolha.figura)));
+    fotoEl.querySelector<HTMLButtonElement>('[data-av-tirar]')?.addEventListener('click', (e) => void gravarAvatar(e.currentTarget as HTMLButtonElement, null));
+    fotoEl.querySelector<HTMLButtonElement>('[data-foto-esconder]')?.addEventListener('click', async (e) => {
       const b = e.currentTarget as HTMLButtonElement;
       b.disabled = true;
       const r = await setAvatarHidden(b.dataset.fotoEsconder === '1');

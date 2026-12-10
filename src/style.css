@@ -1998,6 +1998,16 @@ body.mpo-claro .mpo-pausa { color: #4a5263; }
 .rk-emblema { width: 88px; height: 88px; filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.45)); }
 .du-emblema { width: 22px; height: 22px; }
 .me-chip-emblema { width: 20px; height: 20px; }
+/* Com foto: a foto no lugar do bonequinho e o emblema da liga num cantinho. */
+.me-chip-ret { position: relative; flex: none; display: inline-grid; place-items: center; margin-left: -4px; }
+.rk-avatar.me-chip-foto { width: 24px; height: 24px; font-size: 0.7rem; }
+.me-chip-emb { position: absolute; right: -5px; bottom: -4px; width: 14px; height: 14px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.7)); }
+/* A foto também no título da conta. */
+.conta-h1 { display: flex; align-items: center; gap: 12px; }
+.rk-avatar.conta-h1-foto { width: 64px; height: 64px; font-size: 1.6rem; }
+[data-conta-foto] .conta-foto { margin-bottom: 8px; }
+[data-conta-foto] .feedback:empty { display: none; }
+@media (max-width: 560px) { .rk-avatar.conta-h1-foto { width: 52px; height: 52px; } }
 .conta-elo { display: flex; align-items: center; gap: 14px; color: inherit; text-decoration: none; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
 .conta-elo:hover { border-color: var(--line-strong); }
 .conta-elo p { margin: 2px 0 0; }
