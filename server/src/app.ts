@@ -164,6 +164,23 @@ export const STATS_TTL_MS = 60_000;
 /** Troca de apelido: no máximo uma a cada 24h por jogador. */
 export const NICK_CHANGE_MS = 24 * 3_600_000;
 
+/** Foto de cada jogador da lista (avatar do site ou do login vinculado); quem não tem fica de fora. Falha do D1 = sem fotos. */
+async function fotosDe(db: D1Database | null | undefined, ids: string[]): Promise<Map<string, string>> {
+  const m = new Map<string, string>();
+  const unicos = [...new Set(ids)].slice(0, 90);
+  if (!db || !unicos.length) return m;
+  try {
+    const r = await db
+      .prepare(`SELECT p.id AS id, ${avatarSql('p.id')} AS avatar FROM players p WHERE p.id IN (${unicos.map(() => '?').join(',')})`)
+      .bind(...unicos)
+      .all<{ id: string; avatar: string | null }>();
+    for (const row of r.results ?? []) if (row.avatar) m.set(row.id, row.avatar);
+  } catch {
+    /* sem fotos */
+  }
+  return m;
+}
+
 /** Foto do perfil de um jogador (avatar do site ou da conta ligada); null sem foto, escondida ou se o D1 falhar. */
 async function fotoDe(db: D1Database | null | undefined, playerId: string): Promise<string | null> {
   if (!db) return null;
@@ -611,7 +628,8 @@ export function createApp(opts: AppOptions = {}) {
     const rows = await cachedStandings(c.env.DB, modeQ as GameMode | 'all', from, end, t);
     const me = c.get('player');
     const view = leaderboardView(rows, me?.id ?? null);
-    const strip = ({ playerId, ...rest }: (typeof view.entries)[number]) => ({ ...rest, me: playerId === me?.id });
+    const fotos = await fotosDe(c.env.DB, [...view.entries, ...(view.me ? [view.me] : [])].map((e) => e.playerId));
+    const strip = ({ playerId, ...rest }: (typeof view.entries)[number]) => ({ ...rest, me: playerId === me?.id, avatar: fotos.get(playerId) ?? null });
     const provisional = !isClosed(end, t);
     c.header('Cache-Control', 'no-store');
     return c.json({
@@ -1002,7 +1020,8 @@ export function createApp(opts: AppOptions = {}) {
     const rows = await duelStandings(c.env.DB, modeQ === 'all' ? [] : [LIVE_RESULT_MODE[modeQ as LiveMode]], from, to);
     const me = c.get('player');
     const v = duelBoardView(rows, me?.id ?? null);
-    const strip = ({ playerId, ...rest }: (typeof v.entries)[number]) => ({ ...rest, me: playerId === me?.id });
+    const fotos = await fotosDe(c.env.DB, [...v.entries, ...(v.me ? [v.me] : [])].map((e) => e.playerId));
+    const strip = ({ playerId, ...rest }: (typeof v.entries)[number]) => ({ ...rest, me: playerId === me?.id, avatar: fotos.get(playerId) ?? null });
     c.header('Cache-Control', 'no-store');
     return c.json({
       mode: modeQ,

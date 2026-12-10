@@ -242,8 +242,8 @@ describe('GET /api/leaderboard/1x1', () => {
     const r = await call('GET', '/api/leaderboard/1x1?mode=all&period=day', { token: ana.token });
     expect(r.status).toBe(200);
     expect(r.json.entries).toEqual([
-      { rank: 1, nickname: 'Ana Clara', wins: 1, losses: 0, draws: 0, played: 1, winRate: 100, me: true },
-      { rank: 2, nickname: 'Beto Vlr', wins: 0, losses: 1, draws: 0, played: 1, winRate: 0, me: false },
+      { rank: 1, nickname: 'Ana Clara', wins: 1, losses: 0, draws: 0, played: 1, winRate: 100, me: true, avatar: null },
+      { rank: 2, nickname: 'Beto Vlr', wins: 0, losses: 1, draws: 0, played: 1, winRate: 0, me: false, avatar: null },
     ]);
     expect(r.json.me.rank).toBe(1);
     expect(JSON.stringify(r.json)).not.toContain(ana.playerId);

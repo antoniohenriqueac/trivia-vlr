@@ -279,6 +279,8 @@ export interface LeaderboardEntry {
   score: number;
   days: number;
   me: boolean;
+  /** Foto (ou avatar do site); null/ausente = o boneco sorteado pelo apelido. */
+  avatar?: string | null;
 }
 export interface Leaderboard {
   mode: LeaderboardMode;

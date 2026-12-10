@@ -140,6 +140,7 @@ export interface DuelEntry {
   played: number;
   winRate: number;
   me: boolean;
+  avatar?: string | null;
 }
 export interface DuelBoard {
   mode: LiveMode | 'all';

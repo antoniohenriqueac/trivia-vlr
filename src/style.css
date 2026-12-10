@@ -772,6 +772,10 @@ main { flex: 1; width: 100%; max-width: 960px; margin: 0 auto; padding: 24px 16p
 .rk-pos { font: 700 0.95rem var(--display); color: var(--muted); font-variant-numeric: tabular-nums; }
 .rk-nick { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rk-days { color: var(--faint); font-size: 0.8rem; }
+.rk-row .rk-nick { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.rk-row .rk-nick-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.rk-row .rk-nick .you { --tc: var(--accent-2); flex: none; }
+.rk-avatar.rk-row-foto { width: 32px; height: 32px; flex: none; }
 .rk-pts { font: 700 1.05rem var(--display); font-variant-numeric: tabular-nums; }
 .rk-gap { text-align: center; color: var(--faint); }
 @media (max-width: 560px) {
