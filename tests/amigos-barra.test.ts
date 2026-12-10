@@ -47,4 +47,17 @@ describe('barra de amigos', () => {
     expect(p).toContain('2 avisos');
     expect(pilulaHtml(lista())).not.toContain('ab-pil');
   });
+  it('tem o botão de convidar amigo', () => {
+    expect(barraHtml(lista(), { meuNick: 'Eu' })).toContain('Convidar amigo');
+  });
+  it('chamar para Mapas abre a escolha de fotos ou callouts e do nível', () => {
+    const l = lista({ friends: [f('On', { online: true, state: 'online' })] });
+    const h = barraHtml(l, { meuNick: 'Eu', chamando: 'On', mapas: true });
+    expect(h).toContain('data-ab-var="foto" data-ab-dif="extrema"');
+    expect(h).toContain('data-ab-var="nome" data-ab-dif="dificil"');
+    // A Extrema (mapa escondido) só existe com fotos.
+    expect(h).not.toContain('data-ab-var="nome" data-ab-dif="extrema"');
+    expect(h).not.toContain('data-ab-jogo="duelo"');
+    expect(h).toContain('data-ab-voltar');
+  });
 });

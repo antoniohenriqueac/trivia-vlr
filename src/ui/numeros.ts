@@ -1,6 +1,6 @@
 import { formatDateBR } from '../game/daily';
 import { formatPoints } from '../game/scoring';
-import { getAccount, getPublicStats, onlineEnabled, type PublicDay, type PublicStats } from '../online/api';
+import { getAccount, getOnlineAgora, getPublicStats, onlineEnabled, type OnlineAgora, type PublicDay, type PublicStats } from '../online/api';
 import { esc } from './html';
 
 /**
@@ -13,6 +13,7 @@ import { esc } from './html';
  */
 
 const REFRESH_MS = 60_000;
+const ONLINE_MS = 30_000;
 
 const plural = (n: number, one: string, many: string) => `${formatPoints(n)} ${n === 1 ? one : many}`;
 
@@ -201,14 +202,22 @@ export function renderNumbers(s: PublicStats): string {
     </details>`;
 }
 
+/** Quem está com o site aberto agora (só contas: é quem bate presença). */
+export function renderOnline(o: OnlineAgora): string {
+  return `<div class="nm-online"><i class="nm-online-ponto" aria-hidden="true"></i><b>${formatPoints(o.total)}</b>
+    <span>online agora</span><span class="muted">${formatPoints(o.fila)} na fila do competitivo · ${formatPoints(o.partida)} em partida 1x1</span></div>`;
+}
+
 export function mountNumbersPage(main: HTMLElement): () => void {
   main.innerHTML = `<section class="card nm">
     <p class="eyebrow">Trivia VLR em números</p>
     <h1>📊 Números</h1>
+    <div data-nm-online></div>
     <div data-nm aria-live="polite"><p class="muted">Carregando…</p></div>
     <p class="fine nm-foot">Contam só as partidas registradas no servidor: diárias enviadas por quem tem apelido no ranking e
       duelos do 1x1 ao vivo (cada duelo conta como uma partida). Partidas jogadas sem apelido, no modo livre, ilimitado,
-      arquivo ou categoria não entram. Atualiza sozinho a cada minuto. <a href="#/ranking">Ver o ranking →</a>
+      arquivo ou categoria não entram. Atualiza sozinho a cada minuto. O "online agora" conta quem está numa conta
+      com o site aberto na frente (visitante sem apelido não aparece) e atualiza a cada 30 s. <a href="#/ranking">Ver o ranking →</a>
       · <a href="#/admin">🛠️ Admin de Mapas: detalhes e câmeras →</a></p>
   </section>`;
   const box = main.querySelector<HTMLElement>('[data-nm]')!;
@@ -234,11 +243,19 @@ export function mountNumbersPage(main: HTMLElement): () => void {
     stop = first ? animateCounts(box, 1400) : () => {};
     first = false;
   };
+  const onlineBox = main.querySelector<HTMLElement>('[data-nm-online]')!;
+  const loadOnline = async () => {
+    const r = await getOnlineAgora();
+    if (alive && r.ok) onlineBox.innerHTML = renderOnline(r.data);
+  };
   void load();
+  void loadOnline();
   const timer = window.setInterval(() => void load(), REFRESH_MS);
+  const timerOnline = window.setInterval(() => void loadOnline(), ONLINE_MS);
   return () => {
     alive = false;
     stop();
     window.clearInterval(timer);
+    window.clearInterval(timerOnline);
   };
 }

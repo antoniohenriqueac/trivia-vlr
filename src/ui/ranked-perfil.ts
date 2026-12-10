@@ -1,8 +1,10 @@
 import { formatPoints } from '../game/scoring';
 import { getAccount, onlineEnabled } from '../online/api';
+import { copiarLinkDeConvite, linkDeConvite } from '../online/convite';
 import { acceptFriend, addFriend, estadoAmizade, getFriends } from '../online/friends';
 import { avatarHtml, classeLiga, emblemaHtml, fmtQuando, getRankedProfile, hrefPerfil, nomeLiga, type RankedOutcome, type RankedProfile } from '../online/ranked';
 import { esc } from './html';
+import { withAccount } from './live';
 
 /**
  * Perfil público de um jogador no competitivo (#/perfil/<apelido>): foto, liga, números, a curva do
@@ -83,11 +85,35 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
     void amizade(p.nickname);
   }
 
-  /** Botão de amizade (só para quem está numa conta e olha o perfil de outra pessoa). */
+  /**
+   * Botão de amizade. No próprio perfil: convidar amigos pelo link. No de outra pessoa: adicionar
+   * (quem ainda não tem conta cria o apelido aqui mesmo e o pedido já sai).
+   */
   async function amizade(nick: string) {
     const eu = getAccount();
     const el = main.querySelector<HTMLElement>('[data-perfil-amigo]');
-    if (!eu || !el || eu.nickname === nick) return;
+    if (!el) return;
+    if (eu && eu.nickname === nick) {
+      el.innerHTML = '<button type="button" class="btn small primary" data-convidar>Convidar amigo</button> <span class="fine" role="status" data-convidar-fb></span>';
+      void linkDeConvite();
+      el.querySelector('[data-convidar]')!.addEventListener('click', async () => {
+        const fb = await copiarLinkDeConvite(esc);
+        const out = el.querySelector<HTMLElement>('[data-convidar-fb]');
+        if (alive && out) out.innerHTML = fb;
+      });
+      return;
+    }
+    if (!eu) {
+      el.innerHTML = '<button type="button" class="btn small primary" data-criar>Criar conta para adicionar</button>';
+      el.querySelector('[data-criar]')!.addEventListener('click', () =>
+        withAccount(el, `<p class="rk-title">Crie sua conta para adicionar <b>${esc(nick)}</b>.</p>`, 'Criar conta e adicionar', async () => {
+          el.innerHTML = '';
+          await addFriend(nick);
+          if (alive) void amizade(nick);
+        }),
+      );
+      return;
+    }
     const r = await getFriends();
     if (!alive || !r.ok) return;
     const estado = estadoAmizade(r.data, nick);

@@ -56,6 +56,21 @@ async function playingRoom(mode: 'trivia' | 'jogador' | 'top5') {
 }
 
 describe('salas 1x1: criação, convite e ingresso', () => {
+  it('sala de Mapas guarda as opções de quem criou (fotos ou callouts, e o nível)', async () => {
+    const a = await newPlayer('Desafiante');
+    for (const opts of [{ variante: 'nome', dificuldade: 'extrema' }, { variante: 'video', dificuldade: 'facil' }, 'dificil'])
+      expect((await call('POST', '/api/live/rooms', { token: a.token, body: { mode: 'mapas', opts } })).status).toBe(400);
+    const opts = { variante: 'nome', dificuldade: 'dificil' };
+    const r = await call('POST', '/api/live/rooms', { token: a.token, body: { mode: 'mapas', opts } });
+    expect(r.status).toBe(201);
+    expect((await call('GET', `/api/live/rooms/${r.json.code}`)).json).toMatchObject({ mode: 'mapas', opts });
+    // Sem opções, a sala é a de sempre; nos outros modos elas são ignoradas.
+    const s = await call('POST', '/api/live/rooms', { token: a.token, body: { mode: 'mapas' } });
+    expect((await call('GET', `/api/live/rooms/${s.json.code}`)).json).not.toHaveProperty('opts');
+    const t = await call('POST', '/api/live/rooms', { token: a.token, body: { mode: 'top5', opts } });
+    expect((await call('GET', `/api/live/rooms/${t.json.code}`)).json).not.toHaveProperty('opts');
+  });
+
   it('cria sala com código compartilhável; o oponente vê quem desafiou e entra', async () => {
     const a = await newPlayer('Desafiante');
     expect((await call('POST', '/api/live/rooms', { body: { mode: 'trivia' } })).status).toBe(401);

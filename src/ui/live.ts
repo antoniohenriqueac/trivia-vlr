@@ -10,6 +10,7 @@ import {
   LIVE_ONLY_MODES,
   LIVE_MODE_EMOJI,
   LIVE_MODE_LABEL,
+  rotuloModo,
   LiveConnection,
   createRoom,
   fmtClock,
@@ -42,9 +43,9 @@ import {
 } from '../online/live';
 import type { DueloView } from '../game/duelo';
 import { criarDuelo } from './duelo';
-import { animarPista, mapaDe, pistaHtml, pistaInteira, pontinhos, revelaHtml, urlAsset } from './mapas';
+import { animarPista, escolhaMapaHtml, mapaDe, pistaHtml, pistaInteira, pontinhos, revelaHtml, urlAsset } from './mapas';
 import { minimapaHtml, montarMinimapa } from './minimapa';
-import { nomeExibido, type Ponto, type RodadaRevelada } from '../game/mapas';
+import { ESCOLHAS_MAPAS_1X1, lerOpcoesMapas1x1, nomeExibido, regras1x1, type OpcoesMapas1x1, type Ponto, type RodadaRevelada } from '../game/mapas';
 import { answersTable, copyLinkRow, esc, shareOrCopy, tierBadge, wireCopyLink } from './html';
 import { bandeira, linhaHtml, resumoJogador } from './jogador';
 import { nickForm, wireNickForm } from './ranking';
@@ -72,6 +73,25 @@ const RULE: Record<LiveMode, string> = {
   mapas: 'As mesmas 5 fotos para os dois: marque no minimapa onde cada uma foi tirada (60 s por foto). Mais pontos vence; empate, o mais rápido.',
   duelo: 'Cada um começa com 6.000 de vida. O mesmo lugar para os dois: quem marca mais perto tira vida do outro, e o primeiro palpite deixa só 10 s para o oponente. Vencer rodadas seguidas aumenta o dano.',
 };
+/** A regra da sala: no Mapas com opções, o texto fala do que foi escolhido. */
+function regraDe(mode: LiveMode, opts?: OpcoesMapas1x1 | null): string {
+  if (mode !== 'mapas' || !opts) return RULE[mode];
+  const r = regras1x1(opts);
+  const fim = 'Mais pontos vence; empate, o mais rápido.';
+  if (opts.variante === 'nome') return `Os mesmos 5 callouts para os dois: aparece só o nome do lugar, marque no minimapa onde ele fica (${r.tempo} s por callout). ${fim}`;
+  const como = r.mapaOculto ? `mapa escondido e zoom de ${String(r.zoom).replace('.', ',')}×: descubra o mapa e o lugar` : r.zoom > 1 ? `zoom de ${String(r.zoom).replace('.', ',')}× num detalhe${r.blur ? ', que começa desfocado' : ''}` : 'foto inteira';
+  return `As mesmas 5 fotos para os dois (${como}): marque no minimapa onde cada uma foi tirada (${r.tempo} s por foto). ${fim}`;
+}
+
+/** A escolha do 1x1 de Mapas: fotos ou callouts, e o nível (um clique). Os botões levam `data-mp-var` e `data-mp-dif`. */
+export function escolhaMapas1x1Html(): string {
+  const grupo = (v: 'foto' | 'nome', titulo: string) =>
+    `<div class="live-mp-grupo"><p class="live-mp-tit">${titulo}</p><div class="live-mp-botoes">${ESCOLHAS_MAPAS_1X1.filter((e) => e.variante === v)
+      .map((e) => `<button type="button" class="btn live-mp-btn" data-mp-var="${e.variante}" data-mp-dif="${e.dificuldade}"><b>${esc(e.nome)}</b><small>${esc(e.desc)}</small></button>`)
+      .join('')}</div></div>`;
+  return `<div class="live-mp-escolha">${grupo('foto', '📷 Fotos: de onde a foto foi tirada?')}${grupo('nome', '🏷️ Callouts: onde fica o lugar com esse nome?')}</div>`;
+}
+
 const HINT_PCT = Math.round((1 - HINT_MULTIPLIER) * 100);
 const KIND_LABEL: Record<RoomKind, string> = { live: '1x1 ao vivo', link: '1x1 por link' };
 const LINK_RULE = `Cada um joga quando puder (até ${LINK_DAYS} dias), com o próprio relógio. O resultado aparece quando o segundo terminar.`;
@@ -190,7 +210,7 @@ async function drawMine(box: HTMLElement, alive: () => boolean) {
       const left = info.kind === 'link' && info.expiresAt ? ` · vale por mais ${fmtLeft(info.expiresAt - Date.now())}` : '';
       return `<li><a class="live-mine${st.turn ? ' turn' : ''}${st.done ? ' done' : ''}" href="#/1x1/${esc(info.code)}">
         <span class="live-mine-emoji" aria-hidden="true">${LIVE_MODE_EMOJI[info.mode]}</span>
-        <span class="live-mine-body"><b>${esc(LIVE_MODE_LABEL[info.mode])}</b>${opp ? ` × ${esc(opp)}` : ''}
+        <span class="live-mine-body"><b>${esc(rotuloModo(info.mode, info.opts))}</b>${opp ? ` × ${esc(opp)}` : ''}
           <span class="live-mine-kind">${esc(KIND_LABEL[info.kind])} · ${esc(info.code)}${left}</span></span>
         <span class="live-mine-st">${esc(st.text)}</span></a></li>`;
     });
@@ -232,9 +252,10 @@ export function mountLiveCreate(main: HTMLElement, mode: string, kind: RoomKind 
     <div data-box><p class="muted">Criando ${what}…</p></div>
   </section>`;
   const box = main.querySelector<HTMLElement>('[data-box]')!;
+  let opts: OpcoesMapas1x1 | null = null;
   const create = async () => {
     box.innerHTML = `<p class="muted">Criando ${what}…</p>`;
-    const r = await createRoom(m, kind);
+    const r = await createRoom(m, kind, opts);
     if (!alive) return;
     if (r.ok) return location.replace(`#/1x1/${r.data.code}`);
     if (r.status === 401) {
@@ -245,7 +266,18 @@ export function mountLiveCreate(main: HTMLElement, mode: string, kind: RoomKind 
       <button class="btn primary" data-act="retry">Tentar de novo</button>`;
     box.querySelector('[data-act="retry"]')!.addEventListener('click', () => void create());
   };
-  withAccount(box, '', kind === 'link' ? 'Criar desafio' : 'Criar sala', () => void create());
+  const seguir = () => withAccount(box, '', kind === 'link' ? 'Criar desafio' : 'Criar sala', () => void create());
+  if (m === 'mapas') {
+    // Mapas: antes de criar, quem desafia escolhe fotos ou callouts e o nível.
+    box.innerHTML = `<p class="rk-title">Como vai ser a partida?</p>${escolhaMapas1x1Html()}`;
+    box.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-mp-var]');
+      const o = b && lerOpcoesMapas1x1({ variante: b.dataset.mpVar, dificuldade: b.dataset.mpDif });
+      if (!o || o === 'erro' || opts) return;
+      opts = o;
+      seguir();
+    });
+  } else seguir();
   return () => {
     alive = false;
   };
@@ -285,6 +317,8 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
   let mpPalpite: Ponto | null = null;
   let mpCount = -1;
   let mpEnviando = false;
+  /** Mapa escondido (Extrema): o mapa que o jogador escolheu nesta rodada. */
+  let mpMapa: string | null = null;
   let jdFb = '';
   let confirmForfeit = false;
   /** Duelo de Mapas: a tela mora em ./duelo (criada depois de `mainEl`). */
@@ -380,7 +414,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     }
     const host = info.data.players[0] ?? 'Alguém';
     const link = info.data.kind === 'link';
-    root.querySelector('[data-eyebrow]')!.textContent = `${info.data.ranked ? 'Competitivo' : KIND_LABEL[info.data.kind]} · ${LIVE_MODE_LABEL[info.data.mode]}`;
+    root.querySelector('[data-eyebrow]')!.textContent = `${info.data.ranked ? 'Competitivo' : KIND_LABEL[info.data.kind]} · ${rotuloModo(info.data.mode, info.data.opts)}`;
     if (info.data.players.length >= 2) {
       return fail('<h1>Sala cheia</h1><p class="lead">Essa sala já tem dois jogadores. Se você é um deles, abra o link no aparelho em que entrou.</p>');
     }
@@ -388,10 +422,10 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     withAccount(
       mainEl,
       link
-        ? `<p class="rk-title">⏳ <b>${esc(host)}</b> te desafiou no 1x1 por link de ${esc(LIVE_MODE_LABEL[info.data.mode])}!</p>
-           <p class="muted">${esc(RULE[info.data.mode])} ${esc(LINK_RULE)}${info.data.played?.[0] ? ` <b>${esc(host)} já jogou.</b>` : ''}</p>`
-        : `<p class="rk-title">⚔️ <b>${esc(host)}</b> te chamou para um 1x1 ao vivo de ${esc(LIVE_MODE_LABEL[info.data.mode])}!</p>
-           <p class="muted">${esc(RULE[info.data.mode])}</p>`,
+        ? `<p class="rk-title">⏳ <b>${esc(host)}</b> te desafiou no 1x1 por link de ${esc(rotuloModo(info.data.mode, info.data.opts))}!</p>
+           <p class="muted">${esc(regraDe(info.data.mode, info.data.opts))} ${esc(LINK_RULE)}${info.data.played?.[0] ? ` <b>${esc(host)} já jogou.</b>` : ''}</p>`
+        : `<p class="rk-title">⚔️ <b>${esc(host)}</b> te chamou para um 1x1 ao vivo de ${esc(rotuloModo(info.data.mode, info.data.opts))}!</p>
+           <p class="muted">${esc(regraDe(info.data.mode, info.data.opts))}</p>`,
       link ? 'Aceitar desafio' : 'Entrar na sala',
       () => void start(),
     );
@@ -414,8 +448,10 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
 
   function onState(next: RoomView) {
     v = next;
-    // Duelo de Mapas em jogo: os amigos veem "em partida" com o botão de assistir.
-    setEstadoPresenca('partida', next.mode === 'duelo' && next.kind !== 'link' && (next.phase === 'playing' || next.phase === 'ready') ? code : null);
+    // Para os amigos: "em partida" só com a partida ao vivo rolando (não na espera nem no resultado).
+    // No Duelo de Mapas vai também a sala, para o botão de assistir.
+    const rolando = next.kind !== 'link' && (next.phase === 'playing' || next.phase === 'ready');
+    setEstadoPresenca(rolando ? 'partida' : 'online', rolando && next.mode === 'duelo' ? code : null);
     render();
   }
 
@@ -482,7 +518,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
 
   function render() {
     if (!v) return;
-    root.querySelector('[data-eyebrow]')!.textContent = `${v.ranked ? 'Competitivo' : KIND_LABEL[v.kind]} · ${LIVE_MODE_LABEL[v.mode]}${v.matchNo > 1 ? ` · partida ${v.matchNo}` : ''}`;
+    root.querySelector('[data-eyebrow]')!.textContent = `${v.ranked ? 'Competitivo' : KIND_LABEL[v.kind]} · ${rotuloModo(v.mode, v.opts)}${v.matchNo > 1 ? ` · partida ${v.matchNo}` : ''}`;
     root.dataset.mode = v.mode;
     root.dataset.kind = v.kind;
     root.dataset.phase = v.phase;
@@ -592,7 +628,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       const n = mine ? g.me.rodadas.length : g.opp.count;
       const pts = mine ? g.me.score : g.opp.score;
       const done = mine ? g.me.done : g.opp.done;
-      return `<b>${formatPoints(pts)}</b> pts · ${n}/${g.total} fotos${done ? ' · terminou ✓' : ''}`;
+      return `<b>${formatPoints(pts)}</b> pts · ${n}/${g.total} ${g.opts?.variante === 'nome' ? 'callouts' : 'fotos'}${done ? ' · terminou ✓' : ''}`;
     }
     const g = s.game as Top5View;
     const n = mine ? g.me.attempts.length : g.opp.count;
@@ -625,7 +661,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
         return s.link ? linkWaitHtml() : s.ranked ? rankedWaitHtml() : waitingHtml();
       case 'ready':
         return `<div class="live-countdown"><p class="reveal-label">${s.link ? 'Seu jogo começa em' : 'Largada sincronizada'}</p>
-          <p class="live-cd" data-cd>3</p><p class="muted">${esc(RULE[s.mode])}</p></div>`;
+          <p class="live-cd" data-cd>3</p><p class="muted">${esc(regraDe(s.mode, s.opts))}</p></div>`;
       case 'playing':
         return `${s.mode === 'trivia' ? triviaHtml() : s.mode === 'jogador' ? jogadorHtml() : s.mode === 'mapas' ? mapasLiveHtml() : s.mode === 'duelo' ? duelo.html(s.game as DueloView) : top5Html()}${forfeitHtml()}`;
       case 'finished':
@@ -668,7 +704,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
               : `${esc(other ?? 'O oponente')} aceitou. Sua vez!`;
       return `<div class="live-wait">
         <h1>${title}</h1>
-        <p class="lead">${esc(RULE[s.mode])}</p>
+        <p class="lead">${esc(regraDe(s.mode, s.opts))}</p>
         <button class="btn primary big" data-act="start">Jogar agora <span aria-hidden="true">→</span></button>
         <p class="fine">O relógio começa depois de uma contagem de 3 s e é um jogo só (sem repetir). Fechou a aba no meio?
           O relógio continua — o que você fizer até o tempo acabar é o que vale.</p>
@@ -693,7 +729,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
   function createdHtml(): string {
     return `<div class="live-wait">
       <h1>Chame alguém para a sala</h1>
-      <p class="lead">${esc(RULE[v!.mode])}</p>
+      <p class="lead">${esc(regraDe(v!.mode, v!.opts))}</p>
       ${inviteShare()}
       <p class="live-pulse"><span class="resume-dot" aria-hidden="true"></span> Aguardando o oponente entrar…</p>
       <p class="fine">A sala fica aberta por 2 horas. Pode fechar esta aba: o link traz você de volta.</p>
@@ -704,7 +740,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
   function rankedWaitHtml(): string {
     return `<div class="live-wait">
       <h1>Partida encontrada!</h1>
-      <p class="lead">Você contra <b>${esc(oppName())}</b>. ${esc(RULE[v!.mode])}</p>
+      <p class="lead">Você contra <b>${esc(oppName())}</b>. ${esc(regraDe(v!.mode, v!.opts))}</p>
       <p class="live-pulse">Esperando ${esc(oppName())} entrar na sala… a partida começa sozinha.</p>
       <p class="fine">Quem não aparecer em 30 s perde a partida. Durante a partida, ficar mais de 45 s sem conexão conta como derrota.</p>
     </div>`;
@@ -721,7 +757,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
         : `Esperando <b>${esc(other.nickname)}</b> confirmar…`;
     return `<div class="live-wait">
       <h1>${s.matchNo > 1 ? 'Revanche!' : 'Os dois na sala!'}</h1>
-      <p class="lead">${esc(RULE[s.mode])}</p>
+      <p class="lead">${esc(regraDe(s.mode, s.opts))}</p>
       <button class="btn ${mine.ready ? '' : 'primary '}big" data-act="ready">${mine.ready ? 'Cancelar “pronto”' : 'Estou pronto'}</button>
       <p class="live-pulse">${otherMsg}</p>
       <p class="fine">Quando os dois confirmarem, a partida começa em 3 segundos para os dois ao mesmo tempo.
@@ -1076,8 +1112,12 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       mpCount = n;
       mpPalpite = null;
       mpEnviando = false;
+      mpMapa = null;
     }
-    const placar = `<p class="mp-status"><span>Foto <b>${Math.min(n + (g.me.atual ? 1 : 0), g.total)}</b> de ${g.total}</span>
+    const regras = regras1x1(g.opts);
+    const sal = g.sal ?? '';
+    const callouts = g.opts?.variante === 'nome';
+    const placar = `<p class="mp-status"><span>${callouts ? 'Callout' : 'Foto'} <b>${Math.min(n + (g.me.atual ? 1 : 0), g.total)}</b> de ${g.total}</span>
       ${pontinhos(g.total, g.me.rodadas, g.me.atual ? n : -1)}<span><b>${formatPoints(g.me.score)}</b> pts</span></p>`;
     if (g.me.done) {
       return `<div class="mapas live-mapas">${placar}<div class="reveal"><p class="reveal-label">Você terminou com ${formatPoints(g.me.score)} pts</p>
@@ -1086,25 +1126,50 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     if (!g.me.atual) {
       const r = g.me.rodadas[n - 1];
       const mapa = mapaDe(r.mapa);
+      const pista = r.foto ? { mapa: r.mapa, foto: r.foto } : { mapa: r.mapa, nome: r.nome, ...(r.nomePt ? { nomePt: r.nomePt } : {}) };
       return `<div class="mapas live-mapas">${placar}
-        <div class="mp-jogo"><div class="mp-pista">${pistaHtml({ mapa: r.mapa, foto: r.foto })}</div>
+        <div class="mp-jogo"><div class="mp-pista">${pistaHtml(pista, regras, sal)}</div>
           <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
-            <div class="mp-acoes">${revelaHtml(r)}<button class="btn primary big mp-confirmar" data-act="mp-next">Próxima foto (${n + 1}/${g.total}) →</button></div>
-            <p class="fine">O relógio da próxima foto começa quando você abrir.</p><p class="live-pulse" data-oppwait></p></div></div></div>`;
+            <div class="mp-acoes">${revelaHtml(r)}<button class="btn primary big mp-confirmar" data-act="mp-next">${callouts ? 'Próximo callout' : 'Próxima foto'} (${n + 1}/${g.total}) →</button></div>
+            <p class="fine">O relógio ${callouts ? 'do próximo callout' : 'da próxima foto'} começa quando você abrir.</p><p class="live-pulse" data-oppwait></p></div></div></div>`;
     }
-    const mapa = mapaDe(g.me.atual.mapa);
+    // Mapa escondido: primeiro o jogador escolhe o mapa; depois marca nele (e pode trocar).
+    const escondido = g.me.atual.mapa === '';
+    const idMapa = escondido ? mpMapa : g.me.atual.mapa;
+    const lado = !idMapa
+      ? escolhaMapaHtml()
+      : `<p class="mp-mapa">${escondido ? 'Seu palpite: ' : 'Mapa: '}<b>${esc(mapaDe(idMapa).nome)}</b>${
+          escondido ? ' <button type="button" class="btn small ghost mp-trocar" data-mp-trocar>Trocar mapa</button>' : ''
+        }</p>${minimapaHtml(mapaDe(idMapa), urlAsset(mapaDe(idMapa).minimapa))}
+          <div class="mp-acoes"><button class="btn primary big mp-confirmar" data-act="mp-pin" disabled>Clique no minimapa</button></div>`;
     return `<div class="mapas live-mapas">${placar}
-      <div class="mp-jogo"><div class="mp-pista">${pistaHtml(g.me.atual)}
+      <div class="mp-jogo"><div class="mp-pista">${pistaHtml(g.me.atual, regras, sal)}
           <div class="mp-tempo"><span class="mp-tempo-barra"><span data-mp-bar></span></span><b data-mp-sec></b></div></div>
-        <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
-          <div class="mp-acoes"><button class="btn primary big mp-confirmar" data-act="mp-pin" disabled>Clique no minimapa</button></div>
+        <div class="mp-lado">${lado}
           <p class="feedback" role="status" aria-live="polite" data-fb></p><p class="live-pulse" data-oppwait></p></div></div></div>`;
   }
 
   function wireMapasLive() {
     const g = v!.game as MapasLiveView;
+    // Mapa escondido: escolher (ou trocar) o mapa redesenha a rodada, sem mexer no relógio.
+    mainEl.querySelectorAll<HTMLButtonElement>('.mp-escolha-mapa [data-mapa]').forEach((b) =>
+      b.addEventListener('click', () => {
+        mpMapa = b.dataset.mapa ?? null;
+        mpPalpite = null;
+        draw(true);
+      }),
+    );
+    mainEl.querySelector('[data-mp-trocar]')?.addEventListener('click', () => {
+      mpMapa = null;
+      mpPalpite = null;
+      draw(true);
+    });
     const el = mainEl.querySelector<HTMLElement>('[data-minimapa]');
-    if (!el) return;
+    if (!el) {
+      // Sem minimapa (escolhendo o mapa): a foto ainda precisa do "desfoque que some".
+      if (g.me.atual) animarPista(mainEl);
+      return;
+    }
     const btn = mainEl.querySelector<HTMLButtonElement>('[data-act="mp-pin"]');
     const enviar = () => {
       if (!mpPalpite || mpEnviando) return;
@@ -1113,7 +1178,9 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
         btn.disabled = true;
         btn.textContent = 'Conferindo…';
       }
-      if (!move({ t: 'pin', round: g.me.rodadas.length, p: [mpPalpite.x, mpPalpite.y] })) mpEnviando = false;
+      const escondido = g.me.atual?.mapa === '';
+      if (escondido && !mpMapa) return void (mpEnviando = false);
+      if (!move({ t: 'pin', round: g.me.rodadas.length, p: escondido ? [mpPalpite.x, mpPalpite.y, mpMapa] : [mpPalpite.x, mpPalpite.y] })) mpEnviando = false;
     };
     const mm = montarMinimapa(el, {
       onPalpite: g.me.atual
@@ -1392,7 +1459,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       const g = s.game as MapasLiveView;
       el.innerHTML = g.opp.done
         ? `${name} já terminou: ${formatPoints(g.opp.score)} pts.`
-        : `${name}: ${g.opp.count}/${g.total} fotos · ${formatPoints(g.opp.score)} pts`;
+        : `${name}: ${g.opp.count}/${g.total} ${g.opts?.variante === 'nome' ? 'callouts' : 'fotos'} · ${formatPoints(g.opp.score)} pts`;
     } else {
       const g = s.game as JogadorView | Top5View;
       const unit = s.mode === 'jogador' ? 'palpite' : 'tentativa';
@@ -1468,5 +1535,6 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     pararSubida();
     duelo.destroy();
     conn?.close();
+    setEstadoPresenca('online');
   };
 }

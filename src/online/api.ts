@@ -116,7 +116,7 @@ function saveSent(r: ServerResult) {
 
 export type ApiResponse<T> = { ok: true; status: number; data: T } | { ok: false; status: number; error: string; data?: unknown };
 
-export async function api<T>(path: string, init: { method?: string; body?: unknown; auth?: boolean; token?: string } = {}): Promise<ApiResponse<T>> {
+export async function api<T>(path: string, init: { method?: string; body?: unknown; auth?: boolean; token?: string; keepalive?: boolean } = {}): Promise<ApiResponse<T>> {
   if (!onlineEnabled()) return { ok: false, status: 0, error: 'ranking desativado' };
   const headers: Record<string, string> = {};
   const acc = getAccount();
@@ -131,6 +131,8 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
       headers,
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
       signal: ctrl.signal,
+      // keepalive: o pedido termina mesmo com a página fechando (a presença avisa que saiu).
+      ...(init.keepalive ? { keepalive: true } : {}),
     });
     const data = (await res.json().catch(() => null)) as (T & { error?: string }) | null;
     if (res.ok) return { ok: true, status: res.status, data: data as T };
@@ -331,6 +333,15 @@ export interface PublicStats {
 
 /** Só o dono do site recebe os números (o servidor confere o apelido da conta). */
 export const getPublicStats = () => api<PublicStats>('/api/stats/public');
+
+/** Quantos jogadores (com conta) estão com o site aberto agora, pelo que fazem. Só o dono recebe. */
+export interface OnlineAgora {
+  total: number;
+  online: number;
+  fila: number;
+  partida: number;
+}
+export const getOnlineAgora = () => api<OnlineAgora>('/api/stats/online');
 
 // ---------------------------------------------------------------- câmeras do modo Mapas (só o dono)
 

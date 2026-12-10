@@ -393,6 +393,48 @@ export const REGRAS_DIARIO: RegrasDificuldade = {
 /** Regras fixas do 1x1 e das telas ao vivo: foto inteira, 60 s, sem multiplicador. */
 export const REGRAS_DUELO: RegrasDificuldade = { nome: '1x1', desc: 'Foto inteira, 60 s por rodada', tempo: 60, zoom: 1, blur: 0, nitidezMs: 0, mult: 1 };
 
+/**
+ * Opções de uma sala 1x1 de Mapas, escolhidas por quem cria: fotos ou callouts, e o nível.
+ * Sem opções vale o 1x1 de sempre (fotos inteiras, 60 s).
+ */
+export interface OpcoesMapas1x1 {
+  variante: Variante;
+  dificuldade: Dificuldade;
+}
+
+/** Lê as opções vindas da rede: undefined/null = sem opções; 'erro' = inválidas. */
+export function lerOpcoesMapas1x1(raw: unknown): OpcoesMapas1x1 | null | 'erro' {
+  if (raw === undefined || raw === null) return null;
+  const o = raw as { variante?: unknown; dificuldade?: unknown };
+  if (typeof raw !== 'object' || !isVariante(o.variante) || !isDificuldade(o.dificuldade) || !dificuldadesDe(o.variante).includes(o.dificuldade)) return 'erro';
+  return { variante: o.variante, dificuldade: o.dificuldade };
+}
+
+/**
+ * Regras do 1x1 com as opções da sala: as da dificuldade do solo, sem multiplicador (é igual para
+ * os dois) e sempre com relógio (o Fácil fica com 60 s). Nos callouts só o tempo muda.
+ */
+export function regras1x1(o: OpcoesMapas1x1 | null | undefined): RegrasDificuldade {
+  if (!o) return REGRAS_DUELO;
+  const d = DIFICULDADES[o.dificuldade];
+  const tempo = d.tempo || REGRAS_DUELO.tempo;
+  if (o.variante === 'nome') return { ...REGRAS_DUELO, nome: d.nome, desc: `Callouts, ${tempo} s por rodada`, tempo };
+  return { ...d, tempo, mult: 1 };
+}
+
+/** As escolhas do 1x1 de Mapas, na ordem em que aparecem (da mais fácil para a mais difícil). */
+export const ESCOLHAS_MAPAS_1X1: { variante: Variante; dificuldade: Dificuldade; nome: string; desc: string }[] = [
+  { variante: 'foto', dificuldade: 'facil', nome: 'Fácil', desc: 'foto inteira · 60 s' },
+  { variante: 'foto', dificuldade: 'medio', nome: 'Médio', desc: 'zoom 2× · 60 s' },
+  { variante: 'foto', dificuldade: 'dificil', nome: 'Difícil', desc: 'zoom 3,5×, começa desfocada · 30 s' },
+  { variante: 'foto', dificuldade: 'extrema', nome: 'Extrema', desc: 'mapa escondido, zoom 3,5× · 45 s' },
+  { variante: 'nome', dificuldade: 'medio', nome: 'Médio', desc: '60 s por callout' },
+  { variante: 'nome', dificuldade: 'dificil', nome: 'Difícil', desc: '30 s por callout' },
+];
+
+/** "Fotos · Difícil" / "Callouts · Médio" (sem opções: "Fotos"). */
+export const nomeOpcoesMapas1x1 = (o: OpcoesMapas1x1 | null | undefined) => (o ? `${o.variante === 'nome' ? 'Callouts' : 'Fotos'} · ${DIFICULDADES[o.dificuldade].nome}` : 'Fotos');
+
 /** Dificuldade padrão: a máxima. */
 export const DIFICULDADE_PADRAO: Dificuldade = 'dificil';
 /** Ordem da tela de escolha (da padrão para a mais fácil). */

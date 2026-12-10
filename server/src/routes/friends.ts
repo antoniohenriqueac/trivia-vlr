@@ -12,6 +12,9 @@ import {
   PRESENCA_ONLINE_MS,
   aceitarAmizade,
   amizade,
+  amizadeDireta,
+  codigoDeConvite,
+  donoDoCodigo,
   amizadesDe,
   apagarConvite,
   baterPresenca,
@@ -34,6 +37,9 @@ import {
  *   POST   /api/friends/remove     { nickname }: desfaz a amizade, recusa ou cancela o pedido
  *   POST   /api/friends/invite     { nickname, code, mode }: chama o amigo para a sala 1x1 que você criou
  *   POST   /api/friends/invite/dismiss  { nickname }: some com o convite que esse amigo mandou (recusou ou já entrou)
+ *   GET    /api/friends/link       { code }: o código do meu link de convite (#/convite/<código>)
+ *   GET    /api/friends/link/:code (público) quem convidou: { nickname, avatar }
+ *   POST   /api/friends/link/:code vira amigo de quem convidou na hora, sem pedido
  *   POST   /api/presence           { state }: "estou com o site aberto" (online | fila | partida | off); só os amigos veem
  */
 
@@ -132,6 +138,40 @@ export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { pla
     const outro = await alvo(c);
     if (!outro || !(await aceitarAmizade(c.env.DB, player.id, outro.id, deps.now().getTime()))) return err(c, 404, 'esse pedido de amizade não existe mais');
     return c.json({ nickname: outro.nickname, status: 'accepted' });
+  });
+
+  app.get('/api/friends/link', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'token ausente ou inválido');
+    c.header('Cache-Control', 'no-store');
+    return c.json({ code: await codigoDeConvite(c.env.DB, player.id) });
+  });
+
+  /** Quem convidou (público: é o que a tela do convite mostra antes de a pessoa ter conta). */
+  app.get('/api/friends/link/:code', async (c) => {
+    const dono = await donoDoCodigo(c.env.DB, c.req.param('code').toLowerCase());
+    if (!dono) return err(c, 404, 'esse convite não existe');
+    c.header('Cache-Control', 'no-store');
+    return c.json({ nickname: dono.nickname, avatar: dono.avatar ?? null });
+  });
+
+  /**
+   * Aceita o convite do link: amizade na hora. Vale mesmo com os pedidos desligados (o dono mandou o
+   * link de propósito); o limite de amigos vale para os dois.
+   */
+  app.post('/api/friends/link/:code', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'token ausente ou inválido');
+    if (!(await deps.writeLimit(c, 'friends', 30, 3600))) return err(c, 429, 'muitos pedidos de amizade, tente mais tarde');
+    const dono = await donoDoCodigo(c.env.DB, c.req.param('code').toLowerCase());
+    if (!dono) return err(c, 404, 'esse convite não existe');
+    if (dono.id === player.id) return err(c, 400, 'esse convite é seu');
+    if (!(await amizade(c.env.DB, player.id, dono.id))) {
+      if ((await contarAmizades(c.env.DB, player.id)) >= MAX_AMIGOS) return err(c, 409, `você já tem ${MAX_AMIGOS} amigos e pedidos; remova algum antes`);
+      if ((await contarAmizades(c.env.DB, dono.id)) >= MAX_AMIGOS) return err(c, 409, `${dono.nickname} já está com a lista de amigos cheia`);
+    }
+    await amizadeDireta(c.env.DB, player.id, dono.id, deps.now().getTime());
+    return c.json({ nickname: dono.nickname, status: 'accepted' });
   });
 
   /** Chama um amigo para a sala 1x1 que o jogador acabou de criar. Só entre amigos aceitos. */
