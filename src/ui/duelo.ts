@@ -61,10 +61,66 @@ export function vidaHtml(
 }
 
 /** "0:18": o relógio do placar. */
-const relogio = (ms: number) => {
+export const relogio = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
+
+/** Um lado do placar novo: quem é, a liga (undefined = sem emblema), a foto e se caiu a conexão. */
+export interface LadoPlacar {
+  nome: string;
+  liga?: number | null;
+  avatar?: string | null;
+  offline?: boolean;
+}
+
+/**
+ * O placar do duelo, no estilo das transmissões (a partida e a tela de assistir usam o mesmo): cada lado
+ * é um painel com foto, emblema, nick e a vida; a cor do painel É a vida (esvazia do centro para fora).
+ * No meio, a rodada e o relógio (`[data-du-rel]`, atualizado por quem desenha). Embaixo, o multiplicador
+ * atual e o que cada um está fazendo (`[data-du-st]`), com `meio` entre os dois (o botão de som).
+ * `ultima` = rodada fechada sendo mostrada; `encerrada` = partida acabada (sem relógio nem "pensando…").
+ */
+export function placarDueloHtml(
+  g: DueloView,
+  ultima: DueloRodada | null,
+  o: { me: LadoPlacar; opp: LadoPlacar; meio?: string; encerrada?: boolean },
+): string {
+  const st = (quem: 'me' | 'opp') => {
+    if (o.encerrada) return { status: '', statusClass: '' };
+    if (o[quem].offline) return { status: 'desconectado', statusClass: 'du-st-off' };
+    // Com a rodada aberta, quem já palpitou; fechada, os pontos de cada um.
+    if (ultima) return { status: `${formatPoints(quem === 'me' ? ultima.pontos : ultima.opp.pontos)} pts<span class="sb-so-pc"> na rodada</span>`, statusClass: ultima.alvo && ultima.alvo !== quem ? 'du-st-ok' : '' };
+    const ja = quem === 'me' ? g.atual?.euPalpitei : g.atual?.oppPalpitou;
+    return ja ? { status: '✓ já palpitou', statusClass: 'du-st-ok' } : { status: 'pensando…', statusClass: '' };
+  };
+  const lado = (quem: 'me' | 'opp') => {
+    const { nome, liga, avatar } = o[quem];
+    const vida = g.vida[quem];
+    const frac = g.vidaMax > 0 ? vida / g.vidaMax : 0;
+    const golpe = ultima && ultima.alvo === quem ? ultima.dano : 0;
+    return `<div class="sb-lado ${quem === 'me' ? 'du-me' : 'du-opp'}${vida <= 0 ? ' du-zerou' : ''}${golpe ? ' du-golpe' : ''}${frac <= 0.25 ? ' du-baixa' : ''}">
+        <span class="du-vida-barra" role="meter" aria-valuemin="0" aria-valuemax="${g.vidaMax}" aria-valuenow="${vida}" aria-label="Vida de ${esc(nome)}"><span style="width:${pct(vida, g.vidaMax)}%"></span></span>
+        <span class="sb-ret">${avatarHtml(avatar, nome, 'sb-foto')}${liga !== undefined ? emblemaHtml(liga, 'sb-emb') : ''}</span>
+        <span class="sb-info"><span class="sb-quem"><span class="sb-nick">${esc(nome)}</span></span>
+        <b class="du-vida-num">${golpe ? `<small class="du-dano">−${formatPoints(golpe)}</small> ` : ''}<span>${formatPoints(vida)}</span></b></span>
+      </div>`;
+  };
+  // Embaixo de cada painel: o multiplicador atual de cada um e o que ele está fazendo.
+  const peHtml = (quem: 'me' | 'opp') => {
+    const s = st(quem);
+    const mult = g.mult[quem];
+    const seq = g.sequencia[quem];
+    return `<span class="sb-pe sb-pe-${quem}"><span class="sb-mult${mult > 1 ? ' sb-mult-on' : ''}" title="Multiplicador do dano de ${esc(o[quem].nome)} agora${seq > 1 ? ` (${seq} rodadas seguidas vencidas)` : ''}. Dano = diferença de pontos (ou de distância em px, se for maior) × multiplicador. Cresce com rodadas seguidas vencidas e nas rodadas finais.">${fmtMult(mult)}</span>
+        <span class="du-vida-st ${s.statusClass}" data-du-st="${quem}">${s.status}</span></span>`;
+  };
+  return `<div class="sb">
+      ${lado('me')}
+      <div class="sb-meio"><span class="sb-rod">${o.encerrada ? 'Fim' : `Rodada ${g.round + 1}`}</span><b class="sb-tempo" data-du-rel>${ultima || o.encerrada ? '' : relogio(g.roundEnd - Date.now())}</b></div>
+      ${lado('opp')}
+    </div>
+    ${o.encerrada ? '' : `<p class="sb-sub">${peHtml('me')}${o.meio ?? '<span></span>'}${peHtml('opp')}</p>`}`;
+}
 
 const distTexto = (r: Pick<DueloRodada, 'dist' | 'mapaErrado' | 'palpite'>) =>
   r.mapaErrado ? `mapa errado (${esc(mapaDe(r.mapaErrado).nome)})` : r.dist === null ? 'sem palpite' : `a ${r.dist} px`;
@@ -210,48 +266,12 @@ export function criarDuelo(h: DueloHost) {
     return `${g.round}|${g.revealUntil !== null}|${g.atual?.euPalpitei ? 1 : 0}|${mapaEscolhido}`;
   }
 
-  /**
-   * O placar, no estilo das transmissões: cada lado é um painel com foto, emblema, nick e a vida; a cor do painel É a vida (esvazia do centro para fora). No meio, a rodada e o relógio.
-   */
-  function placar(g: DueloView, ultima: DueloRodada | null): string {
-    const st = (quem: 'me' | 'opp') => {
-      if (quem === 'opp' && h.oppOnline?.() === false) return { status: 'desconectado', statusClass: 'du-st-off' };
-      // Com a rodada aberta, quem já palpitou; fechada, os pontos de cada um.
-      if (ultima) return { status: `${formatPoints(quem === 'me' ? ultima.pontos : ultima.opp.pontos)} pts<span class="sb-so-pc"> na rodada</span>`, statusClass: ultima.alvo && ultima.alvo !== quem ? 'du-st-ok' : '' };
-      const ja = quem === 'me' ? g.atual?.euPalpitei : g.atual?.oppPalpitou;
-      return ja ? { status: '✓ já palpitou', statusClass: 'du-st-ok' } : { status: 'pensando…', statusClass: '' };
-    };
-    const lado = (quem: 'me' | 'opp') => {
-      const nome = quem === 'me' ? h.meName() : h.oppName();
-      const vida = g.vida[quem];
-      const frac = g.vidaMax > 0 ? vida / g.vidaMax : 0;
-      const golpe = ultima && ultima.alvo === quem ? ultima.dano : 0;
-      const liga = h.ligaDe?.(quem);
-      return `<div class="sb-lado ${quem === 'me' ? 'du-me' : 'du-opp'}${vida <= 0 ? ' du-zerou' : ''}${golpe ? ' du-golpe' : ''}${frac <= 0.25 ? ' du-baixa' : ''}">
-          <span class="du-vida-barra" role="meter" aria-valuemin="0" aria-valuemax="${g.vidaMax}" aria-valuenow="${vida}" aria-label="Vida de ${esc(nome)}"><span style="width:${pct(vida, g.vidaMax)}%"></span></span>
-          <span class="sb-ret">${avatarHtml(h.avatarDe?.(quem), nome, 'sb-foto')}${liga !== undefined ? emblemaHtml(liga, 'sb-emb') : ''}</span>
-          <span class="sb-info"><span class="sb-quem"><span class="sb-nick">${esc(nome)}</span></span>
-          <b class="du-vida-num">${golpe ? `<small class="du-dano">−${formatPoints(golpe)}</small> ` : ''}<span>${formatPoints(vida)}</span></b></span>
-        </div>`;
-    };
-    // Embaixo de cada painel: o multiplicador atual de cada um e o que ele está fazendo.
-    const peHtml = (quem: 'me' | 'opp') => {
-      const s = st(quem);
-      const nome = quem === 'me' ? h.meName() : h.oppName();
-      const mult = g.mult[quem];
-      const seq = g.sequencia[quem];
-      return `<span class="sb-pe sb-pe-${quem}"><span class="sb-mult${mult > 1 ? ' sb-mult-on' : ''}" title="Multiplicador do dano de ${esc(nome)} agora${seq > 1 ? ` (${seq} rodadas seguidas vencidas)` : ''}. Dano = diferença de pontos (ou de distância em px, se for maior) × multiplicador. Cresce com rodadas seguidas vencidas e nas rodadas finais.">${fmtMult(mult)}</span>
-          <span class="du-vida-st ${s.statusClass}" data-du-st="${quem}">${s.status}</span></span>`;
-    };
-    return `<div class="sb">
-        ${lado('me')}
-        <div class="sb-meio"><span class="sb-rod">Rodada ${g.round + 1}</span><b class="sb-tempo" data-du-rel>${ultima ? '' : relogio(g.roundEnd - Date.now())}</b></div>
-        ${lado('opp')}
-      </div>
-      <p class="sb-sub">${peHtml('me')}
-        <button type="button" class="du-som" data-du-som title="Som da partida: clique para trocar entre som e música, só efeitos e mudo">${ROTULO_SOM[modoSom()]}</button>
-        ${peHtml('opp')}</p>`;
-  }
+  const placar = (g: DueloView, ultima: DueloRodada | null) =>
+    placarDueloHtml(g, ultima, {
+      me: { nome: h.meName(), liga: h.ligaDe?.('me'), avatar: h.avatarDe?.('me') },
+      opp: { nome: h.oppName(), liga: h.ligaDe?.('opp'), avatar: h.avatarDe?.('opp'), offline: h.oppOnline?.() === false },
+      meio: `<button type="button" class="du-som" data-du-som title="Som da partida: clique para trocar entre som e música, só efeitos e mudo">${ROTULO_SOM[modoSom()]}</button>`,
+    });
 
   function html(g: DueloView): string {
     novaRodada(g);

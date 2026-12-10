@@ -1,10 +1,10 @@
-import { RODADA_DUELO_MS, fmtMult, type DueloRodada, type DueloView } from '../game/duelo';
+import { APRESSA_MS, RODADA_DUELO_MS, fmtMult, type DueloRodada, type DueloView } from '../game/duelo';
 import { REGRAS_DUELO, nomeExibido } from '../game/mapas';
 import { formatPoints } from '../game/scoring';
 import { getAccount, onlineEnabled } from '../online/api';
 import { watchRoom, type RoomView } from '../online/live';
 import { hrefPerfil } from '../online/ranked';
-import { vidaHtml } from './duelo';
+import { placarDueloHtml, relogio as relogioTxt } from './duelo';
 import { esc } from './html';
 import { mapaDe, pistaHtml, pistaInteira, urlAsset } from './mapas';
 import { minimapaHtml, montarMinimapa, type Marca, type Minimapa } from './minimapa';
@@ -23,22 +23,15 @@ const distTexto = (r: Pick<DueloRodada, 'dist' | 'mapaErrado'>) => (r.mapaErrado
 /** Muda quando a tela precisa ser redesenhada (o relógio e o "já palpitou" são atualizados por fora). */
 export const chaveAssistir = (v: Vista) => `${v.phase}|${v.matchNo}|${v.game?.round ?? -1}|${v.game ? v.game.revealUntil !== null : ''}|${v.players.map((p) => p.connected).join()}`;
 
-/** O placar dos dois (o assento 0 à esquerda). `ultima` = rodada fechada sendo mostrada. */
-function placarHtml(v: Vista, g: DueloView, ultima: DueloRodada | null): string {
-  const [a, b] = v.players;
-  const liga = (i: number) => (v.ranked ? (v.leagues?.[i] ?? null) : undefined);
-  const st = (quem: 'me' | 'opp') => {
-    if (ultima) return { status: `${formatPoints(quem === 'me' ? ultima.pontos : ultima.opp.pontos)} pts na rodada`, statusClass: ultima.alvo && ultima.alvo !== quem ? 'du-st-ok' : '' };
-    const ja = quem === 'me' ? g.atual?.euPalpitei : g.atual?.oppPalpitou;
-    return ja ? { status: '✓ já palpitou', statusClass: 'du-st-ok' } : { status: 'pensando…' };
-  };
-  const golpe = (quem: 'me' | 'opp') => (ultima && ultima.alvo === quem ? ultima.dano : 0);
-  // "du-me" só pinta o lado esquerdo; o "você" do placar não aparece para quem assiste.
-  return `<div class="du-placar as-placar">
-      ${vidaHtml(a.nickname, g.vida.me, g.vidaMax, { golpe: golpe('me'), sequencia: g.sequencia.me, offline: !a.connected, liga: liga(0), ...st('me') }).replace('du-opp', 'du-me')}
-      <span class="du-vs" aria-hidden="true">VS</span>
-      ${vidaHtml(b.nickname, g.vida.opp, g.vidaMax, { golpe: golpe('opp'), sequencia: g.sequencia.opp, offline: !b.connected, liga: liga(1), ...st('opp') }).replace('data-du-st="opp"', 'data-du-st="opp2"')}
-    </div>`;
+/** O placar dos dois, o mesmo da partida (o assento 0 à esquerda). `ultima` = rodada fechada sendo mostrada. */
+function placarHtml(v: Vista, g: DueloView, ultima: DueloRodada | null, encerrada = false): string {
+  const lado = (i: number) => ({
+    nome: v.players[i].nickname,
+    liga: v.ranked ? (v.leagues?.[i] ?? null) : undefined,
+    avatar: v.avatars?.[i] ?? null,
+    offline: !v.players[i].connected,
+  });
+  return placarDueloHtml(g, ultima, { me: lado(0), opp: lado(1), encerrada });
 }
 
 export function assistirHtml(v: Vista): string {
@@ -56,7 +49,7 @@ export function assistirHtml(v: Vista): string {
           <div class="duel-line${r.opp.pontos > r.pontos ? ' won' : ''}"><span class="duel-who">${esc(b.nickname)}</span><span class="duel-ans">${distTexto(r.opp)}</span><span class="res-pts">${formatPoints(r.opp.pontos)}</span></div></li>`,
       )
       .join('');
-    return `${titulo}<div class="mapas live-mapas duelo">${placarHtml(v, g, null).replace(/pensando…/g, '')}</div>
+    return `${titulo}<div class="mapas live-mapas duelo">${placarHtml(v, g, null, true)}</div>
       <p class="as-fim">${w === null || w === undefined ? 'Deu empate.' : `🏆 <b>${esc(v.players[w].nickname)}</b> venceu.`}</p>
       ${linhas ? `<h2>Rodada a rodada</h2><ol class="res-list">${linhas}</ol>` : ''}`;
   }
@@ -67,7 +60,6 @@ export function assistirHtml(v: Vista): string {
     const golpe =
       r.alvo === null ? 'Empate na rodada: ninguém perde vida.' : `${esc(r.alvo === 'opp' ? a.nickname : b.nickname)} tirou <b>${formatPoints(r.dano)}</b> de vida de ${esc(r.alvo === 'opp' ? b.nickname : a.nickname)} <small>(${fmtMult(r.mult)})</small>`;
     return `${titulo}<div class="mapas live-mapas duelo">${placarHtml(v, g, r)}
-      <p class="mp-status"><span>Rodada <b>${g.round + 1}</b> de até ${g.total}</span></p>
       <div class="mp-jogo"><div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}</div>
         <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
           <div class="mp-acoes"><div class="mp-revela du-revela" role="status">
@@ -80,9 +72,8 @@ export function assistirHtml(v: Vista): string {
   }
   const at = g.atual;
   return `${titulo}<div class="mapas live-mapas duelo">${placarHtml(v, g, null)}
-    <p class="mp-status"><span>Rodada <b>${g.round + 1}</b> de até ${g.total}</span></p>
     <div class="mp-jogo"><div class="mp-pista">${pistaHtml(at, { ...REGRAS_DUELO, nome: 'Detalhe', zoom: at.zoom }, g.sal)}
-        <div class="mp-tempo"><span class="mp-tempo-barra"><span data-as-bar></span></span><b data-as-sec></b></div></div>
+        <div class="mp-tempo"><span class="mp-tempo-barra"><span data-as-bar></span></span></div></div>
       <div class="mp-lado"><p class="mp-mapa">${at.oculto ? 'Mapa escondido: eles também precisam acertar o mapa.' : `Mapa: <b>${esc(mapaDe(at.mapa).nome)}</b>`}</p>
         <p class="as-espera muted">Os dois estão palpitando. Os palpites e o lugar certo aparecem quando a rodada fechar.</p></div></div></div>`;
 }
@@ -127,14 +118,20 @@ export function mountAssistir(main: HTMLElement, code: string): () => void {
     if (!v || !g || v.phase !== 'playing') return;
     const now = Date.now() + offset;
     const next = main.querySelector<HTMLElement>('[data-as-next]');
-    if (next && g.revealUntil !== null) next.textContent = `${Math.max(0, Math.ceil((g.revealUntil - now) / 1000))}s`;
+    const rel = main.querySelector<HTMLElement>('[data-du-rel]');
+    if (next && g.revealUntil !== null) {
+      next.textContent = `${Math.max(0, Math.ceil((g.revealUntil - now) / 1000))}s`;
+      // No placar, o relógio (apagado) conta para a próxima rodada.
+      if (rel) rel.textContent = relogioTxt(g.revealUntil - now);
+      rel?.closest('.sb-meio')?.classList.add('sb-meio-espera');
+    }
     const bar = main.querySelector<HTMLElement>('[data-as-bar]');
-    const sec = main.querySelector<HTMLElement>('[data-as-sec]');
-    if (!bar || !sec || !g.atual) return;
+    if (!bar || !rel || !g.atual || g.revealUntil !== null) return;
     const left = Math.max(0, g.roundEnd - now);
     bar.style.width = `${Math.min(100, (left / RODADA_DUELO_MS) * 100)}%`;
-    sec.textContent = `${Math.ceil(left / 1000)}s`;
-    for (const [sel, ja] of [['opp', g.atual.euPalpitei], ['opp2', g.atual.oppPalpitou]] as const) {
+    rel.textContent = relogioTxt(left);
+    rel.closest('.sb-meio')?.classList.toggle('sb-meio-fim', left < APRESSA_MS || g.atual.euPalpitei !== g.atual.oppPalpitou);
+    for (const [sel, ja] of [['me', g.atual.euPalpitei], ['opp', g.atual.oppPalpitou]] as const) {
       const el = main.querySelector<HTMLElement>(`[data-du-st="${sel}"]`);
       if (!el || el.textContent === 'desconectado') continue;
       const txt = ja ? '✓ já palpitou' : 'pensando…';
