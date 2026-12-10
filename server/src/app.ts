@@ -62,7 +62,7 @@ import { jogadorDoDiaServer, top5DoDiaServer, triviaDailyIds } from './core/dail
 import { playRoutes } from './routes/play';
 import { rankedRoutes } from './routes/ranked';
 import { friendsRoutes } from './routes/friends';
-import { contarOnline } from './ranked/friends';
+import { amizade, contarOnline } from './ranked/friends';
 import { authRoutes } from './routes/auth';
 import { hashPassword, iterationsFrom, validateEmail, validatePassword } from './core/password';
 import { closePendingRankedWeeks } from './ranked/store';
@@ -624,6 +624,22 @@ export function createApp(opts: AppOptions = {}) {
     if (!isRoomCode(code)) return err(c, 404, 'sala não encontrada');
     c.header('Cache-Control', 'no-store');
     return relay(c, await roomCall(c, code, 'info'));
+  });
+
+  /** Assistir a uma partida do Duelo de Mapas: só amigos de um dos dois jogadores (e o dono do site). */
+  app.get('/api/live/rooms/:code/watch', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'entre na sua conta para assistir');
+    const code = c.req.param('code').toUpperCase();
+    if (!isRoomCode(code)) return err(c, 404, 'sala não encontrada');
+    const r = await roomCall(c, code, 'watch');
+    c.header('Cache-Control', 'no-store');
+    if (r.status !== 200) return relay(c, r);
+    const ids = (r.data.playerIds as string[] | undefined) ?? [];
+    let pode = isStatsOwner(player.nickname) || ids.includes(player.id);
+    for (const id of ids) pode ||= (await amizade(c.env.DB, player.id, id))?.status === 'accepted';
+    if (!pode) return err(c, 403, 'só amigos dos jogadores podem assistir a esta partida');
+    return c.json(r.data.view as object);
   });
 
   /** Entra na sala (ou volta para ela com um ingresso novo, de outro aparelho). */

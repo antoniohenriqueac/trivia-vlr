@@ -112,6 +112,8 @@ export interface AmigoRow {
   /** Última batida de presença (null = nunca) e o que ele fazia. */
   seenAt: number | null;
   state: string | null;
+  /** Sala do Duelo de Mapas em que ele está jogando agora (para os amigos assistirem). */
+  room: string | null;
 }
 
 /** Todas as amizades do jogador (aceitas e pendentes), com a situação de cada amigo no competitivo. */
@@ -120,7 +122,7 @@ export async function amizadesDe(db: D1Database, id: string, week: string): Prom
     .prepare(
       `SELECT p.id AS playerId, p.nickname AS nickname, ${avatarSql('p.id')} AS avatar, r.league AS league, COALESCE(r.division, 1) AS division,
               COALESCE(r.rating, 1000) AS rating, COALESCE(r.games, 0) AS games, COALESCE(r.wins, 0) AS wins, COALESCE(e.points, 0) AS weekPoints,
-              f.status AS status, f.requested_by AS requestedBy, pr.seen_at AS seenAt, pr.state AS state
+              f.status AS status, f.requested_by AS requestedBy, pr.seen_at AS seenAt, pr.state AS state, pr.room AS room
        FROM friendships f
        JOIN players p ON p.id = CASE WHEN f.player_lo = ?1 THEN f.player_hi ELSE f.player_lo END
        LEFT JOIN ranked_players r ON r.player_id = p.id
@@ -142,10 +144,10 @@ export const PRESENCA_ONLINE_MS = 150_000;
 export const ESTADOS_PRESENCA = ['online', 'fila', 'partida'] as const;
 export type EstadoPresenca = (typeof ESTADOS_PRESENCA)[number];
 
-export async function baterPresenca(db: D1Database, id: string, state: EstadoPresenca, now: number): Promise<void> {
+export async function baterPresenca(db: D1Database, id: string, state: EstadoPresenca, now: number, room: string | null = null): Promise<void> {
   await db
-    .prepare('INSERT INTO presence (player_id, seen_at, state) VALUES (?, ?, ?) ON CONFLICT (player_id) DO UPDATE SET seen_at = excluded.seen_at, state = excluded.state')
-    .bind(id, now, state)
+    .prepare('INSERT INTO presence (player_id, seen_at, state, room) VALUES (?, ?, ?, ?) ON CONFLICT (player_id) DO UPDATE SET seen_at = excluded.seen_at, state = excluded.state, room = excluded.room')
+    .bind(id, now, state, room)
     .run();
 }
 

@@ -47,10 +47,10 @@ import { animarPista, escolhaMapaHtml, mapaDe, pistaHtml, pistaInteira, pontinho
 import { minimapaHtml, montarMinimapa } from './minimapa';
 import { ESCOLHAS_MAPAS_1X1, lerOpcoesMapas1x1, nomeExibido, regras1x1, type OpcoesMapas1x1, type Ponto, type RodadaRevelada } from '../game/mapas';
 import { answersTable, copyLinkRow, esc, shareOrCopy, tierBadge, wireCopyLink } from './html';
-import { setEstadoPresenca } from './amigos-barra';
 import { bandeira, linhaHtml, resumoJogador } from './jogador';
 import { nickForm, wireNickForm } from './ranking';
 import { getRankedMe, type RankedMe } from '../online/ranked';
+import { setEstadoPresenca } from './amigos-barra';
 import { montarSubida } from './ranked-fx';
 
 /**
@@ -448,6 +448,10 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
 
   function onState(next: RoomView) {
     v = next;
+    // Para os amigos: "em partida" só com a partida ao vivo rolando (não na espera nem no resultado).
+    // No Duelo de Mapas vai também a sala, para o botão de assistir.
+    const rolando = next.kind !== 'link' && (next.phase === 'playing' || next.phase === 'ready');
+    setEstadoPresenca(rolando ? 'partida' : 'online', rolando && next.mode === 'duelo' ? code : null);
     render();
   }
 
@@ -519,8 +523,6 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     root.dataset.kind = v.kind;
     root.dataset.phase = v.phase;
     if (status === 'online') connEl.textContent = v.kind === 'link' ? 'conectado' : 'ao vivo';
-    // Para os amigos: "em partida" só com a partida ao vivo rolando (não na espera nem no resultado).
-    setEstadoPresenca(v.kind !== 'link' && (v.phase === 'ready' || v.phase === 'playing') ? 'partida' : 'online');
     vsEl.innerHTML = vsHtml();
     draw(false);
   }

@@ -17,6 +17,7 @@ import { ESCOLHAS_MAPAS_1X1, lerOpcoesMapas1x1, type OpcoesMapas1x1 } from '../g
 import { LIVE_MODES, LIVE_MODE_EMOJI, LIVE_MODE_LABEL, createRoom, isLiveMode, rotuloModo, type LiveMode } from '../online/live';
 import { CONVITE_EVENT, copiarLinkDeConvite, linkDeConvite } from '../online/convite';
 import { avatarHtml, emblemaHtml, fmtQuando, hrefPerfil } from '../online/ranked';
+import { createDuplasRoom } from './duplas';
 import { esc } from './html';
 
 /**
@@ -34,11 +35,14 @@ const LISTA_MS = 15_000;
 const ROTULO_ESTADO: Record<EstadoPresenca, string> = { online: 'online', fila: 'na fila do competitivo', partida: 'em partida' };
 
 let estado: EstadoPresenca = 'online';
+let salaAtual: string | null = null;
 let bater: (() => void) | null = null;
 /** O que o jogador está fazendo agora (a rota e a fila do competitivo avisam). */
-export function setEstadoPresenca(e: EstadoPresenca) {
-  if (e === estado) return;
+/** `sala`: o código da sala do Duelo de Mapas em jogo (os amigos podem assistir). */
+export function setEstadoPresenca(e: EstadoPresenca, sala: string | null = null) {
+  if (e === estado && sala === salaAtual) return;
   estado = e;
+  salaAtual = sala;
   if (typeof document !== 'undefined') document.body.classList.toggle('ab-jogando', e === 'partida');
   bater?.();
 }
@@ -69,8 +73,8 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
   const convites = (l?.invites ?? [])
     .map(
       (i) => `<li class="ab-convite">${avatarHtml(i.avatar, i.nickname)}
-        <span class="ab-txt"><b>${esc(i.nickname)}</b><small>chamou você para ${esc(isLiveMode(i.mode) ? LIVE_MODE_LABEL[i.mode] : 'um 1x1')}</small></span>
-        <span class="ab-acoes"><button type="button" class="btn small primary" data-ab-entrar="${esc(i.code)}" data-ab-de="${esc(i.nickname)}">Entrar</button>
+        <span class="ab-txt"><b>${esc(i.nickname)}</b><small>chamou você para ${esc(i.mode === 'duplas' ? 'Duplas (2v2)' : isLiveMode(i.mode) ? LIVE_MODE_LABEL[i.mode] : 'um 1x1')}</small></span>
+        <span class="ab-acoes"><button type="button" class="btn small primary" data-ab-entrar="${esc(i.code)}" data-ab-de="${esc(i.nickname)}" data-ab-modo="${i.mode === 'duplas' ? 'duplas' : '1x1'}">Entrar</button>
           <button type="button" class="ab-x" data-ab-dispensar="${esc(i.nickname)}" aria-label="Dispensar o convite de ${esc(i.nickname)}">×</button></span></li>`,
     )
     .join('');
@@ -90,13 +94,19 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
           : `<div class="ab-jogos" role="group" aria-label="Chamar ${esc(f.nickname)} para qual jogo?">${LIVE_MODES.map(
               (m) =>
                 `<button type="button" class="btn small" data-ab-jogo="${m}" data-ab-para="${esc(f.nickname)}">${LIVE_MODE_EMOJI[m]} ${esc(LIVE_MODE_LABEL[m])}${DICA_JOGO[m] ? ` <small>${esc(DICA_JOGO[m]!)}</small>` : ''}</button>`,
-            ).join('')}</div>`
+            ).join('')}<button type="button" class="btn small ab-duo" data-ab-jogo="duplas" data-ab-para="${esc(f.nickname)}">👥 Duplas (2v2), na sua dupla</button></div>`
         : '';
     return `<li class="ab-amigo${f.online ? ' ab-online' : ''}">
         <a class="ab-foto" href="${hrefPerfil(f.nickname)}" title="Ver o perfil de ${esc(f.nickname)}">${avatarHtml(f.avatar, f.nickname)}<i class="ab-ponto" aria-hidden="true"></i></a>
         <span class="ab-txt"><b>${esc(f.nickname)}</b><small>${esc(statusAmigo(f))}</small></span>
         ${f.league === null ? '' : emblemaHtml(f.league, 'ab-liga', f.division)}
-        ${f.online ? `<button type="button" class="btn small ab-chamar" data-ab-chamar="${esc(f.nickname)}" aria-expanded="${o.chamando === f.nickname}">Chamar</button>` : ''}
+        ${
+          f.online && f.state === 'partida' && f.room && /^[A-Z0-9]{6}$/.test(f.room)
+            ? `<a class="btn small ab-chamar ab-assistir" href="#/assistir/${f.room}" title="Assistir à partida de ${esc(f.nickname)}">👁 Assistir</a>`
+            : f.online
+              ? `<button type="button" class="btn small ab-chamar" data-ab-chamar="${esc(f.nickname)}" aria-expanded="${o.chamando === f.nickname}">Chamar</button>`
+              : ''
+        }
         ${menu}</li>`;
   };
   const lista = !l
@@ -211,7 +221,7 @@ export function iniciarBarraAmigos() {
 
   async function batida() {
     if (!getAccount() || document.hidden) return;
-    const r = await pingPresence(estado);
+    const r = await pingPresence(estado, salaAtual);
     if (r.ok && r.data.everyMs >= 15_000) batidaMs = r.data.everyMs;
   }
   bater = () => void batida();
@@ -268,6 +278,7 @@ export function iniciarBarraAmigos() {
       return draw();
     }
     if (d.abJogo && d.abPara) {
+      const duplas = d.abJogo === 'duplas';
       const modo = d.abJogo as LiveMode;
       // Mapas: antes de criar a sala, fotos ou callouts e o nível.
       let opts: OpcoesMapas1x1 | null = null;
@@ -281,18 +292,19 @@ export function iniciarBarraAmigos() {
       }
       barra.querySelectorAll<HTMLButtonElement>('[data-ab-jogo]').forEach((x) => (x.disabled = true));
       fb('Criando a sala…');
-      const sala = await createRoom(modo, 'live', opts);
+      // Duplas: quem cria e o primeiro a entrar ficam na mesma dupla.
+      const sala = duplas ? await createDuplasRoom() : await createRoom(modo, 'live', opts);
       if (!sala.ok) {
         draw();
         return erro(sala);
       }
-      const c = await inviteFriend(d.abPara, sala.data.code, modo);
+      const c = await inviteFriend(d.abPara, sala.data.code, duplas ? 'duplas' : modo);
       chamando = null;
       escolhendoMapas = false;
-      aviso = c.ok ? `Convite de ${esc(rotuloModo(modo, opts))} enviado para ${esc(d.abPara)}. Esperando ele entrar…` : '';
+      aviso = c.ok ? `Convite de ${esc(duplas ? 'Duplas (2v2)' : rotuloModo(modo, opts))} enviado para ${esc(d.abPara)}. Esperando ele entrar…` : '';
       draw();
       if (!c.ok) erro(c);
-      location.hash = `#/1x1/${sala.data.code}`;
+      location.hash = `#/${duplas ? 'duplas' : '1x1'}/${sala.data.code}`;
       return;
     }
     if (d.abEntrar && d.abDe) {
@@ -300,7 +312,7 @@ export function iniciarBarraAmigos() {
       void dismissInvite(d.abDe);
       if (lista) lista = { ...lista, invites: (lista.invites ?? []).filter((i) => i.nickname !== d.abDe) };
       draw();
-      location.hash = `#/1x1/${d.abEntrar}`;
+      location.hash = `#/${d.abModo === 'duplas' ? 'duplas' : '1x1'}/${d.abEntrar}`;
       return;
     }
     if (d.abDispensar) {
@@ -350,7 +362,7 @@ export function iniciarBarraAmigos() {
   /** Fechou ou saiu da página: sai do ar na hora, em vez de esperar a presença vencer. */
   const sair = () => {
     if (!chave) return;
-    void pingPresence('off', { token: chave, keepalive: true });
+    void pingPresence('off', null, { token: chave, keepalive: true });
     canal?.postMessage('saiu');
   };
   window.addEventListener('pagehide', sair);
@@ -369,7 +381,7 @@ export function iniciarBarraAmigos() {
     const agora = getAccount()?.playerId ?? null;
     if (agora === conta) return;
     // A conta que estava aqui sai do ar.
-    if (chave) void pingPresence('off', { token: chave });
+    if (chave) void pingPresence('off', null, { token: chave });
     chave = getAccount()?.token ?? null;
     conta = agora;
     lista = null;

@@ -60,6 +60,8 @@ import { iniciarBarraAmigos, setEstadoPresenca } from './ui/amigos-barra';
 import { mountConvite } from './ui/convite';
 import { resgatarPendente } from './online/convite';
 import { mountRankedPartida } from './ui/ranked-partida';
+import { mountAssistir } from './ui/assistir';
+import { mountDuplasNova, mountDuplasRoom } from './ui/duplas';
 import { mountRankedPerfil } from './ui/ranked-perfil';
 import { mountRanked } from './ui/ranked';
 import {
@@ -1150,8 +1152,9 @@ function route() {
   const isOverlay =
     a === 'overlay' || ((a === 'subathon' || a === 'streamer-vs-chat') && b === 'overlay') || (a === 'mapas' && b === 'chat' && c === 'overlay');
   document.body.classList.toggle('overlay', isOverlay);
-  // Presença para os amigos: a sala 1x1 marca "em partida" quando a partida começa; a fila do competitivo, "na fila".
-  setEstadoPresenca('online');
+  // Presença para os amigos: a sala 1x1 marca "em partida" quando a partida começa (e, no Duelo de Mapas, avisa a sala,
+  // para os amigos assistirem); a fila do competitivo, "na fila"; a sala de duplas, "em partida".
+  setEstadoPresenca(a === 'duplas' && !!b ? 'partida' : 'online');
   document.documentElement.classList.toggle('overlay', isOverlay);
   const nav = document.querySelector<HTMLElement>('.nav')!;
   nav.innerHTML = navHtml(a, b);
@@ -1200,6 +1203,15 @@ function route() {
   } else if (a === 'convite' && b && !c) {
     setTitle('Convite de amigo');
     cleanup = mountConvite(main, b.toLowerCase());
+  } else if (a === 'duplas' && !b) {
+    setTitle('Duplas (2v2)');
+    cleanup = mountDuplasNova(main);
+  } else if (a === 'duplas' && b && !c) {
+    setTitle(`Sala ${b.toUpperCase()} · Duplas`);
+    cleanup = mountDuplasRoom(main, b);
+  } else if (a === 'assistir' && /^[A-Za-z0-9]{6}$/.test(b ?? '') && !c) {
+    setTitle('Assistir partida');
+    cleanup = mountAssistir(main, b!.toUpperCase());
   } else if (a === 'perfil' && b && !c) {
     setTitle(`Perfil de ${b}`);
     cleanup = mountRankedPerfil(main, b);

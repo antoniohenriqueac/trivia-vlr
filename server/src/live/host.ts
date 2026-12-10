@@ -15,6 +15,9 @@ import {
   isLink,
   isLiveMode,
   isRoomKind,
+  isTeams,
+  seatsOf,
+  teamOf,
   linkDeadline,
   startSolo,
   join,
@@ -135,7 +138,7 @@ export class RoomHost {
   /** Grava a partida no D1 uma única vez (INSERT OR IGNORE; se falhar, o alarme tenta de novo). */
   private async persistResult(s: RoomState) {
     const r = s.result;
-    if (!r || r.saved || s.seats.length < 2) return;
+    if (!r || r.saved || s.seats.length < seatsOf(s.mode)) return;
     if (!this.p.db) {
       r.saved = true;
       return;
@@ -149,7 +152,8 @@ export class RoomHost {
           return {
             matchId: r.matchId,
             playerId: p.playerId,
-            opponentId: s.seats[1 - i].playerId,
+            // Duplas: o "oponente" gravado é o primeiro da outra dupla (o resumo traz os quatro).
+            opponentId: s.seats[isTeams(s) ? (teamOf(i) === 0 ? 2 : 0) : 1 - i].playerId,
             mode: s.ranked ? RANKED_RESULT_MODE : LIVE_RESULT_MODE[s.mode],
             date,
             outcome: o.result,
@@ -161,6 +165,7 @@ export class RoomHost {
             data: {
               kind: s.ranked ? 'ranked' : (s.kind ?? 'live'),
               seat: i,
+              ...(isTeams(s) ? { players: s.seats.map((x) => x.nickname) } : {}),
               matchNo: s.matchNo,
               startedAt: r.startedAt,
               endedAt: r.endedAt,
@@ -240,6 +245,13 @@ export class RoomHost {
           ? { played: s.solo!.map((p) => p.status === 'done'), winner: s.result?.winner ?? null, expiresAt: s.phase === 'finished' ? null : linkDeadline(s) }
           : {}),
       });
+    }
+    if (req.method === 'GET' && url.pathname === '/watch') {
+      // Espectador: vê o que o assento 0 vê (placar, a pista da rodada e as rodadas já fechadas), nunca
+      // um palpite da rodada aberta. Só o Duelo de Mapas; o Worker decide quem pode assistir.
+      if (s.mode !== 'duelo' || isLink(s) || s.seats.length < 2) return json({ error: 'só dá para assistir partidas do Duelo de Mapas' }, 409);
+      tick(s, now, this.rules);
+      return json({ playerIds: s.seats.map((p) => p.playerId), view: { ...view(s, 0, now, this.rules), spectator: true } });
     }
     if (req.method === 'POST' && url.pathname === '/join') {
       const body = (await req.json().catch(() => null)) as { player?: PlayerRef } | null;
