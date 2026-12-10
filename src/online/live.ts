@@ -21,7 +21,7 @@ export const LIVE_MODES: LiveMode[] = ['trivia', 'jogador', 'top5', 'mapas', 'du
 /** Modos de rodadas sincronizadas: só existem ao vivo (não dá para jogar por link). */
 export const LIVE_ONLY_MODES: LiveMode[] = ['duelo'];
 export const LIVE_MODE_LABEL: Record<LiveMode, string> = { trivia: 'Trivia', jogador: 'Jogador do dia', top5: 'Top 5', mapas: 'Mapas', duelo: 'Duelo de Mapas' };
-export const LIVE_MODE_EMOJI: Record<LiveMode, string> = { trivia: '🎯', jogador: '🕵️', top5: '🏆', mapas: '🗺️', duelo: '❤️‍🔥' };
+export const LIVE_MODE_EMOJI: Record<LiveMode, string> = { trivia: '🎯', jogador: '🕵️', top5: '🏆', mapas: '🗺️', duelo: '💥' };
 /** Nome do jogo da sala: "Mapas · Callouts · Difícil", "Duelo de Mapas · Só fotos" quando a sala tem opções. */
 export const rotuloModo = (mode: LiveMode, opts?: OpcoesSala | null) => {
   const m = mode === 'mapas' ? opcoesMapas(opts) : null;

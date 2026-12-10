@@ -12,6 +12,7 @@ import {
 } from '../core/leagues';
 import { PARTIDAS_COLOCACAO, RATING_INICIAL, deltaRating, ligaDaColocacao } from '../core/rating';
 import { isUniqueViolation } from '../db';
+import { FIM_TEMPORADA, FUNDADOR_ATE, PRIMEIRA_LIGA_COM_SELO, TEMPORADA_ATUAL } from '../../../src/game/temporada';
 import type { Resultado } from '../core/ranked-stats';
 
 /** Banco do ranked e das contas (D1): vínculos (Discord, Google), rating, partidas, grupos e a virada da semana. */
@@ -331,18 +332,18 @@ export async function groupRows(db: D1Database, groupId: number): Promise<GroupR
  * Classificação de uma liga inteira na semana (todos os grupos juntos): quem está na liga hoje, com os
  * pontos da semana (sem partida na semana = 0). Mesma ordem do grupo (`ordenarGrupo`), feita no SQL.
  */
-export async function leagueRows(db: D1Database, league: number, week: string, limit = 100): Promise<GroupRow[]> {
+export async function leagueRows(db: D1Database, league: number, week: string, limit = 100, division?: number): Promise<GroupRow[]> {
   const rows = await db
     .prepare(
       `SELECT r.player_id AS playerId, p.nickname AS nickname, COALESCE(e.points, 0) AS points, COALESCE(e.games, 0) AS games,
               COALESCE(e.wins, 0) AS wins, r.rating AS rating, r.division AS division, ${avatarSql('r.player_id')} AS avatar
        FROM ranked_players r JOIN players p ON p.id = r.player_id
        LEFT JOIN ranked_entries e ON e.player_id = r.player_id AND e.week = ?2
-       WHERE r.league = ?1
+       WHERE r.league = ?1 AND (?4 IS NULL OR r.division = ?4)
        ORDER BY points DESC, wins DESC, rating DESC, games ASC, r.player_id ASC
        LIMIT ?3`,
     )
-    .bind(league, week, limit)
+    .bind(league, week, limit, division ?? null)
     .all<GroupRow>();
   return rows.results.map((r) => ({ ...r, points: Number(r.points), games: Number(r.games), wins: Number(r.wins), rating: Number(r.rating) }));
 }
@@ -354,6 +355,17 @@ export async function leagueCounts(db: D1Database, ligas: number): Promise<numbe
     .all<{ league: number; n: number }>();
   const out = Array.from({ length: ligas }, () => 0);
   for (const r of rows.results) if (r.league >= 0 && r.league < ligas) out[r.league] = Number(r.n);
+  return out;
+}
+
+/** Jogadores em cada divisão de uma liga (índice 0 = divisão 1). O Radiante tem uma só. */
+export async function divisionCounts(db: D1Database, league: number, divisoes: number): Promise<number[]> {
+  const rows = await db
+    .prepare('SELECT division AS d, COUNT(*) AS n FROM ranked_players WHERE league = ? GROUP BY division')
+    .bind(league)
+    .all<{ d: number; n: number }>();
+  const out = Array.from({ length: divisoes }, () => 0);
+  for (const r of rows.results) if (r.d >= 1 && r.d <= divisoes) out[r.d - 1] = Number(r.n);
   return out;
 }
 
@@ -616,5 +628,105 @@ export async function closePendingRankedWeeks(db: D1Database, now: Date): Promis
     .all<{ week: string }>();
   const fechadas: string[] = [];
   for (const r of rows.results) if ((await closeRankedWeek(db, r.week, now.getTime())).closed) fechadas.push(r.week);
+  if (fechadas.length) await registrarPrimeiros(db, fechadas[fechadas.length - 1], now.getTime());
+  await gravarTemporada(db, now.getTime());
   return fechadas;
+}
+
+// ------------------------------------------------------------------ selos e temporada
+
+/**
+ * "1º a chegar": para cada liga de Platina para cima que ainda não tem dono, o jogador que está nela
+ * (ou acima) agora fica com ela. Empate na mesma virada: a liga e a divisão mais altas, depois o rating.
+ * Idempotente (`INSERT OR IGNORE`, uma linha por liga).
+ */
+export async function registrarPrimeiros(db: D1Database, week: string, now: number): Promise<number[]> {
+  const ja = await db.prepare('SELECT league FROM ranked_firsts').all<{ league: number }>();
+  const tem = new Set(ja.results.map((r) => Number(r.league)));
+  const novas: number[] = [];
+  for (let liga = PRIMEIRA_LIGA_COM_SELO; liga <= LIGA_MAX; liga++) {
+    if (tem.has(liga)) continue;
+    const quem = await db
+      .prepare('SELECT player_id AS id FROM ranked_players WHERE league >= ? ORDER BY league DESC, division DESC, rating DESC, player_id ASC LIMIT 1')
+      .bind(liga)
+      .first<{ id: string }>();
+    if (!quem) break; // ninguém aqui, ninguém acima
+    await db.prepare('INSERT OR IGNORE INTO ranked_firsts (league, player_id, week, at) VALUES (?, ?, ?, ?)').bind(liga, quem.id, week, now).run();
+    novas.push(liga);
+  }
+  return novas;
+}
+
+/** Quando a temporada acaba, grava o elo de todo mundo que tem liga. Idempotente. */
+export async function gravarTemporada(db: D1Database, now: number): Promise<boolean> {
+  if (now < FIM_TEMPORADA) return false;
+  if (await db.prepare('SELECT 1 AS x FROM ranked_seasons WHERE season = ? LIMIT 1').bind(TEMPORADA_ATUAL).first()) return false;
+  await db
+    .prepare(
+      `INSERT OR IGNORE INTO ranked_seasons (season, player_id, league, division, rating, at)
+       SELECT ?, player_id, league, division, rating, ? FROM ranked_players WHERE league IS NOT NULL`,
+    )
+    .bind(TEMPORADA_ATUAL, now)
+    .run();
+  return true;
+}
+
+export interface SelosJogador {
+  /** Terminou a MD3 nas primeiras semanas. */
+  fundador: boolean;
+  /** Ligas em que foi o primeiro a chegar. */
+  primeiros: number[];
+  /** Elo final de cada temporada que já acabou. */
+  temporadas: { season: number; league: number; division: number }[];
+}
+
+export async function selosDe(db: D1Database, playerId: string): Promise<SelosJogador> {
+  const [c, p, t] = await Promise.all([
+    db.prepare('SELECT placed_at AS placedAt FROM ranked_players WHERE player_id = ?').bind(playerId).first<{ placedAt: number | null }>(),
+    db.prepare('SELECT league FROM ranked_firsts WHERE player_id = ? ORDER BY league').bind(playerId).all<{ league: number }>(),
+    db.prepare('SELECT season, league, division FROM ranked_seasons WHERE player_id = ? ORDER BY season DESC').bind(playerId).all<{ season: number; league: number; division: number }>(),
+  ]);
+  return {
+    fundador: c?.placedAt != null && Number(c.placedAt) < FUNDADOR_ATE,
+    primeiros: p.results.map((r) => Number(r.league)),
+    temporadas: t.results.map((r) => ({ season: Number(r.season), league: Number(r.league), division: Number(r.division) })),
+  };
+}
+
+/** Os donos do "1º a chegar" de cada liga, da mais alta para a mais baixa. */
+export async function primeirosDasLigas(db: D1Database): Promise<{ league: number; nickname: string; avatar: string | null; at: number }[]> {
+  const r = await db
+    .prepare(`SELECT f.league AS league, p.nickname AS nickname, ${avatarSql('f.player_id')} AS avatar, f.at AS at FROM ranked_firsts f JOIN players p ON p.id = f.player_id ORDER BY f.league DESC`)
+    .all<{ league: number; nickname: string; avatar: string | null; at: number }>();
+  return r.results.map((x) => ({ ...x, league: Number(x.league), at: Number(x.at), avatar: x.avatar ?? null }));
+}
+
+/** Os que mais pontuaram na semana, em qualquer liga (a liga mais alta desempata). */
+export async function topDaSemana(db: D1Database, week: string, limit = 3) {
+  const r = await db
+    .prepare(
+      `SELECT p.nickname AS nickname, ${avatarSql('e.player_id')} AS avatar, r.league AS league, r.division AS division, e.points AS points, e.wins AS wins, e.games AS games
+       FROM ranked_entries e JOIN players p ON p.id = e.player_id JOIN ranked_players r ON r.player_id = e.player_id
+       WHERE e.week = ? AND e.points > 0 AND r.league IS NOT NULL
+       ORDER BY e.points DESC, r.league DESC, r.division DESC, e.wins DESC, e.player_id ASC LIMIT ?`,
+    )
+    .bind(week, limit)
+    .all<{ nickname: string; avatar: string | null; league: number; division: number; points: number; wins: number; games: number }>();
+  return r.results.map((x) => ({ ...x, avatar: x.avatar ?? null, league: Number(x.league), division: Number(x.division), points: Number(x.points), wins: Number(x.wins), games: Number(x.games) }));
+}
+
+/** Quem trocou de liga para cima na última virada (a semana fechada mais recente), da liga mais alta para baixo. */
+export async function subiramDeLiga(db: D1Database, limit = 6) {
+  const ultima = await db.prepare('SELECT week FROM ranked_weeks ORDER BY week DESC LIMIT 1').first<{ week: string }>();
+  if (!ultima) return { week: null as string | null, rows: [] };
+  const r = await db
+    .prepare(
+      `SELECT p.nickname AS nickname, ${avatarSql('e.player_id')} AS avatar, e.league AS de, e.new_league AS para, e.new_division AS division
+       FROM ranked_entries e JOIN players p ON p.id = e.player_id
+       WHERE e.week = ? AND e.new_league > e.league
+       ORDER BY e.new_league DESC, e.new_division DESC, e.points DESC, e.player_id ASC LIMIT ?`,
+    )
+    .bind(ultima.week, limit)
+    .all<{ nickname: string; avatar: string | null; de: number; para: number; division: number }>();
+  return { week: ultima.week, rows: r.results.map((x) => ({ ...x, avatar: x.avatar ?? null, de: Number(x.de), para: Number(x.para), division: Number(x.division) })) };
 }

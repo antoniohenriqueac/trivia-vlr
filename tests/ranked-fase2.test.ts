@@ -42,7 +42,10 @@ describe('gráfico do rating', () => {
 describe('divisões', () => {
   it('o nome leva a divisão; o Radiante e quem não tem divisão ficam só com a liga', async () => {
     const { nomeLiga, urlEmblema } = await import('../src/online/ranked');
-    expect(nomeLiga(3, 2)).toBe('Ouro 2');
+    expect(nomeLiga(3, 2)).toBe('Ouro II');
+    expect(nomeLiga(0, 1)).toBe('Ferro I');
+    expect(nomeLiga(7, 3)).toBe('Imortal III');
+    expect(nomeLiga(8, 2)).toBe('Radiante');
     expect(nomeLiga(3)).toBe('Ouro');
     expect(nomeLiga(8, 1)).toBe('Radiante');
     expect(nomeLiga(3, 9)).toBe('Ouro');

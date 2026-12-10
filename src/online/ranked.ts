@@ -13,9 +13,11 @@ export const LIGAS = ['Ferro', 'Bronze', 'Prata', 'Ouro', 'Platina', 'Diamante',
 /** Divisões de cada liga (1 = a mais baixa). O Radiante, no topo, não tem divisões. */
 export const DIVISOES = 3;
 const temDivisao = (i: number, div: number | null | undefined): div is number => i < LIGAS.length - 1 && !!div && div >= 1 && div <= DIVISOES;
-/** "Ouro" ou, com a divisão, "Ouro 2". */
+/** A divisão em algarismo romano, como no jogo (1 → "I"). */
+export const romanoDivisao = (div: number) => ['I', 'II', 'III'][div - 1] ?? String(div);
+/** "Ouro" ou, com a divisão, "Ouro II". */
 export const nomeLiga = (i: number | null | undefined, div?: number | null) =>
-  i === null || i === undefined || !LIGAS[i] ? 'Sem liga' : temDivisao(i, div) ? `${LIGAS[i]} ${div}` : LIGAS[i];
+  i === null || i === undefined || !LIGAS[i] ? 'Sem liga' : temDivisao(i, div) ? `${LIGAS[i]} ${romanoDivisao(div)}` : LIGAS[i];
 /** Classe do chip da liga (as cores vêm do cartaz: .liga-ferro … .liga-radiante). */
 export const classeLiga = (i: number) => `liga-${(LIGAS[i] ?? 'Ferro').toLowerCase()}`;
 
@@ -259,6 +261,8 @@ export interface RankedProfile {
   form: RankedOutcome[];
   streak: { current: number; best: number };
   matches: { at: number; opponent: string; outcome: RankedOutcome }[];
+  /** Ausente em servidor antigo. */
+  badges?: RankedBadges;
 }
 /** Perfil público de um jogador no competitivo. */
 export const getRankedProfile = (nick: string) => api<RankedProfile>(`/api/ranked/profile/${encodeURIComponent(nick)}`, { auth: false });
@@ -278,10 +282,36 @@ export interface LeagueBoard {
   total: number;
   /** Jogadores em cada liga (índice = liga). */
   counts: number[];
+  /** Jogadores em cada divisão desta liga (índice 0 = divisão I); ausente em servidor antigo. */
+  divCounts?: number[];
+  /** A divisão desta lista (null = a liga inteira). */
+  division?: number | null;
+  /** O primeiro a chegar nesta liga (só de Platina para cima). */
+  first?: { nickname: string; at: number } | null;
+  /** Esta liga dá o selo de "1º a chegar"? */
+  firstBadge?: boolean;
   rows: { rank: number; nickname: string; avatar?: string | null; division?: number; points: number; games: number; wins: number }[];
 }
-/** Ranking de uma liga na semana (público). */
-export const getLeagueBoard = (league: number) => api<LeagueBoard>(`/api/ranked/leaderboard?league=${league}`, { auth: false });
+/** Ranking de uma liga na semana (público); com `division`, só a lista daquela divisão. */
+export const getLeagueBoard = (league: number, division?: number) =>
+  api<LeagueBoard>(`/api/ranked/leaderboard?league=${league}${division ? `&division=${division}` : ''}`, { auth: false });
+
+/** Selos do competitivo no perfil. */
+export interface RankedBadges {
+  fundador: boolean;
+  primeiros: number[];
+  temporadas: { season: number; league: number; division: number }[];
+}
+
+export interface RankedDestaques {
+  season: { number: number; endsAt: number; ended: boolean };
+  founderUntil: number;
+  top: { nickname: string; avatar: string | null; league: number; division: number; points: number; wins: number; games: number }[];
+  promoted: { week: string | null; rows: { nickname: string; avatar: string | null; de: number; para: number; division: number }[] };
+  firsts: { league: number; nickname: string; avatar: string | null; at: number }[];
+}
+/** Destaques do competitivo (público): temporada, top da semana, quem subiu e os 1º a chegar. */
+export const getRankedDestaques = () => api<RankedDestaques>('/api/ranked/destaques', { auth: false });
 
 export async function getRankedMe() {
   const r = await api<RankedMe>('/api/ranked/me');

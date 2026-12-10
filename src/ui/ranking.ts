@@ -329,7 +329,8 @@ export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug
     }</p>
     ${tipoHtml}
     <div class="rk-filtros">${jogoHtml}${perHtml}</div>
-    <p class="fine">${esc(explain)}${tab.duel ? ' <a href="#/1x1">Desafiar alguém →</a>' : ' Só as diárias contam — modo livre, ilimitado, arquivo e categoria ficam de fora.'}</p>
+    <details class="rk-info"><summary>Como funciona este ranking</summary>
+      <p class="fine">${esc(explain)}${tab.duel ? ' <a href="#/1x1">Desafiar alguém →</a>' : ' Só as diárias contam — modo livre, ilimitado, arquivo e categoria ficam de fora.'}</p></details>
     <div data-rk-account></div>
     <div data-rk-board aria-live="polite"><p class="muted">Carregando…</p></div>
     ${tab.mode === 'mapas_daily' ? '<p class="fine">Tem também o <a href="#/mapas/semanal">🏆 Desafio semanal de mapas</a>, com ranking próprio (fora do Geral).</p>' : ''}

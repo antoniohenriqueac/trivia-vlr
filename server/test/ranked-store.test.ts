@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fimDaSemana } from '../src/core/leagues';
 import { duelStandings, insertLiveResults, insertPlayer } from '../src/db';
-import { applyRankedMatch, avatarOf, insertLink, setAvatarHidden, setLinkAvatar, closePendingRankedWeeks, closeRankedWeek, ensureEntry, entryOf, groupRows, rankedHistory, rankedOutcomes, rankedPlayer, recentSeen } from '../src/ranked/store';
+import { applyRankedMatch, avatarOf, divisionCounts, insertLink, setAvatarHidden, setLinkAvatar, closePendingRankedWeeks, closeRankedWeek, ensureEntry, entryOf, groupRows, rankedHistory, rankedOutcomes, rankedPlayer, recentSeen, gravarTemporada, leagueRows, primeirosDasLigas, registrarPrimeiros, selosDe, subiramDeLiga, topDaSemana } from '../src/ranked/store';
+import { FIM_TEMPORADA, FUNDADOR_ATE } from '../../src/game/temporada';
 import { createTestDb } from './d1-sqlite';
 
 /** Rating, md3, pontos da semana, grupos e virada — no SQLite de verdade, com as migrations reais. */
@@ -222,5 +223,102 @@ describe('histórico do jogador', () => {
     expect(h[0]).toMatchObject({ reason: null, data: null });
     expect((await rankedHistory(t.db, b)).map((r) => r.outcome)).toEqual(['draw', 'loss']);
     expect(await rankedHistory(t.db, a, 1)).toHaveLength(1);
+  });
+});
+
+describe('ranking das ligas', () => {
+  it('conta os jogadores de cada divisão da liga', async () => {
+    for (const [id, league, div] of [['a', 3, 1], ['b', 3, 2], ['c', 3, 2], ['d', 3, 3], ['e', 3, 1], ['f', 4, 1]] as const) {
+      await jogador(id);
+      t.raw.prepare('INSERT INTO ranked_players (player_id, rating, games, league, division, placed_at, updated_at) VALUES (?, 1000, 10, ?, ?, ?, ?)').run(id, league, div, T, T);
+    }
+    expect(await divisionCounts(t.db, 3, 3)).toEqual([2, 2, 1]);
+    expect(await divisionCounts(t.db, 4, 3)).toEqual([1, 0, 0]);
+    expect(await divisionCounts(t.db, 8, 1)).toEqual([0]);
+  });
+});
+
+describe('lista por divisão', () => {
+  it('leagueRows só com a divisão pedida', async () => {
+    for (const [id, div] of [['a', 1], ['b', 2], ['c', 2], ['d', 3]] as const) {
+      await jogador(id);
+      t.raw.prepare('INSERT INTO ranked_players (player_id, rating, games, league, division, placed_at, updated_at) VALUES (?, 1000, 10, 3, ?, ?, ?)').run(id, div, T, T);
+    }
+    expect((await leagueRows(t.db, 3, WEEK, 100, 2)).map((r) => r.playerId).sort()).toEqual(['b', 'c']);
+    expect((await leagueRows(t.db, 3, WEEK, 100, 3)).map((r) => r.playerId)).toEqual(['d']);
+    expect(await leagueRows(t.db, 3, WEEK)).toHaveLength(4);
+  });
+});
+
+describe('selos e temporada', () => {
+  const fim = fimDaSemana(WEEK);
+  const pôr = async (id: string, league: number, division = 1, rating = 1000, placedAt: number | null = T) => {
+    await jogador(id);
+    t.raw.prepare('INSERT INTO ranked_players (player_id, rating, games, league, division, placed_at, updated_at) VALUES (?, ?, 10, ?, ?, ?, ?)').run(id, rating, league, division, placedAt, T);
+  };
+
+  it('1º a chegar: fica com quem está na liga (ou acima) na virada; não troca depois', async () => {
+    await pôr('ouro', 3, 3);
+    expect(await registrarPrimeiros(t.db, WEEK, fim)).toEqual([]);
+    await pôr('plat', 4, 1, 1100);
+    await pôr('plat2', 4, 2, 1050);
+    expect(await registrarPrimeiros(t.db, WEEK, fim)).toEqual([4]);
+    expect((await primeirosDasLigas(t.db)).map((f) => [f.league, f.nickname])).toEqual([[4, 'plat2']]);
+    await pôr('dima', 5, 1);
+    expect(await registrarPrimeiros(t.db, '2026-12-07', fim + 1)).toEqual([5]);
+    expect((await primeirosDasLigas(t.db)).map((f) => [f.league, f.nickname])).toEqual([[5, 'dima'], [4, 'plat2']]);
+    expect((await selosDe(t.db, 'plat2')).primeiros).toEqual([4]);
+  });
+
+  it('fundador: terminou a MD3 antes do corte', async () => {
+    await pôr('cedo', 2, 1, 1000, FUNDADOR_ATE - 1);
+    await pôr('tarde', 2, 1, 1000, FUNDADOR_ATE);
+    await jogador('nunca');
+    expect((await selosDe(t.db, 'cedo')).fundador).toBe(true);
+    expect((await selosDe(t.db, 'tarde')).fundador).toBe(false);
+    expect(await selosDe(t.db, 'nunca')).toEqual({ fundador: false, primeiros: [], temporadas: [] });
+  });
+
+  it('o fim da temporada grava o elo de quem tem liga, uma vez só', async () => {
+    await pôr('a', 4, 2, 1200);
+    await jogador('sem');
+    expect(await gravarTemporada(t.db, FIM_TEMPORADA - 1)).toBe(false);
+    expect(await gravarTemporada(t.db, FIM_TEMPORADA)).toBe(true);
+    t.raw.prepare('UPDATE ranked_players SET league = 6 WHERE player_id = ?').run('a');
+    expect(await gravarTemporada(t.db, FIM_TEMPORADA + 1)).toBe(false);
+    expect((await selosDe(t.db, 'a')).temporadas).toEqual([{ season: 1, league: 4, division: 2 }]);
+    expect((await selosDe(t.db, 'sem')).temporadas).toEqual([]);
+  });
+
+  it('top da semana e quem subiu de liga na última virada', async () => {
+    for (const [id, pts] of [['x', 30], ['y', 50], ['z', 0]] as const) {
+      await pôr(id, 3, 3);
+      await ensureEntry(t.db, WEEK, id, 3);
+      t.raw.prepare('UPDATE ranked_entries SET points = ?, games = 3, wins = 1 WHERE week = ? AND player_id = ?').run(pts, WEEK, id);
+    }
+    expect((await topDaSemana(t.db, WEEK)).map((r) => r.nickname)).toEqual(['y', 'x']);
+    expect(await subiramDeLiga(t.db)).toEqual({ week: null, rows: [] });
+    t.raw.prepare('INSERT INTO ranked_weeks (week, closed_at) VALUES (?, ?)').run(WEEK, fim);
+    t.raw.prepare("UPDATE ranked_entries SET result = 'subiu', new_league = 4, new_division = 1 WHERE player_id = 'y'").run();
+    t.raw.prepare("UPDATE ranked_entries SET result = 'subiu', new_league = 3, new_division = 3 WHERE player_id = 'x'").run();
+    const s = await subiramDeLiga(t.db);
+    expect(s.week).toBe(WEEK);
+    expect(s.rows.map((r) => [r.nickname, r.de, r.para, r.division])).toEqual([['y', 3, 4, 1]]);
+  });
+
+  it('a virada já registra o 1º a chegar', async () => {
+    const ids: string[] = [];
+    for (let i = 0; i < 6; i++) {
+      const id = `g${i}`;
+      await pôr(id, 3, 3, 1000 + i);
+      await ensureEntry(t.db, WEEK, id, 3);
+      t.raw.prepare('UPDATE ranked_entries SET points = ?, games = 6, wins = 3 WHERE week = ? AND player_id = ?').run(100 - i, WEEK, id);
+      ids.push(id);
+    }
+    t.raw.prepare('INSERT INTO ranked_matches (match_id, week, player_a, player_b, winner, delta_a, delta_b, points_a, points_b, created_at) VALUES (?, ?, ?, ?, NULL, 0, 0, 0, 0, ?)').run('seed', WEEK, ids[0], ids[1], T);
+    expect(await closePendingRankedWeeks(t.db, new Date(fim))).toEqual([WEEK]);
+    const f = await primeirosDasLigas(t.db);
+    expect(f.map((x) => x.league)).toEqual([4]);
+    expect(ids).toContain(f[0].nickname);
   });
 });
