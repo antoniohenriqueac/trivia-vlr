@@ -210,6 +210,10 @@ export async function mergePlayers(db: D1Database, from: string, to: string, now
     db.prepare('UPDATE OR IGNORE results SET player_id = ?2 WHERE player_id = ?1').bind(from, to),
     db.prepare('DELETE FROM results WHERE player_id = ?').bind(from),
     db.prepare('DELETE FROM trivia_answers WHERE player_id = ?').bind(from),
+    // As amizades do apelido que deixa de existir somem com ele.
+    db.prepare('DELETE FROM friendships WHERE player_lo = ?1 OR player_hi = ?1').bind(from),
+    db.prepare('DELETE FROM presence WHERE player_id = ?').bind(from),
+    db.prepare('DELETE FROM friend_invites WHERE from_id = ?1 OR to_id = ?1').bind(from),
     db.prepare('UPDATE live_results SET player_id = ?2 WHERE player_id = ?1').bind(from, to),
     db.prepare('UPDATE live_results SET opponent_id = ?2 WHERE opponent_id = ?1').bind(from, to),
     db.prepare('UPDATE stream_sessions SET host_id = ?2 WHERE host_id = ?1').bind(from, to),

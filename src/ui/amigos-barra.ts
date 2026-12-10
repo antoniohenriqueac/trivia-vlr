@@ -1,0 +1,306 @@
+import { ACCOUNT_EVENT, getAccount, onlineEnabled } from '../online/api';
+import {
+  acceptFriend,
+  addFriend,
+  dismissInvite,
+  getFriends,
+  inviteFriend,
+  ordemDaBarra,
+  pingPresence,
+  removeFriend,
+  type EstadoPresenca,
+  type Friend,
+  type FriendsList,
+} from '../online/friends';
+import { LIVE_MODES, LIVE_MODE_EMOJI, LIVE_MODE_LABEL, createRoom, isLiveMode, type LiveMode } from '../online/live';
+import { avatarHtml, emblemaHtml, fmtQuando, hrefPerfil } from '../online/ranked';
+import { esc } from './html';
+
+/**
+ * Barra de amigos, no site todo: quem está online (e o que está fazendo), pedidos de amizade, convites
+ * para um 1x1 e o botão de chamar um amigo para jogar. Em tela larga fica aberta na lateral direita;
+ * nas menores, vira um botão no canto que abre a barra por cima. Também é ela que bate a presença
+ * do jogador enquanto o site está aberto.
+ */
+
+const CHAVE = 'triviavlr:amigos-barra';
+/** A partir desta largura a barra cabe ao lado do conteúdo e começa aberta. */
+export const LARGURA_ABERTA = 1240;
+const LISTA_MS = 15_000;
+
+const ROTULO_ESTADO: Record<EstadoPresenca, string> = { online: 'online', fila: 'na fila do competitivo', partida: 'em partida' };
+
+let estado: EstadoPresenca = 'online';
+let bater: (() => void) | null = null;
+/** O que o jogador está fazendo agora (a rota e a fila do competitivo avisam). */
+export function setEstadoPresenca(e: EstadoPresenca) {
+  if (e === estado) return;
+  estado = e;
+  if (typeof document !== 'undefined') document.body.classList.toggle('ab-jogando', e === 'partida');
+  bater?.();
+}
+
+/** Texto embaixo do apelido: o que o amigo faz agora, ou quando foi visto. */
+export function statusAmigo(f: Friend, now = Date.now()): string {
+  if (f.online) return ROTULO_ESTADO[f.state ?? 'online'] ?? 'online';
+  return f.lastSeen ? `visto ${fmtQuando(f.lastSeen, now)}` : 'offline';
+}
+
+export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; aviso?: string; meuNick: string }): string {
+  const amigos = l ? ordemDaBarra(l.friends) : [];
+  const online = amigos.filter((f) => f.online).length;
+  const convites = (l?.invites ?? [])
+    .map(
+      (i) => `<li class="ab-convite">${avatarHtml(i.avatar, i.nickname)}
+        <span class="ab-txt"><b>${esc(i.nickname)}</b><small>chamou você para ${esc(isLiveMode(i.mode) ? LIVE_MODE_LABEL[i.mode] : 'um 1x1')}</small></span>
+        <span class="ab-acoes"><button type="button" class="btn small primary" data-ab-entrar="${esc(i.code)}" data-ab-de="${esc(i.nickname)}">Entrar</button>
+          <button type="button" class="ab-x" data-ab-dispensar="${esc(i.nickname)}" aria-label="Dispensar o convite de ${esc(i.nickname)}">×</button></span></li>`,
+    )
+    .join('');
+  const pedidos = (l?.incoming ?? [])
+    .map(
+      (f) => `<li class="ab-pedido">${avatarHtml(f.avatar, f.nickname)}
+        <span class="ab-txt"><b>${esc(f.nickname)}</b><small>quer ser seu amigo</small></span>
+        <span class="ab-acoes"><button type="button" class="btn small primary" data-ab-aceitar="${esc(f.nickname)}">Aceitar</button>
+          <button type="button" class="ab-x" data-ab-recusar="${esc(f.nickname)}" aria-label="Recusar o pedido de ${esc(f.nickname)}">×</button></span></li>`,
+    )
+    .join('');
+  const linha = (f: Friend) => {
+    const menu =
+      o.chamando === f.nickname
+        ? `<div class="ab-jogos" role="group" aria-label="Chamar ${esc(f.nickname)} para qual jogo?">${LIVE_MODES.map(
+            (m) => `<button type="button" class="btn small" data-ab-jogo="${m}" data-ab-para="${esc(f.nickname)}">${LIVE_MODE_EMOJI[m]} ${esc(LIVE_MODE_LABEL[m])}</button>`,
+          ).join('')}</div>`
+        : '';
+    return `<li class="ab-amigo${f.online ? ' ab-online' : ''}">
+        <a class="ab-foto" href="${hrefPerfil(f.nickname)}" title="Ver o perfil de ${esc(f.nickname)}">${avatarHtml(f.avatar, f.nickname)}<i class="ab-ponto" aria-hidden="true"></i></a>
+        <span class="ab-txt"><b>${esc(f.nickname)}</b><small>${esc(statusAmigo(f))}</small></span>
+        ${f.league === null ? '' : emblemaHtml(f.league, 'ab-liga', f.division)}
+        ${f.online ? `<button type="button" class="btn small ab-chamar" data-ab-chamar="${esc(f.nickname)}" aria-expanded="${o.chamando === f.nickname}">Chamar</button>` : ''}
+        ${menu}</li>`;
+  };
+  const lista = !l
+    ? '<p class="ab-vazio">Carregando…</p>'
+    : amigos.length
+      ? `<ul class="ab-lista">${amigos.map(linha).join('')}</ul>`
+      : '<p class="ab-vazio">Você ainda não tem amigos aqui. Adicione pelo apelido ou mande o seu link para a galera.</p>';
+  return `<div class="ab-topo"><b>Amigos</b><span class="ab-contagem${online ? ' ab-tem' : ''}">${online} online</span>
+      <button type="button" class="ab-x" data-ab-fechar aria-label="Recolher a barra de amigos" title="Recolher">›</button></div>
+    ${convites || pedidos ? `<ul class="ab-avisos">${convites}${pedidos}</ul>` : ''}
+    ${lista}
+    <div class="ab-fim">
+      <form class="ab-form" data-ab-form><input name="nickname" type="text" minlength="3" maxlength="20" placeholder="Adicionar pelo apelido" aria-label="Apelido do amigo" autocomplete="off" autocapitalize="off" spellcheck="false" required />
+        <button class="btn small primary" type="submit" aria-label="Adicionar amigo">+</button></form>
+      <p class="ab-fb" role="status" data-ab-fb>${o.aviso ?? ''}</p>
+      <button type="button" class="btn small ab-link" data-ab-link="${esc(o.meuNick)}">Copiar meu link de amigo</button>
+    </div>`;
+}
+
+export function pilulaHtml(l: FriendsList | null): string {
+  const online = l ? l.friends.filter((f) => f.online).length : 0;
+  const avisos = (l?.invites?.length ?? 0) + (l?.incoming.length ?? 0);
+  return `<span aria-hidden="true">👥</span> Amigos${online ? ` <b class="ab-pil-on">${online}</b>` : ''}${avisos ? `<i class="ab-pil-aviso" aria-label="${avisos} aviso${avisos === 1 ? '' : 's'}">${avisos}</i>` : ''}`;
+}
+
+export function iniciarBarraAmigos() {
+  if (!onlineEnabled() || typeof document === 'undefined') return;
+  const barra = document.createElement('aside');
+  barra.id = 'amigos-barra';
+  barra.className = 'ab';
+  barra.setAttribute('aria-label', 'Amigos');
+  const pilula = document.createElement('button');
+  pilula.type = 'button';
+  pilula.className = 'ab-pilula';
+  pilula.setAttribute('aria-controls', 'amigos-barra');
+  document.body.append(barra, pilula);
+
+  let lista: FriendsList | null = null;
+  let chamando: string | null = null;
+  let aviso = '';
+  let batidaMs = 60_000;
+  let tBatida: number | undefined;
+  let tLista: number | undefined;
+  let conta = getAccount()?.playerId ?? null;
+  const vistos = new Set<string>();
+
+  const preferida = (): boolean => {
+    try {
+      const v = localStorage.getItem(CHAVE);
+      if (v === 'aberta' || v === 'fechada') return v === 'aberta';
+    } catch {
+      /* modo privado */
+    }
+    return window.innerWidth >= LARGURA_ABERTA;
+  };
+  let aberta = preferida();
+  const guardar = () => {
+    try {
+      localStorage.setItem(CHAVE, aberta ? 'aberta' : 'fechada');
+    } catch {
+      /* modo privado */
+    }
+  };
+
+  function draw() {
+    const tem = !!getAccount();
+    barra.hidden = !tem || !aberta;
+    pilula.hidden = !tem || aberta;
+    document.body.classList.toggle('ab-aberta', tem && aberta);
+    if (!tem) return;
+    pilula.innerHTML = pilulaHtml(lista);
+    pilula.setAttribute('aria-expanded', String(aberta));
+    if (!aberta) return;
+    // Não redesenha por cima de quem está digitando o apelido.
+    const digitando = document.activeElement instanceof HTMLInputElement && barra.contains(document.activeElement) ? document.activeElement.value : null;
+    barra.innerHTML = barraHtml(lista, { chamando, aviso, meuNick: getAccount()!.nickname });
+    if (digitando !== null) {
+      const inp = barra.querySelector<HTMLInputElement>('[data-ab-form] input');
+      if (inp) {
+        inp.value = digitando;
+        inp.focus();
+      }
+    }
+  }
+
+  const fb = (html: string) => {
+    aviso = html;
+    const el = barra.querySelector<HTMLElement>('[data-ab-fb]');
+    if (el) el.innerHTML = html;
+  };
+  const erro = (r: { status: number; error: string }) => fb(`<span class="bad">${esc(r.status === 0 ? 'Sem conexão agora.' : r.error.charAt(0).toUpperCase() + r.error.slice(1) + '.')}</span>`);
+
+  async function carregar() {
+    if (!getAccount()) return;
+    const r = await getFriends();
+    if (!r.ok || !getAccount()) return;
+    lista = r.data;
+    // Convite novo abre a barra, para o jogador ver.
+    const novos = (lista.invites ?? []).filter((i) => !vistos.has(`${i.nickname}:${i.code}`));
+    for (const i of lista.invites ?? []) vistos.add(`${i.nickname}:${i.code}`);
+    if (novos.length && !aberta) aberta = true;
+    if (chamando && !lista.friends.some((f) => f.nickname === chamando && f.online)) chamando = null;
+    draw();
+  }
+
+  async function batida() {
+    if (!getAccount() || document.hidden) return;
+    const r = await pingPresence(estado);
+    if (r.ok && r.data.everyMs >= 15_000) batidaMs = r.data.everyMs;
+  }
+  bater = () => void batida();
+
+  function ligar() {
+    window.clearInterval(tBatida);
+    window.clearInterval(tLista);
+    if (!getAccount() || document.hidden) return;
+    void batida();
+    void carregar();
+    tBatida = window.setInterval(() => void batida(), batidaMs);
+    tLista = window.setInterval(() => void carregar(), LISTA_MS);
+  }
+
+  pilula.addEventListener('click', () => {
+    aberta = true;
+    guardar();
+    draw();
+  });
+
+  barra.addEventListener('submit', async (e) => {
+    const form = (e.target as HTMLElement).closest<HTMLFormElement>('[data-ab-form]');
+    if (!form) return;
+    e.preventDefault();
+    const inp = form.querySelector<HTMLInputElement>('input')!;
+    const nick = inp.value.trim();
+    if (!nick) return;
+    const r = await addFriend(nick);
+    if (!r.ok) return erro(r);
+    inp.value = '';
+    inp.blur();
+    aviso = r.data.status === 'accepted' ? `Você e ${esc(r.data.nickname)} agora são amigos.` : `Pedido enviado para ${esc(r.data.nickname)}.`;
+    await carregar();
+  });
+
+  barra.addEventListener('click', async (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+    if (!b || !barra.contains(b)) return;
+    const d = b.dataset;
+    if ('abFechar' in d) {
+      aberta = false;
+      chamando = null;
+      guardar();
+      return draw();
+    }
+    if (d.abChamar) {
+      chamando = chamando === d.abChamar ? null : d.abChamar;
+      return draw();
+    }
+    if (d.abJogo && d.abPara) {
+      const modo = d.abJogo as LiveMode;
+      barra.querySelectorAll<HTMLButtonElement>('[data-ab-jogo]').forEach((x) => (x.disabled = true));
+      fb('Criando a sala…');
+      const sala = await createRoom(modo);
+      if (!sala.ok) {
+        draw();
+        return erro(sala);
+      }
+      const c = await inviteFriend(d.abPara, sala.data.code, modo);
+      chamando = null;
+      aviso = c.ok ? `Convite enviado para ${esc(d.abPara)}. Esperando ele entrar…` : '';
+      draw();
+      if (!c.ok) erro(c);
+      location.hash = `#/1x1/${sala.data.code}`;
+      return;
+    }
+    if (d.abEntrar && d.abDe) {
+      b.disabled = true;
+      void dismissInvite(d.abDe);
+      if (lista) lista = { ...lista, invites: (lista.invites ?? []).filter((i) => i.nickname !== d.abDe) };
+      draw();
+      location.hash = `#/1x1/${d.abEntrar}`;
+      return;
+    }
+    if (d.abDispensar) {
+      b.disabled = true;
+      await dismissInvite(d.abDispensar);
+      return void carregar();
+    }
+    if (d.abAceitar) {
+      b.disabled = true;
+      const r = await acceptFriend(d.abAceitar);
+      if (!r.ok) erro(r);
+      else aviso = `Você e ${esc(r.data.nickname)} agora são amigos.`;
+      return void carregar();
+    }
+    if (d.abRecusar) {
+      b.disabled = true;
+      await removeFriend(d.abRecusar);
+      return void carregar();
+    }
+    if (d.abLink !== undefined) {
+      const url = `${location.origin}${location.pathname}${hrefPerfil(d.abLink)}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        fb('Link copiado! Quem abrir cai no seu perfil, com o botão de adicionar.');
+      } catch {
+        fb(`Seu link: <a href="${esc(url)}">${esc(url)}</a>`);
+      }
+    }
+  });
+
+  document.addEventListener('visibilitychange', ligar);
+  const contaMudou = () => {
+    const agora = getAccount()?.playerId ?? null;
+    if (agora === conta) return;
+    conta = agora;
+    lista = null;
+    chamando = null;
+    aviso = '';
+    vistos.clear();
+    draw();
+    ligar();
+  };
+  window.addEventListener(ACCOUNT_EVENT, contaMudou);
+  window.addEventListener('storage', contaMudou);
+  draw();
+  ligar();
+}

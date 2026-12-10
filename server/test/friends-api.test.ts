@@ -1,0 +1,174 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { createApp } from '../src/app';
+import { MAX_AMIGOS } from '../src/ranked/friends';
+import { createTestDb } from './d1-sqlite';
+
+/** Amigos do competitivo: pedir pelo apelido, aceitar, recusar, desfazer e a lista ordenada. */
+
+let clock = Date.parse('2026-12-02T18:00:00Z');
+let db: ReturnType<typeof createTestDb>;
+let env: any;
+let ipSeq = 0;
+const app = createApp({ now: () => new Date(clock) });
+
+beforeEach(() => {
+  clock = Date.parse('2026-12-02T18:00:00Z');
+  db = createTestDb();
+  env = { DB: db.db, EXTRA_ORIGINS: '', SITE_URL: 'https://triviavlr.com.br' };
+});
+
+async function call(method: string, path: string, opts: { token?: string; body?: unknown } = {}) {
+  const headers: Record<string, string> = { 'CF-Connecting-IP': `10.3.0.${++ipSeq % 250}` };
+  if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
+  if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
+  const res = await app.request(`https://api.test${path}`, { method, headers, body: opts.body === undefined ? undefined : JSON.stringify(opts.body) }, env);
+  return { status: res.status, json: (await res.json().catch(() => null)) as any };
+}
+async function novo(nickname: string) {
+  const r = await call('POST', '/api/players', { body: { nickname } });
+  expect(r.status).toBe(201);
+  return r.json as { playerId: string; token: string; nickname: string };
+}
+const naLiga = (id: string, league: number, division: number, rating: number) =>
+  db.raw.prepare('INSERT INTO ranked_players (player_id, rating, games, wins, league, division, placed_at, updated_at) VALUES (?, ?, 10, 6, ?, ?, 1, 1)').run(id, rating, league, division);
+const nomes = (l: { nickname: string }[]) => l.map((x) => x.nickname);
+const off = { online: false, state: null, lastSeen: null };
+
+describe('amigos', () => {
+  it('pedir, ver o pedido dos dois lados, aceitar e desfazer', async () => {
+    const a = await novo('Ana Clara');
+    const b = await novo('Beto Vlr');
+    expect((await call('GET', '/api/friends')).status).toBe(401);
+    expect((await call('POST', '/api/friends', { body: { nickname: 'Beto Vlr' } })).status).toBe(401);
+    // O apelido vale sem caixa, acento ou pontuação.
+    expect((await call('POST', '/api/friends', { token: a.token, body: { nickname: 'beto vlr!' } })).json).toEqual({ nickname: 'Beto Vlr', status: 'pending' });
+    // Pedir de novo não muda nada.
+    expect((await call('POST', '/api/friends', { token: a.token, body: { nickname: 'Beto Vlr' } })).json.status).toBe('pending');
+    const la = (await call('GET', '/api/friends', { token: a.token })).json;
+    const lb = (await call('GET', '/api/friends', { token: b.token })).json;
+    expect([nomes(la.friends), nomes(la.incoming), nomes(la.outgoing)]).toEqual([[], [], ['Beto Vlr']]);
+    expect([nomes(lb.friends), nomes(lb.incoming), nomes(lb.outgoing)]).toEqual([[], ['Ana Clara'], []]);
+    // Quem pediu não aceita o próprio pedido.
+    expect((await call('POST', '/api/friends/accept', { token: a.token, body: { nickname: 'Beto Vlr' } })).status).toBe(404);
+    expect((await call('POST', '/api/friends/accept', { token: b.token, body: { nickname: 'Ana Clara' } })).json).toEqual({ nickname: 'Ana Clara', status: 'accepted' });
+    expect(nomes((await call('GET', '/api/friends', { token: a.token })).json.friends)).toEqual(['Beto Vlr']);
+    expect(nomes((await call('GET', '/api/friends', { token: b.token })).json.friends)).toEqual(['Ana Clara']);
+    expect((await call('POST', '/api/friends', { token: b.token, body: { nickname: 'Ana Clara' } })).json.status).toBe('accepted');
+    // Desfazer vale para os dois.
+    expect((await call('POST', '/api/friends/remove', { token: b.token, body: { nickname: 'Ana Clara' } })).json).toEqual({ ok: true });
+    expect((await call('GET', '/api/friends', { token: a.token })).json).toMatchObject({ friends: [], incoming: [], outgoing: [] });
+  });
+
+  it('pedidos cruzados viram amizade; recusar apaga o pedido', async () => {
+    const a = await novo('Ana Clara');
+    const b = await novo('Beto Vlr');
+    const c = await novo('Caio Vlr');
+    await call('POST', '/api/friends', { token: a.token, body: { nickname: 'Beto Vlr' } });
+    expect((await call('POST', '/api/friends', { token: b.token, body: { nickname: 'Ana Clara' } })).json.status).toBe('accepted');
+    await call('POST', '/api/friends', { token: c.token, body: { nickname: 'Ana Clara' } });
+    await call('POST', '/api/friends/remove', { token: a.token, body: { nickname: 'Caio Vlr' } });
+    expect((await call('GET', '/api/friends', { token: c.token })).json.outgoing).toEqual([]);
+    expect((await call('POST', '/api/friends/accept', { token: a.token, body: { nickname: 'Caio Vlr' } })).status).toBe(404);
+  });
+
+  it('apelido que não existe, você mesmo e corpo inválido são recusados', async () => {
+    const a = await novo('Ana Clara');
+    expect((await call('POST', '/api/friends', { token: a.token, body: { nickname: 'Ninguem' } })).status).toBe(404);
+    expect((await call('POST', '/api/friends', { token: a.token, body: {} })).status).toBe(404);
+    expect((await call('POST', '/api/friends', { token: a.token, body: { nickname: 'ana clara' } })).status).toBe(400);
+    expect((await call('POST', '/api/friends/remove', { token: a.token, body: { nickname: 'Ninguem' } })).json).toEqual({ ok: true });
+  });
+
+  it('a lista vem por liga e divisão, depois pontos da semana; o rating só de quem já o tem visível', async () => {
+    const eu = await novo('Eu Mesmo');
+    const amigos = [await novo('Prata Tres'), await novo('Ouro Um'), await novo('Sem Liga'), await novo('Ouro Dois')];
+    naLiga(amigos[0].playerId, 2, 3, 1010);
+    naLiga(amigos[1].playerId, 3, 1, 1100);
+    naLiga(amigos[3].playerId, 3, 2, 1150);
+    for (const x of amigos) {
+      await call('POST', '/api/friends', { token: eu.token, body: { nickname: x.nickname } });
+      await call('POST', '/api/friends/accept', { token: x.token, body: { nickname: 'Eu Mesmo' } });
+    }
+    const g = db.raw.prepare("INSERT INTO ranked_groups (week, league, size) VALUES ('2026-11-30', 3, 1)").run();
+    db.raw.prepare("INSERT INTO ranked_entries (week, player_id, group_id, league, points, games, wins) VALUES ('2026-11-30', ?, ?, 3, 75, 3, 3)").run(amigos[1].playerId, g.lastInsertRowid);
+    const l = (await call('GET', '/api/friends', { token: eu.token })).json;
+    expect(l.max).toBe(MAX_AMIGOS);
+    expect(l.friends).toEqual([
+      { nickname: 'Ouro Dois', avatar: null, league: 3, division: 2, rating: 1150, games: 10, wins: 6, weekPoints: 0, ...off },
+      { nickname: 'Ouro Um', avatar: null, league: 3, division: 1, rating: 1100, games: 10, wins: 6, weekPoints: 75, ...off },
+      { nickname: 'Prata Tres', avatar: null, league: 2, division: 3, rating: null, games: 10, wins: 6, weekPoints: 0, ...off },
+      { nickname: 'Sem Liga', avatar: null, league: null, division: null, rating: null, games: 0, wins: 0, weekPoints: 0, ...off },
+    ]);
+  });
+
+  it('presença: o amigo aparece online enquanto bate, com o que está fazendo; depois, visto por último', async () => {
+    const a = await novo('Ana Clara');
+    const b = await novo('Beto Vlr');
+    const c = await novo('Caio Vlr');
+    await call('POST', '/api/friends', { token: a.token, body: { nickname: 'Beto Vlr' } });
+    await call('POST', '/api/friends/accept', { token: b.token, body: { nickname: 'Ana Clara' } });
+    await call('POST', '/api/friends', { token: c.token, body: { nickname: 'Ana Clara' } });
+    expect((await call('POST', '/api/presence', { body: { state: 'online' } })).status).toBe(401);
+    // A batida diz de quanto em quanto tempo bater e quantos pedidos esperam resposta.
+    expect((await call('POST', '/api/presence', { token: a.token, body: { state: 'online' } })).json).toEqual({ everyMs: 60000, requests: 1 });
+    const amigo = async (token: string) => (await call('GET', '/api/friends', { token })).json.friends[0];
+    expect(await amigo(a.token)).toMatchObject(off);
+    const visto = clock;
+    await call('POST', '/api/presence', { token: b.token, body: { state: 'fila' } });
+    expect(await amigo(a.token)).toMatchObject({ nickname: 'Beto Vlr', online: true, state: 'fila', lastSeen: null });
+    // Estado desconhecido vira "online".
+    await call('POST', '/api/presence', { token: b.token, body: { state: 'hackeando' } });
+    expect(await amigo(a.token)).toMatchObject({ online: true, state: 'online' });
+    clock += 149_000;
+    expect((await amigo(a.token)).online).toBe(true);
+    clock += 2000;
+    expect(await amigo(a.token)).toMatchObject({ online: false, state: null, lastSeen: visto });
+    // Sair do ar na hora (fechou o site).
+    await call('POST', '/api/presence', { token: b.token, body: { state: 'partida' } });
+    expect((await amigo(a.token)).state).toBe('partida');
+    await call('POST', '/api/presence', { token: b.token, body: { state: 'off' } });
+    expect(await amigo(a.token)).toMatchObject({ online: false, lastSeen: null });
+    // Quem só pediu amizade (ainda não aceita) não vê a presença.
+    await call('POST', '/api/presence', { token: a.token, body: { state: 'online' } });
+    const lc = (await call('GET', '/api/friends', { token: c.token })).json;
+    expect(lc.outgoing[0]).not.toHaveProperty('online');
+  });
+
+  it('convite para o 1x1: só entre amigos, aparece para quem recebe, vence em 3 minutos e some ao dispensar', async () => {
+    const a = await novo('Ana Clara');
+    const b = await novo('Beto Vlr');
+    const convite = { nickname: 'Beto Vlr', code: 'ABCDEF', mode: 'duelo' };
+    expect((await call('POST', '/api/friends/invite', { body: convite })).status).toBe(401);
+    expect((await call('POST', '/api/friends/invite', { token: a.token, body: convite })).status).toBe(404); // ainda não são amigos
+    await call('POST', '/api/friends', { token: a.token, body: { nickname: 'Beto Vlr' } });
+    expect((await call('POST', '/api/friends/invite', { token: a.token, body: convite })).status).toBe(404); // pedido pendente não basta
+    await call('POST', '/api/friends/accept', { token: b.token, body: { nickname: 'Ana Clara' } });
+    for (const ruim of [{ ...convite, code: 'abc' }, { ...convite, mode: 'xadrez' }, { nickname: 'Beto Vlr' }])
+      expect((await call('POST', '/api/friends/invite', { token: a.token, body: ruim })).status).toBe(400);
+    expect((await call('POST', '/api/friends/invite', { token: a.token, body: convite })).json).toEqual({ ok: true, nickname: 'Beto Vlr' });
+    const recebidos = async () => (await call('GET', '/api/friends', { token: b.token })).json.invites;
+    expect(await recebidos()).toEqual([{ nickname: 'Ana Clara', avatar: null, code: 'ABCDEF', mode: 'duelo', at: clock, expiresAt: clock + 180_000 }]);
+    expect((await call('GET', '/api/friends', { token: a.token })).json.invites).toEqual([]);
+    // Convidar de novo troca o convite (não empilha).
+    await call('POST', '/api/friends/invite', { token: a.token, body: { ...convite, code: 'GHJKMN', mode: 'trivia' } });
+    expect((await recebidos()).map((i: any) => [i.code, i.mode])).toEqual([['GHJKMN', 'trivia']]);
+    await call('POST', '/api/friends/invite/dismiss', { token: b.token, body: { nickname: 'Ana Clara' } });
+    expect(await recebidos()).toEqual([]);
+    await call('POST', '/api/friends/invite', { token: a.token, body: convite });
+    clock += 181_000;
+    expect(await recebidos()).toEqual([]);
+  });
+
+  it('há um limite de amizades por jogador', async () => {
+    const a = await novo('Ana Clara');
+    await novo('Beto Vlr');
+    const ins = db.raw.prepare("INSERT INTO friendships (player_lo, player_hi, requested_by, status, created_at) VALUES (?, ?, ?, 'accepted', 1)");
+    for (let i = 0; i < MAX_AMIGOS; i++) {
+      const id = `zz-${String(i).padStart(3, '0')}`;
+      db.raw.prepare('INSERT INTO players (id, nickname, nickname_key, token_hash, created_at) VALUES (?, ?, ?, ?, 1)').run(id, `Bot ${i}`, `bot${i}`, `h${i}`);
+      const [lo, hi] = a.playerId < id ? [a.playerId, id] : [id, a.playerId];
+      ins.run(lo, hi, id);
+    }
+    expect((await call('POST', '/api/friends', { token: a.token, body: { nickname: 'Beto Vlr' } })).status).toBe(409);
+  });
+});

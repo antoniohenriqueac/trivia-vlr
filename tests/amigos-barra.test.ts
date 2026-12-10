@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import { ordemDaBarra, type Friend, type FriendsList } from '../src/online/friends';
+import { barraHtml, pilulaHtml, statusAmigo } from '../src/ui/amigos-barra';
+
+const f = (nickname: string, over: Partial<Friend> = {}): Friend => ({ nickname, avatar: null, league: 3, division: 1, rating: null, games: 0, wins: 0, weekPoints: 0, online: false, state: null, lastSeen: null, ...over });
+const lista = (over: Partial<FriendsList> = {}): FriendsList => ({ max: 100, friends: [], incoming: [], outgoing: [], invites: [], ...over });
+const AGORA = 1_800_000_000_000;
+
+describe('barra de amigos', () => {
+  it('ordem: online primeiro por apelido, depois quem foi visto há menos tempo', () => {
+    const o = ordemDaBarra([f('Sumido'), f('Ontem', { lastSeen: AGORA - 86_400_000 }), f('Zeca', { online: true, state: 'online' }), f('Agorinha', { lastSeen: AGORA - 60_000 }), f('Ana', { online: true, state: 'fila' })]);
+    expect(o.map((x) => x.nickname)).toEqual(['Ana', 'Zeca', 'Agorinha', 'Ontem', 'Sumido']);
+  });
+  it('status: o que o amigo faz agora, ou quando foi visto', () => {
+    expect(statusAmigo(f('a', { online: true, state: 'online' }), AGORA)).toBe('online');
+    expect(statusAmigo(f('a', { online: true, state: 'fila' }), AGORA)).toBe('na fila do competitivo');
+    expect(statusAmigo(f('a', { online: true, state: 'partida' }), AGORA)).toBe('em partida');
+    expect(statusAmigo(f('a', { lastSeen: AGORA - 3_600_000 }), AGORA)).toMatch(/^visto /);
+    expect(statusAmigo(f('a'), AGORA)).toBe('offline');
+  });
+  it('só amigo online tem o botão de chamar, e o menu de jogos abre só para quem foi escolhido', () => {
+    const l = lista({ friends: [f('On', { online: true, state: 'online' }), f('Off')] });
+    const fechado = barraHtml(l, { meuNick: 'Eu' });
+    expect(fechado).toContain('data-ab-chamar="On"');
+    expect(fechado).not.toContain('data-ab-chamar="Off"');
+    expect(fechado).not.toContain('data-ab-jogo=');
+    expect(fechado).toContain('1 online');
+    const aberto = barraHtml(l, { meuNick: 'Eu', chamando: 'On' });
+    expect(aberto).toContain('data-ab-jogo="mapas"');
+    expect(aberto).toContain('data-ab-para="On"');
+  });
+  it('mostra convites e pedidos, e escapa os apelidos', () => {
+    const l = lista({ friends: [f('<i>x', { online: true })], incoming: [f('Pedinte')], invites: [{ nickname: '"><b>y', avatar: null, code: 'ABCD', mode: 'mapas', at: AGORA, expiresAt: AGORA + 1000 }] });
+    const h = barraHtml(l, { meuNick: 'Eu' });
+    expect(h).not.toContain('<i>x');
+    expect(h).not.toContain('"><b>y');
+    expect(h).toContain('data-ab-entrar="ABCD"');
+    expect(h).toContain('data-ab-aceitar="Pedinte"');
+  });
+  it('sem amigos, convida a adicionar', () => {
+    expect(barraHtml(lista(), { meuNick: 'Eu' })).toContain('ainda não tem amigos');
+    expect(barraHtml(null, { meuNick: 'Eu' })).toContain('Carregando');
+  });
+  it('botão recolhido conta os online e os avisos', () => {
+    const p = pilulaHtml(lista({ friends: [f('a', { online: true }), f('b', { online: true }), f('c')], incoming: [f('d')], invites: [{ nickname: 'e', avatar: null, code: 'ABCD', mode: 'mapas', at: AGORA, expiresAt: AGORA + 1 }] }));
+    expect(p).toContain('<b class="ab-pil-on">2</b>');
+    expect(p).toContain('2 avisos');
+    expect(pilulaHtml(lista())).not.toContain('ab-pil');
+  });
+});

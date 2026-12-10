@@ -56,6 +56,7 @@ import { ativarCartazRanked, rankedTeaserHtml } from './ui/ranked-teaser';
 import { emblemaHtml, getRankedMe, ligaGuardada } from './online/ranked';
 import { mostrarVirada } from './ui/ranked-fx';
 import { mountRankedLigas } from './ui/ranked-ligas';
+import { iniciarBarraAmigos, setEstadoPresenca } from './ui/amigos-barra';
 import { mountRankedPartida } from './ui/ranked-partida';
 import { mountRankedPerfil } from './ui/ranked-perfil';
 import { mountRanked } from './ui/ranked';
@@ -1147,6 +1148,8 @@ function route() {
   const isOverlay =
     a === 'overlay' || ((a === 'subathon' || a === 'streamer-vs-chat') && b === 'overlay') || (a === 'mapas' && b === 'chat' && c === 'overlay');
   document.body.classList.toggle('overlay', isOverlay);
+  // Presença para os amigos: numa sala 1x1 (inclusive do competitivo), "em partida".
+  setEstadoPresenca(a === '1x1' && !!b && b !== 'novo' ? 'partida' : 'online');
   document.documentElement.classList.toggle('overlay', isOverlay);
   const nav = document.querySelector<HTMLElement>('.nav')!;
   nav.innerHTML = navHtml(a, b);
@@ -1311,6 +1314,7 @@ window.addEventListener(ACCOUNT_EVENT, drawMeChip);
 window.addEventListener('storage', drawMeChip);
 drawMeChip();
 route();
+iniciarBarraAmigos();
 // Quem joga o competitivo e abre o site pelo início depois da virada da semana vê o resultado dela
 // (em #/ranked a própria tela mostra; nas outras rotas, como overlays e partidas, nada aparece por cima).
 if (/^#?\/?$/.test(location.hash) && onlineEnabled() && ligaGuardada() !== undefined) {
