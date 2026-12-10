@@ -2606,3 +2606,25 @@ svg.rk-avatar { display: inline-block; vertical-align: middle; }
 
 /* Avatar pequeno ao lado de um apelido no meio do texto ("contra X", listas). */
 .rk-avatar.rk-mini-foto { width: 20px; height: 20px; font-size: 0.65rem; vertical-align: -5px; margin: 0 5px 0 2px; }
+
+/* Caixa de "Entrar": apelido em destaque e, embaixo, as formas de entrar numa conta que já existe. */
+.me-entrar {
+  flex: none; min-height: 36px; padding: 6px 16px; border-radius: 999px; font: inherit; font-weight: 800; font-size: 0.85rem; cursor: pointer;
+  color: #fff; background: var(--accent); border: 1px solid transparent; transition: filter 0.15s;
+}
+.me-entrar[hidden] { display: none; }
+.me-entrar:hover { filter: brightness(1.1); }
+@media (max-width: 560px) { .me-entrar { min-height: 34px; padding: 6px 12px; font-size: 0.78rem; } }
+.entrar-conta { margin-top: 14px; max-width: 460px; }
+.entrar-ou { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; color: var(--faint); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.entrar-ou::before, .entrar-ou::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.entrar-provs { display: flex; flex-wrap: wrap; gap: 8px; }
+.entrar-provs:empty { display: none; }
+.entrar-provs .btn { flex: 1 1 200px; justify-content: center; }
+.entrar-senha { margin-top: 10px; }
+.entrar-senha summary { cursor: pointer; font-weight: 700; font-size: 0.9rem; color: var(--muted); }
+.entrar-senha summary:hover { color: var(--text); }
+.entrar-senha .conta-form { margin-top: 10px; }
+.entrar-conta [data-entrar-msg]:empty { display: none; }
+.confirmar-modal.entrar-modal { width: min(460px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); overflow-y: auto; }
+.confirmar-modal.entrar-modal .fine { margin-bottom: 8px; }

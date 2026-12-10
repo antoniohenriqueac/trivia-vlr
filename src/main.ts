@@ -1305,6 +1305,9 @@ function drawMeChip() {
   if (!chip) return;
   const acc = onlineEnabled() ? getAccount() : null;
   chip.hidden = !acc;
+  // Sem conta: no lugar do botão da conta, o "Entrar".
+  const entrar = document.querySelector<HTMLButtonElement>('.me-entrar');
+  if (entrar) entrar.hidden = !!acc || !onlineEnabled();
   if (!acc) {
     chip.textContent = '';
     return;
@@ -1354,6 +1357,11 @@ function setupCreditos() {
 setupCreditos();
 window.addEventListener('hashchange', route);
 window.addEventListener(ACCOUNT_EVENT, drawMeChip);
+document.querySelector('.me-entrar')?.addEventListener('click', async () => {
+  const { abrirEntrar } = await import('./ui/entrar');
+  // Entrou: redesenha a tela aberta, para ela já aparecer com a conta.
+  if (await abrirEntrar()) route();
+});
 // Outra aba criou/esqueceu o apelido.
 window.addEventListener('storage', drawMeChip);
 drawMeChip();

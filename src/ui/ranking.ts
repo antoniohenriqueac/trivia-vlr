@@ -20,6 +20,7 @@ import {
 } from '../online/api';
 import { MODE_LABEL, type RankedMode } from '../online/payload';
 import { LIVE_MODES, LIVE_MODE_LABEL, getDuelLeaderboard, type DuelBoard, type DuelEntry, type LiveMode } from '../online/live';
+import { PROVIDER_NAME, getProviders, guardarVolta, loginWithPassword, startOAuth, type Provider } from '../online/auth';
 import { esc } from './html';
 
 /**
@@ -37,12 +38,77 @@ export function nickForm(id: string, cta: string): string {
       <button class="btn primary" type="submit">${esc(cta)}</button>
     </form>
     <p class="fine" role="status" data-rk-msg>Sem cadastro: a conta fica salva neste navegador (dá para pôr senha, Google ou Discord
-      depois, em <a href="#/conta">Minha conta</a>). Já tem conta? <a href="#/conta">Entre nela</a>.</p>`;
+      depois, em <a href="#/conta">Minha conta</a>).</p>
+    <div class="entrar-conta">
+      <p class="entrar-ou"><span>ou entre na sua conta</span></p>
+      <div class="entrar-provs" data-entrar-provs></div>
+      <details class="entrar-senha">
+        <summary>Já tenho conta (usuário e senha)</summary>
+        <form class="conta-form" data-entrar-senha>
+          <label>Usuário ou e-mail
+            <input name="login" type="text" maxlength="254" autocomplete="username" autocapitalize="off" spellcheck="false" required /></label>
+          <label>Senha
+            <input name="password" type="password" maxlength="128" autocomplete="current-password" required /></label>
+          <button class="btn" type="submit">Entrar</button>
+        </form>
+      </details>
+      <p class="fine" role="status" data-entrar-msg></p>
+      <p class="fine">Tem só a chave de acesso? <a href="#/conta">Entre com ela</a>.</p>
+    </div>`;
+}
+
+const ICONE_PROV: Record<Provider, string> = { google: 'G', discord: '💬' };
+
+/** Liga a parte "ou entre na sua conta" da caixa: Google, Discord e usuário/senha. */
+function wireEntrarConta(box: HTMLElement, onDone: () => void) {
+  const msg = box.querySelector<HTMLElement>('[data-entrar-msg]');
+  const provs = box.querySelector<HTMLElement>('[data-entrar-provs]');
+  if (provs)
+    void getProviders().then((on) => {
+      if (!provs.isConnected) return;
+      const ps = (['google', 'discord'] as Provider[]).filter((p) => on[p]);
+      provs.innerHTML = ps
+        .map((p) => `<button class="btn conta-prov conta-prov-${p}" type="button" data-entrar-prov="${p}"><span aria-hidden="true">${ICONE_PROV[p]}</span> Continuar com o ${PROVIDER_NAME[p]}</button>`)
+        .join('');
+      provs.querySelectorAll<HTMLButtonElement>('[data-entrar-prov]').forEach((b) =>
+        b.addEventListener('click', async () => {
+          const p = b.dataset.entrarProv as Provider;
+          b.disabled = true;
+          if (msg) msg.textContent = `Abrindo o ${PROVIDER_NAME[p]}…`;
+          const r = await startOAuth(p, 'conta');
+          if (!r.ok) {
+            b.disabled = false;
+            if (msg) msg.textContent = r.status === 0 ? 'Sem conexão com o servidor agora.' : 'Não deu para abrir o login agora. Tente de novo.';
+            return;
+          }
+          // A volta do login cai na página da conta; ela devolve a pessoa para cá.
+          guardarVolta(location.hash);
+          location.href = r.data.url;
+        }),
+      );
+    });
+  const form = box.querySelector<HTMLFormElement>('[data-entrar-senha]');
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(form);
+    const btn = form.querySelector('button')!;
+    btn.disabled = true;
+    if (msg) msg.textContent = 'Entrando…';
+    const r = await loginWithPassword(String(f.get('login') ?? ''), String(f.get('password') ?? ''), false);
+    btn.disabled = false;
+    if (!r.ok) {
+      if (msg) msg.textContent = r.error.charAt(0).toUpperCase() + r.error.slice(1) + (/[.!?]$/.test(r.error) ? '' : '.');
+      return;
+    }
+    await flushQueue();
+    onDone();
+  });
 }
 
 export function wireNickForm(box: HTMLElement, onDone: () => void) {
   const form = box.querySelector<HTMLFormElement>('[data-rk-nick]');
   if (!form) return;
+  wireEntrarConta(box, onDone);
   const msg = box.querySelector<HTMLElement>('[data-rk-msg]')!;
   form.addEventListener('submit', async (e) => {
     e.preventDefault();

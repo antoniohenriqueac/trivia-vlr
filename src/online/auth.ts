@@ -91,6 +91,28 @@ export async function getProviders(): Promise<Record<Provider, boolean>> {
   return provs;
 }
 
+const VOLTA_KEY = 'triviavlr:voltar';
+/** Guarda a página de onde a pessoa saiu para logar (Google/Discord), para voltar a ela depois. */
+export function guardarVolta(hash: string): void {
+  try {
+    if (hash && !/^#\/?conta(\/|$)/.test(hash)) sessionStorage.setItem(VOLTA_KEY, JSON.stringify({ hash, at: Date.now() }));
+    else sessionStorage.removeItem(VOLTA_KEY);
+  } catch {
+    /* sem sessionStorage: a pessoa fica na página da conta */
+  }
+}
+/** Lê (e apaga) a página guardada por `guardarVolta`; null se não há ou se passou de 15 minutos. */
+export function pegarVolta(): string | null {
+  try {
+    const raw = sessionStorage.getItem(VOLTA_KEY);
+    sessionStorage.removeItem(VOLTA_KEY);
+    const v = raw ? (JSON.parse(raw) as { hash?: unknown; at?: unknown }) : null;
+    return v && typeof v.hash === 'string' && v.hash.startsWith('#') && typeof v.at === 'number' && Date.now() - v.at < 15 * 60_000 ? v.hash : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Começa o login pelo provedor: devolve a URL para onde mandar o navegador. A volta cai em #/<view>/<provider>/<motivo>. */
 export const startOAuth = (p: Provider, view: 'conta' | 'ranked', photo = false) =>
   api<{ url: string }>(`/api/auth/${p}/start`, { method: 'POST', body: { view, ...(photo ? { photo: true } : {}) } });

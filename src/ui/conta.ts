@@ -15,6 +15,8 @@ import {
   PASSWORD_MIN,
   PROVIDER_NAME,
   codigoDaVolta,
+  guardarVolta,
+  pegarVolta,
   getLoginInfo,
   setAvatarCustom,
   setAvatarHidden,
@@ -167,6 +169,14 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
     });
   };
 
+  /** Quem veio logar a partir de outra tela (caixa de Entrar) volta para ela; false se não veio de lugar nenhum. */
+  const voltarParaOndeEstava = (): boolean => {
+    const h = pegarVolta();
+    if (!h) return false;
+    location.hash = h;
+    return true;
+  };
+
   const avisoHtml = () => (aviso ? `<p class="rk-aviso ${aviso.ok ? 'rk-aviso-ok' : 'rk-aviso-erro'}" role="status">${esc(aviso.text)}</p>` : '');
 
   const semApi = () => {
@@ -232,6 +242,7 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
         const msg = b.closest('.conta-bloco')?.querySelector<HTMLElement>('[data-oauth-msg]');
         b.disabled = true;
         if (msg) msg.textContent = `Abrindo o ${PROVIDER_NAME[p]}…`;
+        guardarVolta(''); // login começado aqui fica aqui
         const r = await startOAuth(p, 'conta', b.dataset.foto === '1');
         if (!alive) return;
         if (!r.ok) {
@@ -360,6 +371,7 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
       ? { ok: true, text: r.merged ? `Pronto: você entrou como ${r.account.nickname} e o histórico foi juntado.` : `Pronto: você entrou como ${r.account.nickname}.` }
       : { ok: false, text: r.error };
     if (r.ok) await flushQueue();
+    if (r.ok && voltarParaOndeEstava()) return;
     render();
   }
 
@@ -424,6 +436,7 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
       volta = null;
       aviso = { ok: true, text: `Conta criada! Da próxima vez, é só entrar com o ${nome}.` };
       await flushQueue();
+      if (voltarParaOndeEstava()) return;
       render();
     });
   }
