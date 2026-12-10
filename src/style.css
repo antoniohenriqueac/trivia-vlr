@@ -1423,7 +1423,7 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .live-cd.live-cd-zoom { animation: du-cd-fica 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
 @keyframes du-cd-fica { 0% { opacity: 0; transform: scale(0.1); filter: blur(8px); } 35% { opacity: 1; transform: scale(1.15); filter: blur(0); } 100% { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .du-fx, .du-cd { display: none; } .live-cd.live-cd-zoom { animation: none; } }
-.du-som { margin-left: 6px; padding: 2px 6px; border: 1px solid var(--line, rgba(255, 255, 255, 0.14)); border-radius: 8px; background: none; font-size: 0.85rem; line-height: 1.2; cursor: pointer; }
+.du-som { margin-left: 6px; padding: 2px 6px; border: 1px solid var(--line, rgba(255, 255, 255, 0.14)); border-radius: 8px; background: none; color: var(--muted); font: inherit; font-size: 0.72rem; line-height: 1.4; cursor: pointer; white-space: nowrap; }
 .du-som:hover { background: rgba(255, 255, 255, 0.08); }
 .du-mult b { color: var(--warn); }
 .du-aviso { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; min-height: 1.3em; }

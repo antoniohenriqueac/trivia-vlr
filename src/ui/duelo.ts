@@ -4,7 +4,7 @@ import { REGRAS_DUELO, nomeExibido, type PalpiteRede, type Ponto } from '../game
 import { formatPoints } from '../game/scoring';
 import { esc } from './html';
 import { MAPAS, mapaDe, pistaHtml, pistaInteira, urlAsset } from './mapas';
-import { alternarSom, musica, pararMusica, somLigado, tocar } from './som';
+import { ROTULO_SOM, alternarSom, modoSom, musica, pararMusica, tocar } from './som';
 import { minimapaHtml, montarMinimapa, type Marca, type Minimapa } from './minimapa';
 
 /**
@@ -207,7 +207,7 @@ export function criarDuelo(h: DueloHost) {
         <span class="du-vs" aria-hidden="true">VS</span>
         ${vidaHtml(h.oppName(), g.vida.opp, g.vidaMax, { golpe: golpe('opp'), sequencia: g.sequencia.opp, offline: h.oppOnline?.() === false, liga: h.ligaDe?.('opp'), ...st('opp') })}
       </div>
-      <p class="mp-status"><span>Rodada <b>${g.round + 1}</b> <button type="button" class="du-som" data-du-som aria-pressed="${somLigado()}" title="Som e música da partida" aria-label="Som e música da partida">${somLigado() ? '🔊' : '🔇'}</button></span>
+      <p class="mp-status"><span>Rodada <b>${g.round + 1}</b> <button type="button" class="du-som" data-du-som title="Som da partida: clique para trocar entre som e música, só efeitos e mudo">${ROTULO_SOM[modoSom()]}</button></span>
         <span class="du-mult" title="Dano = diferença de pontos (ou de distância em px, se for maior) × multiplicador. Cresce com rodadas seguidas vencidas e nas rodadas finais.">
           ${ultima ? 'Próxima rodada · se' : 'Se'} você vencer: <b>${fmtMult(g.mult.me)}</b> · se ${esc(h.oppName())} vencer: <b>${fmtMult(g.mult.opp)}</b></span></p>`;
   }
@@ -264,9 +264,7 @@ export function criarDuelo(h: DueloHost) {
   function wire(g: DueloView) {
     h.root.querySelector<HTMLButtonElement>('[data-du-som]')?.addEventListener('click', (e) => {
       const b = e.currentTarget as HTMLButtonElement;
-      const on = alternarSom();
-      b.textContent = on ? '🔊' : '🔇';
-      b.setAttribute('aria-pressed', String(on));
+      b.textContent = ROTULO_SOM[alternarSom()];
     });
     mm?.destroy();
     mm = null;
