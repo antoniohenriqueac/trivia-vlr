@@ -2347,3 +2347,13 @@ svg.rk-avatar { display: inline-block; vertical-align: middle; }
 .rd-sobe { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; color: #5ddb94; font-weight: 700; white-space: nowrap; }
 .rd-1o { font-weight: 700; white-space: nowrap; }
 .rd-convites { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 4px; text-align: center; font-size: 0.9rem; color: var(--text); }
+
+/* "Como funciona este ranking": a explicação fica fechada, abre se a pessoa quiser */
+.rk-info { margin: 10px 0 4px; }
+.rk-info summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; color: var(--muted); font-size: 0.86rem; font-weight: 600; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; }
+.rk-info summary::-webkit-details-marker { display: none; }
+.rk-info summary::before { content: 'ⓘ'; font-size: 0.95rem; }
+.rk-info summary::after { content: '▾'; font-size: 0.75rem; transition: transform 0.15s; }
+.rk-info[open] summary::after { transform: rotate(180deg); }
+.rk-info summary:hover { color: var(--text); border-color: var(--line-strong); }
+.rk-info > p { margin: 8px 0 0; }
