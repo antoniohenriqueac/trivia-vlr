@@ -35,6 +35,7 @@ import { confirmar } from './confirmar';
 import { mostrarVirada } from './ranked-fx';
 import { graficoRating } from './ranked-perfil';
 import { amigosHtml, wireAmigos } from './ranked-amigos';
+import { setEstadoPresenca } from './amigos-barra';
 import { getFriends, type FriendsList } from '../online/friends';
 
 /**
@@ -130,7 +131,10 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
 
   const sairDaFila = () => {
     window.clearTimeout(poll);
-    if (buscando) void queueLeave();
+    if (buscando) {
+      void queueLeave();
+      setEstadoPresenca('online');
+    }
     buscando = false;
   };
 
@@ -524,6 +528,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
     main.querySelector('[data-act="rk-buscar"]')?.addEventListener('click', () => {
       buscando = true;
       aviso = null;
+      setEstadoPresenca('fila');
       const desde = Date.now();
       main.querySelector<HTMLElement>('[data-rk-fila]')!.innerHTML = filaHtml();
       wireFila();

@@ -2,8 +2,29 @@ import type { Context, Hono } from 'hono';
 import type { D1Database } from '@cloudflare/workers-types';
 import { LIGA_RATING_VISIVEL, degrau, semanaDe } from '../core/leagues';
 import { nicknameKey } from '../core/nickname';
+import { isLiveMode } from '../live/engine';
+import { isRoomCode } from '../live/host';
 import type { PlayerRow } from '../db';
-import { MAX_AMIGOS, aceitarAmizade, amizadesDe, contarAmizades, pedirAmizade, removerAmizade, type AmigoRow } from '../ranked/friends';
+import {
+  ESTADOS_PRESENCA,
+  MAX_AMIGOS,
+  PRESENCA_BATIDA_MS,
+  PRESENCA_ONLINE_MS,
+  aceitarAmizade,
+  amizade,
+  amizadesDe,
+  apagarConvite,
+  baterPresenca,
+  convidar,
+  convitesPara,
+  contarAmizades,
+  pedidosRecebidos,
+  pedirAmizade,
+  removerAmizade,
+  sairDoAr,
+  type AmigoRow,
+  type EstadoPresenca,
+} from '../ranked/friends';
 
 /**
  * Amigos do competitivo:
@@ -11,6 +32,9 @@ import { MAX_AMIGOS, aceitarAmizade, amizadesDe, contarAmizades, pedirAmizade, r
  *   POST   /api/friends            { nickname }: pede amizade (se o outro já tinha pedido, vira amizade)
  *   POST   /api/friends/accept     { nickname }: aceita o pedido recebido
  *   POST   /api/friends/remove     { nickname }: desfaz a amizade, recusa ou cancela o pedido
+ *   POST   /api/friends/invite     { nickname, code, mode }: chama o amigo para a sala 1x1 que você criou
+ *   POST   /api/friends/invite/dismiss  { nickname }: some com o convite que esse amigo mandou (recusou ou já entrou)
+ *   POST   /api/presence           { state }: "estou com o site aberto" (online | fila | partida | off); só os amigos veem
  */
 
 interface FriendsEnv {
@@ -39,8 +63,8 @@ export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { pla
   const err = (c: C, status: 400 | 401 | 404 | 409 | 429, error: string) => c.json({ error }, status);
 
   /** O jogador do apelido no corpo do pedido (null se não existe). */
-  async function alvo(c: C): Promise<{ id: string; nickname: string } | null> {
-    const b = (await c.req.json().catch(() => null)) as { nickname?: unknown } | null;
+  async function alvo(c: C, corpo?: { nickname?: unknown } | null): Promise<{ id: string; nickname: string } | null> {
+    const b = corpo !== undefined ? corpo : ((await c.req.json().catch(() => null)) as { nickname?: unknown } | null);
     const key = typeof b?.nickname === 'string' ? nicknameKey(b.nickname.slice(0, 64)) : '';
     // Contas juntadas ficam com uma chave que começa com "~": não são de ninguém.
     if (!key || key.startsWith('~')) return null;
@@ -50,13 +74,21 @@ export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { pla
   app.get('/api/friends', async (c) => {
     const player = c.get('player');
     if (!player) return err(c, 401, 'token ausente ou inválido');
-    const rows = await amizadesDe(c.env.DB, player.id, semanaDe(deps.now()));
+    const [rows, convites] = await Promise.all([amizadesDe(c.env.DB, player.id, semanaDe(deps.now())), convitesPara(c.env.DB, player.id, deps.now().getTime())]);
     const nivel = (r: AmigoRow) => (r.league === null ? -1 : degrau(r.league, r.division));
+    const t = deps.now().getTime();
+    // Presença: só de amigos aceitos. Offline mostra quando foi visto por último.
+    const presenca = (r: AmigoRow) => {
+      const online = r.seenAt !== null && r.seenAt > 0 && t - r.seenAt < PRESENCA_ONLINE_MS;
+      return { online, state: online ? (r.state ?? 'online') : null, lastSeen: !online && r.seenAt && r.seenAt > 0 ? r.seenAt : null };
+    };
     const amigos = rows.filter((r) => r.status === 'accepted').sort((a, b) => nivel(b) - nivel(a) || b.weekPoints - a.weekPoints || a.nickname.localeCompare(b.nickname));
     c.header('Cache-Control', 'no-store');
     return c.json({
       max: MAX_AMIGOS,
-      friends: amigos.map(publico),
+      /** Convites para um 1x1 que ainda valem. */
+      invites: convites.map((i) => ({ nickname: i.nickname, avatar: i.avatar ?? null, code: i.code, mode: i.mode, at: i.at, expiresAt: i.expiresAt })),
+      friends: amigos.map((r) => ({ ...publico(r), ...presenca(r) })),
       incoming: rows.filter((r) => r.status === 'pending' && r.requestedBy !== player.id).map(publico),
       outgoing: rows.filter((r) => r.status === 'pending' && r.requestedBy === player.id).map(publico),
     });
@@ -80,6 +112,42 @@ export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { pla
     const outro = await alvo(c);
     if (!outro || !(await aceitarAmizade(c.env.DB, player.id, outro.id, deps.now().getTime()))) return err(c, 404, 'esse pedido de amizade não existe mais');
     return c.json({ nickname: outro.nickname, status: 'accepted' });
+  });
+
+  /** Chama um amigo para a sala 1x1 que o jogador acabou de criar. Só entre amigos aceitos. */
+  app.post('/api/friends/invite', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'token ausente ou inválido');
+    if (!(await deps.writeLimit(c, 'invite', 60, 3600))) return err(c, 429, 'muitos convites, tente mais tarde');
+    const b = (await c.req.json().catch(() => null)) as { nickname?: unknown; code?: unknown; mode?: unknown } | null;
+    const code = typeof b?.code === 'string' ? b.code.toUpperCase() : '';
+    if (!isRoomCode(code) || !isLiveMode(b?.mode)) return err(c, 400, 'convite inválido');
+    const outro = await alvo(c, b);
+    if (!outro || (await amizade(c.env.DB, player.id, outro.id))?.status !== 'accepted') return err(c, 404, 'vocês ainda não são amigos');
+    await convidar(c.env.DB, player.id, outro.id, code, b.mode, deps.now().getTime());
+    return c.json({ ok: true, nickname: outro.nickname });
+  });
+
+  app.post('/api/friends/invite/dismiss', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'token ausente ou inválido');
+    const outro = await alvo(c);
+    if (outro) await apagarConvite(c.env.DB, outro.id, player.id, deps.now().getTime());
+    return c.json({ ok: true });
+  });
+
+  /** Batida de presença. Devolve de quanto em quanto tempo bater e quantos pedidos de amizade esperam resposta. */
+  app.post('/api/presence', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'token ausente ou inválido');
+    const b = (await c.req.json().catch(() => null)) as { state?: unknown } | null;
+    if (b?.state === 'off') await sairDoAr(c.env.DB, player.id);
+    else {
+      const state = ESTADOS_PRESENCA.includes(b?.state as EstadoPresenca) ? (b!.state as EstadoPresenca) : 'online';
+      await baterPresenca(c.env.DB, player.id, state, deps.now().getTime());
+    }
+    c.header('Cache-Control', 'no-store');
+    return c.json({ everyMs: PRESENCA_BATIDA_MS, requests: await pedidosRecebidos(c.env.DB, player.id) });
   });
 
   app.post('/api/friends/remove', async (c) => {

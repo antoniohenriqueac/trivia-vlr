@@ -13,10 +13,28 @@ export interface Friend {
   wins: number;
   /** Pontos do amigo nesta semana. */
   weekPoints: number;
+  /** Presença (só de amigos aceitos): está com o site aberto agora, o que faz, e quando foi visto por último. */
+  online?: boolean;
+  state?: EstadoPresenca | null;
+  lastSeen?: number | null;
+}
+
+export type EstadoPresenca = 'online' | 'fila' | 'partida';
+
+/** Convite de um amigo para uma sala 1x1 que ele criou. */
+export interface FriendInvite {
+  nickname: string;
+  avatar: string | null;
+  code: string;
+  mode: string;
+  at: number;
+  expiresAt: number;
 }
 
 export interface FriendsList {
   max: number;
+  /** Convites para um 1x1 que ainda valem. */
+  invites?: FriendInvite[];
   /** Do nível mais alto para o mais baixo; no mesmo nível, por pontos da semana. */
   friends: Friend[];
   /** Pedidos que o jogador recebeu e ainda não respondeu. */
@@ -36,4 +54,16 @@ export const removeFriend = (nickname: string) => api<{ ok: boolean }>('/api/fri
 export function estadoAmizade(l: FriendsList, nick: string): 'amigo' | 'recebido' | 'enviado' | null {
   const tem = (xs: Friend[]) => xs.some((x) => x.nickname === nick);
   return tem(l.friends) ? 'amigo' : tem(l.incoming) ? 'recebido' : tem(l.outgoing) ? 'enviado' : null;
+}
+
+/** "Estou com o site aberto" (ou 'off' ao sair). Devolve de quanto em quanto tempo bater e quantos pedidos esperam resposta. */
+export const pingPresence = (state: EstadoPresenca | 'off') => api<{ everyMs: number; requests: number }>('/api/presence', { method: 'POST', body: { state } });
+/** Chama o amigo para a sala 1x1 `code`, que você acabou de criar. */
+export const inviteFriend = (nickname: string, code: string, mode: string) => api<{ ok: boolean }>('/api/friends/invite', { method: 'POST', body: { nickname, code, mode } });
+/** Some com o convite que esse amigo mandou (você recusou ou já entrou). */
+export const dismissInvite = (nickname: string) => api<{ ok: boolean }>('/api/friends/invite/dismiss', { method: 'POST', body: { nickname } });
+
+/** Os amigos na ordem da barra lateral: online primeiro (por apelido), depois os offline, do visto há menos tempo. */
+export function ordemDaBarra(friends: Friend[]): Friend[] {
+  return friends.slice().sort((a, b) => Number(!!b.online) - Number(!!a.online) || (a.online ? a.nickname.localeCompare(b.nickname) : (b.lastSeen ?? 0) - (a.lastSeen ?? 0) || a.nickname.localeCompare(b.nickname)));
 }

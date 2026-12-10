@@ -1990,3 +1990,65 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .rk-amigos-enviados { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin-top: 10px; }
 .rk-perfil-amigo { margin-top: 10px !important; }
 @media (max-width: 560px) { .rk-seletor { gap: 1px; padding: 3px; } .rk-seletor button { font-size: 0.7rem; padding-left: 0; padding-right: 0; letter-spacing: -0.01em; } }
+
+/* ---- Barra de amigos (site todo) ---- */
+.ab {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 15; width: 268px;
+  display: flex; flex-direction: column; gap: 10px; padding: 14px 12px 12px;
+  background: rgba(13, 16, 22, 0.97); border-left: 1px solid var(--line);
+  box-shadow: -24px 0 48px -32px rgba(0, 0, 0, 0.9); overflow-y: auto; overscroll-behavior: contain;
+}
+.ab[hidden], .ab-pilula[hidden], body.overlay .ab, body.overlay .ab-pilula { display: none !important; }
+.ab-topo { display: flex; align-items: center; gap: 8px; }
+.ab-topo b { font: 700 1rem var(--display); }
+.ab-contagem { font-size: 0.78rem; color: var(--faint); font-weight: 600; }
+.ab-contagem.ab-tem { color: var(--t-comum); }
+.ab-topo .ab-x { margin-left: auto; }
+.ab-x { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 1.15rem; line-height: 1; cursor: pointer; }
+.ab-x:hover { background: var(--surface-2); color: var(--text); }
+.ab-avisos, .ab-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.ab-avisos { gap: 6px; }
+.ab-convite, .ab-pedido { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px 8px; padding: 8px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface); }
+.ab-convite { border-color: rgba(255, 77, 94, 0.55); background: rgba(255, 77, 94, 0.08); }
+.ab-acoes { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; }
+.ab-acoes .btn { flex: 1; }
+.ab-txt { min-width: 0; display: grid; line-height: 1.25; }
+.ab-txt b { font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ab-txt small { font-size: 0.74rem; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ab-amigo { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 4px 8px; padding: 6px; border-radius: 10px; }
+.ab-amigo:hover { background: var(--surface); }
+.ab-amigo:not(.ab-online) { opacity: 0.55; }
+.ab-amigo.ab-online .ab-txt small { color: var(--t-comum); }
+.ab-foto { position: relative; display: block; line-height: 0; }
+.ab .rk-avatar { width: 32px; height: 32px; }
+.ab-ponto { position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 50%; background: var(--t-miss); border: 2px solid #0d1016; }
+.ab-online .ab-ponto { background: var(--t-comum); }
+.ab-liga { width: 22px; height: 22px; }
+.ab-chamar { min-height: 28px !important; padding: 3px 9px !important; font-size: 0.76rem !important; }
+.ab-jogos { grid-column: 1 / -1; display: grid; gap: 4px; padding: 4px 0 6px; }
+.ab-jogos .btn { justify-content: flex-start; text-align: left; }
+.ab-vazio { margin: 6px 2px; font-size: 0.84rem; color: var(--muted); }
+.ab-fim { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.ab-form { display: flex; gap: 6px; }
+.ab-form input { flex: 1; min-width: 0; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 0.84rem; }
+.ab-fb { margin: 0; min-height: 1.2em; font-size: 0.76rem; color: var(--muted); overflow-wrap: anywhere; }
+.ab-fb:empty { display: none; }
+.ab-link { width: 100%; }
+.ab-pilula {
+  position: fixed; right: 14px; bottom: 14px; z-index: 14; display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: rgba(17, 20, 27, 0.96);
+  color: var(--text); font: 700 0.86rem var(--font); cursor: pointer; box-shadow: 0 12px 28px -14px rgba(0, 0, 0, 0.9);
+}
+.ab-pilula:hover { border-color: var(--accent-2); }
+.ab-pil-on { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: rgba(93, 219, 148, 0.18); color: var(--t-comum); font-size: 0.74rem; }
+.ab-pil-aviso { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 0.72rem; font-style: normal; font-weight: 800; }
+/* Em tela larga a barra aberta empurra o site para o lado, em vez de cobrir. */
+@media (min-width: 1240px) {
+  body.ab-aberta:not(.overlay) { padding-right: 268px; }
+  body.ab-aberta:not(.overlay) .topbar { padding-left: max(16px, calc((100vw - 268px - 960px) / 2)); padding-right: max(16px, calc((100vw - 268px - 960px) / 2)); }
+  .ab { box-shadow: none; }
+}
+@media (max-width: 900px) {
+  .ab { width: min(300px, 86vw); }
+  body.ab-jogando .ab-pilula { display: none !important; }
+}
