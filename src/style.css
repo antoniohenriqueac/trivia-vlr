@@ -1417,12 +1417,14 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 @keyframes du-fx-hit { 0% { box-shadow: 0 0 0 0 rgba(255, 77, 94, 0.9), inset 0 0 0 999px rgba(255, 77, 94, 0.35); } 100% { box-shadow: 0 0 0 22px rgba(255, 77, 94, 0), inset 0 0 0 999px rgba(255, 77, 94, 0); } }
 /* Contagem por cima do jogo: o número chega de longe, cresce e some. */
 .du-cd { position: fixed; z-index: 61; top: 0; bottom: 0; left: 0; width: 100%; display: grid; place-items: center; pointer-events: none; opacity: 0; font: 800 clamp(8rem, 38vw, 20rem)/1 var(--display); color: #fff; text-shadow: 0 0 60px rgba(120, 140, 255, 0.85), 0 0 14px rgba(120, 140, 255, 0.9), 0 8px 0 rgba(0, 0, 0, 0.35); }
-.du-cd.du-cd-vai { font-size: clamp(4.5rem, 20vw, 12rem); color: var(--warn); text-shadow: 0 0 60px rgba(255, 190, 80, 0.8), 0 8px 0 rgba(0, 0, 0, 0.35); }
+.du-cd.du-cd-vai { font-size: clamp(5rem, 24vw, 14rem); color: var(--warn); text-shadow: 0 0 60px rgba(255, 190, 80, 0.8), 0 8px 0 rgba(0, 0, 0, 0.35); }
 .du-cd.du-cd-on { animation: du-cd 0.95s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
 @keyframes du-cd { 0% { opacity: 0; transform: scale(0.08); filter: blur(10px); } 30% { opacity: 1; transform: scale(1); filter: blur(0); } 70% { opacity: 1; transform: scale(1.06); } 100% { opacity: 0; transform: scale(1.5); } }
 .live-cd.live-cd-zoom { animation: du-cd-fica 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
 @keyframes du-cd-fica { 0% { opacity: 0; transform: scale(0.1); filter: blur(8px); } 35% { opacity: 1; transform: scale(1.15); filter: blur(0); } 100% { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .du-fx, .du-cd { display: none; } .live-cd.live-cd-zoom { animation: none; } }
+.du-som { margin-left: 6px; padding: 2px 6px; border: 1px solid var(--line, rgba(255, 255, 255, 0.14)); border-radius: 8px; background: none; font-size: 0.85rem; line-height: 1.2; cursor: pointer; }
+.du-som:hover { background: rgba(255, 255, 255, 0.08); }
 .du-mult b { color: var(--warn); }
 .du-aviso { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; min-height: 1.3em; }
 .du-aviso-pressa { color: var(--accent-2); font-weight: 700; }
