@@ -1,4 +1,4 @@
-import { getCameras, onlineEnabled, setCamera, type CameraFoto, type CamerasView } from '../online/api';
+import { getCameras, onlineEnabled, setCamera, setDetalhe, type CameraFoto, type CamerasView } from '../online/api';
 import type { Ponto } from '../game/mapas';
 import { esc } from './html';
 import { urlAsset } from './mapas';
@@ -10,6 +10,8 @@ import { minimapaHtml, montarMinimapa, type Minimapa } from './minimapa';
  * (a diária de hoje não muda). Com o mínimo marcado, o Diário de mapas só sorteia fotos marcadas.
  * Minimapa com zoom (o mesmo do jogo): +/−, roda do mouse, pinça; com zoom, arrastar move o mapa.
  * Atalhos: Enter = próxima pendente · ←/→ = navegar (fora do minimapa) · Delete = apagar a marcação.
+ * Foto nova que não presta (ex.: versão antiga do mapa) pode ser descartada daqui — o mesmo descarte
+ * de #/detalhes: some desta lista e sai do jogo a partir de amanhã. Dá para desfazer o último.
  */
 export function mountCamerasPage(main: HTMLElement): () => void {
   main.innerHTML = `<section class="card cam-page">
@@ -32,6 +34,8 @@ export function mountCamerasPage(main: HTMLElement): () => void {
   let msg = '';
   let mm: Minimapa | null = null;
   let salvarDepois: number | undefined;
+  /** Último descarte (para o botão Desfazer): a foto e onde ela estava na lista. */
+  let descarte: { f: CameraFoto; pos: number } | null = null;
 
   const mapaDe = (id: string) => view!.mapas.find((m) => m.id === id)!;
   const doJogo = () => view!.fotos.filter((f) => !f.nova);
@@ -57,6 +61,7 @@ export function mountCamerasPage(main: HTMLElement): () => void {
     const m = box.querySelector('[data-cam-msg]');
     if (m) m.textContent = msg;
     box.querySelector('[data-cam-apagar]')?.toggleAttribute('hidden', !f?.camera);
+    box.querySelector('[data-cam-desfazer]')?.toggleAttribute('hidden', !descarte);
   }
 
   function filtrar(manterId?: string) {
@@ -83,7 +88,9 @@ export function mountCamerasPage(main: HTMLElement): () => void {
       <span class="muted">${visiveis.length ? `foto ${i + 1} de ${visiveis.length}` : ''}</span>
     </div>`;
     if (!f) {
-      box.innerHTML = `${resumo}${filtros}<p class="lead">Nada pendente neste filtro 🎉</p>`;
+      box.innerHTML = `${resumo}${filtros}<p class="lead">Nada pendente neste filtro 🎉</p>
+        <p class="fine" role="status" data-cam-msg>${esc(msg)}</p>
+        <button class="btn" data-cam-desfazer${descarte ? '' : ' hidden'}>↩ Desfazer descarte</button>`;
       wire();
       return;
     }
@@ -106,6 +113,8 @@ export function mountCamerasPage(main: HTMLElement): () => void {
             <button class="btn" data-cam-ant${i === 0 ? ' disabled' : ''}>← Anterior</button>
             <button class="btn primary" data-cam-prox>Próxima →</button>
             <button class="btn" data-cam-apagar${f.camera ? '' : ' hidden'}>Apagar marcação</button>
+            ${f.nova ? '<button class="btn" data-cam-descartar title="Tira a foto da lista e do jogo (ex.: versão antiga do mapa)">🗑 Descartar foto</button>' : ''}
+            <button class="btn" data-cam-desfazer${descarte ? '' : ' hidden'}>↩ Desfazer descarte</button>
           </div>
         </div>
       </div>`;
@@ -140,6 +149,45 @@ export function mountCamerasPage(main: HTMLElement): () => void {
     if (!alive) return;
     msg = r.ok ? '' : `Não salvou: ${r.error}. Clique de novo para tentar outra vez.`;
     if (visiveis[i] === f) atualizarTextos();
+  }
+
+  /** Descarta a foto nova atual (some da lista; sai do jogo a partir de amanhã). */
+  async function descartar() {
+    const f = visiveis[i];
+    if (!view || !f?.nova) return;
+    flush();
+    const proximo = (visiveis[i + 1] ?? visiveis[i - 1])?.id;
+    const pos = view.fotos.indexOf(f);
+    view.fotos.splice(pos, 1);
+    descarte = { f, pos };
+    msg = `“${f.nomePt}” descartada.`;
+    filtrar(proximo);
+    const r = await setDetalhe(f.id, 0, { estado: 'descartada' });
+    if (!alive || r.ok) return;
+    // Não salvou: a foto volta para a lista.
+    if (descarte?.f === f) descarte = null;
+    if (!view.fotos.includes(f)) view.fotos.splice(Math.min(pos, view.fotos.length), 0, f);
+    msg = `Não descartou “${f.nomePt}”: ${r.error}.`;
+    filtrar(f.id);
+  }
+
+  /** Desfaz o último descarte: a foto volta para a lista (e fica pendente em #/detalhes). */
+  async function desfazer() {
+    if (!view || !descarte) return;
+    const { f, pos } = descarte;
+    descarte = null;
+    flush();
+    const r = await setDetalhe(f.id, 0, { estado: 'apagada' });
+    if (!alive) return;
+    if (!r.ok) {
+      descarte = { f, pos };
+      msg = `Não desfez: ${r.error}.`;
+      atualizarTextos();
+      return;
+    }
+    if (!view.fotos.includes(f)) view.fotos.splice(Math.min(pos, view.fotos.length), 0, f);
+    msg = '';
+    filtrar(f.id);
   }
 
   function ir(k: number) {
@@ -180,6 +228,8 @@ export function mountCamerasPage(main: HTMLElement): () => void {
     box.querySelector('[data-cam-ant]')?.addEventListener('click', () => ir(i - 1));
     box.querySelector('[data-cam-prox]')?.addEventListener('click', proxima);
     box.querySelector('[data-cam-apagar]')?.addEventListener('click', () => void salvar(visiveis[i], null));
+    box.querySelector('[data-cam-descartar]')?.addEventListener('click', () => void descartar());
+    box.querySelector('[data-cam-desfazer]')?.addEventListener('click', () => void desfazer());
   }
 
   const onKey = (e: KeyboardEvent) => {
