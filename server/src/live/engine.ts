@@ -176,6 +176,8 @@ export interface RoomState {
   rankedDeadline?: number;
   /** Ranked: liga de cada assento quando a sala foi criada (null = na colocação). */
   leagues?: (number | null)[];
+  /** Ranked: foto de cada assento quando a sala foi criada (null = sem foto). */
+  avatars?: (string | null)[];
   /** Opções do modo, escolhidas por quem criou a sala (hoje só o Mapas tem: fotos/callouts e nível). Valem também na revanche. */
   opts?: unknown;
   /** Duplas: assentos que saíram da partida em curso (desistiram ou caíram). */
@@ -262,7 +264,7 @@ export function newRoom(
 }
 
 /** Sala do ranked: a fila já traz os dois jogadores; fica esperando os dois conectarem. */
-export function newRankedRoom(code: string, mode: LiveMode, players: { playerId: string; nickname: string; ticketHash: string }[], evitar: string[], now: number, leagues?: unknown[]): RoomState {
+export function newRankedRoom(code: string, mode: LiveMode, players: { playerId: string; nickname: string; ticketHash: string }[], evitar: string[], now: number, leagues?: unknown[], avatars?: unknown[]): RoomState {
   const s = newRoom(code, mode, players[0], now);
   for (const p of players.slice(1)) join(s, p, now);
   s.ranked = true;
@@ -271,6 +273,10 @@ export function newRankedRoom(code: string, mode: LiveMode, players: { playerId:
   s.leagues = players.map((_, i) => {
     const l = leagues?.[i];
     return typeof l === 'number' && Number.isInteger(l) && l >= 0 && l <= 8 ? l : null;
+  });
+  s.avatars = players.map((_, i) => {
+    const a = avatars?.[i];
+    return typeof a === 'string' && a.length <= 600 && /^(av:|https:\/\/)/.test(a) ? a : null;
   });
   return s;
 }
@@ -617,6 +623,8 @@ export interface RoomView {
   ranked?: boolean;
   /** Ranked: liga de cada assento (null = na colocação). */
   leagues?: (number | null)[];
+  /** Ranked: foto de cada assento (null = sem foto). */
+  avatars?: (string | null)[];
   /** Opções do modo escolhidas por quem criou a sala (Mapas: fotos/callouts e nível). */
   opts?: unknown;
   /** Duplas (2v2): assentos 0 e 1 contra 2 e 3; `result.winner` é a dupla. */
@@ -660,7 +668,7 @@ export function view(s: RoomState, seat: number, now: number, rules: Registry): 
     rematch: s.rematch,
     kind: 'live',
     ...(s.opts ? { opts: s.opts } : {}),
-    ...(s.ranked ? { ranked: true, leagues: s.leagues ?? [null, null] } : {}),
+    ...(s.ranked ? { ranked: true, leagues: s.leagues ?? [null, null], avatars: s.avatars ?? [null, null] } : {}),
     // Duplas: assentos 0 e 1 contra 2 e 3; `result.winner` é a dupla (0 ou 1).
     ...(isTeams(s) ? { teams: true as const, out: (s.out ?? []).map((o) => o.seat) } : {}),
   };

@@ -1,7 +1,7 @@
 import type { D1Database, DurableObjectNamespace, DurableObjectState } from '@cloudflare/workers-types';
 import { QueueHost, type QueuePlayer } from './queue';
 import { DuoQueueHost, type DuoPlayer } from './queue-duplas';
-import { recentSeen } from './store';
+import { avatarSql, recentSeen } from './store';
 
 /**
  * Durable Object ÚNICO da fila do ranked (nome fixo "fila"). A fila vive só na memória: se o
@@ -27,17 +27,24 @@ async function leaguesOf(db: D1Database, ids: string[]): Promise<(number | null)
   return ids.map((id) => rows.results.find((r) => r.id === id)?.league ?? null);
 }
 
+/** Foto de cada um (a mesma do perfil: avatar do site ou da conta ligada; null = sem foto ou escondida). */
+async function avatarsOf(db: D1Database, ids: string[]): Promise<(string | null)[]> {
+  const rows = await Promise.all(ids.map((id) => db.prepare(`SELECT ${avatarSql('?1')} AS avatar`).bind(id).first<{ avatar: string | null }>()));
+  return rows.map((r) => r?.avatar ?? null);
+}
+
 export async function createRankedRoom(env: { DB: D1Database | null; ROOMS: DurableObjectNamespace }, a: QueuePlayer, b: QueuePlayer) {
   const evitar = env.DB ? await recentSeen(env.DB, [a.playerId, b.playerId]).catch(() => []) : [];
   const players = [a, b].map((p) => ({ playerId: p.playerId, nickname: p.nickname }));
   // A liga de cada um vai para a sala (o placar mostra o emblema); null = ainda na colocação.
   const leagues = env.DB ? await leaguesOf(env.DB, [a.playerId, b.playerId]).catch(() => [null, null]) : [null, null];
+  const avatars = env.DB ? await avatarsOf(env.DB, [a.playerId, b.playerId]).catch(() => [null, null]) : [null, null];
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = newRoomCode();
     const res = await env.ROOMS.get(env.ROOMS.idFromName(code)).fetch('https://sala/init-ranked', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code, mode: 'duelo', players, evitar, leagues }),
+      body: JSON.stringify({ code, mode: 'duelo', players, evitar, leagues, avatars }),
     });
     if (res.status === 201) return (await res.json()) as { code: string; tickets: string[] };
     if (res.status !== 409) return null;

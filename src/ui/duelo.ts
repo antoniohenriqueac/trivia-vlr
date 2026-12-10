@@ -1,5 +1,5 @@
 import { APRESSA_MS, RODADA_DUELO_MS, contaDuelo, fmtMult, type DueloRodada, type DueloView } from '../game/duelo';
-import { emblemaHtml } from '../online/ranked';
+import { avatarHtml, emblemaHtml } from '../online/ranked';
 import { REGRAS_DUELO, nomeExibido, type PalpiteRede, type Ponto } from '../game/mapas';
 import { formatPoints } from '../game/scoring';
 import { esc } from './html';
@@ -23,6 +23,8 @@ export interface DueloHost {
   sync(): void;
   /** Ranked: liga de cada lado (null = na colocação); undefined = sala comum, sem emblema. */
   ligaDe?(quem: 'me' | 'opp'): number | null | undefined;
+  /** Foto de cada lado (null/undefined = sem foto: fica a inicial do nick). */
+  avatarDe?(quem: 'me' | 'opp'): string | null | undefined;
   /** O oponente está conectado? (sem isso, o placar não mostra a conexão) */
   oppOnline?(): boolean;
   /** Redesenha (mudou o estado local, não o do servidor). */
@@ -57,6 +59,12 @@ export function vidaHtml(
       <span class="du-vida-st ${opts.statusClass ?? ''}" data-du-st="${opts.mine ? 'me' : 'opp'}">${opts.offline ? 'desconectado' : (opts.status ?? '')}</span>
     </div>`;
 }
+
+/** "0:18": o relógio do placar. */
+const relogio = (ms: number) => {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
 
 const distTexto = (r: Pick<DueloRodada, 'dist' | 'mapaErrado' | 'palpite'>) =>
   r.mapaErrado ? `mapa errado (${esc(mapaDe(r.mapaErrado).nome)})` : r.dist === null ? 'sem palpite' : `a ${r.dist} px`;
@@ -98,7 +106,7 @@ export function criarDuelo(h: DueloHost) {
   function animarGolpe(g: DueloView, r: DueloRodada) {
     pararFx();
     if (semAnimacao()) return;
-    const alvoEl = r.alvo ? h.root.querySelector<HTMLElement>(`.du-vida.${r.alvo === 'me' ? 'du-me' : 'du-opp'}`) : null;
+    const alvoEl = r.alvo ? h.root.querySelector<HTMLElement>(`.sb-lado.${r.alvo === 'me' ? 'du-me' : 'du-opp'}`) : null;
     const final = r.alvo ? g.vida[r.alvo] : 0;
     const inicial = r.alvo ? Math.min(g.vidaMax, vidaAntes ? vidaAntes[r.alvo] : final + r.dano) : 0;
     const barra = alvoEl?.querySelector<HTMLElement>('.du-vida-barra span') ?? null;
@@ -202,22 +210,46 @@ export function criarDuelo(h: DueloHost) {
     return `${g.round}|${g.revealUntil !== null}|${g.atual?.euPalpitei ? 1 : 0}|${mapaEscolhido}`;
   }
 
+  /**
+   * O placar, no estilo das transmissões: cada lado é um painel com foto, emblema, nick, o multiplicador
+   * atual e a vida; a cor do painel É a vida (esvazia do centro para fora). No meio, a rodada e o relógio.
+   */
   function placar(g: DueloView, ultima: DueloRodada | null): string {
-    const golpe = (quem: 'me' | 'opp') => (ultima && ultima.alvo === quem ? ultima.dano : 0);
-    // Embaixo da barra: com a rodada aberta, quem já palpitou; fechada, os pontos de cada um.
     const st = (quem: 'me' | 'opp') => {
+      if (quem === 'opp' && h.oppOnline?.() === false) return { status: 'desconectado', statusClass: 'du-st-off' };
+      // Com a rodada aberta, quem já palpitou; fechada, os pontos de cada um.
       if (ultima) return { status: `${formatPoints(quem === 'me' ? ultima.pontos : ultima.opp.pontos)} pts na rodada`, statusClass: ultima.alvo && ultima.alvo !== quem ? 'du-st-ok' : '' };
       const ja = quem === 'me' ? g.atual?.euPalpitei : g.atual?.oppPalpitou;
-      return ja ? { status: '✓ já palpitou', statusClass: 'du-st-ok' } : { status: 'pensando…' };
+      return ja ? { status: '✓ já palpitou', statusClass: 'du-st-ok' } : { status: 'pensando…', statusClass: '' };
     };
-    return `<div class="du-placar">
-        ${vidaHtml(h.meName(), g.vida.me, g.vidaMax, { mine: true, golpe: golpe('me'), sequencia: g.sequencia.me, liga: h.ligaDe?.('me'), ...st('me') })}
-        <span class="du-vs" aria-hidden="true">VS</span>
-        ${vidaHtml(h.oppName(), g.vida.opp, g.vidaMax, { golpe: golpe('opp'), sequencia: g.sequencia.opp, offline: h.oppOnline?.() === false, liga: h.ligaDe?.('opp'), ...st('opp') })}
+    const lado = (quem: 'me' | 'opp') => {
+      const nome = quem === 'me' ? h.meName() : h.oppName();
+      const vida = g.vida[quem];
+      const frac = g.vidaMax > 0 ? vida / g.vidaMax : 0;
+      const golpe = ultima && ultima.alvo === quem ? ultima.dano : 0;
+      const liga = h.ligaDe?.(quem);
+      const mult = g.mult[quem];
+      const seq = g.sequencia[quem];
+      return `<div class="sb-lado ${quem === 'me' ? 'du-me' : 'du-opp'}${vida <= 0 ? ' du-zerou' : ''}${golpe ? ' du-golpe' : ''}${frac <= 0.25 ? ' du-baixa' : ''}">
+          <span class="du-vida-barra" role="meter" aria-valuemin="0" aria-valuemax="${g.vidaMax}" aria-valuenow="${vida}" aria-label="Vida de ${esc(nome)}"><span style="width:${pct(vida, g.vidaMax)}%"></span></span>
+          <span class="sb-ret">${avatarHtml(h.avatarDe?.(quem), nome, 'sb-foto')}${liga !== undefined ? emblemaHtml(liga, 'sb-emb') : ''}</span>
+          <span class="sb-info"><span class="sb-quem"><span class="sb-nick">${esc(nome)}</span>
+            <span class="sb-mult${mult > 1 ? ' sb-mult-on' : ''}" title="Multiplicador do dano de ${esc(nome)} agora${seq > 1 ? ` (${seq} rodadas seguidas vencidas)` : ''}. Dano = diferença de pontos (ou de distância em px, se for maior) × multiplicador. Cresce com rodadas seguidas vencidas e nas rodadas finais.">${fmtMult(mult)}</span></span>
+          <b class="du-vida-num">${golpe ? `<small class="du-dano">−${formatPoints(golpe)}</small> ` : ''}<span>${formatPoints(vida)}</span></b></span>
+        </div>`;
+    };
+    const stHtml = (quem: 'me' | 'opp') => {
+      const s = st(quem);
+      return `<span class="du-vida-st sb-st-${quem} ${s.statusClass}" data-du-st="${quem}">${s.status}</span>`;
+    };
+    return `<div class="sb">
+        ${lado('me')}
+        <div class="sb-meio"><span class="sb-rod">Rodada ${g.round + 1}</span><b class="sb-tempo" data-du-rel>${ultima ? '' : relogio(g.roundEnd - Date.now())}</b></div>
+        ${lado('opp')}
       </div>
-      <p class="mp-status"><span>Rodada <b>${g.round + 1}</b> <button type="button" class="du-som" data-du-som title="Som da partida: clique para trocar entre som e música, só efeitos e mudo">${ROTULO_SOM[modoSom()]}</button></span>
-        <span class="du-mult" title="Dano = diferença de pontos (ou de distância em px, se for maior) × multiplicador. Cresce com rodadas seguidas vencidas e nas rodadas finais.">
-          ${ultima ? 'Próxima rodada · se' : 'Se'} você vencer: <b>${fmtMult(g.mult.me)}</b> · se ${esc(h.oppName())} vencer: <b>${fmtMult(g.mult.opp)}</b></span></p>`;
+      <p class="sb-sub">${stHtml('me')}
+        <button type="button" class="du-som" data-du-som title="Som da partida: clique para trocar entre som e música, só efeitos e mudo">${ROTULO_SOM[modoSom()]}</button>
+        ${stHtml('opp')}</p>`;
   }
 
   function html(g: DueloView): string {
@@ -264,7 +296,7 @@ export function criarDuelo(h: DueloHost) {
           <div class="mp-acoes"><button class="btn primary big mp-confirmar" data-act="du-pin" disabled>Clique no minimapa</button></div>`;
     return `<div class="mapas live-mapas duelo">${placar(g, null)}
       <div class="mp-jogo"><div class="mp-pista">${pistaHtml(a, regras, g.sal)}
-          <div class="mp-tempo"><span class="mp-tempo-barra"><span data-du-bar></span></span><b data-du-sec></b></div>
+          <div class="mp-tempo"><span class="mp-tempo-barra"><span data-du-bar></span></span></div>
           <p class="du-aviso" role="status" aria-live="polite" data-du-aviso></p></div>
         <div class="mp-lado">${lado}<p class="feedback" role="status" aria-live="polite" data-fb></p></div></div></div>`;
   }
@@ -349,8 +381,12 @@ export function criarDuelo(h: DueloHost) {
   /** Relógio e avisos, pelo relógio do servidor (não redesenha a tela). */
   function tick(g: DueloView, now: number) {
     const next = h.root.querySelector<HTMLElement>('[data-du-next]');
+    const rel = h.root.querySelector<HTMLElement>('[data-du-rel]');
     if (next && g.revealUntil !== null) {
       const left = g.revealUntil - now;
+      // No placar, o relógio (apagado) conta para a próxima rodada.
+      if (rel) rel.textContent = relogio(left);
+      rel?.closest('.sb-meio')?.classList.add('sb-meio-espera');
       next.textContent = `${Math.max(0, Math.ceil(left / 1000))}s`;
       // Últimos 3 s antes da próxima rodada: 3, 2, 1 por cima da tela (não quando a partida acabou).
       const n = Math.ceil(left / 1000);
@@ -358,9 +394,8 @@ export function criarDuelo(h: DueloHost) {
       if (left <= -1500) pedirEstado();
     }
     const bar = h.root.querySelector<HTMLElement>('[data-du-bar]');
-    const sec = h.root.querySelector<HTMLElement>('[data-du-sec]');
     // Música de tensão só enquanto a rodada está valendo; acelera quando o relógio aperta.
-    if (!bar || !sec || !g.atual || g.revealUntil !== null) return void musica(false);
+    if (!bar || !rel || !g.atual || g.revealUntil !== null) return void musica(false);
     const left = Math.max(0, g.roundEnd - now);
     musica(left > 0, left < APRESSA_MS);
     if (g.atual.oppPalpitou && !g.atual.euPalpitei && pressaRodada !== g.round) {
@@ -368,17 +403,25 @@ export function criarDuelo(h: DueloHost) {
       tocar('pressa');
     }
     bar.style.width = `${Math.min(100, (left / RODADA_DUELO_MS) * 100)}%`;
-    sec.textContent = `${Math.ceil(left / 1000)}s`;
+    rel.textContent = relogio(left);
     // O placar não é redesenhado a cada palpite: o "já palpitou" de cada lado é atualizado aqui.
     for (const [quem, ja] of [['me', g.atual.euPalpitei], ['opp', g.atual.oppPalpitou]] as const) {
       const el = h.root.querySelector<HTMLElement>(`[data-du-st="${quem}"]`);
-      if (!el || (quem === 'opp' && h.oppOnline?.() === false)) continue;
+      if (!el) continue;
+      if (quem === 'opp' && h.oppOnline?.() === false) {
+        if (el.textContent !== 'desconectado') el.textContent = 'desconectado';
+        el.classList.remove('du-st-ok');
+        el.classList.add('du-st-off');
+        continue;
+      }
+      el.classList.remove('du-st-off');
       const txt = ja ? '✓ já palpitou' : 'pensando…';
       if (el.textContent !== txt) el.textContent = txt;
       el.classList.toggle('du-st-ok', ja);
     }
     const pressa = g.atual.oppPalpitou !== g.atual.euPalpitei;
-    sec.closest('.mp-tempo')?.classList.toggle('mp-tempo-fim', left < APRESSA_MS || pressa);
+    bar.closest('.mp-tempo')?.classList.toggle('mp-tempo-fim', left < APRESSA_MS || pressa);
+    rel.closest('.sb-meio')?.classList.toggle('sb-meio-fim', left < APRESSA_MS || pressa);
     const aviso = h.root.querySelector<HTMLElement>('[data-du-aviso]');
     if (aviso) {
       const txt = g.atual.euPalpitei

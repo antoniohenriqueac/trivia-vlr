@@ -190,6 +190,8 @@ export interface RoomView<G = unknown> {
   ranked?: boolean;
   /** Ranked: liga de cada assento (null = na colocação). */
   leagues?: (number | null)[];
+  /** Ranked: foto de cada assento (null = sem foto). */
+  avatars?: (string | null)[];
   /** Só por link: prazo e a situação de cada um (o oponente sem spoiler). */
   link?: { expiresAt: number; me: SoloView; opp: SoloView | null };
 }
