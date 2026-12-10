@@ -6,7 +6,7 @@ import { serverPromptById } from './catalog';
 import type { PromptWithCategory } from '../../src/data/catalog';
 import { acceptsSubmissions, isClosed, isDateKey, periodRange, todayBRT, type Period } from './core/dates';
 import { MODES, MODE_NAMES, isMode, type GameMode } from './core/modes';
-import { candidataById, candidatasMapas, dadosMapas, fotoById, fotosNoDia, mapasDoDiaServer, prepararCameras } from './core/mapas';
+import { candidataById, candidatasMapas, dadosMapas, fotoBaseById, fotoById, fotosNoDia, mapasDoDiaServer, prepararCameras } from './core/mapas';
 import { SLOTS_DETALHE, isEstadoDetalhe, lerDetalhes, marcarDetalhe } from './core/detalhes';
 import { camerasAte, historicoCameras, inicioDoDiaBRT, marcarCamera, sincronizarCameras } from './core/cameras';
 import { MIN_FOTOS_CAMERA_DIARIO } from '../../src/game/mapas';
@@ -323,7 +323,7 @@ export function createApp(opts: AppOptions = {}) {
       mapas: dadosMapas.mapas,
       minimo: MIN_FOTOS_CAMERA_DIARIO,
       // Só as fotos do jogo contam (as fotos novas de #/detalhes também guardam câmera aqui).
-      valendoHoje: [...hoje.keys()].filter((id) => fotoById(id)).length,
+      valendoHoje: [...hoje.keys()].filter((id) => fotoBaseById(id)).length,
       fotos: [
         ...fotosNoDia('1970-01-01').map((f) => ({
           id: f.id,
@@ -337,10 +337,10 @@ export function createApp(opts: AppOptions = {}) {
           camera: ultimas.get(f.id) ?? null,
           valendo: hoje.has(f.id),
         })),
-        // Fotos novas (fora do jogo): também precisam de câmera. Sem callout; as descartadas em #/detalhes não aparecem.
+        // Fotos novas: entram no jogo quando ganham câmera (a partir do dia seguinte). Sem callout; as descartadas em #/detalhes não aparecem.
         ...candidatasMapas
           .filter((f) => !detalhes.get(f.id)?.some((d) => d.estado === 'descartada'))
-          .map((f) => ({ id: f.id, mapa: f.mapa, nome: f.nome, nomePt: f.nome, site: 0 as const, foto: f.foto, nova: true, callout: null, camera: ultimas.get(f.id) ?? null, valendo: false })),
+          .map((f) => ({ id: f.id, mapa: f.mapa, nome: f.nome, nomePt: f.nome, site: 0 as const, foto: f.foto, nova: true, callout: null, camera: ultimas.get(f.id) ?? null, valendo: hoje.has(f.id) })),
       ],
     });
   });

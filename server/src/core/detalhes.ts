@@ -81,3 +81,49 @@ export async function marcarDetalhe(db: D1Database, fotoId: string, slot: number
     .bind(fotoId, slot, m.estado, ok ? m.fx! : null, ok ? m.fy! : null, ok ? m.x! : null, ok ? m.y! : null, agora)
     .run();
 }
+
+// ---------------------------------------------------------------- descartes (cache por isolate)
+
+/**
+ * O jogo só precisa saber de UMA coisa desta tabela: quais fotos novas foram descartadas (uma foto
+ * nova com câmera entra no jogo, a não ser que esteja descartada). Como nas câmeras, vale o estado
+ * de antes do dia começar, para a diária de hoje não mudar no meio do dia.
+ */
+interface Descarte {
+  fotoId: string;
+  descartada: boolean;
+  at: number;
+}
+let descartes: Descarte[] = [];
+let descartesEm = -Infinity;
+export const DESCARTES_TTL_MS = 2 * 60_000;
+export const historicoDescartes = () => descartes;
+
+/** Relê o histórico do slot 0 (onde fica o descarte) se o cache venceu. Falha no D1 = segue com o que tinha. */
+export async function sincronizarDescartes(db: D1Database | null | undefined, agora: number, forcar = false): Promise<void> {
+  if (!db || (!forcar && agora - descartesEm < DESCARTES_TTL_MS)) return;
+  try {
+    const rows = await db.prepare('SELECT foto_id, estado, at FROM map_details_log WHERE slot = 0 ORDER BY at').all<{ foto_id: string; estado: string; at: number }>();
+    descartes = rows.results.map((r) => ({ fotoId: r.foto_id, descartada: r.estado === 'descartada', at: r.at }));
+    descartesEm = agora;
+  } catch {
+    /* sem a tabela (migração pendente) ou D1 fora */
+  }
+}
+
+/** Fotos descartadas antes de `corte` (ms): a última linha do slot 0 de cada foto é 'descartada'. */
+export function descartadasAte(historico: Descarte[], corte: number): Set<string> {
+  const ult = new Map<string, Descarte>();
+  for (const d of historico) {
+    if (d.at >= corte) continue;
+    const prev = ult.get(d.fotoId);
+    if (!prev || d.at >= prev.at) ult.set(d.fotoId, d);
+  }
+  return new Set([...ult.values()].filter((d) => d.descartada).map((d) => d.fotoId));
+}
+
+/** Para testes: esquece o cache. */
+export function zerarCacheDescartes() {
+  descartes = [];
+  descartesEm = -Infinity;
+}

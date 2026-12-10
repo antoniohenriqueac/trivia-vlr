@@ -38,12 +38,12 @@ export function mountCamerasPage(main: HTMLElement): () => void {
   const novas = () => view!.fotos.filter((f) => f.nova);
   const marcadas = () => doJogo().filter((f) => f.camera).length;
   const estadoTxt = (f: CameraFoto) =>
-    `${esc(f.nome)}${f.site ? ' · spike site' : ''}${f.nova ? ' · <b class="det-nova">foto nova · fora do jogo</b>' : ''}${f.camera ? (f.nova ? ' · <b class="cam-ok">salva</b>' : f.valendo ? ' · <b class="cam-ok">valendo</b>' : ' · <b class="cam-pend">salva · vale amanhã</b>') : ' · <span>sem marcação</span>'}`;
+    `${esc(f.nome)}${f.site ? ' · spike site' : ''}${f.nova ? ' · <b class="det-nova">foto nova</b>' : ''}${f.camera ? (f.valendo ? ' · <b class="cam-ok">valendo</b>' : ' · <b class="cam-pend">salva · vale amanhã</b>') : ' · <span>sem marcação</span>'}`;
   const resumoTxt = () => {
     const falta = Math.max(0, view!.minimo - view!.valendoHoje);
     const n = novas();
     return `<b>${marcadas()}</b> de ${doJogo().length} fotos do jogo marcadas · <b>${view!.valendoHoje}</b> já valendo hoje.
-      ${n.length ? `Fotos novas (fora do jogo): <b>${n.filter((f) => f.camera).length}</b> de ${n.length} marcadas.` : ''}
+      ${n.length ? `Fotos novas: <b>${n.filter((f) => f.camera).length}</b> de ${n.length} marcadas, <b>${n.filter((f) => f.valendo).length}</b> já no jogo. Foto nova com câmera entra no jogo no dia seguinte.` : ''}
       ${falta ? `O Diário de mapas passa a usar só fotos marcadas quando houver ${view!.minimo} valendo (faltam ${falta}).` : 'O Diário de mapas já sorteia só fotos marcadas.'}
       Marcações novas valem a partir de amanhã.`;
   };
@@ -101,7 +101,7 @@ export function mountCamerasPage(main: HTMLElement): () => void {
         </div>
         <div>
           ${minimapaHtml(m, urlAsset(m.minimapa))}
-          <p class="cam-legenda"><span><i class="cam-callout"></i>callout (alvo antigo)</span><span><i class="cam-camera"></i>câmera</span></p>
+          <p class="cam-legenda">${f.callout ? '<span><i class="cam-callout"></i>callout (alvo antigo)</span>' : ''}<span><i class="cam-camera"></i>câmera</span></p>
           <div class="cam-acoes">
             <button class="btn" data-cam-ant${i === 0 ? ' disabled' : ''}>← Anterior</button>
             <button class="btn primary" data-cam-prox>Próxima →</button>

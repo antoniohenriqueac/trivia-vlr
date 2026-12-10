@@ -90,8 +90,9 @@ com **30 segundos** cada. Qualquer resposta válida pontua, mas **quanto mais ra
   aparecem numerados na foto e no mapa) e também marca a câmera. As fotos novas aparecem também em `#/cameras`. Fica no D1
   (`map_details_log`, migração `0010`), via `/api/admin/detalhes`. **Nada do jogo lê esses dados ainda.**
   A ferramenta também traz **195 fotos novas** da wiki (`scripts/mapas/candidatas-wiki.json`, arquivos em
-  `public/mapas/c/`, lista `candidatas` do JSON do servidor), sem marcador no mapa: elas não entram em nenhum sorteio
-  e podem ser descartadas na própria tela.
+  `public/mapas/c/`, lista `candidatas` do JSON do servidor), sem marcador no mapa. **Uma foto nova entra no jogo
+  quando o dono marca a câmera dela**, a partir do dia seguinte (como toda câmera), valendo a câmera e com o nome do
+  callout mais perto; "Descartar foto" tira do jogo, também a partir do dia seguinte (`candidatasNoDia`).
 - **Top 5** (`#/top5`): os 5 primeiros de uma estatística em um evento do VCT aparecem embaralhados; coloque em
   ordem em até 3 tentativas (toque, setas ou arrastar). Tem modo livre, sequência e card de emojis. As rodadas ficam em
   `src/data/top5.ts` (geradas das estatísticas de evento do VLR.gg, com a data de corte no topo do arquivo).
