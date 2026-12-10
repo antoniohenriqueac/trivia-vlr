@@ -1204,13 +1204,13 @@ function route() {
     setTitle('Convite de amigo');
     cleanup = mountConvite(main, b.toLowerCase());
   } else if (a === 'duplas' && !b) {
-    setTitle('Duplas (2v2)');
+    setTitle('Duo (2v2)');
     cleanup = mountDuplasNova(main);
   } else if (a === 'duplas' && b === 'fila' && c && !d) {
-    setTitle('Duplas (2v2)');
+    setTitle('Duo (2v2)');
     cleanup = mountDuplasNova(main, decodeURIComponent(c));
   } else if (a === 'duplas' && b && !c) {
-    setTitle(`Sala ${b.toUpperCase()} · Duplas`);
+    setTitle(`Sala ${b.toUpperCase()} · Duo`);
     cleanup = mountDuplasRoom(main, b);
   } else if (a === 'assistir' && /^[A-Za-z0-9]{6}$/.test(b ?? '') && !c) {
     setTitle('Assistir partida');

@@ -83,7 +83,7 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
   const convites = (l?.invites ?? [])
     .map(
       (i) => `<li class="ab-convite">${avatarHtml(i.avatar, i.nickname)}
-        <span class="ab-txt"><b>${esc(i.nickname)}</b><small>chamou você para ${esc(i.mode === 'fila2v2' ? 'a fila de duplas (2v2)' : i.mode === 'duplas' ? 'Duplas (2v2)' : isLiveMode(i.mode) ? LIVE_MODE_LABEL[i.mode] : 'um 1x1')}</small></span>
+        <span class="ab-txt"><b>${esc(i.nickname)}</b><small>chamou você para ${esc(i.mode === 'fila2v2' ? 'a fila Duo (2v2)' : i.mode === 'duplas' ? 'Duo (2v2)' : isLiveMode(i.mode) ? LIVE_MODE_LABEL[i.mode] : 'um 1x1')}</small></span>
         <span class="ab-acoes"><button type="button" class="btn small primary" data-ab-entrar="${esc(i.code)}" data-ab-de="${esc(i.nickname)}" data-ab-modo="${i.mode === 'fila2v2' ? 'fila2v2' : i.mode === 'duplas' ? 'duplas' : '1x1'}">Entrar</button>
           <button type="button" class="ab-x" data-ab-dispensar="${esc(i.nickname)}" aria-label="Dispensar o convite de ${esc(i.nickname)}">×</button></span></li>`,
     )
@@ -106,7 +106,7 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
             : `<div class="ab-jogos" role="group" aria-label="Chamar ${esc(f.nickname)} para qual jogo?">${LIVE_MODES.map(
               (m) =>
                 `<button type="button" class="btn small" data-ab-jogo="${m}" data-ab-para="${esc(f.nickname)}">${LIVE_MODE_EMOJI[m]} ${esc(LIVE_MODE_LABEL[m])}${DICA_JOGO[m] ? ` <small>${esc(DICA_JOGO[m]!)}</small>` : ''}</button>`,
-            ).join('')}<button type="button" class="btn small ab-duo" data-ab-fila="${esc(f.nickname)}">👥 Fila de duplas (2v2), juntos</button><button type="button" class="btn small" data-ab-jogo="duplas" data-ab-para="${esc(f.nickname)}">👥 Sala de duplas, amistoso</button></div>`
+            ).join('')}<button type="button" class="btn small ab-duo" data-ab-fila="${esc(f.nickname)}">👥 Fila Duo (2v2), juntos</button><button type="button" class="btn small" data-ab-jogo="duplas" data-ab-para="${esc(f.nickname)}">👥 Sala Duo, amistoso</button></div>`
         : '';
     return `<li class="ab-amigo${f.online ? ' ab-online' : ''}">
         <a class="ab-foto" href="${hrefPerfil(f.nickname)}" title="Ver o perfil de ${esc(f.nickname)}">${avatarHtml(f.avatar, f.nickname)}<i class="ab-ponto" aria-hidden="true"></i></a>
@@ -334,7 +334,7 @@ export function iniciarBarraAmigos() {
       const c = await inviteFriend(d.abPara, sala.data.code, duplas ? 'duplas' : modo);
       chamando = null;
       escolhendoMapas = escolhendoDuelo = false;
-      aviso = c.ok ? `Convite de ${esc(duplas ? 'Duplas (2v2)' : rotuloModo(modo, opts))} enviado para ${esc(d.abPara)}. Esperando ele entrar…` : '';
+      aviso = c.ok ? `Convite de ${esc(duplas ? 'Duo (2v2)' : rotuloModo(modo, opts))} enviado para ${esc(d.abPara)}. Esperando ele entrar…` : '';
       draw();
       if (!c.ok) erro(c);
       location.hash = `#/${duplas ? 'duplas' : '1x1'}/${sala.data.code}`;

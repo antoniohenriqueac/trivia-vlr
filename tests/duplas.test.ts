@@ -76,7 +76,7 @@ describe('barra de amigos: duo', () => {
   it('o menu de chamar tem a opção de duplas, e o convite de duplas abre a sala de duplas', () => {
     expect(barraHtml(l({}), { meuNick: 'Eu', chamando: 'Ana' })).toContain('data-ab-jogo="duplas"');
     const h = barraHtml(l({ invites: [{ nickname: 'Ana', avatar: null, code: 'ABC234', mode: 'duplas', at: 1, expiresAt: 2 }] }), { meuNick: 'Eu' });
-    expect(h).toContain('chamou você para Duplas (2v2)');
+    expect(h).toContain('chamou você para Duo (2v2)');
     expect(h).toContain('data-ab-modo="duplas"');
   });
 });

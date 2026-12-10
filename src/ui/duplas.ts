@@ -102,8 +102,8 @@ export function salaHtml(v: Vista, o: { amigos: Friend[]; convidados: string[]; 
         ? `<button type="button" class="btn primary big" data-dp-pronto="${eu?.ready ? '0' : '1'}">${eu?.ready ? 'Cancelar o pronto' : 'Estou pronto'}</button>
            <p class="muted">A partida larga quando os quatro confirmarem.</p>`
         : `<p class="muted">Faltam <b>${4 - v.players.length}</b> jogador${4 - v.players.length === 1 ? '' : 'es'}. Quem entra primeiro completa a dupla A; os dois seguintes formam a dupla B.</p>
-           ${copyLinkRow(o.url, 'Link da sala de duplas')}<p class="feedback" role="status" data-dp-fb></p>${convites}`;
-  return `<h1>👥 Duplas <small>2v2 do Duelo de Mapas</small></h1>
+           ${copyLinkRow(o.url, 'Link da sala Duo')}<p class="feedback" role="status" data-dp-fb></p>${convites}`;
+  return `<h1>👥 Duo <small>2v2 do Duelo de Mapas</small></h1>
     <p class="lead">Cada dupla tem uma vida só. Os quatro veem o mesmo lugar e vale o <b>melhor palpite</b> de cada dupla. Você vê onde o seu parceiro marcou.</p>
     <div class="dp-times">${dupla(0)}<span class="du-vs" aria-hidden="true">VS</span>${dupla(1)}</div>
     <div class="dp-acao">${acao}</div>`;
@@ -133,17 +133,17 @@ export function fimHtml(v: Vista, g: DuplasView | null, pediu: boolean): string 
       v.ranked
         ? '<a class="btn primary" href="#/duplas">Jogar de novo</a>'
         : `<button type="button" class="btn primary" data-dp-revanche${pediu ? ' disabled' : ''}>${pediu ? `Revanche pedida (${v.rematch.length}/4)` : `Revanche${v.rematch.length ? ` (${v.rematch.length}/4)` : ''}`}</button>
-      <a class="btn" href="#/duplas">Nova sala de duplas</a>`
+      <a class="btn" href="#/duplas">Nova sala Duo</a>`
     }<a class="btn" href="#/ranked">Competitivo</a></div>
     ${linhas ? `<h2>Rodada a rodada</h2><ol class="res-list">${linhas}</ol>` : ''}`;
 }
 
 const sinal = (n: number) => (n > 0 ? `+${n}` : String(n));
 
-/** "+12 de rating nas duplas · agora 1012 · 4º no ranking". */
+/** "+12 de rating no Duo · agora 1012 · 4º no ranking". */
 export function deltaHtml(delta: number, me: Pick<DuplasMe, 'rating' | 'rank' | 'record' | 'minGames'>): string {
   const pos = me.rank ? ` · <b>${me.rank}º</b> no ranking` : ` · faltam ${Math.max(1, me.minGames - me.record.games)} para entrar no ranking`;
-  return `<b class="${delta > 0 ? 'ok' : delta < 0 ? 'bad' : ''}">${sinal(delta)}</b> de rating nas duplas · agora <b>${me.rating}</b>${pos}`;
+  return `<b class="${delta > 0 ? 'ok' : delta < 0 ? 'bad' : ''}">${sinal(delta)}</b> de rating no Duo · agora <b>${me.rating}</b>${pos}`;
 }
 
 export interface HubDuplas {
@@ -160,7 +160,7 @@ export function filaDuplasHtml(o: HubDuplas): string {
   if (o.fila) {
     const st = o.fila.status?.status === 'waiting' ? o.fila.status : null;
     const tit = !o.fila.parceiro
-      ? 'Procurando partida de duplas…'
+      ? 'Procurando partida Duo…'
       : st?.partner === 'ok'
         ? `Dupla com <b>${esc(o.fila.parceiro)}</b> formada: procurando adversários…`
         : `Esperando <b>${esc(o.fila.parceiro)}</b> entrar na fila…`;
@@ -191,7 +191,7 @@ export function filaDuplasHtml(o: HubDuplas): string {
 export function hubDuplasHtml(o: HubDuplas): string {
   const me = o.me;
   const numeros = me
-    ? `<div class="dp-meu"><p class="dp-meu-rating"><b>${me.rating}</b><small>rating nas duplas</small></p>
+    ? `<div class="dp-meu"><p class="dp-meu-rating"><b>${me.rating}</b><small>rating no Duo</small></p>
         <p class="dp-meu-linha">${me.record.games ? `${me.record.wins} V · ${me.record.losses} D${me.record.draws ? ` · ${me.record.draws} E` : ''}` : 'Nenhuma partida ainda'}${
           me.rank ? ` · <b>${me.rank}º</b> no ranking` : me.record.games ? ` · faltam ${Math.max(1, me.minGames - me.record.games)} para entrar no ranking` : ''
         }</p></div>`
@@ -214,11 +214,11 @@ export function hubDuplasHtml(o: HubDuplas): string {
               <td class="rk-num">${r.wins}/${r.games}</td><td class="rk-num"><b>${r.rating}</b></td></tr>`,
           )
           .join('')}</tbody></table></div>`
-      : `<p class="muted">Ninguém no ranking ainda. Entra quem jogar ${o.top.minGames} partidas na fila de duplas.</p>`;
+      : `<p class="muted">Ninguém no ranking ainda. Entra quem jogar ${o.top.minGames} partidas na fila Duo.</p>`;
   return `<div class="dp-hub"><div class="dp-hub-lado">${numeros}<div data-dp-fila>${filaDuplasHtml(o)}</div><p class="feedback" role="status" data-dp-fb></p>
-      <details class="dp-regras"><summary>Como funciona</summary><p>Cada dupla tem uma vida só e vale o <b>melhor palpite</b> da dupla em cada rodada. O rating das duplas é separado do x1: os dois da dupla ganham ou perdem juntos.</p></details>
+      <details class="dp-regras"><summary>Como funciona</summary><p>Cada dupla tem uma vida só e vale o <b>melhor palpite</b> da dupla em cada rodada. O rating do Duo é separado do x1: os dois da dupla ganham ou perdem juntos.</p></details>
       <p class="dp-amistoso"><button type="button" class="btn small" data-dp-sala>Criar sala com amigos</button> <small class="muted">amistoso, não vale rating</small></p></div>
-    <div class="dp-hub-corpo"><h2>Ranking das duplas</h2>${top}${ultimas}</div></div>`;
+    <div class="dp-hub-corpo"><h2>Ranking Duo</h2>${top}${ultimas}</div></div>`;
 }
 
 /** #/duplas (e #/duplas/fila/<apelido>, de quem aceitou o convite de um amigo): a fila e o ranking das duplas. */
@@ -231,8 +231,8 @@ export function mountDuplasNova(main: HTMLElement, comAmigo?: string): () => voi
   let poll: number | undefined;
   let relogio: number | undefined;
   const o: HubDuplas = { me: null, top: null, amigos: [], fila: null, meuNick: '' };
-  main.innerHTML = `<section class="card dp-pagina"><p class="eyebrow">Competitivo · Duplas</p><h1>👥 Duplas (2v2)</h1>
-    <p class="lead">Entre na fila sozinho ou com um amigo. As duplas têm rating e ranking próprios.</p><div data-box></div></section>`;
+  main.innerHTML = `<section class="card dp-pagina"><p class="eyebrow">Competitivo · Duo</p><h1>👥 Duo (2v2)</h1>
+    <p class="lead">Entre na fila sozinho ou com um amigo. O Duo tem rating e ranking próprios.</p><div data-box></div></section>`;
   const box = main.querySelector<HTMLElement>('[data-box]')!;
   const fb = (html: string) => {
     const el = box.querySelector<HTMLElement>('[data-dp-fb]');
@@ -375,7 +375,7 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
   let lastSync = 0;
   let msgId = 0;
 
-  main.innerHTML = `<section class="card live dp"><div class="live-top"><p class="eyebrow">Competitivo · Duplas (2v2)</p><span class="live-code">Sala <b>${esc(code)}</b></span><span class="live-conn" data-conn></span></div>
+  main.innerHTML = `<section class="card live dp"><div class="live-top"><p class="eyebrow">Competitivo · Duo (2v2)</p><span class="live-code">Sala <b>${esc(code)}</b></span><span class="live-conn" data-conn></span></div>
     <div data-main><p class="muted">Abrindo a sala…</p></div></section>`;
   const el = main.querySelector<HTMLElement>('[data-main]')!;
   const connEl = main.querySelector<HTMLElement>('[data-conn]')!;
@@ -650,7 +650,7 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
       if (!r.ok) {
         if (r.status === 401) {
           forgetAccount();
-          return withAccount(el, '<p class="rk-title">👥 Você foi chamado para uma partida de <b>Duplas (2v2)</b>!</p>', 'Entrar na sala', () => void start());
+          return withAccount(el, '<p class="rk-title">👥 Você foi chamado para uma partida <b>Duo (2v2)</b>!</p>', 'Entrar na sala', () => void start());
         }
         if (r.status === 404) return fail('<h1>Sala não encontrada</h1><p class="lead">Ela não existe ou expirou: salas somem depois de 2 horas paradas.</p>');
         if (r.status === 409) return fail('<h1>Sala cheia</h1><p class="lead">Essa sala já tem os quatro jogadores. Peça um link novo ou crie a sua.</p>');
@@ -682,7 +682,7 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
     });
   };
 
-  withAccount(el, '<p class="rk-title">👥 Você foi chamado para uma partida de <b>Duplas (2v2)</b>!</p><p class="muted">Cada dupla tem uma vida só e vale o melhor palpite.</p>', 'Entrar na sala', () => void start());
+  withAccount(el, '<p class="rk-title">👥 Você foi chamado para uma partida <b>Duo (2v2)</b>!</p><p class="muted">Cada dupla tem uma vida só e vale o melhor palpite.</p>', 'Entrar na sala', () => void start());
 
   return () => {
     alive = false;
