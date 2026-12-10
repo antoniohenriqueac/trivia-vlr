@@ -42,7 +42,8 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
   let i = 0;
   let filtroMapa = '';
   let tipo: Tipo = '';
-  let soPendentes = true;
+  /** Quais fotos aparecem: as que faltam marcar, as que já têm detalhe (para voltar e marcar mais) ou todas. */
+  let situacao: 'pendentes' | 'marcadas' | 'todas' = 'pendentes';
   let slot = 0;
   /** true = um detalhe já salvo foi aberto pelo número para corrigir: clicar na foto move a mira dele. */
   let editando = false;
@@ -177,9 +178,14 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
     desenharLista();
   }
 
+  /** Quantas fotos há em cada situação, dentro do mapa e do tipo escolhidos. */
+  function contar(v: 'pendentes' | 'marcadas' | 'todas'): number {
+    const l = view!.fotos.filter((f) => (!filtroMapa || f.mapa === filtroMapa) && (!tipo || (tipo === 'novas') === f.nova));
+    return v === 'todas' ? l.length : l.filter((f) => (v === 'marcadas' ? oks(f).length > 0 : !resolvida(f))).length;
+  }
   function filtrar(manterId?: string) {
     visiveis = view!.fotos.filter(
-      (f) => (!filtroMapa || f.mapa === filtroMapa) && (!tipo || (tipo === 'novas') === f.nova) && (!soPendentes || !resolvida(f) || f.id === manterId || mexidas.has(f.id)),
+      (f) => (!filtroMapa || f.mapa === filtroMapa) && (!tipo || (tipo === 'novas') === f.nova) && (situacao === 'todas' || f.id === manterId || (situacao === 'marcadas' ? oks(f).length > 0 : !resolvida(f) || mexidas.has(f.id))),
     );
     const k = manterId ? visiveis.findIndex((f) => f.id === manterId) : -1;
     i = k >= 0 ? k : Math.min(i, Math.max(0, visiveis.length - 1));
@@ -221,11 +227,19 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
         .map((m) => `<option value="${esc(m.id)}"${sel(m.id, filtroMapa)}>${esc(m.nome)}</option>`)
         .join('')}</select>
       <select data-det-tipo aria-label="Quais fotos"><option value="">Todas as fotos</option><option value="jogo"${sel('jogo', tipo)}>Só as do jogo</option><option value="novas"${sel('novas', tipo)}>Só as novas</option></select>
-      <label><input type="checkbox" data-det-pend${soPendentes ? ' checked' : ''} /> só pendentes</label>
+      <span class="det-sit" role="group" aria-label="Situação das fotos">${(
+        [
+          ['pendentes', 'Não marcadas'],
+          ['marcadas', 'Marcadas'],
+          ['todas', 'Todas'],
+        ] as const
+      )
+        .map(([v, r]) => `<button type="button" class="btn small det-slot${v === situacao ? ' det-slot-atual' : ''}" data-det-sit="${v}"${v === situacao ? ' aria-pressed="true"' : ''}>${r} <b>${contar(v)}</b></button>`)
+        .join('')}</span>
       <span class="muted">${visiveis.length ? `foto ${i + 1} de ${visiveis.length}` : ''}</span>
     </div>`;
     if (!f) {
-      box.innerHTML = `${resumo}${filtros}<p class="lead">Nada pendente neste filtro 🎉</p>`;
+      box.innerHTML = `${resumo}${filtros}<p class="lead">${situacao === 'marcadas' ? 'Nenhuma foto marcada neste filtro ainda.' : 'Nada pendente neste filtro 🎉'}</p>`;
       wire();
       return;
     }
@@ -386,11 +400,16 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       i = 0;
       filtrar();
     });
-    on<HTMLInputElement>('[data-det-pend]', 'change', (el) => {
-      flush();
-      soPendentes = el.checked;
-      filtrar(visiveis[i]?.id);
-    });
+    box.querySelectorAll<HTMLElement>('[data-det-sit]').forEach((b) =>
+      b.addEventListener('click', () => {
+        flush();
+        situacao = b.dataset.detSit as typeof situacao;
+        // Cada lista começa limpa: as fotos mexidas só ficam presas na lista em que foram mexidas.
+        mexidas.clear();
+        i = 0;
+        filtrar();
+      }),
+    );
     on<HTMLElement>('[data-det-foto]', 'click', (el, e) => {
       const r = el.getBoundingClientRect();
       const ev = e as MouseEvent;
