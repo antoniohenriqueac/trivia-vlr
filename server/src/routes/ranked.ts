@@ -9,6 +9,7 @@ import { formaRecente, sequencias, serieRating } from '../core/ranked-stats';
 import { nomeExibido, revelar, type PalpiteRede } from '../../../src/game/mapas';
 import { dadosMapas } from '../core/mapas';
 import { localDoItem, type DueloItem } from '../live/modes/duelo';
+import { DIAS_SUSPENSAO, MAX_NOTA_DENUNCIA, contarAbertas, denunciaPorId, denunciar, isMotivoDenuncia, isStatusDenuncia, jaDenunciou, julgarDenuncia, listarDenuncias, suspender, suspensoAte } from '../ranked/reports';
 import { avatarOf, entryOf, groupRows, lastClosedEntry, leagueCounts, leagueRows, linksOf, rankedHistory, rankedLog, rankedMatchOf, rankedPlayer, rankedTop, type RankedHistoryRow } from '../ranked/store';
 
 /**
@@ -20,6 +21,10 @@ import { avatarOf, entryOf, groupRows, lastClosedEntry, leagueCounts, leagueRows
  *   GET    /api/ranked/match/:id       uma partida do jogador, rodada a rodada, com os dois palpites (tela de resultados e replay)
  *   GET    /api/ranked/top             público: ranking global por rating (só quem já tem rating visível, de Ouro para cima)
  *   GET    /api/ranked/profile/:nick   público: perfil de um jogador no competitivo
+ *   POST   /api/ranked/report          denuncia o adversário de uma partida do jogador (uma vez por partida)
+ *   GET    /api/admin/reports          só o dono: a fila de denúncias (?done=1 para as já julgadas)
+ *   GET    /api/admin/reports/:id      só o dono: a denúncia e a partida inteira, vista por quem denunciou
+ *   POST   /api/admin/reports          só o dono: julga a denúncia e, se quiser, suspende o denunciado
  *   POST   /api/ranked/queue           entra/continua na fila (bater a cada ~2 s)
  *   DELETE /api/ranked/queue           sai da fila
  *
@@ -39,10 +44,21 @@ type C = Context<{ Bindings: RankedEnv; Variables: { player: PlayerRow | null } 
 
 export interface RankedDeps {
   now: () => Date;
+  /** O apelido é o do dono do site? (a revisão das denúncias é só dele). */
+  isOwner?: (nickname: string) => boolean;
+  /** Limite de escritas por IP (o mesmo das outras rotas): false quando estoura. */
+  writeLimit?: (c: C, route: string, limit: number, windowSec: number) => Promise<boolean>;
 }
 
 const discordOn = (env: RankedEnv) => !!env.DISCORD_CLIENT_ID && !!env.DISCORD_CLIENT_SECRET;
 const rankedOn = (env: RankedEnv) => !!env.QUEUE && !!env.ROOMS;
+
+/** "12/12 às 18:30", no horário de Brasília. */
+const dataBR = (ms: number) => {
+  const d = new Date(ms - 3 * 3_600_000);
+  const z = (n: number) => String(n).padStart(2, '0');
+  return `${z(d.getUTCDate())}/${z(d.getUTCMonth() + 1)} às ${z(d.getUTCHours())}:${z(d.getUTCMinutes())}`;
+};
 
 const nomeMapa = (id: string) => dadosMapas.mapas.find((m) => m.id === id)?.nome ?? id;
 
@@ -207,6 +223,8 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
     c.header('Cache-Control', 'no-store');
     return c.json({
       open: rankedOn(c.env),
+      /** Suspenso do competitivo até este instante (null = livre). */
+      suspendedUntil: await suspensoAte(c.env.DB, player.id, t.getTime()),
       discord: { configured: discordOn(c.env), linked: !!link, name: link?.name ?? null },
       // Sem senha nem login externo, a conta vive só na chave deste navegador: o site sugere vincular um login.
       hasLogin: !!cred?.passwordHash || links.length > 0,
@@ -252,8 +270,88 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
     const id = c.req.param('id');
     const r = /^[\w-]{1,80}$/.test(id) ? await rankedMatchOf(c.env.DB, id, player.id) : null;
     if (!r) return err(c, 404, 'partida não encontrada');
-    c.header('Cache-Control', 'private, max-age=300');
-    return c.json(partidaCompleta(r));
+    c.header('Cache-Control', 'no-store');
+    return c.json({ ...partidaCompleta(r), reported: await jaDenunciou(c.env.DB, id, player.id) });
+  });
+
+  // ---------------------------------------------------------------- denúncia e revisão
+
+  /** Denuncia o adversário de uma partida que o jogador jogou. */
+  app.post('/api/ranked/report', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'token ausente ou inválido');
+    if (deps.writeLimit && !(await deps.writeLimit(c, 'ranked-report', 10, 3600))) return err(c, 429, 'muitas denúncias, tente mais tarde');
+    const b = ((await c.req.json().catch(() => null)) ?? {}) as { matchId?: unknown; reason?: unknown; note?: unknown };
+    if (typeof b.matchId !== 'string' || !/^[\w-]{1,80}$/.test(b.matchId)) return err(c, 404, 'partida não encontrada');
+    if (!isMotivoDenuncia(b.reason)) return err(c, 400, 'escolha o motivo da denúncia');
+    const nota = typeof b.note === 'string' ? b.note.replace(/\s+/g, ' ').trim().slice(0, MAX_NOTA_DENUNCIA) : '';
+    if (b.reason === 'outro' && !nota) return err(c, 400, 'conte em poucas palavras o que aconteceu');
+    const r = await denunciar(c.env.DB, b.matchId, player.id, b.reason, nota || null, deps.now().getTime());
+    if (r === 'nao-jogou') return err(c, 404, 'partida não encontrada');
+    if (r === 'repetida') return err(c, 409, 'você já denunciou esta partida');
+    return c.json({ ok: true });
+  });
+
+  const dono = (c: C): PlayerRow | Response => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'entre com o seu apelido');
+    if (!deps.isOwner?.(player.nickname)) return err(c, 403, 'só o dono do site revê as denúncias');
+    return player;
+  };
+  const denunciaPublica = (d: NonNullable<Awaited<ReturnType<typeof denunciaPorId>>>, agora: number) => ({
+    id: d.id,
+    matchId: d.matchId,
+    reporter: d.reporter,
+    reported: d.reported,
+    reason: d.reason,
+    note: d.note,
+    at: d.at,
+    status: d.status,
+    resolvedAt: d.resolvedAt,
+    reportedTotal: d.total,
+    reportedUpheld: d.procedentes,
+    suspendedUntil: d.suspendedUntil && d.suspendedUntil > agora ? d.suspendedUntil : null,
+  });
+
+  app.get('/api/admin/reports', async (c) => {
+    const p = dono(c);
+    if (p instanceof Response) return p;
+    const agora = deps.now().getTime();
+    const [rows, open] = await Promise.all([listarDenuncias(c.env.DB, c.req.query('done') !== '1'), contarAbertas(c.env.DB)]);
+    c.header('Cache-Control', 'private, no-store');
+    return c.json({ open, suspendDays: DIAS_SUSPENSAO, reports: rows.map((d) => denunciaPublica(d, agora)) });
+  });
+
+  app.get('/api/admin/reports/:id', async (c) => {
+    const p = dono(c);
+    if (p instanceof Response) return p;
+    const id = Number(c.req.param('id'));
+    const d = Number.isInteger(id) && id > 0 ? await denunciaPorId(c.env.DB, id) : null;
+    if (!d) return err(c, 404, 'denúncia não encontrada');
+    const m = await rankedMatchOf(c.env.DB, d.matchId, d.reporterId);
+    c.header('Cache-Control', 'private, no-store');
+    return c.json({ report: denunciaPublica(d, deps.now().getTime()), match: m ? partidaCompleta(m) : null });
+  });
+
+  /** Julga: `status` procedente/improcedente (ou aberta, para reabrir); `suspendDays` suspende o denunciado (0 tira a suspensão). */
+  app.post('/api/admin/reports', async (c) => {
+    const p = dono(c);
+    if (p instanceof Response) return p;
+    const b = ((await c.req.json().catch(() => null)) ?? {}) as { id?: unknown; status?: unknown; suspendDays?: unknown };
+    if (typeof b.id !== 'number' || !Number.isInteger(b.id) || !isStatusDenuncia(b.status)) return err(c, 400, 'pedido inválido');
+    const dias = b.suspendDays;
+    if (dias !== undefined && !(typeof dias === 'number' && (DIAS_SUSPENSAO as readonly number[]).includes(dias))) return err(c, 400, 'dias de suspensão inválidos');
+    const d = await denunciaPorId(c.env.DB, b.id);
+    if (!d) return err(c, 404, 'denúncia não encontrada');
+    const agora = deps.now().getTime();
+    await julgarDenuncia(c.env.DB, d.id, b.status, agora);
+    if (typeof dias === 'number') {
+      await suspender(c.env.DB, d.reportedId, dias > 0 ? agora + dias * 86_400_000 : null, agora);
+      // Quem está suspenso sai da fila na hora.
+      if (dias > 0 && c.env.QUEUE) await queueCall(c, 'leave', { playerId: d.reportedId }).catch(() => null);
+    }
+    const depois = await denunciaPorId(c.env.DB, d.id);
+    return c.json({ ok: true, report: depois ? denunciaPublica(depois, agora) : null });
   });
 
   /** Público: os melhores por rating, entre quem já tem o rating visível (de Ouro para cima). */
@@ -301,6 +399,8 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
     const player = c.get('player');
     if (!player) return err(c, 401, 'crie um apelido antes de jogar o competitivo');
     if (!c.env.QUEUE || !c.env.ROOMS) return err(c, 503, 'o competitivo está indisponível agora');
+    const preso = await suspensoAte(c.env.DB, player.id, deps.now().getTime());
+    if (preso) return err(c, 403, `você está suspenso do competitivo até ${dataBR(preso)}`, { suspendedUntil: preso });
     const rp = await rankedPlayer(c.env.DB, player.id);
     const r = await queueCall(c, 'beat', { player: { playerId: player.id, nickname: player.nickname, rating: rp.rating, lastOpponent: rp.lastOpponent } });
     c.header('Cache-Control', 'no-store');

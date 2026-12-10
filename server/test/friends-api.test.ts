@@ -172,3 +172,27 @@ describe('amigos', () => {
     expect((await call('POST', '/api/friends', { token: a.token, body: { nickname: 'Beto Vlr' } })).status).toBe(409);
   });
 });
+
+describe('não receber pedidos de amizade', () => {
+  it('quem desligou não recebe pedido novo, mas ainda pode pedir e ser aceito', async () => {
+    const s = await novo('Streamer');
+    const f = await novo('Fa Numero1');
+    const g = await novo('Outro Fa');
+    expect((await call('POST', '/api/friends/settings', { body: { acceptRequests: false } })).status).toBe(401);
+    expect((await call('POST', '/api/friends/settings', { token: s.token, body: { acceptRequests: 'nao' } })).status).toBe(400);
+    expect((await call('GET', '/api/friends', { token: s.token })).json.acceptRequests).toBe(true);
+    // Um pedido chega antes de desligar; desligar com `clear` também o recusa.
+    await call('POST', '/api/friends', { token: g.token, body: { nickname: 'Streamer' } });
+    expect((await call('POST', '/api/friends/settings', { token: s.token, body: { acceptRequests: false, clear: true } })).json).toEqual({ ok: true, acceptRequests: false });
+    const ls = (await call('GET', '/api/friends', { token: s.token })).json;
+    expect([ls.acceptRequests, nomes(ls.incoming)]).toEqual([false, []]);
+    const r = await call('POST', '/api/friends', { token: f.token, body: { nickname: 'Streamer' } });
+    expect([r.status, r.json.error]).toEqual([409, 'Streamer não está recebendo pedidos de amizade']);
+    // O streamer pede; o fã aceita pedindo de volta.
+    expect((await call('POST', '/api/friends', { token: s.token, body: { nickname: 'Fa Numero1' } })).json.status).toBe('pending');
+    expect((await call('POST', '/api/friends', { token: f.token, body: { nickname: 'Streamer' } })).json.status).toBe('accepted');
+    // Ligar de novo volta a receber.
+    await call('POST', '/api/friends/settings', { token: s.token, body: { acceptRequests: true } });
+    expect((await call('POST', '/api/friends', { token: g.token, body: { nickname: 'Streamer' } })).json.status).toBe('pending');
+  });
+});

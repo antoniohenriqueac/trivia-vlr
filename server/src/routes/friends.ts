@@ -63,18 +63,22 @@ export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { pla
   const err = (c: C, status: 400 | 401 | 404 | 409 | 429, error: string) => c.json({ error }, status);
 
   /** O jogador do apelido no corpo do pedido (null se não existe). */
-  async function alvo(c: C, corpo?: { nickname?: unknown } | null): Promise<{ id: string; nickname: string } | null> {
+  async function alvo(c: C, corpo?: { nickname?: unknown } | null): Promise<{ id: string; nickname: string; fechado: number } | null> {
     const b = corpo !== undefined ? corpo : ((await c.req.json().catch(() => null)) as { nickname?: unknown } | null);
     const key = typeof b?.nickname === 'string' ? nicknameKey(b.nickname.slice(0, 64)) : '';
     // Contas juntadas ficam com uma chave que começa com "~": não são de ninguém.
     if (!key || key.startsWith('~')) return null;
-    return c.env.DB.prepare('SELECT id, nickname FROM players WHERE nickname_key = ?').bind(key).first<{ id: string; nickname: string }>();
+    return c.env.DB.prepare('SELECT id, nickname, friend_requests_off AS fechado FROM players WHERE nickname_key = ?').bind(key).first<{ id: string; nickname: string; fechado: number }>();
   }
 
   app.get('/api/friends', async (c) => {
     const player = c.get('player');
     if (!player) return err(c, 401, 'token ausente ou inválido');
-    const [rows, convites] = await Promise.all([amizadesDe(c.env.DB, player.id, semanaDe(deps.now())), convitesPara(c.env.DB, player.id, deps.now().getTime())]);
+    const [rows, convites, pref] = await Promise.all([
+      amizadesDe(c.env.DB, player.id, semanaDe(deps.now())),
+      convitesPara(c.env.DB, player.id, deps.now().getTime()),
+      c.env.DB.prepare('SELECT friend_requests_off AS fechado FROM players WHERE id = ?').bind(player.id).first<{ fechado: number }>(),
+    ]);
     const nivel = (r: AmigoRow) => (r.league === null ? -1 : degrau(r.league, r.division));
     const t = deps.now().getTime();
     // Presença: só de amigos aceitos. Offline mostra quando foi visto por último.
@@ -86,6 +90,8 @@ export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { pla
     c.header('Cache-Control', 'no-store');
     return c.json({
       max: MAX_AMIGOS,
+      /** O jogador aceita receber pedidos de amizade? (desligado, ninguém consegue pedir). */
+      acceptRequests: !pref?.fechado,
       /** Convites para um 1x1 que ainda valem. */
       invites: convites.map((i) => ({ nickname: i.nickname, avatar: i.avatar ?? null, code: i.code, mode: i.mode, at: i.at, expiresAt: i.expiresAt })),
       friends: amigos.map((r) => ({ ...publico(r), ...presenca(r) })),
@@ -102,8 +108,21 @@ export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { pla
     if (!outro) return err(c, 404, 'não achamos nenhum jogador com esse apelido');
     if (outro.id === player.id) return err(c, 400, 'esse é você');
     if ((await contarAmizades(c.env.DB, player.id)) >= MAX_AMIGOS) return err(c, 409, `você já tem ${MAX_AMIGOS} amigos e pedidos; remova algum antes`);
+    // Quem desligou os pedidos não recebe pedido novo (aceitar um pedido que ELE fez continua valendo).
+    if (outro.fechado && !(await amizade(c.env.DB, player.id, outro.id))) return err(c, 409, `${outro.nickname} não está recebendo pedidos de amizade`);
     const r = await pedirAmizade(c.env.DB, player.id, outro.id, deps.now().getTime());
     return c.json({ nickname: outro.nickname, status: r.status });
+  });
+
+  /** Liga ou desliga o recebimento de pedidos de amizade. Com `clear`, também recusa os pedidos que estavam esperando. */
+  app.post('/api/friends/settings', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'token ausente ou inválido');
+    const b = (await c.req.json().catch(() => null)) as { acceptRequests?: unknown; clear?: unknown } | null;
+    if (typeof b?.acceptRequests !== 'boolean') return err(c, 400, 'pedido inválido');
+    await c.env.DB.prepare('UPDATE players SET friend_requests_off = ? WHERE id = ?').bind(b.acceptRequests ? 0 : 1, player.id).run();
+    if (b.clear === true) await c.env.DB.prepare("DELETE FROM friendships WHERE (player_lo = ?1 OR player_hi = ?1) AND status = 'pending' AND requested_by <> ?1").bind(player.id).run();
+    return c.json({ ok: true, acceptRequests: b.acceptRequests });
   });
 
   app.post('/api/friends/accept', async (c) => {

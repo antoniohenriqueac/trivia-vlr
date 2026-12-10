@@ -1254,10 +1254,14 @@ function route() {
   } else if (a === 'numeros' && !b && isOwner()) {
     setTitle('Números');
     cleanup = mountNumbersPage(main);
+  } else if (isOwner() && a === 'admin' && b === 'denuncias' && /^\d{1,9}$/.test(c ?? '') && !d) {
+    // A partida de uma denúncia, vista por quem denunciou.
+    setTitle('Admin · denúncia');
+    cleanup = mountRankedPartida(main, '', false, Number(c));
   } else if (isOwner() && ((a === 'admin' && !c && (!b || isAbaAdmin(b))) || (isAbaAdmin(a) && !b))) {
     // #/admin (detalhes) e #/admin/cameras; #/detalhes e #/cameras (endereços antigos) abrem a mesma página.
     const aba = a === 'admin' ? (isAbaAdmin(b) ? b : 'detalhes') : (a as AbaAdmin);
-    setTitle(aba === 'cameras' ? 'Admin · câmeras' : 'Admin · detalhes');
+    setTitle(aba === 'cameras' ? 'Admin · câmeras' : aba === 'denuncias' ? 'Admin · denúncias' : 'Admin · detalhes');
     cleanup = mountAdminPage(main, aba);
   } else if (a === 'estatisticas') viewStats();
   else if (a === 'como-jogar') viewHelp();
