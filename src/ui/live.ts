@@ -44,6 +44,7 @@ import {
 } from '../online/live';
 import { ESCOLHAS_DUELO, lerOpcoesDuelo, opcoesDuelo, opcoesMapas, type DueloView, type OpcoesSala } from '../game/duelo';
 import { criarContagem } from './contagem';
+import { pararMusica } from './som';
 import { criarDuelo } from './duelo';
 import { animarPista, escolhaMapaHtml, mapaDe, pistaHtml, pistaInteira, pontinhos, revelaHtml, urlAsset } from './mapas';
 import { minimapaHtml, montarMinimapa } from './minimapa';
@@ -1496,6 +1497,8 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
   function tickClock() {
     if (!v || !conn) return;
     const now = conn.serverNow();
+    // A música de tensão é só da rodada valendo: partida acabou (ou ainda não começou), silêncio.
+    if (v.phase !== 'playing' || v.mode !== 'duelo') pararMusica();
     if (v.phase === 'ready' && v.startsAt) {
       const cd = mainEl.querySelector<HTMLElement>('[data-cd]');
       const n = String(Math.max(1, Math.ceil((v.startsAt - now) / 1000)));
