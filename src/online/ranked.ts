@@ -1,3 +1,4 @@
+import { avatarSvg, lerAvatar } from '../game/avatar';
 import { ACCOUNT_EVENT, api, getAccount, onlineEnabled, setAccount } from './api';
 import { saveTicket } from './live';
 import type { DueloRodada } from '../game/duelo';
@@ -69,6 +70,9 @@ const escAttr = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').
  */
 export function avatarHtml(url: string | null | undefined, nick: string, cls = ''): string {
   const c = `rk-avatar${cls ? ` ${cls}` : ''}`;
+  // Avatar montado no site (código "av:…"): desenhado aqui, sem imagem de fora.
+  const feito = lerAvatar(url);
+  if (feito) return avatarSvg(feito, `${c} rk-avatar-feito`);
   if (url && /^https:\/\//.test(url))
     return `<img class="${c}" src="${escAttr(url)}" alt="" width="128" height="128" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'${c} rk-avatar-vazio',textContent:this.dataset.l||'?'}))" data-l="${escAttr((nick.trim()[0] ?? '?').toUpperCase())}" />`;
   return `<span class="${c} rk-avatar-vazio" aria-hidden="true">${escAttr((nick.trim()[0] ?? '?').toUpperCase())}</span>`;

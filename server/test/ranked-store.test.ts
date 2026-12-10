@@ -191,14 +191,14 @@ describe('foto de perfil', () => {
     const id = await jogador('foto');
     await insertLink(t.db, { playerId: id, provider: 'discord', externalId: '111111', name: 'd', now: T });
     await insertLink(t.db, { playerId: id, provider: 'google', externalId: 'g-1', name: 'g', now: T });
-    expect(await avatarOf(t.db, id)).toEqual({ url: null, hidden: false, has: false });
+    expect(await avatarOf(t.db, id)).toEqual({ url: null, hidden: false, has: false, custom: null });
     await setLinkAvatar(t.db, 'discord', '111111', 'https://cdn.discordapp.com/avatars/111111/a.png', T);
     await setLinkAvatar(t.db, 'google', 'g-1', 'https://lh3.googleusercontent.com/a/x', T + 1000);
     expect((await avatarOf(t.db, id)).url).toBe('https://lh3.googleusercontent.com/a/x');
     await setLinkAvatar(t.db, 'discord', '111111', 'https://cdn.discordapp.com/avatars/111111/b.png', T + 2000);
     expect((await avatarOf(t.db, id)).url).toBe('https://cdn.discordapp.com/avatars/111111/b.png');
     await setAvatarHidden(t.db, id, true);
-    expect(await avatarOf(t.db, id)).toEqual({ url: null, hidden: true, has: true });
+    expect(await avatarOf(t.db, id)).toEqual({ url: null, hidden: true, has: true, custom: null });
   });
 });
 

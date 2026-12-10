@@ -41,12 +41,13 @@ export async function linkOf(db: D1Database, playerId: string, provider: Provide
 /**
  * Subconsulta com a foto de um jogador (`id` = expressão SQL com o id dele): a do login vinculado
  * que foi atualizada por último (com os dois, o jogador escolhe clicando em "Atualizar" no que quiser);
- * NULL sem foto ou se ele escondeu.
+ * NULL sem foto ou se ele escondeu. Quem montou um avatar do site (`avatar_custom`, código "av:…") aparece com ele.
  */
 export const avatarSql = (id: string) =>
-  `(SELECT a.url FROM player_links k JOIN link_avatars a ON a.provider = k.provider AND a.external_id = k.external_id
+  `COALESCE((SELECT pc.avatar_custom FROM players pc WHERE pc.id = ${id}),
+    (SELECT a.url FROM player_links k JOIN link_avatars a ON a.provider = k.provider AND a.external_id = k.external_id
      JOIN players pa ON pa.id = k.player_id
-    WHERE k.player_id = ${id} AND pa.avatar_hidden = 0 ORDER BY a.updated_at DESC, k.provider LIMIT 1)`;
+    WHERE k.player_id = ${id} AND pa.avatar_hidden = 0 ORDER BY a.updated_at DESC, k.provider LIMIT 1))`;
 
 /** Guarda (ou apaga, com `url` null) a foto que o provedor informou para este login. */
 export async function setLinkAvatar(db: D1Database, provider: string, externalId: string, url: string | null, now: number): Promise<void> {
@@ -64,16 +65,21 @@ export async function setLinkAvatar(db: D1Database, provider: string, externalId
 }
 
 /** A foto do jogador como os outros veem, e se ele a escondeu (`has`: há foto guardada, escondida ou não). */
-export async function avatarOf(db: D1Database, playerId: string): Promise<{ url: string | null; hidden: boolean; has: boolean }> {
+export async function avatarOf(db: D1Database, playerId: string): Promise<{ url: string | null; hidden: boolean; has: boolean; custom: string | null }> {
   const r = await db
     .prepare(
-      `SELECT ${avatarSql('p.id')} AS url, p.avatar_hidden AS hidden,
+      `SELECT ${avatarSql('p.id')} AS url, p.avatar_hidden AS hidden, p.avatar_custom AS custom,
               EXISTS (SELECT 1 FROM player_links k JOIN link_avatars a ON a.provider = k.provider AND a.external_id = k.external_id WHERE k.player_id = p.id) AS has
        FROM players p WHERE p.id = ?`,
     )
     .bind(playerId)
-    .first<{ url: string | null; hidden: number; has: number }>();
-  return { url: r?.url ?? null, hidden: !!r?.hidden, has: !!r?.has };
+    .first<{ url: string | null; hidden: number; has: number; custom: string | null }>();
+  return { url: r?.url ?? null, hidden: !!r?.hidden, has: !!r?.has, custom: r?.custom ?? null };
+}
+
+/** Guarda o avatar do site (código "av:…") ou, com null, volta para a foto do login vinculado. */
+export async function setAvatarCustom(db: D1Database, playerId: string, code: string | null): Promise<void> {
+  await db.prepare('UPDATE players SET avatar_custom = ? WHERE id = ?').bind(code, playerId).run();
 }
 
 export async function setAvatarHidden(db: D1Database, playerId: string, hidden: boolean): Promise<void> {
