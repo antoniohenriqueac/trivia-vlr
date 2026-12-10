@@ -7,7 +7,9 @@ import {
   RODADA_MAPA_OCULTO,
   VIDA_INICIAL,
   ZOOM_DETALHE,
+  baseDuelo,
   danoDuelo,
+  vencedorDuelo,
   multDuelo,
   type DueloRodada,
   type DueloView,
@@ -117,12 +119,14 @@ function closeRound(g: DueloGame, at: number) {
       e.elapsedMs = Math.max(0, g.roundEnd - g.roundStart);
     }
   }
-  const pontos = es.map((e) => revelar(l, e.p).pontos);
+  const rev = es.map((e) => revelar(l, e.p));
+  const pontos = rev.map((r) => r.pontos);
   const fecho: DueloFecho = { pontos, alvo: null, dano: 0, mult: 1 };
-  if (pontos.length === 2 && pontos[0] !== pontos[1]) {
-    const v = pontos[0] > pontos[1] ? 0 : 1;
+  // Vence quem fez mais pontos; com os dois zerados (longe demais, sem palpite), quem ficou mais perto.
+  const v = rev.length === 2 ? vencedorDuelo(rev[0], rev[1]) : null;
+  if (v !== null) {
     fecho.mult = multDuelo(g.round, g.sequencia[v]);
-    fecho.dano = danoDuelo(pontos[v], pontos[1 - v], fecho.mult);
+    fecho.dano = danoDuelo(baseDuelo(rev[v], rev[1 - v]), 0, fecho.mult);
     fecho.alvo = 1 - v;
     g.vida[1 - v] = Math.max(0, g.vida[1 - v] - fecho.dano);
     g.sequencia[v] += 1;

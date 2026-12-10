@@ -1,4 +1,4 @@
-import { APRESSA_MS, RODADA_DUELO_MS, fmtMult, type DueloRodada, type DueloView } from '../game/duelo';
+import { APRESSA_MS, RODADA_DUELO_MS, contaDuelo, fmtMult, type DueloRodada, type DueloView } from '../game/duelo';
 import { emblemaHtml } from '../online/ranked';
 import { REGRAS_DUELO, nomeExibido, type PalpiteRede, type Ponto } from '../game/mapas';
 import { formatPoints } from '../game/scoring';
@@ -94,7 +94,7 @@ export function criarDuelo(h: DueloHost) {
         ${vidaHtml(h.oppName(), g.vida.opp, g.vidaMax, { golpe: golpe('opp'), sequencia: g.sequencia.opp, offline: h.oppOnline?.() === false, liga: h.ligaDe?.('opp'), ...st('opp') })}
       </div>
       <p class="mp-status"><span>Rodada <b>${g.round + 1}</b></span>
-        <span class="du-mult" title="Dano = diferença de pontos × multiplicador. Cresce com rodadas seguidas vencidas e nas rodadas finais.">
+        <span class="du-mult" title="Dano = diferença de pontos (ou de distância em px, se for maior) × multiplicador. Cresce com rodadas seguidas vencidas e nas rodadas finais.">
           ${ultima ? 'Próxima rodada · se' : 'Se'} você vencer: <b>${fmtMult(g.mult.me)}</b> · se ${esc(h.oppName())} vencer: <b>${fmtMult(g.mult.opp)}</b></span></p>`;
   }
 
@@ -110,7 +110,7 @@ export function criarDuelo(h: DueloHost) {
           : r.alvo === 'opp'
             ? `Você tirou <b>${formatPoints(r.dano)}</b> de vida de ${esc(h.oppName())}`
             : `${esc(h.oppName())} tirou <b>${formatPoints(r.dano)}</b> da sua vida`;
-      const conta = r.alvo === null ? '' : ` <small>(${formatPoints(Math.abs(r.pontos - r.opp.pontos))} de diferença ${fmtMult(r.mult)})</small>`;
+      const conta = r.alvo === null ? '' : ` <small>(${contaDuelo(r.dano, r.mult, r.pontos - r.opp.pontos)})</small>`;
       return `<div class="mapas live-mapas duelo">${placar(g, r)}
         <div class="mp-jogo"><div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}</div>
           <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}

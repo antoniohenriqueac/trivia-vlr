@@ -1,4 +1,4 @@
-import { APRESSA_MS, RODADA_DUELO_MS, fmtMult } from '../game/duelo';
+import { APRESSA_MS, RODADA_DUELO_MS, contaDuelo, fmtMult } from '../game/duelo';
 import { duplaDe, parceiroDe, type DuplasPalpite, type DuplasRodada, type DuplasView } from '../game/duplas';
 import { REGRAS_DUELO, nomeExibido, type Ponto } from '../game/mapas';
 import { formatPoints } from '../game/scoring';
@@ -230,7 +230,7 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
             <div class="mp-acoes"><div class="mp-revela du-revela" role="status">
               <p class="mp-revela-nome">${esc(nomeExibido(r))} <span class="muted">· ${esc(mapa.nome)}</span></p>
               ${[minha * 2, minha * 2 + 1, (1 - minha) * 2, (1 - minha) * 2 + 1].map(linha).join('')}
-              <p class="du-golpe-txt${r.alvo === minha ? ' bad' : ''}">${golpe}${r.alvo === null ? '' : ` <small>(${formatPoints(Math.abs(r.pontos[0] - r.pontos[1]))} de diferença ${fmtMult(r.mult)})</small>`}</p>
+              <p class="du-golpe-txt${r.alvo === minha ? ' bad' : ''}">${golpe}${r.alvo === null ? '' : ` <small>(${contaDuelo(r.dano, r.mult, r.palpites[r.melhor[0]].pontos - r.palpites[r.melhor[1]].pontos)})</small>`}</p>
             </div></div>
             <p class="live-pulse">Próxima rodada em <b data-dp-next></b>…</p></div></div></div>${desistir}`;
     }

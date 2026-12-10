@@ -94,7 +94,8 @@ const ligasLink = () => `<p class="rk-ligas-link"><a class="btn" href="#/ranked/
 const regrasLista = () => `
   <ul>
     <li><b>A partida</b> é um Duelo de Mapas: cada um começa com ${formatPoints(VIDA_INICIAL)} de vida. Os dois veem o mesmo lugar e marcam no minimapa;
-      quem chega mais perto tira vida do outro (a diferença de pontos × o multiplicador).</li>
+      quem chega mais perto tira vida do outro: a diferença de pontos — ou a de distância, quando os dois ficam longe — × o multiplicador.
+      Quem não palpita conta como o mais longe possível.</li>
     <li><b>Pressa:</b> quem palpita primeiro deixa só ${APRESSA_MS / 1000} s para o outro.</li>
     <li><b>Multiplicador:</b> cresce a cada rodada seguida que você vence e nas rodadas finais. A partida acaba quando a vida de alguém zera (ou em ${MAX_RODADAS} rodadas).</li>
     <li><b>Colocação:</b> as 3 primeiras partidas definem a sua liga inicial (de Ferro 1 a Ouro 1).</li>

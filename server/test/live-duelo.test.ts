@@ -127,6 +127,40 @@ describe('Duelo de Mapas', () => {
     expect(g.fechos[0]).toMatchObject({ alvo: null, dano: 0 });
   });
 
+  it('os dois longe (0 pts): quem ficou mais perto tira vida pela diferença de distância', () => {
+    const g = novo();
+    const l = local(g);
+    // Dois palpites a mais de 350 px do alvo (0 pontos), um bem mais perto que o outro.
+    const a = [l.x < 0.5 ? l.x + 0.36 : l.x - 0.36, l.y];
+    const b = [l.x < 0.5 ? l.x + 0.5 : l.x - 0.5, l.y];
+    pin(g, 0, b, T0 + 1000);
+    pin(g, 1, a, T0 + 1500);
+    const f = g.fechos[0];
+    expect(f.pontos).toEqual([0, 0]);
+    expect(f.alvo).toBe(0);
+    // 0,14 do lado do minimapa (1024 px) ≈ 143 px de diferença.
+    expect(f.dano).toBeGreaterThan(135);
+    expect(f.dano).toBeLessThan(150);
+    expect(g.vida).toEqual([VIDA_INICIAL - f.dano, VIDA_INICIAL]);
+    expect(g.sequencia).toEqual([0, 1]);
+  });
+
+  it('palpite que vale 0 pontos ainda ganha de quem não palpitou', () => {
+    const g = novo();
+    const l = local(g);
+    pin(g, 0, [l.x < 0.5 ? l.x + 0.5 : l.x - 0.5, l.y], T0 + 1000);
+    dueloRules.tick(g, g.roundEnd + LATE_GRACE_MS);
+    const f = g.fechos[0];
+    expect(f.pontos).toEqual([0, 0]);
+    expect(f.alvo).toBe(1);
+    // Sem palpite conta como 1000 px: 1000 − 512.
+    expect(f.dano).toBe(488);
+    // Ninguém palpitou: empate.
+    const h = novo('sala-2');
+    dueloRules.tick(h, h.roundEnd + LATE_GRACE_MS);
+    expect(h.fechos[0]).toMatchObject({ alvo: null, dano: 0 });
+  });
+
   it('mapa escondido: palpite sem o mapa é recusado; mapa errado vale 0', () => {
     const g = novo();
     let t = T0;

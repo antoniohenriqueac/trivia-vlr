@@ -3,7 +3,9 @@ import type { PalpiteRede, RodadaPublica, RodadaRevelada } from './mapas';
 /**
  * Duelo de Mapas (a regra do modo ranked): os dois veem o MESMO lugar ao mesmo tempo e
  * marcam no minimapa. Quem chega mais perto tira vida do outro: o dano é a diferença de
- * pontos da rodada vezes o multiplicador. O primeiro palpite aperta o relógio do outro
+ * pontos da rodada — ou, se for maior, a diferença de distância em px (os pontos zeram a 350 px;
+ * sem isso, dois palpites longe quase não tiravam vida) — vezes o multiplicador. Quem não palpita
+ * ou erra o mapa conta como DIST_SEM_PALPITE. O primeiro palpite aperta o relógio do outro
  * (APRESSA_MS). Acaba quando a vida de alguém zera, ou em MAX_RODADAS.
  *
  * Aqui ficam só constantes, contas puras e os tipos do que o servidor mostra — nada de gabarito.
@@ -40,6 +42,42 @@ export const multDuelo = (rodada: number, vitorias: number) => multSequencia(vit
 /** Dano da rodada: diferença de pontos × multiplicador (arredondado). */
 export const danoDuelo = (pontosVencedor: number, pontosPerdedor: number, mult: number) =>
   Math.max(0, Math.round((pontosVencedor - pontosPerdedor) * mult));
+
+/**
+ * Distância (px de minimapa) de quem não palpitou ou errou o mapa escondido. Igual ao máximo de
+ * pontos da rodada, para a base do dano nunca passar de 1000 (acerto perfeito contra ninguém).
+ */
+export const DIST_SEM_PALPITE = 1000;
+/** A distância que vale no duelo: a do palpite, ou DIST_SEM_PALPITE (que também é o teto). */
+export const distDuelo = (dist: number | null) => (dist === null || !Number.isFinite(dist) ? DIST_SEM_PALPITE : Math.min(DIST_SEM_PALPITE, Math.max(0, dist)));
+
+export interface PalpiteDoDuelo {
+  pontos: number;
+  /** null = sem palpite ou mapa errado. */
+  dist: number | null;
+}
+
+/** Quem venceu a rodada (0 ou 1): mais pontos; no empate de pontos, quem ficou mais perto. null = empate. */
+export function vencedorDuelo(a: PalpiteDoDuelo, b: PalpiteDoDuelo): 0 | 1 | null {
+  if (a.pontos !== b.pontos) return a.pontos > b.pontos ? 0 : 1;
+  const da = Math.round(distDuelo(a.dist));
+  const db = Math.round(distDuelo(b.dist));
+  return da === db ? null : da < db ? 0 : 1;
+}
+
+/** Base do dano (antes do multiplicador): a diferença de pontos ou a de distância em px, a que for maior. */
+export const baseDuelo = (vencedor: PalpiteDoDuelo, perdedor: PalpiteDoDuelo) =>
+  Math.max(0, vencedor.pontos - perdedor.pontos, Math.round(distDuelo(perdedor.dist)) - Math.round(distDuelo(vencedor.dist)));
+
+/**
+ * A conta do dano em texto, a partir do que ficou gravado: "600 de diferença ×2" quando o dano veio
+ * dos pontos, "225 px mais perto ×2" quando veio da distância.
+ */
+export function contaDuelo(dano: number, mult: number, diferencaDePontos: number): string {
+  const porPontos = Math.abs(Math.abs(diferencaDePontos) * mult - dano) < 1;
+  const n = (porPontos ? Math.abs(diferencaDePontos) : Math.round(dano / (mult || 1))).toLocaleString('pt-BR');
+  return `${n} ${porPontos ? 'de diferença' : 'px mais perto'} ${fmtMult(mult)}`;
+}
 
 /** "×1,5" */
 export const fmtMult = (m: number) => `×${String(Math.round(m * 100) / 100).replace('.', ',')}`;

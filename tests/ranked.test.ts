@@ -1,10 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_RODADAS, VIDA_INICIAL, danoDuelo, fmtMult, multDuelo, multRodada, multSequencia } from '../src/game/duelo';
+import { MAX_RODADAS, VIDA_INICIAL, baseDuelo, contaDuelo, danoDuelo, fmtMult, multDuelo, multRodada, multSequencia, vencedorDuelo } from '../src/game/duelo';
 import { LIGAS, classeLiga, fmtAteVirada, mensagemDiscord, nomeLiga } from '../src/online/ranked';
 import { LIGAS as LIGAS_CARTAZ } from '../src/ui/ranked-teaser';
 import { LIGAS as LIGAS_SERVIDOR } from '../server/src/core/leagues';
 
 describe('duelo: contas do dano', () => {
+  it('base do dano: diferença de pontos ou de distância, a que for maior; sem palpite conta como 1000 px', () => {
+    const p = (pontos: number, dist: number | null) => ({ pontos, dist });
+    // Perto do alvo valem os pontos.
+    expect(baseDuelo(p(1000, 0), p(560, 100))).toBe(440);
+    // Os dois longe: 7 pts contra 0, mas 225 px mais perto.
+    expect(vencedorDuelo(p(7, 323), p(0, 548))).toBe(0);
+    expect(baseDuelo(p(7, 323), p(0, 548))).toBe(225);
+    // 0 pts contra quem não palpitou (ou errou o mapa).
+    expect(vencedorDuelo(p(0, null), p(0, 584))).toBe(1);
+    expect(baseDuelo(p(0, 584), p(0, null))).toBe(416);
+    // Nunca passa de 1000: acerto perfeito contra ninguém.
+    expect(baseDuelo(p(1000, 0), p(0, null))).toBe(1000);
+    expect(baseDuelo(p(0, 2000), p(0, null))).toBe(0);
+    expect(vencedorDuelo(p(0, null), p(0, null))).toBeNull();
+    expect(vencedorDuelo(p(500, 110), p(500, 110))).toBeNull();
+  });
+  it('a conta em texto diz de onde veio o dano', () => {
+    expect(contaDuelo(1200, 2, 600)).toBe('600 de diferença ×2');
+    expect(contaDuelo(450, 2, 7)).toBe('225 px mais perto ×2');
+  });
   it('dano = diferença × multiplicador, nunca negativo', () => {
     expect(danoDuelo(1000, 400, 1)).toBe(600);
     expect(danoDuelo(800, 500, 1.5)).toBe(450);
