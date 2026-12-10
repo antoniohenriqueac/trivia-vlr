@@ -25,6 +25,11 @@ export const PASSO_SEQUENCIA = 0.5;
 export const TETO_SEQUENCIA = 3;
 /** Zoom das rodadas de "detalhe" (recorte da foto). */
 export const ZOOM_DETALHE = 2.5;
+/**
+ * Zoom das rodadas em que o alvo é o DETALHE marcado na foto (o lugar do que aparece no recorte,
+ * não o da câmera). Só nas fotos que já têm detalhe marcado; as outras seguem com `ZOOM_DETALHE`.
+ */
+export const ZOOM_ALVO = 3.5;
 /** A partir desta rodada (0-based) as fotos vêm com o mapa escondido. */
 export const RODADA_MAPA_OCULTO = 5;
 

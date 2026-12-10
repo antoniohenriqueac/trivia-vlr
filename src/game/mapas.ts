@@ -261,6 +261,11 @@ export interface RodadaPublica {
   nome?: string;
   /** Variante "só o nome": o mesmo nome em pt-BR (é o que aparece na tela). */
   nomePt?: string;
+  /**
+   * Rodada que vale pelo DETALHE da foto: o centro do recorte (0..1 da foto), perto do detalhe marcado.
+   * Com ele, o recorte não é sorteado e o lugar certo é o do que aparece, não o da câmera.
+   */
+  foco?: [number, number];
 }
 
 /** Rodada já respondida: agora com a posição certa. */
@@ -279,6 +284,8 @@ export interface RodadaRevelada {
   pontos: number;
   /** Mapa escondido: o mapa que o jogador escolheu, quando NÃO era o certo (vale 0). */
   mapaErrado?: string;
+  /** Rodada que valeu pelo detalhe: o ponto dele na foto (0..1), para marcar na foto inteira. */
+  det?: [number, number];
 }
 
 export interface MapasView {
@@ -473,6 +480,14 @@ export function sortearRecorte(zoom: number, rand: () => number = Math.random): 
   const a = u();
   const b = u();
   return { zoom: z, x: folga * a, y: folga * b };
+}
+
+/** Recorte em volta de um ponto da foto (o `foco` da rodada), sempre inteiro dentro da imagem. */
+export function recorteNoFoco(zoom: number, foco: readonly [number, number]): Recorte {
+  const z = Number.isFinite(zoom) && zoom > 1 ? zoom : 1;
+  const folga = 1 - 1 / z;
+  const canto = (c: number) => Math.min(folga, Math.max(0, (Number.isFinite(c) ? c : 0.5) - 1 / (2 * z)));
+  return { zoom: z, x: canto(foco[0]), y: canto(foco[1]) };
 }
 
 /** Alias de `prng` (nome usado nos testes do recorte). */

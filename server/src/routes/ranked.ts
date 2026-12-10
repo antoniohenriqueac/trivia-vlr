@@ -8,7 +8,7 @@ import { credentialsOf, type PlayerRow } from '../db';
 import { formaRecente, sequencias, serieRating } from '../core/ranked-stats';
 import { nomeExibido, revelar, type PalpiteRede } from '../../../src/game/mapas';
 import { dadosMapas } from '../core/mapas';
-import { localDoItem, type DueloItem } from '../live/modes/duelo';
+import { detDoItem, localDoItem, type DueloItem } from '../live/modes/duelo';
 import { DIAS_SUSPENSAO, MAX_NOTA_DENUNCIA, contarAbertas, denunciaPorId, denunciar, isMotivoDenuncia, isStatusDenuncia, jaDenunciou, julgarDenuncia, listarDenuncias, suspender, suspensoAte } from '../ranked/reports';
 import { MIN_PARTIDAS_RANKING_DUPLAS, duplasHistory, duplasPlayer, duplasRank, duplasTop } from '../ranked/duplas-store';
 import { amizade } from '../ranked/friends';
@@ -107,6 +107,7 @@ export function partidaCompleta(r: RankedHistoryRow) {
     return [
       {
         ...me,
+        ...detDoItem(item),
         // Callout não tem foto: a pista foi o nome do lugar.
         foto: item.tipo === 'foto' ? me.foto : undefined,
         kind: item.tipo,

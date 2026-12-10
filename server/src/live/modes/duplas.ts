@@ -1,10 +1,10 @@
 import { hashString } from '../../../../src/game/daily';
 import { APRESSA_MS, MAX_RODADAS, REVELA_DUELO_MS, RODADA_DUELO_MS, VIDA_INICIAL, danoDuelo, multDuelo } from '../../../../src/game/duelo';
 import { duplaDe, parceiroDe, type DuplasRodada, type DuplasView } from '../../../../src/game/duplas';
-import { lerPalpites, revelar, rodadaPublica } from '../../../../src/game/mapas';
+import { lerPalpites, revelar } from '../../../../src/game/mapas';
 import { idsMapas } from '../../core/mapas';
 import type { LiveRules } from '../engine';
-import { dueloItens, localDoItem, type DueloEntry, type DueloItem } from './duelo';
+import { detDoItem, dueloItens, localDoItem, publicaDoItem, type DueloEntry, type DueloItem } from './duelo';
 import { LATE_GRACE_MS } from './trivia';
 
 /**
@@ -183,6 +183,7 @@ export const duplasRules: LiveRules<DuplasGame> = {
       const { palpite: _p, dist: _d, pontos: _pt, mapaErrado: _m, ...lugar } = rs[0];
       return {
         ...lugar,
+        ...detDoItem(g.itens[i]),
         zoom: g.itens[i].zoom,
         oculto: g.itens[i].oculto,
         palpites: rs.map((r) => ({ palpite: r.palpite, dist: r.dist, pontos: r.pontos, ...(r.mapaErrado ? { mapaErrado: r.mapaErrado } : {}) })),
@@ -211,7 +212,7 @@ export const duplasRules: LiveRules<DuplasGame> = {
       atual: closed
         ? null
         : {
-            ...rodadaPublica(localDoItem(item), item.oculto),
+            ...publicaDoItem(item, g.sal),
             zoom: item.zoom,
             oculto: item.oculto,
             palpitou: SEATS.map((s) => !!es[s]?.done),

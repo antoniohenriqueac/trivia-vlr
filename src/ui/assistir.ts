@@ -68,7 +68,7 @@ export function assistirHtml(v: Vista): string {
       r.alvo === null ? 'Empate na rodada: ninguém perde vida.' : `${esc(r.alvo === 'opp' ? a.nickname : b.nickname)} tirou <b>${formatPoints(r.dano)}</b> de vida de ${esc(r.alvo === 'opp' ? b.nickname : a.nickname)} <small>(${fmtMult(r.mult)})</small>`;
     return `${titulo}<div class="mapas live-mapas duelo">${placarHtml(v, g, r)}
       <p class="mp-status"><span>Rodada <b>${g.round + 1}</b> de até ${g.total}</span></p>
-      <div class="mp-jogo"><div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}</div>
+      <div class="mp-jogo"><div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}</div>
         <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
           <div class="mp-acoes"><div class="mp-revela du-revela" role="status">
             <p class="mp-revela-nome">${esc(nomeExibido(r))} <span class="muted">· ${esc(mapa.nome)}</span></p>

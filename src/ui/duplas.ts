@@ -417,7 +417,7 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
       const linha = (seat: number) =>
         `<p class="mp-revela-num${r.melhor[duplaDe(seat)] === seat ? ' dp-melhor' : ''}"><span>${esc(s.players[seat]?.nickname ?? '?')}${seat === eu ? ' (você)' : ''}: <b>${distTexto(r.palpites[seat])}</b></span><span class="mp-revela-pts">${formatPoints(r.palpites[seat].pontos)} pts</span></p>`;
       return `<div class="mapas live-mapas duelo">${placarDuplasHtml(s, g, r)}
-        <div class="mp-jogo"><div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}</div>
+        <div class="mp-jogo"><div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}</div>
           <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
             <div class="mp-acoes"><div class="mp-revela du-revela" role="status">
               <p class="mp-revela-nome">${esc(nomeExibido(r))} <span class="muted">· ${esc(mapa.nome)}</span></p>

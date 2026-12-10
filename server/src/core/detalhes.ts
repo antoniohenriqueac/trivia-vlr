@@ -3,8 +3,8 @@ import type { D1Database } from '@cloudflare/workers-types';
 /**
  * Detalhes das fotos do modo Mapas (#/detalhes, só o dono do site): um ponto na foto e o lugar
  * dele no minimapa. A ideia é o recorte com zoom ficar em volta do detalhe e o jogo pontuar o
- * lugar do DETALHE (o que o jogador vê), não o da câmera. Por enquanto é só a ferramenta de
- * marcação: nada do jogo lê esta tabela.
+ * lugar do DETALHE (o que o jogador vê), não o da câmera. O Duelo de Mapas (e as Duplas) usa os
+ * detalhes nas rodadas de recorte: ver `detalhesAte`.
  *
  * Fica no D1 como histórico (map_details_log); vale a última linha de cada foto + slot.
  */
@@ -24,7 +24,7 @@ export interface Detalhe {
   y: number | null;
 }
 
-interface Linha {
+export interface Linha {
   foto_id: string;
   slot: number;
   estado: string;
@@ -126,4 +126,47 @@ export function descartadasAte(historico: Descarte[], corte: number): Set<string
 export function zerarCacheDescartes() {
   descartes = [];
   descartesEm = -Infinity;
+}
+
+// ---------------------------------------------------------------- detalhes no jogo (cache por isolate)
+
+/** Um detalhe pronto para o jogo: o ponto na foto e o lugar dele no minimapa. */
+export interface DetalheJogo {
+  fx: number;
+  fy: number;
+  x: number;
+  y: number;
+}
+let historico: Linha[] = [];
+let historicoEm = -Infinity;
+
+/** Relê o histórico inteiro se o cache venceu (o mesmo prazo dos descartes). Falha no D1 = segue com o que tinha. */
+export async function sincronizarDetalhes(db: D1Database | null | undefined, agora: number, forcar = false): Promise<void> {
+  if (!db || (!forcar && agora - historicoEm < DESCARTES_TTL_MS)) return;
+  try {
+    const rows = await db.prepare('SELECT foto_id, slot, estado, fx, fy, x, y, at FROM map_details_log ORDER BY at').all<Linha>();
+    historico = rows.results;
+    historicoEm = agora;
+  } catch {
+    /* sem a tabela (migração pendente) ou D1 fora */
+  }
+}
+
+/**
+ * Os detalhes que valem no jogo: os marcados ('ok') ANTES de `corte` (o começo do dia, como as
+ * câmeras, para uma partida não mudar de regra no meio do dia). Por foto.
+ */
+export function detalhesAte(corte: number, linhas: Linha[] = historico): Map<string, DetalheJogo[]> {
+  const out = new Map<string, DetalheJogo[]>();
+  for (const [foto, lista] of ultimosDetalhes(linhas.filter((l) => l.at < corte))) {
+    const ok = lista.flatMap((d) => (d.estado === 'ok' && d.fx !== null && d.fy !== null && d.x !== null && d.y !== null ? [{ fx: d.fx, fy: d.fy, x: d.x, y: d.y }] : []));
+    if (ok.length) out.set(foto, ok);
+  }
+  return out;
+}
+
+/** Para testes: esquece o cache dos detalhes do jogo (ou põe um histórico no lugar). */
+export function zerarCacheDetalhes(linhas: Linha[] = []) {
+  historico = linhas;
+  historicoEm = linhas.length ? Infinity : -Infinity;
 }
