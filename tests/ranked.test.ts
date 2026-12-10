@@ -1,52 +1,49 @@
 import { describe, expect, it } from 'vitest';
-import { janelaDaSubida, subidaNoGrupo, type LinhaGrupo } from '../src/game/ranked';
+import { MAX_RODADAS, VIDA_INICIAL, danoDuelo, fmtMult, multDuelo, multRodada, multSequencia } from '../src/game/duelo';
+import { LIGAS, classeLiga, fmtAteVirada, mensagemDiscord, nomeLiga } from '../src/online/ranked';
+import { LIGAS as LIGAS_CARTAZ } from '../src/ui/ranked-teaser';
+import { LIGAS as LIGAS_SERVIDOR } from '../server/src/core/leagues';
 
-const grupo = (pts: number[], eu: number, wins?: number[]): LinhaGrupo[] => pts.map((p, i) => ({ nickname: `j${i + 1}`, points: p, wins: wins?.[i] ?? 0, me: i === eu }));
-
-describe('subida no grupo (fim de partida do competitivo)', () => {
-  it('vitória: tira os pontos da partida e mostra de onde o jogador veio', () => {
-    const l = subidaNoGrupo(grupo([100, 80, 75, 60], 1), 25, true);
-    expect(l.find((x) => x.me)).toMatchObject({ posAntes: 4, posDepois: 2, ptsAntes: 55, ptsDepois: 80 });
-    expect(l.map((x) => x.posAntes)).toEqual([1, 4, 2, 3]);
-    expect(l.map((x) => x.posDepois)).toEqual([1, 2, 3, 4]);
+describe('duelo: contas do dano', () => {
+  it('dano = diferença × multiplicador, nunca negativo', () => {
+    expect(danoDuelo(1000, 400, 1)).toBe(600);
+    expect(danoDuelo(800, 500, 1.5)).toBe(450);
+    expect(danoDuelo(300, 300, 3)).toBe(0);
+    expect(danoDuelo(100, 300, 2)).toBe(0);
   });
-
-  it('derrota: o jogador estava acima; o piso é zero', () => {
-    const l = subidaNoGrupo(grupo([100, 80, 75, 60], 2), -10, false);
-    expect(l.find((x) => x.me)).toMatchObject({ posAntes: 2, posDepois: 3, ptsAntes: 85, ptsDepois: 75 });
-    expect(subidaNoGrupo(grupo([10, 0], 1), 25, true)[1]).toMatchObject({ ptsAntes: 0, posAntes: 2 });
+  it('o multiplicador cresce com a sequência (até ×3) e nas rodadas finais', () => {
+    expect(multSequencia(0)).toBe(1);
+    expect(multSequencia(10)).toBe(3);
+    expect(multRodada(0)).toBe(1);
+    expect(multRodada(MAX_RODADAS - 1)).toBeGreaterThan(multRodada(5));
+    expect(multDuelo(6, 2)).toBe(4);
+    expect(fmtMult(1.5)).toBe('×1,5');
+    expect(fmtMult(2)).toBe('×2');
   });
-
-  it('sem pontos na partida, ninguém muda de lugar', () => {
-    const l = subidaNoGrupo(grupo([100, 80, 75], 1), 0, false);
-    expect(l.every((x) => x.posAntes === x.posDepois && x.ptsAntes === x.ptsDepois)).toBe(true);
-  });
-
-  it('empate de pontos antes da partida: quem tinha mais vitórias fica na frente', () => {
-    // j2 (eu) tinha 50 pts e 1 vitória antes; j3 tem 50 pts e 3 vitórias.
-    const l = subidaNoGrupo(grupo([90, 75, 50], 1, [5, 2, 3]), 25, true);
-    expect(l.find((x) => x.me)).toMatchObject({ posAntes: 3, posDepois: 2 });
+  it('a partida sempre pode acabar: nas rodadas finais um acerto contra um erro tira muita vida', () => {
+    expect(danoDuelo(1000, 0, multDuelo(MAX_RODADAS - 1, 0))).toBeGreaterThanOrEqual(VIDA_INICIAL);
   });
 });
 
-describe('janela da subida', () => {
-  const vinte = (eu: number, delta: number) => subidaNoGrupo(grupo(Array.from({ length: 20 }, (_, i) => 400 - i * 20), eu), delta, delta > 0);
-
-  it('grupo pequeno aparece inteiro', () => {
-    expect(janelaDaSubida(subidaNoGrupo(grupo([3, 2, 1], 0), 0, false))).toHaveLength(3);
+describe('ranked: textos e ligas', () => {
+  it('as ligas são as mesmas no cartaz, na tela e no servidor', () => {
+    expect([...LIGAS]).toEqual([...LIGAS_CARTAZ]);
+    expect([...LIGAS]).toEqual([...LIGAS_SERVIDOR]);
+    expect(nomeLiga(0)).toBe('Ferro');
+    expect(nomeLiga(8)).toBe('Radiante');
+    expect(nomeLiga(null)).toBe('Sem liga');
+    expect(classeLiga(5)).toBe('liga-diamante');
   });
-
-  it('mostra onde o jogador estava e onde ficou, com um vizinho acima', () => {
-    const j = janelaDaSubida(vinte(8, 25)); // 240 pts agora, tinha 215: era o 10º, virou o 9º
-    const eu = j.find((x) => x.me)!;
-    expect(eu).toMatchObject({ posAntes: 10, posDepois: 9 });
-    expect(Math.min(...j.map((x) => x.posDepois))).toBe(8);
-    expect(j.length).toBeGreaterThanOrEqual(6);
-    expect(j.length).toBeLessThanOrEqual(7);
+  it('tempo até a virada', () => {
+    expect(fmtAteVirada(0)).toBe('a qualquer momento');
+    expect(fmtAteVirada(30_000)).toBe('1 min');
+    expect(fmtAteVirada(3 * 3_600_000 + 20 * 60_000)).toBe('3 h 20 min');
+    expect(fmtAteVirada(2 * 86_400_000 + 5 * 3_600_000)).toBe('2 d 5 h');
   });
-
-  it('no fim da tabela a janela não passa do último', () => {
-    const j = janelaDaSubida(vinte(19, 0));
-    expect(j.map((x) => x.posDepois)).toEqual([15, 16, 17, 18, 19, 20]);
+  it('mensagens da volta do Discord', () => {
+    expect(mensagemDiscord('ok').ok).toBe(true);
+    expect(mensagemDiscord('em-uso')).toMatchObject({ ok: false });
+    expect(mensagemDiscord('em-uso').text).toMatch(/outra conta/);
+    expect(mensagemDiscord('qualquer-coisa').ok).toBe(false);
   });
 });
