@@ -1654,10 +1654,6 @@ body.mpo-claro .mpo-pausa { color: #4a5263; }
 }
 .rk-res-win { background: #1f8f5f; }
 .rk-res-loss { background: #c0424f; }
-.rk-abas { margin: 20px 0 12px; }
-button.rk-tab { font-family: inherit; cursor: pointer; }
-.rk-aba h2 { margin: 4px 0 6px; font-size: 1.1rem; }
-.rk-aba > .muted { margin: 0 0 10px; }
 .rk-vazia { padding: 18px 0; }
 .rk-partidas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .rk-partida { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
@@ -1685,6 +1681,64 @@ button.rk-tab { font-family: inherit; cursor: pointer; }
   .rk-partida .rk-tabela-wrap { padding: 0 8px 10px; }
   .rk-numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rk-numeros .stat b { font-size: 1.5rem; }
+}
+
+/* Competitivo: tela em duas colunas (painel do jogador à esquerda, cartão das abas à direita) */
+.rk-tela { display: grid; gap: 14px; }
+.rk-colunas { display: grid; grid-template-columns: minmax(0, 290px) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.rk-colunas > .card { margin: 0; padding: 18px; }
+.rk-lado { display: flex; flex-direction: column; align-items: stretch; text-align: center; min-height: 520px; }
+.rk-perfil { display: grid; justify-items: center; gap: 2px; padding-top: 6px; }
+.rk-perfil p { margin: 0; }
+.rk-perfil .rk-brasao { width: 132px; height: 132px; filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.5)); }
+.rk-perfil-nick { color: var(--text); font-weight: 700; font-size: 1.05rem; overflow-wrap: anywhere; }
+.rk-perfil-liga { font: 800 1.9rem var(--display); line-height: 1.1; }
+.rk-perfil-liga small { font-size: 0.5em; color: var(--muted); }
+.rk-colocacao .rk-perfil-liga { color: var(--text); }
+.rk-perfil-sub { color: var(--muted); font-size: 0.9rem; margin-top: 6px !important; }
+.rk-perfil-sub b { color: var(--text); }
+.rk-perfil .rk-pips { width: 100%; max-width: 180px; justify-content: center; }
+.rk-lado .rk-forma { justify-content: center; margin-top: 14px; gap: 4px; flex-wrap: nowrap; }
+.rk-lado .rk-res { width: 1.55em; height: 1.55em; }
+.rk-lado-fim { margin-top: auto; padding-top: 18px; display: grid; gap: 10px; }
+.rk-lado .rk-fila { margin: 0; justify-items: stretch; }
+.rk-lado .rk-fila .btn { width: 100%; justify-content: center; }
+.rk-lado .rk-fila-on { text-align: left; padding: 12px; }
+.rk-fila-info { color: var(--muted); font-size: 0.86rem; }
+.rk-lado .feedback:empty { display: none; }
+.rk-login-mini { margin: 0; font-size: 0.8rem; color: var(--muted); }
+.rk-cartao { display: flex; flex-direction: column; min-width: 0; }
+.rk-seletor { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.25); }
+.rk-seletor button {
+  font: 700 0.9rem var(--font); color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 10px;
+  padding: 9px 4px; cursor: pointer; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.rk-seletor button:hover { color: var(--text); }
+.rk-seletor button[aria-current] { color: var(--text); background: var(--surface-2); border-color: var(--line-strong); }
+.rk-cartao .rk-aba { margin-top: 14px; min-width: 0; flex: 1 1 auto; }
+.rk-aba-topo { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; margin: 0 0 8px; }
+.rk-aba-topo h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.05rem; }
+.rk-aba-topo h2 .liga-emblema { width: 26px; height: 26px; }
+.rk-aba-topo span { color: var(--muted); font-size: 0.86rem; }
+.rk-aba-topo span b { color: var(--text); }
+.rk-rolagem { max-height: 440px; overflow-y: auto; scrollbar-width: thin; }
+.rk-rolagem thead th { position: sticky; top: 0; background: #14171f; z-index: 1; }
+.rk-cartao .fine { margin: 10px 0 0; }
+.rk-cartao .rk-ligas-link { margin: 12px 0 0; font-size: 0.9rem; }
+.rk-cartao .rk-tabela .rk-pos { width: 2.6em; }
+.rk-faixa td { padding: 2px 8px; border-bottom: 0; }
+.rk-faixa span { display: flex; align-items: center; gap: 10px; font-size: 0.76rem; font-weight: 700; white-space: nowrap; }
+.rk-faixa span::before, .rk-faixa span::after { content: ''; flex: 1; border-top: 1px dashed currentColor; opacity: 0.5; }
+.rk-faixa-sobe { color: var(--t-comum); }
+.rk-faixa-cai { color: var(--accent-2); }
+.rk-tela > .rk-regras { margin-top: 0; }
+.rk-tela .rk-regras .ranked-ligas { margin: 12px 0 4px; }
+@media (max-width: 760px) {
+  .rk-colunas { grid-template-columns: minmax(0, 1fr); }
+  .rk-lado { min-height: 0; }
+  .rk-perfil .rk-brasao { width: 96px; height: 96px; }
+  .rk-rolagem { max-height: none; }
+  .rk-seletor button { font-size: 0.82rem; }
 }
 
 /* Competitivo: grupo no fim da partida (a posição do jogador muda de lugar) */
