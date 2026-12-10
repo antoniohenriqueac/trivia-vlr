@@ -108,6 +108,7 @@ let baixandoPessoa: Promise<void> | null = null;
 export function carregarPessoas(): Promise<void> {
   baixandoPessoa ??= import('../ui/avatar-pessoa').then((m) => {
     desenhoPessoa = m.pessoaHtml;
+    if (typeof document === 'undefined') return;
     document.querySelectorAll<HTMLElement>('[data-av-pessoa]').forEach((el) => {
       const p = lerPessoa(el.dataset.avPessoa);
       if (p) el.outerHTML = m.pessoaHtml(p, el.dataset.avCls ?? 'rk-avatar');
