@@ -67,7 +67,7 @@ import { friendsRoutes } from './routes/friends';
 import { amizade, contarOnline } from './ranked/friends';
 import { authRoutes } from './routes/auth';
 import { hashPassword, iterationsFrom, validateEmail, validatePassword } from './core/password';
-import { closePendingRankedWeeks } from './ranked/store';
+import { avatarSql, closePendingRankedWeeks } from './ranked/store';
 import { semanalRoutes } from './routes/mapas-semanal';
 
 export interface Env {
@@ -163,6 +163,16 @@ let statsCache: { at: number; today: string; value: PublicStats } | null = null;
 export const STATS_TTL_MS = 60_000;
 /** Troca de apelido: no máximo uma a cada 24h por jogador. */
 export const NICK_CHANGE_MS = 24 * 3_600_000;
+
+/** Foto do perfil de um jogador (avatar do site ou da conta ligada); null sem foto, escondida ou se o D1 falhar. */
+async function fotoDe(db: D1Database | null | undefined, playerId: string): Promise<string | null> {
+  if (!db) return null;
+  try {
+    return (await db.prepare(`SELECT ${avatarSql('?1')} AS avatar`).bind(playerId).first<{ avatar: string | null }>())?.avatar ?? null;
+  } catch {
+    return null;
+  }
+}
 
 const err = (c: C, status: 400 | 401 | 403 | 404 | 409 | 422 | 429 | 503, error: string, extra: object = {}) =>
   c.json({ error, ...extra }, status);
@@ -654,9 +664,10 @@ export function createApp(opts: AppOptions = {}) {
     // Mapas: quem cria escolhe fotos ou callouts e o nível; Duelo: só fotos ou só callouts (sem opções, o de sempre).
     const opts = lerOpcoesSala(body.mode, body.opts);
     if (opts === 'erro') return err(c, 400, 'opções da sala inválidas');
+    const avatar = await fotoDe(c.env.DB, player.id);
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = newRoomCode();
-      const r = await roomCall(c, code, 'init', { code, mode: body.mode, kind, ...(opts ? { opts } : {}), player: { playerId: player.id, nickname: player.nickname } });
+      const r = await roomCall(c, code, 'init', { code, mode: body.mode, kind, ...(opts ? { opts } : {}), player: { playerId: player.id, nickname: player.nickname, avatar } });
       if (r.status !== 409) return relay(c, r);
     }
     return err(c, 409, 'não deu para criar a sala, tente de novo');
@@ -691,7 +702,7 @@ export function createApp(opts: AppOptions = {}) {
     if (!player) return err(c, 401, 'crie um apelido para entrar na sala');
     const code = c.req.param('code').toUpperCase();
     if (!isRoomCode(code)) return err(c, 404, 'sala não encontrada');
-    return relay(c, await roomCall(c, code, 'join', { player: { playerId: player.id, nickname: player.nickname } }));
+    return relay(c, await roomCall(c, code, 'join', { player: { playerId: player.id, nickname: player.nickname, avatar: await fotoDe(c.env.DB, player.id) } }));
   });
 
   // ---------------------------------------------------------------- modo streamer (MVP)

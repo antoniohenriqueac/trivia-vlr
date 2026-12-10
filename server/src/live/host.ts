@@ -25,6 +25,7 @@ import {
   join,
   move,
   forfeit,
+  lerAvatarSala,
   newRoom,
   nextWake,
   requestRematch,
@@ -71,7 +72,11 @@ export interface HostPlatform {
 export interface PlayerRef {
   playerId: string;
   nickname: string;
+  /** Foto do perfil (o Worker consulta ao criar/entrar na sala). */
+  avatar?: string | null;
 }
+/** O jogador como entra na sala: a foto só passa se for um avatar do site ou um endereço https. */
+const sentar = (p: PlayerRef) => ({ playerId: p.playerId, nickname: p.nickname, ...(p.avatar !== undefined ? { avatar: lerAvatarSala(p.avatar) } : {}) });
 
 const CODE_RE = /^[A-HJKMNP-Z2-9]{6}$/;
 export const isRoomCode = (s: string) => CODE_RE.test(s);
@@ -216,7 +221,7 @@ export class RoomHost {
       const existing = await this.room();
       if (existing && !isExpired(existing, now)) return json({ error: 'código em uso' }, 409);
       const ticket = newTicket();
-      const s = newRoom(body.code, body.mode, { ...body.player, ticketHash: await sha256(ticket) }, now, kind, opts);
+      const s = newRoom(body.code, body.mode, { ...sentar(body.player), ticketHash: await sha256(ticket) }, now, kind, opts);
       this.state = s;
       await this.commit(s);
       return json({ code: s.code, mode: s.mode, kind, seat: 0, ticket, ...(opts ? { opts } : {}) }, 201);
@@ -263,7 +268,7 @@ export class RoomHost {
       const body = (await req.json().catch(() => null)) as { player?: PlayerRef } | null;
       if (!body?.player) return json({ error: 'pedido inválido' }, 400);
       const ticket = newTicket();
-      const r = join(s, { ...body.player, ticketHash: await sha256(ticket) }, now);
+      const r = join(s, { ...sentar(body.player), ticketHash: await sha256(ticket) }, now);
       if (!r.ok) return json({ error: r.error }, r.status);
       await this.commit(s);
       return json({ code: s.code, mode: s.mode, kind: s.kind ?? 'live', seat: r.seat, ticket }, r.rejoined ? 200 : 201);

@@ -104,11 +104,16 @@ export interface Seat {
   nickname: string;
   /** SHA-256 do "ingresso" da sala (o ingresso em si fica só no navegador do jogador). */
   ticketHash: string;
+  /** Foto do jogador quando sentou (a mesma do perfil); null/ausente = sem foto. */
+  avatar?: string | null;
   ready: boolean;
   connected: boolean;
   /** Desde quando está sem conexão (ms) — null = conectado ou nunca conectou. */
   awaySince: number | null;
 }
+
+/** Foto vinda de fora da sala: só o código do avatar do site ("av:…") ou um endereço https, com tamanho razoável. */
+export const lerAvatarSala = (a: unknown): string | null => (typeof a === 'string' && a.length <= 600 && /^(av:|https:\/\/)/.test(a) ? a : null);
 
 /** Como cada um terminou: 'ok' = normal; 'tempo' = estourou o tempo; 'abandono'/'desistiu' = derrota direta. */
 export type EndStatus = 'ok' | 'tempo' | 'abandono' | 'desistiu';
@@ -176,7 +181,7 @@ export interface RoomState {
   rankedDeadline?: number;
   /** Ranked: liga de cada assento quando a sala foi criada (null = na colocação). */
   leagues?: (number | null)[];
-  /** Ranked: foto de cada assento quando a sala foi criada (null = sem foto). */
+  /** Salas antigas do ranked guardavam a foto aqui; hoje ela fica em cada assento (`Seat.avatar`). */
   avatars?: (string | null)[];
   /** Opções do modo, escolhidas por quem criou a sala (hoje só o Mapas tem: fotos/callouts e nível). Valem também na revanche. */
   opts?: unknown;
@@ -235,7 +240,7 @@ export type Registry = Record<LiveMode, LiveRules>;
 export function newRoom(
   code: string,
   mode: LiveMode,
-  host: { playerId: string; nickname: string; ticketHash: string },
+  host: { playerId: string; nickname: string; ticketHash: string; avatar?: string | null },
   now: number,
   kind: RoomKind = 'live',
   opts?: unknown,
@@ -274,10 +279,7 @@ export function newRankedRoom(code: string, mode: LiveMode, players: { playerId:
     const l = leagues?.[i];
     return typeof l === 'number' && Number.isInteger(l) && l >= 0 && l <= 8 ? l : null;
   });
-  s.avatars = players.map((_, i) => {
-    const a = avatars?.[i];
-    return typeof a === 'string' && a.length <= 600 && /^(av:|https:\/\/)/.test(a) ? a : null;
-  });
+  s.seats.forEach((seat, i) => (seat.avatar = lerAvatarSala(avatars?.[i])));
   return s;
 }
 
@@ -312,11 +314,12 @@ export const seatOf = (s: RoomState, playerId: string) => s.seats.findIndex((x) 
 export type JoinResult = { ok: true; seat: number; rejoined: boolean } | { ok: false; status: 409; error: string };
 
 /** Entra na sala (ou volta para o próprio assento, com ingresso novo). */
-export function join(s: RoomState, p: { playerId: string; nickname: string; ticketHash: string }, now: number): JoinResult {
+export function join(s: RoomState, p: { playerId: string; nickname: string; ticketHash: string; avatar?: string | null }, now: number): JoinResult {
   const mine = seatOf(s, p.playerId);
   if (mine !== -1) {
     s.seats[mine].ticketHash = p.ticketHash;
     s.seats[mine].nickname = p.nickname;
+    if (p.avatar !== undefined) s.seats[mine].avatar = p.avatar;
     s.updatedAt = now;
     return { ok: true, seat: mine, rejoined: true };
   }
@@ -623,7 +626,7 @@ export interface RoomView {
   ranked?: boolean;
   /** Ranked: liga de cada assento (null = na colocação). */
   leagues?: (number | null)[];
-  /** Ranked: foto de cada assento (null = sem foto). */
+  /** Foto de cada assento (null = sem foto). */
   avatars?: (string | null)[];
   /** Opções do modo escolhidas por quem criou a sala (Mapas: fotos/callouts e nível). */
   opts?: unknown;
@@ -668,7 +671,8 @@ export function view(s: RoomState, seat: number, now: number, rules: Registry): 
     rematch: s.rematch,
     kind: 'live',
     ...(s.opts ? { opts: s.opts } : {}),
-    ...(s.ranked ? { ranked: true, leagues: s.leagues ?? [null, null], avatars: s.avatars ?? [null, null] } : {}),
+    avatars: s.seats.map((seat, i) => seat.avatar ?? s.avatars?.[i] ?? null),
+    ...(s.ranked ? { ranked: true, leagues: s.leagues ?? [null, null] } : {}),
     // Duplas: assentos 0 e 1 contra 2 e 3; `result.winner` é a dupla (0 ou 1).
     ...(isTeams(s) ? { teams: true as const, out: (s.out ?? []).map((o) => o.seat) } : {}),
   };

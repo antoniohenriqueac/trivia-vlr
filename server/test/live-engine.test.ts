@@ -191,6 +191,15 @@ describe('sala: estados created → waiting → ready → playing → finished',
     expect(txt).not.toContain('playerId');
     expect(view(s, 1, start, RULES).you).toBe(1);
   });
+
+  it('a foto de cada um vai na visão de qualquer sala (não só do ranked) e acompanha quem volta', () => {
+    const s = newRoom('ABC234', 'duelo', { playerId: 'pa', nickname: 'Ana', ticketHash: 'ha', avatar: 'av:1-2-3' }, T0);
+    join(s, { playerId: 'pb', nickname: 'Beto', ticketHash: 'hb' }, T0);
+    expect(view(s, 0, T0, RULES).avatars).toEqual(['av:1-2-3', null]);
+    // Voltou com outra foto (ou de outro aparelho): a sala passa a mostrar a nova.
+    join(s, { playerId: 'pb', nickname: 'Beto', ticketHash: 'hb2', avatar: 'https://cdn.exemplo/b.png' }, T0);
+    expect(view(s, 1, T0, RULES).avatars).toEqual(['av:1-2-3', 'https://cdn.exemplo/b.png']);
+  });
 });
 
 // ------------------------------------------------------------------ Trivia
