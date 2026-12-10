@@ -1,6 +1,6 @@
 import { formatPoints } from '../game/scoring';
 import { getAccount, onlineEnabled } from '../online/api';
-import { copiarLinkDeConvite, linkDeConvite } from '../online/convite';
+import { copiarLinkDeConvite, linkDeConvite, marcarCopiado } from '../online/convite';
 import { acceptFriend, addFriend, estadoAmizade, getFriends, removeFriend } from '../online/friends';
 import { confirmar } from './confirmar';
 import { avatarHtml, classeLiga, emblemaHtml, fmtQuando, getRankedProfile, hrefPerfil, nomeLiga, type RankedOutcome, type RankedProfile } from '../online/ranked';
@@ -97,8 +97,10 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
     if (eu && eu.nickname === nick) {
       el.innerHTML = '<button type="button" class="btn small primary" data-convidar>Convidar amigo</button> <span class="fine" role="status" data-convidar-fb></span>';
       void linkDeConvite();
-      el.querySelector('[data-convidar]')!.addEventListener('click', async () => {
+      el.querySelector('[data-convidar]')!.addEventListener('click', async (e) => {
+        const bt = e.currentTarget as HTMLButtonElement;
         const fb = await copiarLinkDeConvite(esc);
+        if (alive && !fb) marcarCopiado(bt);
         const out = el.querySelector<HTMLElement>('[data-convidar-fb]');
         if (alive && out) out.innerHTML = fb;
       });

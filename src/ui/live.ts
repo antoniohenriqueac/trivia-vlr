@@ -43,6 +43,7 @@ import {
   type TriviaView,
 } from '../online/live';
 import { ESCOLHAS_DUELO, lerOpcoesDuelo, opcoesDuelo, opcoesMapas, type DueloView, type OpcoesSala } from '../game/duelo';
+import { criarContagem } from './contagem';
 import { criarDuelo } from './duelo';
 import { animarPista, escolhaMapaHtml, mapaDe, pistaHtml, pistaInteira, pontinhos, revelaHtml, urlAsset } from './mapas';
 import { minimapaHtml, montarMinimapa } from './minimapa';
@@ -679,7 +680,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
         return s.link ? linkWaitHtml() : s.ranked ? rankedWaitHtml() : waitingHtml();
       case 'ready':
         return `<div class="live-countdown"><p class="reveal-label">${s.link ? 'Seu jogo começa em' : 'Largada sincronizada'}</p>
-          <p class="live-cd live-cd-zoom" data-cd>3</p><p class="muted">${esc(regraDe(s.mode, s.opts))}</p></div>`;
+          <p class="live-cd live-cd-reserva" data-cd>3</p><p class="muted">${esc(regraDe(s.mode, s.opts))}</p></div>`;
       case 'playing':
         return `${s.mode === 'trivia' ? triviaHtml() : s.mode === 'jogador' ? jogadorHtml() : s.mode === 'mapas' ? mapasLiveHtml() : s.mode === 'duelo' ? duelo.html(s.game as DueloView) : top5Html()}${forfeitHtml()}`;
       case 'finished':
@@ -1490,24 +1491,29 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
   }
 
   /** Relógios (contagem regressiva, tempo do round, pausa entre rounds), pelo relógio do servidor. */
+  const largada = criarContagem(() => root);
+  let largando = false;
   function tickClock() {
     if (!v || !conn) return;
     const now = conn.serverNow();
     if (v.phase === 'ready' && v.startsAt) {
       const cd = mainEl.querySelector<HTMLElement>('[data-cd]');
       const n = String(Math.max(1, Math.ceil((v.startsAt - now) / 1000)));
-      if (cd && cd.textContent !== n) {
-        cd.textContent = n;
-        // Cada número chega de longe e cresce.
-        cd.classList.remove('live-cd-zoom');
-        void cd.offsetWidth;
-        cd.classList.add('live-cd-zoom');
-      }
+      if (cd && cd.textContent !== n) cd.textContent = n;
+      // A contagem grande por cima da tela (a mesma do Duelo), com som.
+      largada.mostrar(n);
+      largando = true;
       // Alarme atrasado: pede o estado (no máximo 1x por segundo).
       if (now >= v.startsAt + 1500 && Date.now() - lastSync > 1000) {
         lastSync = Date.now();
         conn.send({ t: 'sync' });
       }
+    }
+    if (v.phase !== 'ready' && largando) {
+      largando = false;
+      // Começou: "GO!" (o Duelo mostra o dele ao abrir a primeira rodada).
+      if (v.phase === 'playing' && v.mode !== 'duelo') largada.mostrar('GO!');
+      else largada.mostrar('');
     }
     if (v.phase === 'playing' && v.mode === 'trivia' && v.game) {
       const g = v.game as TriviaView;
@@ -1561,6 +1567,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     window.clearInterval(timer);
     pararSubida();
     duelo.destroy();
+    largada.destroy();
     conn?.close();
     setEstadoPresenca('online');
   };
