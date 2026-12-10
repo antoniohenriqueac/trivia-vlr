@@ -1,3 +1,4 @@
+import { abrirDica } from './ui/dica';
 import './style.css';
 import {
   archiveDates,
@@ -111,7 +112,7 @@ function viewHub() {
         igual para todo mundo — e modos para jogar à vontade.</p>
       ${modesMenu(store, t)}
       ${rankedTeaserHtml()}
-      ${onlineEnabled() ? '<p class="hub-rank"><a class="btn" href="#/ranking">🏆 Ranking global</a></p>' : ''}
+      ${onlineEnabled() ? '<p class="hub-rank"><a class="btn" href="#/ranking">🏆 Ranking global</a> <button type="button" class="btn" data-dica aria-haspopup="dialog">💡 Enviar uma dica</button></p>' : ''}
     </section>`;
   void ativarCartazRanked(main);
 }
@@ -1317,6 +1318,13 @@ function drawMeChip() {
 function setupCreditos() {
   const dlg = document.querySelector<HTMLDialogElement>('#creditos');
   if (!dlg) return;
+  // "Enviar uma dica" (rodapé e página inicial): só com a API ligada.
+  if (onlineEnabled()) {
+    document.querySelectorAll<HTMLElement>('.footer [data-dica]').forEach((b) => (b.hidden = false));
+    document.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest?.('[data-dica]')) abrirDica();
+    });
+  }
   document.querySelector('[data-creditos]')?.addEventListener('click', () => {
     if (typeof dlg.showModal === 'function') dlg.showModal();
     else dlg.setAttribute('open', '');

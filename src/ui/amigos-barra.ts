@@ -1,7 +1,6 @@
 import { ACCOUNT_EVENT, getAccount, onlineEnabled } from '../online/api';
 import {
   acceptFriend,
-  addFriend,
   dismissInvite,
   getFriends,
   inviteFriend,
@@ -19,6 +18,7 @@ import { LIVE_MODES, LIVE_MODE_EMOJI, LIVE_MODE_LABEL, createRoom, isLiveMode, r
 import { CONVITE_EVENT, copiarLinkDeConvite, linkDeConvite, marcarCopiado } from '../online/convite';
 import { avatarHtml, emblemaHtml, fmtQuando, hrefPerfil } from '../online/ranked';
 import { createDuplasRoom } from './duplas';
+import { abrirAmigosModal } from './amigos-modal';
 import { esc } from './html';
 
 /**
@@ -121,18 +121,20 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
         }
         ${menu}</li>`;
   };
+  // Online e offline em seções separadas, cada uma com o seu contador.
+  const secao = (titulo: string, fs: Friend[], vazio: string, cls = '') =>
+    `<p class="ab-sec${cls}">${titulo} <span>${fs.length}</span></p>${fs.length ? `<ul class="ab-lista">${fs.map(linha).join('')}</ul>` : `<p class="ab-vazio">${vazio}</p>`}`;
   const lista = !l
     ? '<p class="ab-vazio">Carregando…</p>'
     : amigos.length
-      ? `<ul class="ab-lista">${amigos.map(linha).join('')}</ul>`
-      : '<p class="ab-vazio">Você ainda não tem amigos aqui. Adicione pelo apelido ou convide a galera pelo link: quem abrir já vira seu amigo.</p>';
-  return `<div class="ab-topo"><b>Amigos</b><span class="ab-contagem${online ? ' ab-tem' : ''}">${online} online</span>
+      ? `${secao('Online', amigos.filter((f) => f.online), 'Nenhum amigo online', online ? ' ab-tem' : '')}${secao('Offline', amigos.filter((f) => !f.online), 'Ninguém offline')}`
+      : '<p class="ab-vazio">Você ainda não tem amigos aqui. Adicione pelo apelido (no botão ali em cima) ou convide a galera pelo link: quem abrir já vira seu amigo.</p>';
+  return `<div class="ab-topo"><b>Amigos</b>
+      <button type="button" class="ab-add" data-ab-gerir aria-haspopup="dialog" aria-label="Adicionar e gerenciar amigos" title="Adicionar e gerenciar amigos"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c.6-3.6 3.2-5.6 6.5-5.6s5.900 2 6.500 5.600M18.500 7v6M15.500 10h6"/></svg></button>
       <button type="button" class="ab-x" data-ab-fechar aria-label="Recolher a barra de amigos" title="Recolher">›</button></div>
     ${convites || pedidos ? `<ul class="ab-avisos">${convites}${pedidos}</ul>` : ''}
     ${lista}
     <div class="ab-fim">
-      <form class="ab-form" data-ab-form><input name="nickname" type="text" minlength="3" maxlength="20" placeholder="Adicionar pelo apelido" aria-label="Apelido do amigo" autocomplete="off" autocapitalize="off" spellcheck="false" required />
-        <button class="btn small primary" type="submit" aria-label="Adicionar amigo">+</button></form>
       <p class="ab-fb" role="status" data-ab-fb>${o.aviso ?? ''}</p>
       <button type="button" class="btn small ab-link" data-ab-link title="Copia o seu link de convite: quem abrir já vira seu amigo, e quem não tem conta cria uma na hora.">Convidar amigo</button>
       ${l ? `<label class="ab-chave" title="Desligado, ninguém consegue te mandar pedido de amizade. Você ainda pode adicionar quem quiser."><input type="checkbox" role="switch" data-ab-receber${l.acceptRequests === false ? '' : ' checked'} /><span>Receber pedidos de amizade</span></label>` : ''}
@@ -198,16 +200,7 @@ export function iniciarBarraAmigos() {
     pilula.innerHTML = pilulaHtml(lista);
     pilula.setAttribute('aria-expanded', String(aberta));
     if (!aberta) return;
-    // Não redesenha por cima de quem está digitando o apelido.
-    const digitando = document.activeElement instanceof HTMLInputElement && barra.contains(document.activeElement) ? document.activeElement.value : null;
     barra.innerHTML = barraHtml(lista, { chamando, mapas: escolhendoMapas, duelo: escolhendoDuelo, aviso, meuNick: getAccount()!.nickname });
-    if (digitando !== null) {
-      const inp = barra.querySelector<HTMLInputElement>('[data-ab-form] input');
-      if (inp) {
-        inp.value = digitando;
-        inp.focus();
-      }
-    }
   }
 
   const fb = (html: string) => {
@@ -255,25 +248,11 @@ export function iniciarBarraAmigos() {
     draw();
   });
 
-  barra.addEventListener('submit', async (e) => {
-    const form = (e.target as HTMLElement).closest<HTMLFormElement>('[data-ab-form]');
-    if (!form) return;
-    e.preventDefault();
-    const inp = form.querySelector<HTMLInputElement>('input')!;
-    const nick = inp.value.trim();
-    if (!nick) return;
-    const r = await addFriend(nick);
-    if (!r.ok) return erro(r);
-    inp.value = '';
-    inp.blur();
-    aviso = r.data.status === 'accepted' ? `Você e ${esc(r.data.nickname)} agora são amigos.` : `Pedido enviado para ${esc(r.data.nickname)}.`;
-    await carregar();
-  });
-
   barra.addEventListener('click', async (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
     if (!b || !barra.contains(b)) return;
     const d = b.dataset;
+    if ('abGerir' in d) return abrirAmigosModal(lista, () => void carregar());
     if ('abFechar' in d) {
       aberta = false;
       chamando = null;
