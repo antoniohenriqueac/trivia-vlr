@@ -1,4 +1,5 @@
 import { APRESSA_MS, RODADA_DUELO_MS, contaDuelo, fmtMult } from '../game/duelo';
+import { meioPlacarHtml, multPlacarHtml, painelPlacarHtml, relogio } from './duelo';
 import { duplaDe, parceiroDe, type DuplasPalpite, type DuplasRodada, type DuplasView } from '../game/duplas';
 import { REGRAS_DUELO, nomeExibido, type Ponto } from '../game/mapas';
 import { formatPoints } from '../game/scoring';
@@ -33,13 +34,21 @@ const NOME_DUPLA = ['Dupla A', 'Dupla B'];
 const distTexto = (r: DuplasPalpite) => (r.mapaErrado ? `mapa errado (${esc(mapaDe(r.mapaErrado).nome)})` : r.dist === null ? 'sem palpite' : `a ${r.dist} px`);
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** O placar: a vida de cada dupla e, embaixo, os dois jogadores com o que cada um fez. */
+/**
+ * O placar, o mesmo do duelo: um painel por dupla (a cor é a vida), a rodada e o relógio no meio e,
+ * embaixo de cada painel, o multiplicador atual da dupla e os dois jogadores com o que cada um fez.
+ */
 export function placarDuplasHtml(v: Vista, g: DuplasView, ultima: DuplasRodada | null): string {
   const minha = duplaDe(v.you);
-  const lado = (t: number) => {
-    const frac = g.vidaMax > 0 ? g.vida[t] / g.vidaMax : 0;
-    const nivel = frac <= 0.25 ? ' du-baixa' : frac <= 0.5 ? ' du-media' : '';
-    const golpe = ultima && ultima.alvo === t ? ultima.dano : 0;
+  const lado = (t: number) =>
+    painelPlacarHtml(t === 0 ? 'me' : 'opp', {
+      nome: `${NOME_DUPLA[t]}${t === minha ? ' <small class="sb-sua">(a sua)</small>' : ''}`,
+      rotulo: NOME_DUPLA[t],
+      vida: g.vida[t],
+      max: g.vidaMax,
+      golpe: ultima && ultima.alvo === t ? ultima.dano : 0,
+    });
+  const pe = (t: number) => {
     const jogadores = [0, 1, 2, 3]
       .filter((s) => duplaDe(s) === t)
       .map((s) => {
@@ -56,16 +65,12 @@ export function placarDuplasHtml(v: Vista, g: DuplasView, ultima: DuplasRodada |
           <span class="dp-nick">${esc(p?.nickname ?? '…')}</span>${s === v.you ? '<small class="dp-vc">(você)</small>' : ''}<span class="dp-st" data-dp-st="${s}">${st}</span></li>`;
       })
       .join('');
-    return `<div class="du-vida dp-lado ${t === minha ? 'du-me' : 'du-opp'}${g.vida[t] <= 0 ? ' du-zerou' : ''}${golpe ? ' du-golpe' : ''}${nivel}">
-        <span class="du-vida-nome"><span class="du-vida-nick">${NOME_DUPLA[t]}${t === minha ? ' <small>(a sua)</small>' : ''}</span>${g.sequencia[t] > 1 ? ` <span class="du-seq" title="Rodadas seguidas vencidas">🔥 ${g.sequencia[t]}</span>` : ''}</span>
-        <b class="du-vida-num">${golpe ? `<small class="du-dano">−${formatPoints(golpe)}</small> ` : ''}<span>${formatPoints(g.vida[t])}</span></b>
-        <span class="du-vida-barra" role="meter" aria-valuemin="0" aria-valuemax="${g.vidaMax}" aria-valuenow="${g.vida[t]}" aria-label="Vida da ${NOME_DUPLA[t]}"><span style="width:${Math.max(0, Math.min(100, frac * 100))}%"></span></span>
-        <ul class="dp-jogs">${jogadores}</ul>
-      </div>`;
+    const seq = g.sequencia[t];
+    return `<div class="sb-pe sb-pe-${t === 0 ? 'me' : 'opp'}">${multPlacarHtml(g.mult[t], `Multiplicador do dano da ${NOME_DUPLA[t]} agora${seq > 1 ? ` (${seq} rodadas seguidas vencidas)` : ''}. Dano = diferença entre o melhor palpite de cada dupla × multiplicador.`)}
+        <ul class="dp-jogs">${jogadores}</ul></div>`;
   };
-  return `<div class="du-placar dp-placar">${lado(0)}<span class="du-vs" aria-hidden="true">VS</span>${lado(1)}</div>
-    <p class="mp-status"><span>Rodada <b>${g.round + 1}</b></span>
-      <span class="du-mult" title="Dano = diferença entre o melhor palpite de cada dupla × multiplicador.">${ultima ? 'Próxima rodada · se' : 'Se'} a sua dupla vencer: <b>${fmtMult(g.mult[minha])}</b> · se a outra vencer: <b>${fmtMult(g.mult[1 - minha])}</b></span></p>`;
+  return `<div class="sb">${lado(0)}${meioPlacarHtml(`Rodada ${g.round + 1}`, ultima ? '' : relogio(g.roundEnd - Date.now()))}${lado(1)}</div>
+    <div class="sb-sub sb-sub-dp">${pe(0)}<span></span>${pe(1)}</div>`;
 }
 
 /** Sala antes da partida: as duas duplas, quem falta e o convite. */
@@ -441,7 +446,7 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
           <div class="mp-acoes"><button class="btn primary big mp-confirmar" data-dp-pin disabled>Clique no minimapa</button></div>`;
     return `<div class="mapas live-mapas duelo">${placarDuplasHtml(s, g, null)}
       <div class="mp-jogo"><div class="mp-pista">${pistaHtml(a, { ...REGRAS_DUELO, nome: 'Detalhe', zoom: a.zoom }, g.sal)}
-          <div class="mp-tempo"><span class="mp-tempo-barra"><span data-dp-bar></span></span><b data-dp-sec></b></div>
+          <div class="mp-tempo"><span class="mp-tempo-barra"><span data-dp-bar></span></span></div>
           <p class="du-aviso" role="status" aria-live="polite" data-dp-aviso></p></div>
         <div class="mp-lado">${lado}<p class="feedback" role="status" aria-live="polite" data-dp-fb></p></div></div></div>${desistir}`;
   }
@@ -582,14 +587,18 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
     const next = el.querySelector<HTMLElement>('[data-dp-next]');
     if (next && g.revealUntil !== null) {
       next.textContent = `${Math.max(0, Math.ceil((g.revealUntil - now) / 1000))}s`;
+      // No placar, o relógio (apagado) conta para a próxima rodada.
+      const espera = el.querySelector<HTMLElement>('[data-du-rel]');
+      if (espera) espera.textContent = relogio(g.revealUntil - now);
+      espera?.closest('.sb-meio')?.classList.add('sb-meio-espera');
       if (g.revealUntil - now <= -1500) pedir();
     }
     const bar = el.querySelector<HTMLElement>('[data-dp-bar]');
-    const sec = el.querySelector<HTMLElement>('[data-dp-sec]');
-    if (!bar || !sec || !g.atual) return;
+    const rel = el.querySelector<HTMLElement>('[data-du-rel]');
+    if (!bar || !rel || !g.atual || g.revealUntil !== null) return;
     const left = Math.max(0, g.roundEnd - now);
     bar.style.width = `${Math.min(100, (left / RODADA_DUELO_MS) * 100)}%`;
-    sec.textContent = `${Math.ceil(left / 1000)}s`;
+    rel.textContent = relogio(left);
     g.atual.palpitou.forEach((ja, seat) => {
       const st = el.querySelector<HTMLElement>(`[data-dp-st="${seat}"]`);
       if (!st || g.fora.includes(seat)) return;
@@ -600,7 +609,8 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
     const minha = duplaDe(v.you);
     const pronta = (t: number) => [t * 2, t * 2 + 1].every((seat) => g.atual!.palpitou[seat] || g.fora.includes(seat));
     const pressa = pronta(1 - minha) && !pronta(minha);
-    sec.closest('.mp-tempo')?.classList.toggle('mp-tempo-fim', left < APRESSA_MS || pressa);
+    bar.closest('.mp-tempo')?.classList.toggle('mp-tempo-fim', left < APRESSA_MS || pressa);
+    rel.closest('.sb-meio')?.classList.toggle('sb-meio-fim', left < APRESSA_MS || pressa);
     const aviso = el.querySelector<HTMLElement>('[data-dp-aviso]');
     if (aviso) {
       const txt = pressa

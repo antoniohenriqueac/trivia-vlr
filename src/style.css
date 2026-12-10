@@ -1451,6 +1451,15 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .sb-rod { font: 700 0.62rem var(--display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
 .sb-tempo { min-height: 1.05em; font: 700 1.7rem/1.05 var(--display); font-variant-numeric: tabular-nums; color: #fff; }
 .sb-meio-espera .sb-tempo { color: var(--faint); }
+.sb-tempo small { font: 700 1rem var(--display); color: var(--muted); }
+.sb-sua { font: 600 0.6em var(--font); letter-spacing: 0; text-transform: none; opacity: 0.85; }
+/* Duplas: embaixo de cada painel, o multiplicador e os dois jogadores. */
+.sb-sub-dp { align-items: start; }
+.sb-sub-dp .sb-pe { align-items: flex-start; }
+.sb-sub-dp .dp-jogs { flex: 1; min-width: 0; gap: 2px; }
+.sb-sub-dp .dp-jog { font-size: 0.82rem; }
+.sb-sub-dp .sb-pe-opp .dp-jog { flex-direction: row-reverse; }
+.sb-sub-dp .sb-pe-opp .dp-st { margin: 0 auto 0 0; }
 .sb-meio-fim .sb-tempo { color: var(--accent-2); }
 .sb-sub { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; margin: 8px 0 12px; }
 .sb-pe { display: flex; align-items: center; gap: 9px; min-width: 0; }
@@ -1473,6 +1482,15 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
   .sb-mult { padding: 1px 6px; font-size: 0.78rem; }
   .sb-pe { gap: 5px; }
   .sb-so-pc { display: none; }
+  /* Duplas no celular: o multiplicador em cima e os dois jogadores embaixo; o seu nick fica em destaque no lugar do "(você)". */
+  .sb-sub-dp .sb-pe { flex-direction: column; align-items: stretch; gap: 4px; }
+  .sb-sub-dp .sb-mult { align-self: flex-start; }
+  .sb-sub-dp .sb-pe-opp .sb-mult { align-self: flex-end; }
+  .sb-sub-dp .dp-jogs { flex: none; }
+  .sb-sub-dp .dp-jog { gap: 5px; font-size: 0.76rem; }
+  .sb-sub-dp .dp-st { font-size: 0.7rem; }
+  .sb-sub-dp .dp-vc { display: none; }
+  .sb-sub-dp .dp-eu .dp-nick { color: var(--warn); }
   .sb-lado .du-vida-num { gap: 4px; font-size: 1.15rem; }
   .sb-lado .du-dano { font-size: 0.62rem; }
   .sb-meio { min-width: 80px; padding: 4px 15px 6px; }

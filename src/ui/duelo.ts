@@ -37,28 +37,23 @@ const toPonto = (p: PalpiteRede): Ponto | null => (p ? { x: p[0], y: p[1] } : nu
 const pct = (vida: number, max: number) => Math.max(0, Math.min(100, (vida / max) * 100));
 
 /**
- * Um lado do placar: nome e vida na mesma linha, a barra e, embaixo, o que ele está fazendo.
- * `golpe` = dano que acabou de levar (pisca); `offline` = caiu a conexão.
+ * Um painel do placar novo (a partida, a tela de assistir, as duplas e a revisão usam o mesmo): a cor
+ * do painel É a vida (esvazia do centro para fora). `nome` já vem em HTML; `rotulo` é o texto para leitores
+ * de tela; `retrato` é a foto (com o emblema), se houver; `golpe` = dano que acabou de levar.
  */
-export function vidaHtml(
-  nome: string,
-  vida: number,
-  max: number,
-  opts: { mine?: boolean; golpe?: number; sequencia?: number; status?: string; statusClass?: string; offline?: boolean; liga?: number | null } = {},
-): string {
-  const frac = max > 0 ? vida / max : 0;
-  const nivel = frac <= 0.25 ? ' du-baixa' : frac <= 0.5 ? ' du-media' : '';
-  return `<div class="du-vida${opts.mine ? ' du-me' : ' du-opp'}${vida <= 0 ? ' du-zerou' : ''}${opts.golpe ? ' du-golpe' : ''}${nivel}">
-      <span class="du-vida-nome"><span class="du-dot${opts.offline ? ' du-off' : ''}" title="${opts.offline ? 'Desconectado' : 'Conectado'}"></span>
-        ${opts.liga !== undefined ? emblemaHtml(opts.liga, 'du-emblema') : ''}<span class="du-vida-nick">${esc(nome)}</span>${opts.mine ? ' <span class="you">você</span>' : ''}${
-          opts.sequencia && opts.sequencia > 1 ? ` <span class="du-seq" title="Rodadas seguidas vencidas">🔥 ${opts.sequencia}</span>` : ''
-        }</span>
-      <b class="du-vida-num">${opts.golpe ? `<small class="du-dano">−${formatPoints(opts.golpe)}</small> ` : ''}<span>${formatPoints(vida)}</span></b>
-      <span class="du-vida-barra" role="meter" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${vida}" aria-label="Vida de ${esc(nome)}">
-        <span style="width:${pct(vida, max)}%"></span></span>
-      <span class="du-vida-st ${opts.statusClass ?? ''}" data-du-st="${opts.mine ? 'me' : 'opp'}">${opts.offline ? 'desconectado' : (opts.status ?? '')}</span>
+export function painelPlacarHtml(quem: 'me' | 'opp', p: { nome: string; rotulo: string; vida: number; max: number; golpe?: number; retrato?: string }): string {
+  const frac = p.max > 0 ? p.vida / p.max : 0;
+  return `<div class="sb-lado ${quem === 'me' ? 'du-me' : 'du-opp'}${p.vida <= 0 ? ' du-zerou' : ''}${p.golpe ? ' du-golpe' : ''}${frac <= 0.25 ? ' du-baixa' : ''}">
+      <span class="du-vida-barra" role="meter" aria-valuemin="0" aria-valuemax="${p.max}" aria-valuenow="${p.vida}" aria-label="Vida de ${esc(p.rotulo)}"><span style="width:${pct(p.vida, p.max)}%"></span></span>
+      ${p.retrato ? `<span class="sb-ret">${p.retrato}</span>` : ''}
+      <span class="sb-info"><span class="sb-quem"><span class="sb-nick">${p.nome}</span></span>
+      <b class="du-vida-num">${p.golpe ? `<small class="du-dano">−${formatPoints(p.golpe)}</small> ` : ''}<span>${formatPoints(p.vida)}</span></b></span>
     </div>`;
 }
+/** O meio do placar: um rótulo pequeno em cima (a rodada) e o relógio embaixo. */
+export const meioPlacarHtml = (rotulo: string, tempo: string) => `<div class="sb-meio"><span class="sb-rod">${rotulo}</span><b class="sb-tempo" data-du-rel>${tempo}</b></div>`;
+/** A etiqueta do multiplicador atual (amarela acima de ×1). */
+export const multPlacarHtml = (mult: number, title: string) => `<span class="sb-mult${mult > 1 ? ' sb-mult-on' : ''}" title="${title}">${fmtMult(mult)}</span>`;
 
 /** "0:18": o relógio do placar. */
 export const relogio = (ms: number) => {
@@ -96,27 +91,26 @@ export function placarDueloHtml(
   };
   const lado = (quem: 'me' | 'opp') => {
     const { nome, liga, avatar } = o[quem];
-    const vida = g.vida[quem];
-    const frac = g.vidaMax > 0 ? vida / g.vidaMax : 0;
-    const golpe = ultima && ultima.alvo === quem ? ultima.dano : 0;
-    return `<div class="sb-lado ${quem === 'me' ? 'du-me' : 'du-opp'}${vida <= 0 ? ' du-zerou' : ''}${golpe ? ' du-golpe' : ''}${frac <= 0.25 ? ' du-baixa' : ''}">
-        <span class="du-vida-barra" role="meter" aria-valuemin="0" aria-valuemax="${g.vidaMax}" aria-valuenow="${vida}" aria-label="Vida de ${esc(nome)}"><span style="width:${pct(vida, g.vidaMax)}%"></span></span>
-        <span class="sb-ret">${avatarHtml(avatar, nome, 'sb-foto')}${liga !== undefined ? emblemaHtml(liga, 'sb-emb') : ''}</span>
-        <span class="sb-info"><span class="sb-quem"><span class="sb-nick">${esc(nome)}</span></span>
-        <b class="du-vida-num">${golpe ? `<small class="du-dano">−${formatPoints(golpe)}</small> ` : ''}<span>${formatPoints(vida)}</span></b></span>
-      </div>`;
+    return painelPlacarHtml(quem, {
+      nome: esc(nome),
+      rotulo: nome,
+      vida: g.vida[quem],
+      max: g.vidaMax,
+      golpe: ultima && ultima.alvo === quem ? ultima.dano : 0,
+      retrato: `${avatarHtml(avatar, nome, 'sb-foto')}${liga !== undefined ? emblemaHtml(liga, 'sb-emb') : ''}`,
+    });
   };
   // Embaixo de cada painel: o multiplicador atual de cada um e o que ele está fazendo.
   const peHtml = (quem: 'me' | 'opp') => {
     const s = st(quem);
     const mult = g.mult[quem];
     const seq = g.sequencia[quem];
-    return `<span class="sb-pe sb-pe-${quem}"><span class="sb-mult${mult > 1 ? ' sb-mult-on' : ''}" title="Multiplicador do dano de ${esc(o[quem].nome)} agora${seq > 1 ? ` (${seq} rodadas seguidas vencidas)` : ''}. Dano = diferença de pontos (ou de distância em px, se for maior) × multiplicador. Cresce com rodadas seguidas vencidas e nas rodadas finais.">${fmtMult(mult)}</span>
+    return `<span class="sb-pe sb-pe-${quem}">${multPlacarHtml(mult, `Multiplicador do dano de ${esc(o[quem].nome)} agora${seq > 1 ? ` (${seq} rodadas seguidas vencidas)` : ''}. Dano = diferença de pontos (ou de distância em px, se for maior) × multiplicador. Cresce com rodadas seguidas vencidas e nas rodadas finais.`)}
         <span class="du-vida-st ${s.statusClass}" data-du-st="${quem}">${s.status}</span></span>`;
   };
   return `<div class="sb">
       ${lado('me')}
-      <div class="sb-meio"><span class="sb-rod">${o.encerrada ? 'Fim' : `Rodada ${g.round + 1}`}</span><b class="sb-tempo" data-du-rel>${ultima || o.encerrada ? '' : relogio(g.roundEnd - Date.now())}</b></div>
+      ${meioPlacarHtml(o.encerrada ? 'Fim' : `Rodada ${g.round + 1}`, ultima || o.encerrada ? '' : relogio(g.roundEnd - Date.now()))}
       ${lado('opp')}
     </div>
     ${o.encerrada ? '' : `<p class="sb-sub">${peHtml('me')}${o.meio ?? '<span></span>'}${peHtml('opp')}</p>`}`;

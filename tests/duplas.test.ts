@@ -49,8 +49,8 @@ describe('duplas: telas', () => {
   it('placar: vida por dupla, quem já palpitou e quem saiu', () => {
     const v = sala({ game: jogo({ fora: [2] }), out: [2] });
     const h = placarDuplasHtml(v, v.game!, null);
-    expect(h).toContain('Dupla A <small>(a sua)</small>');
-    expect(h).toContain('🔥 2');
+    expect(h).toContain('Dupla A <small class="sb-sua">(a sua)</small>');
+    expect(h).toContain('(2 rodadas seguidas vencidas)');
     expect(h.match(/✓ palpitou/g)).toHaveLength(2);
     expect(h).toContain('saiu');
     const r = placarDuplasHtml(v, v.game!, fechada);

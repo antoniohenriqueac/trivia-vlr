@@ -1,9 +1,10 @@
-import { contaDuelo } from '../game/duelo';
+import { contaDuelo, fmtMult } from '../game/duelo';
 import { nomeExibido } from '../game/mapas';
 import { formatPoints } from '../game/scoring';
 import { getAccount, onlineEnabled } from '../online/api';
 import {
   MAX_NOTA_DENUNCIA,
+  avatarHtml,
   MOTIVOS_DENUNCIA,
   ROTULO_MOTIVO,
   fmtQuando,
@@ -17,7 +18,7 @@ import {
   type RankedOutcome,
 } from '../online/ranked';
 import { denunciaHtml, wireDenuncias } from './admin-denuncias';
-import { vidaHtml } from './duelo';
+import { meioPlacarHtml, painelPlacarHtml } from './duelo';
 import { esc } from './html';
 import { mapaDe, pistaHtml, urlAsset } from './mapas';
 import { minimapaHtml, montarMinimapa, type Marca, type Minimapa } from './minimapa';
@@ -131,11 +132,16 @@ export function mountRankedPartida(main: HTMLElement, matchId: string, replay = 
       .join('');
     main.innerHTML = casca(`${painel}${cabeca}
       <div class="mapas live-mapas duelo rkp-jogo">
-        <div class="du-placar">
-          ${vidaHtml(eu, r.life.me, p.startLife, { mine: !revisao, golpe: r.target === 'me' ? r.damage : 0, status: `${formatPoints(r.pontos)} pts na rodada`, statusClass: r.target === 'opp' ? 'du-st-ok' : '' })}
-          <span class="du-vs" aria-hidden="true">VS</span>
-          ${vidaHtml(p.opponent, r.life.opp, p.startLife, { golpe: r.target === 'opp' ? r.damage : 0, status: `${formatPoints(r.opp.pontos)} pts na rodada`, statusClass: r.target === 'me' ? 'du-st-ok' : '' })}
+        <div class="sb">
+          ${painelPlacarHtml('me', { nome: `${esc(eu)}${revisao ? '' : ' <small class="sb-sua">(você)</small>'}`, rotulo: eu, vida: r.life.me, max: p.startLife, golpe: r.target === 'me' ? r.damage : 0, retrato: avatarHtml(null, eu, 'sb-foto') })}
+          ${meioPlacarHtml(`Rodada ${i + 1}`, `<small>de ${p.rounds.length}</small>`)}
+          ${painelPlacarHtml('opp', { nome: esc(p.opponent), rotulo: p.opponent, vida: r.life.opp, max: p.startLife, golpe: r.target === 'opp' ? r.damage : 0, retrato: avatarHtml(null, p.opponent, 'sb-foto') })}
         </div>
+        <p class="sb-sub">
+          <span class="sb-pe sb-pe-me"><span class="du-vida-st${r.target === 'opp' ? ' du-st-ok' : ''}">${formatPoints(r.pontos)} pts<span class="sb-so-pc"> na rodada</span></span></span>
+          <span class="sb-mult${r.mult > 1 ? ' sb-mult-on' : ''}" title="Multiplicador do dano nesta rodada">${fmtMult(r.mult)}</span>
+          <span class="sb-pe sb-pe-opp"><span class="du-vida-st${r.target === 'me' ? ' du-st-ok' : ''}">${formatPoints(r.opp.pontos)} pts<span class="sb-so-pc"> na rodada</span></span></span>
+        </p>
         <div class="rkp-controles">
           <button type="button" class="btn small" data-rkp="antes"${i === 0 ? ' disabled' : ''} aria-label="Rodada anterior">←</button>
           <ol class="rkp-dots" aria-label="Rodadas">${pontos}</ol>
