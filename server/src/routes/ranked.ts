@@ -12,7 +12,7 @@ import { detDoItem, localDoItem, type DueloItem } from '../live/modes/duelo';
 import { DIAS_SUSPENSAO, MAX_NOTA_DENUNCIA, contarAbertas, denunciaPorId, denunciar, isMotivoDenuncia, isStatusDenuncia, jaDenunciou, julgarDenuncia, listarDenuncias, suspender, suspensoAte } from '../ranked/reports';
 import { MIN_PARTIDAS_RANKING_DUPLAS, duplasHistory, duplasPlayer, duplasRank, duplasTop } from '../ranked/duplas-store';
 import { amizade } from '../ranked/friends';
-import { avatarOf, entryOf, groupRows, lastClosedEntry, leagueCounts, leagueRows, linksOf, rankedHistory, rankedLog, rankedMatchOf, rankedPlayer, rankedTop, type RankedHistoryRow } from '../ranked/store';
+import { avatarOf, entryOf, groupRows, lastClosedEntry, leagueCounts, divisionCounts, leagueRows, linksOf, rankedHistory, rankedLog, rankedMatchOf, rankedPlayer, rankedTop, type RankedHistoryRow } from '../ranked/store';
 
 /**
  * Rotas do ranked (o login com o Discord fica em routes/auth.ts, junto do Google e da senha):
@@ -185,7 +185,9 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
     const league = /^\d$/.test(raw) ? Number(raw) : NaN;
     if (!(league >= 0 && league < LIGAS.length)) return err(c, 400, 'liga inválida');
     const week = semanaDe(deps.now());
-    const [rows, counts] = await Promise.all([leagueRows(c.env.DB, league, week), leagueCounts(c.env.DB, LIGAS.length)]);
+    // O Radiante (a última liga) não tem divisões.
+    const divisoes = league === LIGAS.length - 1 ? 1 : 3;
+    const [rows, counts, divCounts] = await Promise.all([leagueRows(c.env.DB, league, week), leagueCounts(c.env.DB, LIGAS.length), divisionCounts(c.env.DB, league, divisoes)]);
     c.header('Cache-Control', 'public, max-age=30');
     return c.json({
       week,
@@ -193,6 +195,7 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       league,
       total: counts[league],
       counts,
+      divCounts,
       rows: rows.map((r, i) => ({ rank: i + 1, nickname: r.nickname, avatar: r.avatar ?? null, division: r.division ?? 1, points: r.points, games: r.games, wins: r.wins })),
     });
   });

@@ -357,6 +357,17 @@ export async function leagueCounts(db: D1Database, ligas: number): Promise<numbe
   return out;
 }
 
+/** Jogadores em cada divisão de uma liga (índice 0 = divisão 1). O Radiante tem uma só. */
+export async function divisionCounts(db: D1Database, league: number, divisoes: number): Promise<number[]> {
+  const rows = await db
+    .prepare('SELECT division AS d, COUNT(*) AS n FROM ranked_players WHERE league = ? GROUP BY division')
+    .bind(league)
+    .all<{ d: number; n: number }>();
+  const out = Array.from({ length: divisoes }, () => 0);
+  for (const r of rows.results) if (r.d >= 1 && r.d <= divisoes) out[r.d - 1] = Number(r.n);
+  return out;
+}
+
 /** A última semana fechada em que o jogador esteve num grupo (para mostrar "você subiu/caiu"). */
 export async function lastClosedEntry(db: D1Database, playerId: string, before: string): Promise<RankedEntry | null> {
   return db

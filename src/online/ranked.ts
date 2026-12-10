@@ -13,9 +13,11 @@ export const LIGAS = ['Ferro', 'Bronze', 'Prata', 'Ouro', 'Platina', 'Diamante',
 /** Divisões de cada liga (1 = a mais baixa). O Radiante, no topo, não tem divisões. */
 export const DIVISOES = 3;
 const temDivisao = (i: number, div: number | null | undefined): div is number => i < LIGAS.length - 1 && !!div && div >= 1 && div <= DIVISOES;
-/** "Ouro" ou, com a divisão, "Ouro 2". */
+/** A divisão em algarismo romano, como no jogo (1 → "I"). */
+export const romanoDivisao = (div: number) => ['I', 'II', 'III'][div - 1] ?? String(div);
+/** "Ouro" ou, com a divisão, "Ouro II". */
 export const nomeLiga = (i: number | null | undefined, div?: number | null) =>
-  i === null || i === undefined || !LIGAS[i] ? 'Sem liga' : temDivisao(i, div) ? `${LIGAS[i]} ${div}` : LIGAS[i];
+  i === null || i === undefined || !LIGAS[i] ? 'Sem liga' : temDivisao(i, div) ? `${LIGAS[i]} ${romanoDivisao(div)}` : LIGAS[i];
 /** Classe do chip da liga (as cores vêm do cartaz: .liga-ferro … .liga-radiante). */
 export const classeLiga = (i: number) => `liga-${(LIGAS[i] ?? 'Ferro').toLowerCase()}`;
 
@@ -278,6 +280,8 @@ export interface LeagueBoard {
   total: number;
   /** Jogadores em cada liga (índice = liga). */
   counts: number[];
+  /** Jogadores em cada divisão desta liga (índice 0 = divisão I); ausente em servidor antigo. */
+  divCounts?: number[];
   rows: { rank: number; nickname: string; avatar?: string | null; division?: number; points: number; games: number; wins: number }[];
 }
 /** Ranking de uma liga na semana (público). */

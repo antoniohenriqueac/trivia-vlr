@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fimDaSemana } from '../src/core/leagues';
 import { duelStandings, insertLiveResults, insertPlayer } from '../src/db';
-import { applyRankedMatch, avatarOf, insertLink, setAvatarHidden, setLinkAvatar, closePendingRankedWeeks, closeRankedWeek, ensureEntry, entryOf, groupRows, rankedHistory, rankedOutcomes, rankedPlayer, recentSeen } from '../src/ranked/store';
+import { applyRankedMatch, avatarOf, divisionCounts, insertLink, setAvatarHidden, setLinkAvatar, closePendingRankedWeeks, closeRankedWeek, ensureEntry, entryOf, groupRows, rankedHistory, rankedOutcomes, rankedPlayer, recentSeen } from '../src/ranked/store';
 import { createTestDb } from './d1-sqlite';
 
 /** Rating, md3, pontos da semana, grupos e virada — no SQLite de verdade, com as migrations reais. */
@@ -222,5 +222,17 @@ describe('histórico do jogador', () => {
     expect(h[0]).toMatchObject({ reason: null, data: null });
     expect((await rankedHistory(t.db, b)).map((r) => r.outcome)).toEqual(['draw', 'loss']);
     expect(await rankedHistory(t.db, a, 1)).toHaveLength(1);
+  });
+});
+
+describe('ranking das ligas', () => {
+  it('conta os jogadores de cada divisão da liga', async () => {
+    for (const [id, league, div] of [['a', 3, 1], ['b', 3, 2], ['c', 3, 2], ['d', 3, 3], ['e', 3, 1], ['f', 4, 1]] as const) {
+      await jogador(id);
+      t.raw.prepare('INSERT INTO ranked_players (player_id, rating, games, league, division, placed_at, updated_at) VALUES (?, 1000, 10, ?, ?, ?, ?)').run(id, league, div, T, T);
+    }
+    expect(await divisionCounts(t.db, 3, 3)).toEqual([2, 2, 1]);
+    expect(await divisionCounts(t.db, 4, 3)).toEqual([1, 0, 0]);
+    expect(await divisionCounts(t.db, 8, 1)).toEqual([0]);
   });
 });
