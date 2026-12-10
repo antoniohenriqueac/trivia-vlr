@@ -36,7 +36,7 @@ describe('hub: os 6 jogos iguais', () => {
     const html = await menu('https://api.exemplo.dev');
     expect(html).not.toContain('mode-wide');
     const ids = [...html.matchAll(/data-mode="([^"]+)"/g)].map((m) => m[1]);
-    expect(ids).toEqual(['trivia', 'jogador', 'top5', 'maior-menor', 'mapas', 'stream']);
+    expect(ids).toEqual(['mapas', 'trivia', 'jogador', 'top5', 'maior-menor', 'stream']);
   });
 
   it('Mapas tem 1x1 ao vivo e por link, como Trivia, Jogador e Top 5', async () => {

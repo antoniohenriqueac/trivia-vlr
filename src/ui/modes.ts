@@ -77,7 +77,6 @@ export const MODES: GameMode[] = [
     emoji: '📈',
     name: 'Maior ou menor',
     desc: `Quem teve o número maior? ${RODADAS_DIARIA} comparações de estatísticas do VCT — errou, acabou.`,
-    badge: 'Novo',
     hue: 150,
     status: (store, today) => {
       const rec = store.maiorMenor.dailies[today];
@@ -107,7 +106,7 @@ export const STREAM_MODE = {
 } as const;
 
 /**
- * Modo Mapas (beta, estilo GeoGuessr). As posições (gabarito) ficam no servidor, então o card só
+ * Modo Mapas (estilo GeoGuessr). As posições (gabarito) ficam no servidor, então o card só
  * aparece com a API ativa. Tem 1x1 (ao vivo e por link) como os outros jogos.
  */
 export const MAPAS_MODE = {
@@ -116,7 +115,7 @@ export const MAPAS_MODE = {
   emoji: '🗺️',
   name: 'Mapas',
   desc: 'Ache no minimapa onde a foto foi tirada (Fotos) ou onde fica o spot pelo nome (Callouts).',
-  badge: 'Beta',
+  badge: 'Novo',
   status: 'Diário com ranking · 3 dificuldades',
   hue: 182,
   live: 'mapas',
@@ -169,10 +168,14 @@ function cardHtml(m: Card, live: boolean): string {
     }</div>`;
 }
 
-/** Os jogos do hub, todos do mesmo tamanho: os 4 diários e, com a API ativa, Mapas e o Modo streamer. */
+/** Os jogos do hub, todos do mesmo tamanho: com a API ativa, o Mapas primeiro, os 4 diários e o Modo streamer. */
 export function modesMenu(store: Store, today: string): string {
   const live = onlineEnabled();
   const cards: Card[] = MODES.map((m) => ({ ...m, status: m.status(store, today) }));
-  if (live) cards.push({ ...MAPAS_MODE, status: mapasStatus(store, today) }, { ...STREAM_MODE });
+  // Com a API: o Mapas abre a lista e o Modo streamer fecha.
+  if (live) {
+    cards.unshift({ ...MAPAS_MODE, status: mapasStatus(store, today) });
+    cards.push({ ...STREAM_MODE });
+  }
   return `<nav class="modes modes-hub" aria-label="Jogos">${cards.map((c) => cardHtml(c, live)).join('')}</nav>`;
 }

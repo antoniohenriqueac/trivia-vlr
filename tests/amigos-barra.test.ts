@@ -24,7 +24,10 @@ describe('barra de amigos', () => {
     expect(fechado).toContain('data-ab-chamar="On"');
     expect(fechado).not.toContain('data-ab-chamar="Off"');
     expect(fechado).not.toContain('data-ab-jogo=');
-    expect(fechado).toContain('1 online');
+    // Online e offline em seções separadas, cada uma com o seu contador.
+    expect(fechado).toMatch(/ab-tem">Online <span>1<\/span>[\s\S]*Offline <span>1<\/span>/);
+    expect(fechado.indexOf('data-ab-chamar="On"')).toBeLessThan(fechado.indexOf('Offline <span>'));
+    expect(fechado).toContain('data-ab-gerir');
     const aberto = barraHtml(l, { meuNick: 'Eu', chamando: 'On' });
     expect(aberto).toContain('data-ab-jogo="mapas"');
     expect(aberto).toContain('data-ab-para="On"');

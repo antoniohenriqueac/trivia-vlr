@@ -45,7 +45,7 @@ export const LIVE_MODE_NAMES: Record<LiveMode, string> = {
   top5: 'Top 5',
   mapas: 'Mapas',
   duelo: 'Duelo de Mapas',
-  duplas: 'Duplas (2v2)',
+  duplas: 'Duo (2v2)',
 };
 /** Modos que só existem ao vivo (rodadas sincronizadas): não dá para jogar por link. */
 export const LIVE_ONLY_MODES: readonly LiveMode[] = ['duelo', 'duplas'];

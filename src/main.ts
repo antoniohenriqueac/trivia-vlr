@@ -1,3 +1,4 @@
+import { abrirDica } from './ui/dica';
 import './style.css';
 import {
   archiveDates,
@@ -111,7 +112,7 @@ function viewHub() {
         igual para todo mundo — e modos para jogar à vontade.</p>
       ${modesMenu(store, t)}
       ${rankedTeaserHtml()}
-      ${onlineEnabled() ? '<p class="hub-rank"><a class="btn" href="#/ranking">🏆 Ranking global</a></p>' : ''}
+      ${onlineEnabled() ? '<p class="hub-rank"><a class="btn" href="#/ranking">🏆 Ranking global</a> <button type="button" class="btn" data-dica aria-haspopup="dialog">💡 Enviar uma dica</button></p>' : ''}
     </section>`;
   void ativarCartazRanked(main);
 }
@@ -1204,13 +1205,13 @@ function route() {
     setTitle('Convite de amigo');
     cleanup = mountConvite(main, b.toLowerCase());
   } else if (a === 'duplas' && !b) {
-    setTitle('Duplas (2v2)');
+    setTitle('Duo (2v2)');
     cleanup = mountDuplasNova(main);
   } else if (a === 'duplas' && b === 'fila' && c && !d) {
-    setTitle('Duplas (2v2)');
+    setTitle('Duo (2v2)');
     cleanup = mountDuplasNova(main, decodeURIComponent(c));
   } else if (a === 'duplas' && b && !c) {
-    setTitle(`Sala ${b.toUpperCase()} · Duplas`);
+    setTitle(`Sala ${b.toUpperCase()} · Duo`);
     cleanup = mountDuplasRoom(main, b);
   } else if (a === 'assistir' && /^[A-Za-z0-9]{6}$/.test(b ?? '') && !c) {
     setTitle('Assistir partida');
@@ -1317,6 +1318,13 @@ function drawMeChip() {
 function setupCreditos() {
   const dlg = document.querySelector<HTMLDialogElement>('#creditos');
   if (!dlg) return;
+  // "Enviar uma dica" (rodapé e página inicial): só com a API ligada.
+  if (onlineEnabled()) {
+    document.querySelectorAll<HTMLElement>('.footer [data-dica]').forEach((b) => (b.hidden = false));
+    document.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest?.('[data-dica]')) abrirDica();
+    });
+  }
   document.querySelector('[data-creditos]')?.addEventListener('click', () => {
     if (typeof dlg.showModal === 'function') dlg.showModal();
     else dlg.setAttribute('open', '');

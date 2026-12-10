@@ -12,6 +12,7 @@ import { camerasAte, historicoCameras, inicioDoDiaBRT, marcarCamera, sincronizar
 import { MIN_FOTOS_CAMERA_DIARIO } from '../../src/game/mapas';
 import { estadoMapas, normalizarMapas } from '../../src/game/mapas';
 import { lerOpcoesSala } from '../../src/game/duelo';
+import { DICAS_POR_DIA, lerDica } from '../../src/game/dicas';
 import { validateNickname, withSuffix } from './core/nickname';
 import { checkJogador, checkTop5 } from './core/puzzles';
 import { leaderboardView } from './core/ranking';
@@ -317,6 +318,46 @@ export function createApp(opts: AppOptions = {}) {
     if (!isStatsOwner(player.nickname)) return err(c, 403, 'só o dono do site vê estes números');
     c.header('Cache-Control', 'private, no-store');
     return c.json(await contarOnline(c.env.DB, now().getTime()));
+  });
+
+  // ---------------------------------------------------------------- dicas dos jogadores
+
+  /** Manda uma dica (jogo novo ou melhoria). Precisa de conta; até DICAS_POR_DIA por dia. */
+  app.post('/api/dicas', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'crie um apelido para mandar uma dica');
+    const d = lerDica(await c.req.json().catch(() => null));
+    if (typeof d === 'string') return err(c, 400, d);
+    const t = now().getTime();
+    const hoje = await c.env.DB.prepare('SELECT COUNT(*) AS n FROM dicas WHERE player_id = ? AND created_at > ?').bind(player.id, t - 86_400_000).first<{ n: number }>();
+    if ((hoje?.n ?? 0) >= DICAS_POR_DIA) return err(c, 429, `você já mandou ${DICAS_POR_DIA} dicas hoje, volte amanhã`);
+    await c.env.DB.prepare('INSERT INTO dicas (id, player_id, tipo, jogo, texto, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(crypto.randomUUID(), player.id, d.tipo, d.jogo, d.texto, t).run();
+    return c.json({ ok: true }, 201);
+  });
+
+  /** As dicas recebidas, as não lidas primeiro. Só o dono do site vê. */
+  app.get('/api/dicas', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'entre com o seu apelido');
+    if (!isStatsOwner(player.nickname)) return err(c, 403, 'só o dono do site vê as dicas');
+    const r = await c.env.DB.prepare(
+      `SELECT d.id, p.nickname, d.tipo, d.jogo, d.texto, d.created_at AS createdAt, d.lida
+         FROM dicas d JOIN players p ON p.id = d.player_id ORDER BY d.lida, d.created_at DESC LIMIT 200`,
+    ).all<{ id: string; nickname: string; tipo: string; jogo: string | null; texto: string; createdAt: number; lida: number }>();
+    c.header('Cache-Control', 'private, no-store');
+    return c.json({ dicas: r.results.map((x) => ({ ...x, lida: !!x.lida })) });
+  });
+
+  /** Marca uma dica como lida (ou volta para não lida). Só o dono. */
+  app.post('/api/dicas/:id/lida', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'entre com o seu apelido');
+    if (!isStatsOwner(player.nickname)) return err(c, 403, 'só o dono do site vê as dicas');
+    const body = (await c.req.json().catch(() => null)) as { lida?: unknown } | null;
+    const id = c.req.param('id');
+    if (!(await c.env.DB.prepare('SELECT 1 AS x FROM dicas WHERE id = ?').bind(id).first())) return err(c, 404, 'dica não encontrada');
+    await c.env.DB.prepare('UPDATE dicas SET lida = ? WHERE id = ?').bind(body?.lida === false ? 0 : 1, id).run();
+    return c.json({ ok: true });
   });
 
   // ---------------------------------------------------------------- câmeras do modo Mapas (só o dono)

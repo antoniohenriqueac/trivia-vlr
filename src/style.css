@@ -2042,7 +2042,61 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .ab-topo b { font: 700 1rem var(--display); }
 .ab-contagem { font-size: 0.78rem; color: var(--faint); font-weight: 600; }
 .ab-contagem.ab-tem { color: var(--t-comum); }
-.ab-topo .ab-x { margin-left: auto; }
+.ab-topo .ab-add { margin-left: auto; }
+.ab-add { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--text); cursor: pointer; }
+.ab-add:hover { border-color: var(--accent-2); color: var(--accent-2); }
+.ab-sec { margin: 10px 2px 2px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+.ab-sec span { display: inline-grid; place-items: center; min-width: 20px; height: 18px; margin-left: 4px; padding: 0 6px; border-radius: 99px; background: var(--surface-2); letter-spacing: 0; color: var(--muted); }
+.ab-sec.ab-tem span { background: rgba(93, 219, 148, 0.18); color: var(--t-comum); }
+.dc { text-align: center; }
+.dc-icone { margin: 0 0 4px !important; font-size: 2rem; line-height: 1; }
+.site-modal .dc-intro { margin: 8px 0 14px; font-size: 0.9rem; }
+.dc-form { display: grid; gap: 10px; text-align: left; }
+.dc-tipo { margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dc-tipo legend, .dc-jogo { font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+.dc-tipo legend { margin-bottom: 6px; }
+.dc-tipo label { cursor: pointer; }
+.dc-tipo input { position: absolute; opacity: 0; }
+.dc-tipo span { display: block; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 0.88rem; font-weight: 600; text-align: center; }
+.dc-tipo input:checked + span { border-color: var(--accent-2); background: rgba(255, 77, 94, 0.1); }
+.dc-tipo input:focus-visible + span { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.dc-jogo { display: grid; gap: 6px; }
+.dc-jogo[hidden] { display: none; }
+.dc-form select, .dc-form textarea { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; }
+.dc-form textarea { resize: vertical; min-height: 110px; }
+.site-modal .dc-conta { display: flex; justify-content: space-between; gap: 10px; margin: -4px 0 0; font-size: 0.76rem; color: var(--faint); }
+.site-modal .dc-ok { margin: 6px 0 0; font: 700 1.15rem var(--display); color: var(--t-comum); }
+.nm-dicas-tit { margin: 26px 0 10px; font-size: 1.15rem; }
+.nm-dicas-n { margin-left: 6px; padding: 2px 9px; border-radius: 99px; background: rgba(255, 77, 94, 0.16); color: var(--accent-2); font: 700 0.76rem var(--sans, inherit); }
+.nm-dicas { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.nm-dica { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.nm-dica-lida { opacity: 0.55; }
+.nm-dica-topo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 6px; font-size: 0.86rem; }
+.nm-dica-tipo { color: var(--warn); font-weight: 600; }
+.nm-dica-texto { margin: 0 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Modais do site (Amigos, Enviar dica): um <dialog> com X de fechar. */
+.site-modal { position: relative; width: min(480px, calc(100vw - 24px)); max-height: min(640px, calc(100vh - 32px)); overflow: auto; padding: 22px; }
+.site-modal-x { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: var(--surface-2); color: var(--muted); font-size: 1.3rem; line-height: 1; cursor: pointer; }
+.site-modal-x:hover { color: var(--text); border-color: var(--line-strong); }
+.site-modal h2 { margin: 0; font-size: 1.25rem; }
+.am-topo { display: flex; align-items: center; gap: 10px; margin: 0 44px 14px 0; }
+.am-topo h2 small { font: 600 0.8rem var(--sans, inherit); color: var(--faint); }
+.am-topo .btn { margin-left: auto; }
+.am-form { display: flex; gap: 8px; }
+.am-form input { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; }
+.site-modal .am-fb { margin: 8px 0 0; min-height: 0; font-size: 0.82rem; }
+.am-fb:empty { display: none; }
+.am-sub { margin: 16px 0 0 !important; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint) !important; }
+.am-lista { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.am-linha { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.am-quem { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+.am-quem span { min-width: 0; display: grid; line-height: 1.25; }
+.am-quem b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.am-quem small { font-size: 0.74rem; color: var(--faint); }
+.am-online .am-quem small { color: var(--t-comum); }
+.am-x { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--surface-2); color: var(--muted); font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.am-x:hover { background: rgba(255, 77, 94, 0.2); color: var(--accent-2); }
+.ab-topo .ab-x { margin-left: 0; }
 .ab-x { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 1.15rem; line-height: 1; cursor: pointer; }
 .ab-x:hover { background: var(--surface-2); color: var(--text); }
 .ab-avisos, .ab-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }

@@ -89,7 +89,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
     return `<b>${total}</b> detalhe${total === 1 ? '' : 's'} marcado${total === 1 ? '' : 's'} ao todo ·
       Fotos do jogo: <b>${ok(jogo)}</b> de ${jogo.length} com detalhe · Fotos novas: <b>${ok(novas)}</b> de ${novas.length} com detalhe,
       ${novas.filter((f) => f.detalhes.some((d) => d.estado === 'descartada')).length} descartadas.
-      <b>No Duelo de Mapas (competitivo e duplas), a foto com detalhe marcado vira rodada de recorte 3,5× valendo o lugar do detalhe, a partir do dia seguinte à marcação.</b> Nos outros modos os detalhes ainda não valem. Foto nova com câmera marcada entra no jogo no dia seguinte, valendo a câmera.`;
+      <b>No Duelo de Mapas (competitivo e Duo), a foto com detalhe marcado vira rodada de recorte 3,5× valendo o lugar do detalhe, a partir do dia seguinte à marcação.</b> Nos outros modos os detalhes ainda não valem. Foto nova com câmera marcada entra no jogo no dia seguinte, valendo a câmera.`;
   };
 
   /** Recorte que o jogador veria (zoom do Difícil), centrado na mira e preso dentro da foto. */

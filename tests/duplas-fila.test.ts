@@ -24,7 +24,7 @@ describe('duplas: fila e ranking na tela', () => {
     const ok = filaDuplasHtml({ ...base, fila: { parceiro: 'Beto', status: { status: 'waiting', waitedMs: 0, inQueue: 2, pollMs: 2000, partner: 'ok' } } });
     expect(ok).toContain('formada');
     expect(ok).toContain('2 de 4');
-    expect(filaDuplasHtml({ ...base, fila: { parceiro: null, status: null } })).toContain('Procurando partida de duplas');
+    expect(filaDuplasHtml({ ...base, fila: { parceiro: null, status: null } })).toContain('Procurando partida Duo');
   });
 
   it('a variação do rating no fim da partida', () => {
@@ -42,7 +42,7 @@ describe('duplas: fila e ranking na tela', () => {
 
   it('o convite para a fila de duplas aparece na barra de amigos', () => {
     const h = barraHtml({ friends: [], incoming: [], outgoing: [], invites: [{ nickname: 'Beto', avatar: null, code: '', mode: 'fila2v2', at: 1, expiresAt: 2 }] } as any, { meuNick: 'Ana' });
-    expect(h).toContain('fila de duplas');
+    expect(h).toContain('fila Duo');
     expect(h).toContain('data-ab-modo="fila2v2"');
   });
 });

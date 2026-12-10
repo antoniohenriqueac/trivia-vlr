@@ -1,7 +1,6 @@
 import { ACCOUNT_EVENT, getAccount, onlineEnabled } from '../online/api';
 import {
   acceptFriend,
-  addFriend,
   dismissInvite,
   getFriends,
   inviteFriend,
@@ -19,6 +18,7 @@ import { LIVE_MODES, LIVE_MODE_EMOJI, LIVE_MODE_LABEL, createRoom, isLiveMode, r
 import { CONVITE_EVENT, copiarLinkDeConvite, linkDeConvite, marcarCopiado } from '../online/convite';
 import { avatarHtml, emblemaHtml, fmtQuando, hrefPerfil } from '../online/ranked';
 import { createDuplasRoom } from './duplas';
+import { abrirAmigosModal } from './amigos-modal';
 import { esc } from './html';
 
 /**
@@ -83,7 +83,7 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
   const convites = (l?.invites ?? [])
     .map(
       (i) => `<li class="ab-convite">${avatarHtml(i.avatar, i.nickname)}
-        <span class="ab-txt"><b>${esc(i.nickname)}</b><small>chamou você para ${esc(i.mode === 'fila2v2' ? 'a fila de duplas (2v2)' : i.mode === 'duplas' ? 'Duplas (2v2)' : isLiveMode(i.mode) ? LIVE_MODE_LABEL[i.mode] : 'um 1x1')}</small></span>
+        <span class="ab-txt"><b>${esc(i.nickname)}</b><small>chamou você para ${esc(i.mode === 'fila2v2' ? 'a fila Duo (2v2)' : i.mode === 'duplas' ? 'Duo (2v2)' : isLiveMode(i.mode) ? LIVE_MODE_LABEL[i.mode] : 'um 1x1')}</small></span>
         <span class="ab-acoes"><button type="button" class="btn small primary" data-ab-entrar="${esc(i.code)}" data-ab-de="${esc(i.nickname)}" data-ab-modo="${i.mode === 'fila2v2' ? 'fila2v2' : i.mode === 'duplas' ? 'duplas' : '1x1'}">Entrar</button>
           <button type="button" class="ab-x" data-ab-dispensar="${esc(i.nickname)}" aria-label="Dispensar o convite de ${esc(i.nickname)}">×</button></span></li>`,
     )
@@ -106,7 +106,7 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
             : `<div class="ab-jogos" role="group" aria-label="Chamar ${esc(f.nickname)} para qual jogo?">${LIVE_MODES.map(
               (m) =>
                 `<button type="button" class="btn small" data-ab-jogo="${m}" data-ab-para="${esc(f.nickname)}">${LIVE_MODE_EMOJI[m]} ${esc(LIVE_MODE_LABEL[m])}${DICA_JOGO[m] ? ` <small>${esc(DICA_JOGO[m]!)}</small>` : ''}</button>`,
-            ).join('')}<button type="button" class="btn small ab-duo" data-ab-fila="${esc(f.nickname)}">👥 Fila de duplas (2v2), juntos</button><button type="button" class="btn small" data-ab-jogo="duplas" data-ab-para="${esc(f.nickname)}">👥 Sala de duplas, amistoso</button></div>`
+            ).join('')}<button type="button" class="btn small ab-duo" data-ab-fila="${esc(f.nickname)}">👥 Fila Duo (2v2), juntos</button><button type="button" class="btn small" data-ab-jogo="duplas" data-ab-para="${esc(f.nickname)}">👥 Sala Duo, amistoso</button></div>`
         : '';
     return `<li class="ab-amigo${f.online ? ' ab-online' : ''}">
         <a class="ab-foto" href="${hrefPerfil(f.nickname)}" title="Ver o perfil de ${esc(f.nickname)}">${avatarHtml(f.avatar, f.nickname)}<i class="ab-ponto" aria-hidden="true"></i></a>
@@ -121,18 +121,20 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
         }
         ${menu}</li>`;
   };
+  // Online e offline em seções separadas, cada uma com o seu contador.
+  const secao = (titulo: string, fs: Friend[], vazio: string, cls = '') =>
+    `<p class="ab-sec${cls}">${titulo} <span>${fs.length}</span></p>${fs.length ? `<ul class="ab-lista">${fs.map(linha).join('')}</ul>` : `<p class="ab-vazio">${vazio}</p>`}`;
   const lista = !l
     ? '<p class="ab-vazio">Carregando…</p>'
     : amigos.length
-      ? `<ul class="ab-lista">${amigos.map(linha).join('')}</ul>`
-      : '<p class="ab-vazio">Você ainda não tem amigos aqui. Adicione pelo apelido ou convide a galera pelo link: quem abrir já vira seu amigo.</p>';
-  return `<div class="ab-topo"><b>Amigos</b><span class="ab-contagem${online ? ' ab-tem' : ''}">${online} online</span>
+      ? `${secao('Online', amigos.filter((f) => f.online), 'Nenhum amigo online', online ? ' ab-tem' : '')}${secao('Offline', amigos.filter((f) => !f.online), 'Ninguém offline')}`
+      : '<p class="ab-vazio">Você ainda não tem amigos aqui. Adicione pelo apelido (no botão ali em cima) ou convide a galera pelo link: quem abrir já vira seu amigo.</p>';
+  return `<div class="ab-topo"><b>Amigos</b>
+      <button type="button" class="ab-add" data-ab-gerir aria-haspopup="dialog" aria-label="Adicionar e gerenciar amigos" title="Adicionar e gerenciar amigos"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c.6-3.6 3.2-5.6 6.5-5.6s5.900 2 6.500 5.600M18.500 7v6M15.500 10h6"/></svg></button>
       <button type="button" class="ab-x" data-ab-fechar aria-label="Recolher a barra de amigos" title="Recolher">›</button></div>
     ${convites || pedidos ? `<ul class="ab-avisos">${convites}${pedidos}</ul>` : ''}
     ${lista}
     <div class="ab-fim">
-      <form class="ab-form" data-ab-form><input name="nickname" type="text" minlength="3" maxlength="20" placeholder="Adicionar pelo apelido" aria-label="Apelido do amigo" autocomplete="off" autocapitalize="off" spellcheck="false" required />
-        <button class="btn small primary" type="submit" aria-label="Adicionar amigo">+</button></form>
       <p class="ab-fb" role="status" data-ab-fb>${o.aviso ?? ''}</p>
       <button type="button" class="btn small ab-link" data-ab-link title="Copia o seu link de convite: quem abrir já vira seu amigo, e quem não tem conta cria uma na hora.">Convidar amigo</button>
       ${l ? `<label class="ab-chave" title="Desligado, ninguém consegue te mandar pedido de amizade. Você ainda pode adicionar quem quiser."><input type="checkbox" role="switch" data-ab-receber${l.acceptRequests === false ? '' : ' checked'} /><span>Receber pedidos de amizade</span></label>` : ''}
@@ -198,16 +200,7 @@ export function iniciarBarraAmigos() {
     pilula.innerHTML = pilulaHtml(lista);
     pilula.setAttribute('aria-expanded', String(aberta));
     if (!aberta) return;
-    // Não redesenha por cima de quem está digitando o apelido.
-    const digitando = document.activeElement instanceof HTMLInputElement && barra.contains(document.activeElement) ? document.activeElement.value : null;
     barra.innerHTML = barraHtml(lista, { chamando, mapas: escolhendoMapas, duelo: escolhendoDuelo, aviso, meuNick: getAccount()!.nickname });
-    if (digitando !== null) {
-      const inp = barra.querySelector<HTMLInputElement>('[data-ab-form] input');
-      if (inp) {
-        inp.value = digitando;
-        inp.focus();
-      }
-    }
   }
 
   const fb = (html: string) => {
@@ -255,25 +248,11 @@ export function iniciarBarraAmigos() {
     draw();
   });
 
-  barra.addEventListener('submit', async (e) => {
-    const form = (e.target as HTMLElement).closest<HTMLFormElement>('[data-ab-form]');
-    if (!form) return;
-    e.preventDefault();
-    const inp = form.querySelector<HTMLInputElement>('input')!;
-    const nick = inp.value.trim();
-    if (!nick) return;
-    const r = await addFriend(nick);
-    if (!r.ok) return erro(r);
-    inp.value = '';
-    inp.blur();
-    aviso = r.data.status === 'accepted' ? `Você e ${esc(r.data.nickname)} agora são amigos.` : `Pedido enviado para ${esc(r.data.nickname)}.`;
-    await carregar();
-  });
-
   barra.addEventListener('click', async (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
     if (!b || !barra.contains(b)) return;
     const d = b.dataset;
+    if ('abGerir' in d) return abrirAmigosModal(lista, () => void carregar());
     if ('abFechar' in d) {
       aberta = false;
       chamando = null;
@@ -334,7 +313,7 @@ export function iniciarBarraAmigos() {
       const c = await inviteFriend(d.abPara, sala.data.code, duplas ? 'duplas' : modo);
       chamando = null;
       escolhendoMapas = escolhendoDuelo = false;
-      aviso = c.ok ? `Convite de ${esc(duplas ? 'Duplas (2v2)' : rotuloModo(modo, opts))} enviado para ${esc(d.abPara)}. Esperando ele entrar…` : '';
+      aviso = c.ok ? `Convite de ${esc(duplas ? 'Duo (2v2)' : rotuloModo(modo, opts))} enviado para ${esc(d.abPara)}. Esperando ele entrar…` : '';
       draw();
       if (!c.ok) erro(c);
       location.hash = `#/${duplas ? 'duplas' : '1x1'}/${sala.data.code}`;

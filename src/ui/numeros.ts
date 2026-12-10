@@ -1,3 +1,6 @@
+import { nomeJogoDica } from '../game/dicas';
+import { fmtQuando } from '../online/ranked';
+import { getDicas, marcarDicaLida, type Dica } from './dica';
 import { formatDateBR } from '../game/daily';
 import { formatPoints } from '../game/scoring';
 import { getAccount, getOnlineAgora, getPublicStats, onlineEnabled, type OnlineAgora, type PublicDay, type PublicStats } from '../online/api';
@@ -208,12 +211,24 @@ export function renderOnline(o: OnlineAgora): string {
     <span>online agora</span><span class="muted">${formatPoints(o.fila)} na fila do competitivo · ${formatPoints(o.partida)} em partida 1x1</span></div>`;
 }
 
+/** As dicas recebidas: as não lidas primeiro (a ordem já vem do servidor). */
+export function renderDicas(ds: Dica[]): string {
+  const novas = ds.filter((d) => !d.lida).length;
+  const item = (d: Dica) => `<li class="nm-dica${d.lida ? ' nm-dica-lida' : ''}">
+      <p class="nm-dica-topo"><b>${esc(d.nickname)}</b><span class="nm-dica-tipo">${d.tipo === 'jogo-novo' ? '✨ Jogo novo' : `🛠️ ${esc(nomeJogoDica(d.jogo) || 'Melhoria')}`}</span><span class="muted">${esc(fmtQuando(d.createdAt))}</span></p>
+      <p class="nm-dica-texto">${esc(d.texto)}</p>
+      <button type="button" class="btn small ghost" data-dica-lida="${esc(d.id)}" data-para="${d.lida ? 0 : 1}">${d.lida ? 'Marcar como não lida' : 'Marcar como lida'}</button></li>`;
+  return `<h2 class="nm-dicas-tit">💡 Dicas recebidas${novas ? ` <span class="nm-dicas-n">${novas} nova${novas === 1 ? '' : 's'}</span>` : ''}</h2>
+    ${ds.length ? `<ul class="nm-dicas">${ds.map(item).join('')}</ul>` : '<p class="muted">Nenhuma dica ainda.</p>'}`;
+}
+
 export function mountNumbersPage(main: HTMLElement): () => void {
   main.innerHTML = `<section class="card nm">
     <p class="eyebrow">Trivia VLR em números</p>
     <h1>📊 Números</h1>
     <div data-nm-online></div>
     <div data-nm aria-live="polite"><p class="muted">Carregando…</p></div>
+    <div data-nm-dicas></div>
     <p class="fine nm-foot">Contam só as partidas registradas no servidor: diárias enviadas por quem tem apelido no ranking e
       duelos do 1x1 ao vivo (cada duelo conta como uma partida). Partidas jogadas sem apelido, no modo livre, ilimitado,
       arquivo ou categoria não entram. Atualiza sozinho a cada minuto. O "online agora" conta quem está numa conta
@@ -248,6 +263,20 @@ export function mountNumbersPage(main: HTMLElement): () => void {
     const r = await getOnlineAgora();
     if (alive && r.ok) onlineBox.innerHTML = renderOnline(r.data);
   };
+  // Dicas dos jogadores (só o dono recebe a lista).
+  const dicasBox = main.querySelector<HTMLElement>('[data-nm-dicas]')!;
+  const loadDicas = async () => {
+    const r = await getDicas();
+    if (alive && r.ok) dicasBox.innerHTML = renderDicas(r.data.dicas);
+  };
+  dicasBox.addEventListener('click', async (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-dica-lida]');
+    if (!b) return;
+    b.disabled = true;
+    await marcarDicaLida(b.dataset.dicaLida!, b.dataset.para === '1');
+    void loadDicas();
+  });
+  void loadDicas();
   void load();
   void loadOnline();
   const timer = window.setInterval(() => void load(), REFRESH_MS);
