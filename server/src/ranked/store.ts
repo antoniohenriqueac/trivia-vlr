@@ -34,6 +34,50 @@ export async function linkOf(db: D1Database, playerId: string, provider: Provide
 }
 
 /** Todos os vínculos da conta. */
+
+// ------------------------------------------------------------------ foto de perfil
+
+/**
+ * Subconsulta com a foto de um jogador (`id` = expressão SQL com o id dele): a do login vinculado,
+ * Discord antes do Google; NULL sem foto ou se ele escondeu.
+ */
+export const avatarSql = (id: string) =>
+  `(SELECT a.url FROM player_links k JOIN link_avatars a ON a.provider = k.provider AND a.external_id = k.external_id
+     JOIN players pa ON pa.id = k.player_id
+    WHERE k.player_id = ${id} AND pa.avatar_hidden = 0 ORDER BY k.provider LIMIT 1)`;
+
+/** Guarda (ou apaga, com `url` null) a foto que o provedor informou para este login. */
+export async function setLinkAvatar(db: D1Database, provider: string, externalId: string, url: string | null, now: number): Promise<void> {
+  if (!url) {
+    await db.prepare('DELETE FROM link_avatars WHERE provider = ? AND external_id = ?').bind(provider, externalId).run();
+    return;
+  }
+  await db
+    .prepare(
+      `INSERT INTO link_avatars (provider, external_id, url, updated_at) VALUES (?, ?, ?, ?)
+       ON CONFLICT (provider, external_id) DO UPDATE SET url = excluded.url, updated_at = excluded.updated_at`,
+    )
+    .bind(provider, externalId, url, now)
+    .run();
+}
+
+/** A foto do jogador como os outros veem, e se ele a escondeu (`has`: há foto guardada, escondida ou não). */
+export async function avatarOf(db: D1Database, playerId: string): Promise<{ url: string | null; hidden: boolean; has: boolean }> {
+  const r = await db
+    .prepare(
+      `SELECT ${avatarSql('p.id')} AS url, p.avatar_hidden AS hidden,
+              EXISTS (SELECT 1 FROM player_links k JOIN link_avatars a ON a.provider = k.provider AND a.external_id = k.external_id WHERE k.player_id = p.id) AS has
+       FROM players p WHERE p.id = ?`,
+    )
+    .bind(playerId)
+    .first<{ url: string | null; hidden: number; has: number }>();
+  return { url: r?.url ?? null, hidden: !!r?.hidden, has: !!r?.has };
+}
+
+export async function setAvatarHidden(db: D1Database, playerId: string, hidden: boolean): Promise<void> {
+  await db.prepare('UPDATE players SET avatar_hidden = ? WHERE id = ?').bind(hidden ? 1 : 0, playerId).run();
+}
+
 export async function linksOf(db: D1Database, playerId: string): Promise<PlayerLink[]> {
   const r = await db
     .prepare('SELECT provider, external_id AS externalId, name FROM player_links WHERE player_id = ? ORDER BY provider')
@@ -248,12 +292,15 @@ export async function ensureEntry(db: D1Database, week: string, playerId: string
 
 export interface GroupRow extends EntradaGrupo {
   nickname: string;
+  /** Endereço da foto de perfil (do login vinculado); null sem foto. */
+  avatar: string | null;
 }
 
 export async function groupRows(db: D1Database, groupId: number): Promise<GroupRow[]> {
   const rows = await db
     .prepare(
-      `SELECT e.player_id AS playerId, p.nickname AS nickname, e.points AS points, e.games AS games, e.wins AS wins, COALESCE(r.rating, ${RATING_INICIAL}) AS rating
+      `SELECT e.player_id AS playerId, p.nickname AS nickname, e.points AS points, e.games AS games, e.wins AS wins, COALESCE(r.rating, ${RATING_INICIAL}) AS rating,
+              ${avatarSql('e.player_id')} AS avatar
        FROM ranked_entries e JOIN players p ON p.id = e.player_id LEFT JOIN ranked_players r ON r.player_id = e.player_id
        WHERE e.group_id = ?`,
     )
@@ -270,7 +317,7 @@ export async function leagueRows(db: D1Database, league: number, week: string, l
   const rows = await db
     .prepare(
       `SELECT r.player_id AS playerId, p.nickname AS nickname, COALESCE(e.points, 0) AS points, COALESCE(e.games, 0) AS games,
-              COALESCE(e.wins, 0) AS wins, r.rating AS rating
+              COALESCE(e.wins, 0) AS wins, r.rating AS rating, ${avatarSql('r.player_id')} AS avatar
        FROM ranked_players r JOIN players p ON p.id = r.player_id
        LEFT JOIN ranked_entries e ON e.player_id = r.player_id AND e.week = ?2
        WHERE r.league = ?1
@@ -400,13 +447,63 @@ export async function applyRankedMatch(db: D1Database, m: RankedMatchInput): Pro
 
 // ------------------------------------------------------------------ histórico do jogador
 
-/** Resultados de todas as partidas ranked do jogador, da mais antiga para a mais nova. */
-export async function rankedOutcomes(db: D1Database, playerId: string): Promise<Resultado[]> {
+/** Resultado e variação do rating de todas as partidas ranked do jogador, da mais antiga para a mais nova. */
+export async function rankedLog(db: D1Database, playerId: string): Promise<{ outcome: Resultado; delta: number }[]> {
   const { results } = await db
-    .prepare('SELECT winner FROM ranked_matches WHERE player_a = ? OR player_b = ? ORDER BY created_at ASC, match_id ASC')
-    .bind(playerId, playerId)
-    .all<{ winner: string | null }>();
-  return results.map((r) => (r.winner === null ? 'draw' : r.winner === playerId ? 'win' : 'loss'));
+    .prepare(
+      `SELECT winner, CASE WHEN player_a = ? THEN delta_a ELSE delta_b END AS delta
+       FROM ranked_matches WHERE player_a = ? OR player_b = ? ORDER BY created_at ASC, match_id ASC`,
+    )
+    .bind(playerId, playerId, playerId)
+    .all<{ winner: string | null; delta: number }>();
+  return results.map((r) => ({ outcome: r.winner === null ? 'draw' : r.winner === playerId ? 'win' : 'loss', delta: r.delta }));
+}
+
+/** Resultados de todas as partidas ranked do jogador, da mais antiga para a mais nova. */
+export const rankedOutcomes = async (db: D1Database, playerId: string): Promise<Resultado[]> => (await rankedLog(db, playerId)).map((r) => r.outcome);
+
+export interface TopRow {
+  nickname: string;
+  league: number;
+  rating: number;
+  games: number;
+  wins: number;
+  avatar: string | null;
+}
+
+/** Ranking global por rating: só quem já está na liga `ligaMin` ou acima (o rating deles é visível). */
+export async function rankedTop(db: D1Database, ligaMin: number, limit = 50): Promise<TopRow[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT p.nickname AS nickname, r.league AS league, r.rating AS rating, r.games AS games, r.wins AS wins,
+              ${avatarSql('r.player_id')} AS avatar
+       FROM ranked_players r JOIN players p ON p.id = r.player_id
+       WHERE r.league IS NOT NULL AND r.league >= ?
+       ORDER BY r.rating DESC, r.wins DESC, r.games ASC, p.nickname ASC LIMIT ?`,
+    )
+    .bind(ligaMin, limit)
+    .all<TopRow>();
+  return results;
+}
+
+/** Uma partida ranked vista por um dos dois jogadores; null se não existe ou ele não jogou nela. */
+export async function rankedMatchOf(db: D1Database, matchId: string, playerId: string): Promise<RankedHistoryRow | null> {
+  const r = await db
+    .prepare(
+      `SELECT m.match_id AS matchId, m.created_at AS at, m.winner AS winner,
+              CASE WHEN m.player_a = ? THEN m.points_a ELSE m.points_b END AS points,
+              CASE WHEN m.player_a = ? THEN m.delta_a ELSE m.delta_b END AS delta,
+              p.nickname AS opponent, l.reason AS reason, l.data AS data
+       FROM ranked_matches m
+       JOIN players p ON p.id = CASE WHEN m.player_a = ? THEN m.player_b ELSE m.player_a END
+       LEFT JOIN live_results l ON l.match_id = m.match_id AND l.player_id = ?
+       WHERE m.match_id = ? AND (m.player_a = ? OR m.player_b = ?)`,
+    )
+    .bind(playerId, playerId, playerId, playerId, matchId, playerId, playerId)
+    .first<Omit<RankedHistoryRow, 'outcome'> & { winner: string | null }>();
+  if (!r) return null;
+  const { winner, ...resto } = r;
+  return { ...resto, outcome: winner === null ? 'draw' : winner === playerId ? 'win' : 'loss' };
 }
 
 export interface RankedHistoryRow {
@@ -416,6 +513,8 @@ export interface RankedHistoryRow {
   outcome: Resultado;
   /** Pontos da semana que a partida valeu para o jogador (0 na colocação ou sem pontuar). */
   points: number;
+  /** Variação do rating do jogador na partida. */
+  delta: number;
   /** Como a partida acabou (do resultado do 1x1); null se o resultado não foi achado. */
   reason: string | null;
   /** JSON da partida gravado no 1x1 (assento, rodadas, vida); null se não foi achado. */
@@ -428,6 +527,7 @@ export async function rankedHistory(db: D1Database, playerId: string, limit = 30
     .prepare(
       `SELECT m.match_id AS matchId, m.created_at AS at, m.winner AS winner,
               CASE WHEN m.player_a = ? THEN m.points_a ELSE m.points_b END AS points,
+              CASE WHEN m.player_a = ? THEN m.delta_a ELSE m.delta_b END AS delta,
               p.nickname AS opponent, l.reason AS reason, l.data AS data
        FROM ranked_matches m
        JOIN players p ON p.id = CASE WHEN m.player_a = ? THEN m.player_b ELSE m.player_a END
@@ -435,7 +535,7 @@ export async function rankedHistory(db: D1Database, playerId: string, limit = 30
        WHERE m.player_a = ? OR m.player_b = ?
        ORDER BY m.created_at DESC, m.match_id DESC LIMIT ?`,
     )
-    .bind(playerId, playerId, playerId, playerId, playerId, limit)
+    .bind(playerId, playerId, playerId, playerId, playerId, playerId, limit)
     .all<Omit<RankedHistoryRow, 'outcome'> & { winner: string | null }>();
   return results.map(({ winner, ...r }) => ({ ...r, outcome: winner === null ? 'draw' : winner === playerId ? 'win' : 'loss' }));
 }

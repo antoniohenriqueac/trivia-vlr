@@ -42,7 +42,16 @@ export interface LoginInfo {
   hasPassword: boolean;
   google: { configured: boolean; linked: boolean; name: string | null };
   discord: { configured: boolean; linked: boolean; name: string | null };
+  /** Foto de perfil (do Discord ou do Google): o endereço que os outros veem, se há foto guardada e se está escondida. */
+  avatar?: AvatarInfo;
 }
+export interface AvatarInfo {
+  url: string | null;
+  has: boolean;
+  hidden: boolean;
+}
+/** Esconde ou volta a mostrar a foto de perfil. */
+export const setAvatarHidden = (hidden: boolean) => api<{ avatar: AvatarInfo }>('/api/me/avatar', { method: 'POST', body: { hidden } });
 export const getLoginInfo = () => api<LoginInfo>('/api/me/login');
 
 /** Define (ou troca, com a atual) a senha. Ao trocar, os outros aparelhos saem e este ganha chave nova. */
@@ -79,7 +88,8 @@ export async function getProviders(): Promise<Record<Provider, boolean>> {
 }
 
 /** Começa o login pelo provedor: devolve a URL para onde mandar o navegador. A volta cai em #/<view>/<provider>/<motivo>. */
-export const startOAuth = (p: Provider, view: 'conta' | 'ranked') => api<{ url: string }>(`/api/auth/${p}/start`, { method: 'POST', body: { view } });
+export const startOAuth = (p: Provider, view: 'conta' | 'ranked', photo = false) =>
+  api<{ url: string }>(`/api/auth/${p}/start`, { method: 'POST', body: { view, ...(photo ? { photo: true } : {}) } });
 
 /** A volta do login traz "entrar-<código>" (já tem conta) ou "novo-<código>" (falta escolher o apelido). */
 export function codigoDaVolta(motivo: string | undefined): { tipo: 'entrar' | 'novo'; code: string } | null {
@@ -121,7 +131,7 @@ export function mensagemOAuth(p: Provider, motivo: string): { ok: boolean; text:
   const nome = PROVIDER_NAME[p];
   switch (motivo) {
     case 'ok':
-      return { ok: true, text: `${nome} vinculado! Agora você pode entrar na conta com ele em qualquer aparelho.` };
+      return { ok: true, text: `${nome} vinculado, com a foto de perfil atualizada. Você pode entrar na conta com ele em qualquer aparelho.` };
     case 'em-uso':
       return { ok: false, text: `Esse ${nome} já está vinculado a outra conta do Trivia VLR.` };
     case 'cancelado':

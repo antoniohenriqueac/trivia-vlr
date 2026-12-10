@@ -143,7 +143,9 @@ export function mostrarVirada(m: RankedMe): boolean {
   const liga = esc(nomeLiga(l.newLeague));
   const [selo, titulo, frase] =
     l.result === 'subiu'
-      ? ['Promoção', `Você subiu para o ${liga}!`, 'Parabéns! Semana nova, liga nova.']
+      ? l.newLeague - l.league >= 2
+        ? ['Promoção dupla', `Você subiu duas ligas, para o ${liga}!`, 'Parabéns! Primeiro do grupo: você pulou uma liga inteira.']
+        : ['Promoção', `Você subiu para o ${liga}!`, 'Parabéns! Semana nova, liga nova.']
       : l.result === 'caiu'
         ? ['Rebaixamento', `Você caiu para o ${liga}`, 'Acontece. Bora recuperar nesta semana.']
         : ['Semana fechada', `Você continua no ${liga}`, 'Faltou pouco? Esta semana é a sua.'];

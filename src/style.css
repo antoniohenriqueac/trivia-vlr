@@ -754,9 +754,13 @@ main { flex: 1; width: 100%; max-width: 960px; margin: 0 auto; padding: 24px 16p
 }
 .rk-seg-op:hover { color: var(--text); background: var(--surface-2); }
 .rk-seg-op[aria-current] { background: var(--surface-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-strong); }
-.rk-seg-tipo { margin: 8px 0 12px; }
-.rk-seg-tipo .rk-seg-op { padding: 8px 18px; font-size: 0.95rem; }
-.rk-seg-tipo .rk-seg-op[aria-current] { background: var(--accent); color: #fff; box-shadow: none; }
+/* Tipo de ranking (Diárias | 1x1 | Competitivo): abas de página, com sublinhado na ativa. */
+.rk-seg-tipo { margin: 14px 0 16px; }
+.rk-seg-tipo .rk-seg-rot { display: none; }
+.rk-seg-tipo .rk-seg { display: flex; align-self: stretch; gap: 22px; padding: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
+.rk-seg-tipo .rk-seg-op { padding: 10px 2px 11px; margin-bottom: -1px; border-radius: 0; border-bottom: 2px solid transparent; font-size: 1rem; font-weight: 700; }
+.rk-seg-tipo .rk-seg-op:hover { background: none; color: var(--text); }
+.rk-seg-tipo .rk-seg-op[aria-current] { background: none; box-shadow: none; color: var(--text); border-bottom-color: var(--accent); }
 .rk-filtros { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: flex-end; margin: 0 0 10px; }
 .rk-mine { font-size: 1.02rem; margin: 14px 0 2px; }
 .rk-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
@@ -1892,3 +1896,78 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .live-join { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line, rgba(255,255,255,.1)); }
 .live-join-tit { margin: 0 0 2px; }
 .live-join .fine { margin: 0; }
+
+/* ---- Competitivo, fase 2: foto de perfil, rating, partida no mapa e perfil público ---- */
+.rk-avatar { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; flex: none; background: var(--surface-3); border: 1px solid var(--line-strong); }
+.rk-avatar-vazio { display: inline-grid; place-items: center; font: 700 0.78rem var(--display); color: var(--muted); }
+.rk-jog { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; color: inherit; text-decoration: none; vertical-align: middle; }
+.rk-jog span { overflow: hidden; text-overflow: ellipsis; }
+.rk-jog:hover span { text-decoration: underline; }
+.rk-perfil-nick a { color: inherit; text-decoration: none; }
+.rk-perfil-nick a:hover { text-decoration: underline; }
+/* Foto grande com o brasão da liga no canto. */
+.rk-retrato { position: relative; width: 132px; height: 132px; margin-bottom: 8px; flex: none; border-radius: 50%; box-shadow: 0 0 0 3px currentColor, 0 8px 22px rgba(0, 0, 0, 0.5); }
+.rk-retrato .rk-retrato-foto { width: 100%; height: 100%; border: 0; font-size: 3rem; }
+.rk-retrato .rk-retrato-brasao { position: absolute; right: -10px; bottom: -10px; width: 56px; height: 56px; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.7)); }
+.rk-liga-col .liga-emblema { width: 26px; height: 26px; vertical-align: middle; }
+.rk-zona-sobe2 .rk-pos::after { content: '▲'; font-size: 0.6em; margin-left: 2px; vertical-align: super; }
+.rk-partida-rating { font-weight: 600; font-size: 0.85rem; opacity: 0.85; }
+.rk-partida-ver { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 2px; }
+/* Rating e gráfico. */
+.rk-rating { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: center; margin-top: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.rk-rating-num { display: grid; justify-items: start; }
+.rk-rating-num b { font: 800 2rem var(--display); line-height: 1; font-variant-numeric: tabular-nums; }
+.rk-rating-num span { color: var(--muted); font-size: 0.85rem; }
+.rk-rating-num small { color: var(--muted); font-size: 0.78rem; margin-top: 4px; }
+.rk-rating-aviso { margin-top: 12px; }
+.rk-grafico { margin: 0; min-width: 0; color: var(--t-comum); }
+.rk-grafico-cai { color: var(--accent-2); }
+.rk-grafico svg { display: block; width: 100%; height: 80px; overflow: visible; }
+.rk-grafico-linha { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.rk-grafico-area { fill: currentColor; opacity: 0.12; }
+.rk-grafico-ponto { fill: currentColor; stroke: var(--bg, #0d0f14); stroke-width: 2; }
+.rk-grafico figcaption { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 0.76rem; margin-top: 4px; }
+/* Partida no mapa e replay. */
+.rkp-topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin-bottom: 10px; }
+.rkp-tit { margin: 0; }
+.rkp-tit small { font-size: 0.5em; color: var(--muted); font-weight: 600; }
+.rkp-win { color: var(--t-comum); }
+.rkp-loss { color: var(--accent-2); }
+.rkp-controles { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 6px; }
+.rkp-dots { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; margin: 0; padding: 0; flex: 1; min-width: 0; }
+.rkp-dot { width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font: 700 0.78rem var(--font); cursor: pointer; padding: 0; }
+.rkp-dot-bom { border-bottom: 3px solid var(--t-comum); }
+.rkp-dot-ruim { border-bottom: 3px solid var(--accent-2); }
+.rkp-dot-on { background: var(--surface-3); color: var(--text); border-color: var(--line-strong); }
+.rkp-progresso { display: block; height: 3px; border-radius: 99px; background: var(--surface-3); overflow: hidden; margin-bottom: 8px; }
+.rkp-progresso span { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: left; animation: rkp-anda linear both; }
+@keyframes rkp-anda { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.rkp-voltar { margin: 16px 0 0; }
+/* Perfil público. */
+.rk-perfil-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin: 6px 0 18px; }
+.rk-perfil-topo h1 { margin: 0; overflow-wrap: anywhere; }
+.rk-perfil-topo p { margin: 0; }
+.rk-perfil-topo .rk-perfil-liga { font-size: 1.4rem; }
+.rk-perfil-topo h1 { color: var(--text); }
+.rk-colocacao .rk-retrato, .rk-perfil-topo:not([class*='liga-']) .rk-retrato { color: var(--line-strong); }
+@media (prefers-reduced-motion: reduce) { .rkp-progresso span { animation: none; } }
+.rk-perfil-topo .rk-forma { margin-top: 8px; justify-content: flex-start; }
+.rk-perfil-h2 { font-size: 1.05rem; margin: 20px 0 8px; }
+.rk-perfil-partidas { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.rk-perfil-partidas li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.rk-perfil-partidas li span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Foto na conta. */
+.conta-foto { display: flex; gap: 16px; align-items: center; margin-bottom: 18px; }
+.conta-foto .conta-foto-img { width: 72px; height: 72px; font-size: 1.8rem; }
+.conta-foto h2 { margin: 0 0 4px; }
+.conta-foto p { margin: 0; }
+.conta-foto-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px !important; }
+@media (max-width: 560px) {
+  .rk-rating { grid-template-columns: minmax(0, 1fr); }
+  .rk-retrato { width: 108px; height: 108px; }
+}
+/* A coluna do jogador cede espaço (reticências) em vez de empurrar os números para fora. */
+.rk-tabela td.rk-nick:has(.rk-jog) { max-width: 0; width: 100%; }
+.rk-tabela td.rk-nick .rk-jog { max-width: calc(100% - 0px); }
+.rk-tabela td.rk-nick:has(.you) .rk-jog { max-width: calc(100% - 52px); }
+@media (max-width: 560px) { .rk-partida summary .rk-partida-rating { display: none; } }

@@ -1,13 +1,15 @@
 import type { Context, Hono } from 'hono';
 import type { D1Database, DurableObjectNamespace } from '@cloudflare/workers-types';
-import { LIGAS, MIN_PARTIDAS_SUBIR, fimDaSemana, ordenarGrupo, semanaDe, zonas } from '../core/leagues';
-import { PARTIDAS_COLOCACAO } from '../core/rating';
+import { LIGAS, LIGA_RATING_VISIVEL, MIN_PARTIDAS_SUBIR, fimDaSemana, ordenarGrupo, semanaDe, zonas } from '../core/leagues';
+import { PARTIDAS_COLOCACAO, RATING_INICIAL } from '../core/rating';
+import { nicknameKey } from '../core/nickname';
+import { VIDA_INICIAL } from '../../../src/game/duelo';
 import { credentialsOf, type PlayerRow } from '../db';
-import { formaRecente, sequencias } from '../core/ranked-stats';
-import { nomeExibido } from '../../../src/game/mapas';
+import { formaRecente, sequencias, serieRating } from '../core/ranked-stats';
+import { nomeExibido, revelar, type PalpiteRede } from '../../../src/game/mapas';
 import { dadosMapas } from '../core/mapas';
 import { localDoItem, type DueloItem } from '../live/modes/duelo';
-import { entryOf, groupRows, lastClosedEntry, leagueCounts, leagueRows, linksOf, rankedHistory, rankedOutcomes, rankedPlayer, type RankedHistoryRow } from '../ranked/store';
+import { avatarOf, entryOf, groupRows, lastClosedEntry, leagueCounts, leagueRows, linksOf, rankedHistory, rankedLog, rankedMatchOf, rankedPlayer, rankedTop, type RankedHistoryRow } from '../ranked/store';
 
 /**
  * Rotas do ranked (o login com o Discord fica em routes/auth.ts, junto do Google e da senha):
@@ -15,6 +17,9 @@ import { entryOf, groupRows, lastClosedEntry, leagueCounts, leagueRows, linksOf,
  *   GET    /api/ranked/leaderboard?league=N   público: classificação de uma liga na semana
  *   GET    /api/ranked/me              situação do jogador: liga, colocação, grupo da semana, forma e sequências
  *   GET    /api/ranked/history         as últimas partidas do jogador, com o resumo rodada a rodada
+ *   GET    /api/ranked/match/:id       uma partida do jogador, rodada a rodada, com os dois palpites (tela de resultados e replay)
+ *   GET    /api/ranked/top             público: ranking global por rating (só quem já tem rating visível, de Ouro para cima)
+ *   GET    /api/ranked/profile/:nick   público: perfil de um jogador no competitivo
  *   POST   /api/ranked/queue           entra/continua na fila (bater a cada ~2 s)
  *   DELETE /api/ranked/queue           sai da fila
  *
@@ -45,19 +50,71 @@ interface PartidaGravada {
   seat?: number;
   game?: {
     itens?: DueloItem[];
-    rodadas?: { pontos?: number[]; alvo?: number | null; dano?: number; mult?: number }[];
+    rodadas?: { palpites?: PalpiteRede[]; tempos?: (number | null)[]; pontos?: number[]; alvo?: number | null; dano?: number; mult?: number }[];
     vida?: number[];
   } | null;
 }
 
+function lerPartida(r: RankedHistoryRow): PartidaGravada | null {
+  try {
+    return r.data ? (JSON.parse(r.data) as PartidaGravada) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** O rating só aparece para quem já chegou à liga em que ele fica visível (Ouro). */
+const ratingVisivel = (league: number | null) => league !== null && league >= LIGA_RATING_VISIVEL;
+
+/**
+ * Uma partida inteira para a tela de resultados e o replay: em cada rodada, o lugar certo, os dois
+ * palpites, os pontos, o dano e a vida dos dois depois dela. Só para quem jogou a partida.
+ */
+export function partidaCompleta(r: RankedHistoryRow) {
+  const d = lerPartida(r);
+  const seat = d?.seat === 1 ? 1 : 0;
+  const g = d?.game ?? null;
+  const vida = [VIDA_INICIAL, VIDA_INICIAL];
+  const rounds = (g?.rodadas ?? []).flatMap((rd, i) => {
+    const item = g?.itens?.[i];
+    const local = item ? localDoItem(item) : undefined;
+    if (!item || !local) return [];
+    const me = revelar(local, rd.palpites?.[seat] ?? null);
+    const op = revelar(local, rd.palpites?.[1 - seat] ?? null);
+    if (rd.alvo === 0 || rd.alvo === 1) vida[rd.alvo] = Math.max(0, vida[rd.alvo] - (rd.dano ?? 0));
+    return [
+      {
+        ...me,
+        // Callout não tem foto: a pista foi o nome do lugar.
+        foto: item.tipo === 'foto' ? me.foto : undefined,
+        kind: item.tipo,
+        zoom: item.zoom ?? 1,
+        hidden: !!item.oculto,
+        timeMs: rd.tempos?.[seat] ?? null,
+        opp: { palpite: op.palpite, dist: op.dist, pontos: op.pontos, timeMs: rd.tempos?.[1 - seat] ?? null, ...(op.mapaErrado ? { mapaErrado: op.mapaErrado } : {}) },
+        target: rd.alvo === null || rd.alvo === undefined ? null : rd.alvo === seat ? ('me' as const) : ('opp' as const),
+        damage: rd.dano ?? 0,
+        mult: rd.mult ?? 1,
+        life: { me: vida[seat], opp: vida[1 - seat] },
+      },
+    ];
+  });
+  return {
+    matchId: r.matchId,
+    at: r.at,
+    opponent: r.opponent,
+    outcome: r.outcome,
+    points: r.points,
+    reason: r.reason,
+    startLife: VIDA_INICIAL,
+    life: g?.vida?.length === 2 ? { me: g.vida[seat], opp: g.vida[1 - seat] } : null,
+    rounds,
+  };
+}
+
 /** Uma linha do histórico: o resultado e, se a partida foi achada no 1x1, o resumo de cada rodada. */
 export function partidaDoHistorico(r: RankedHistoryRow) {
-  let d: PartidaGravada | null = null;
-  try {
-    d = r.data ? (JSON.parse(r.data) as PartidaGravada) : null;
-  } catch {
-    d = null;
-  }
+  const d = lerPartida(r);
   const seat = d?.seat === 1 ? 1 : 0;
   const g = d?.game ?? null;
   const rounds = (g?.rodadas ?? []).map((rd, i) => {
@@ -89,7 +146,7 @@ export function partidaDoHistorico(r: RankedHistoryRow) {
 }
 
 export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { player: PlayerRow | null } }>, deps: RankedDeps) {
-  const err = (c: C, status: 400 | 401 | 403 | 409 | 429 | 503, error: string, extra: object = {}) => c.json({ error, ...extra }, status);
+  const err = (c: C, status: 400 | 401 | 403 | 404 | 409 | 429 | 503, error: string, extra: object = {}) => c.json({ error, ...extra }, status);
 
   // ---------------------------------------------------------------- situação
 
@@ -113,7 +170,7 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       league,
       total: counts[league],
       counts,
-      rows: rows.map((r, i) => ({ rank: i + 1, nickname: r.nickname, points: r.points, games: r.games, wins: r.wins })),
+      rows: rows.map((r, i) => ({ rank: i + 1, nickname: r.nickname, avatar: r.avatar ?? null, points: r.points, games: r.games, wins: r.wins })),
     });
   });
 
@@ -122,12 +179,15 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
     if (!player) return err(c, 401, 'token ausente ou inválido');
     const t = deps.now();
     const week = semanaDe(t);
-    const [links, cred, rp, resultados] = await Promise.all([
+    const [links, cred, rp, log, foto] = await Promise.all([
       linksOf(c.env.DB, player.id),
       credentialsOf(c.env.DB, player.id),
       rankedPlayer(c.env.DB, player.id),
-      rankedOutcomes(c.env.DB, player.id),
+      rankedLog(c.env.DB, player.id),
+      avatarOf(c.env.DB, player.id),
     ]);
+    const resultados = log.map((r) => r.outcome);
+    const serie = ratingVisivel(rp.league) ? serieRating(log.map((r) => r.delta), RATING_INICIAL) : null;
     const link = links.find((l) => l.provider === 'discord');
     const entry = rp.league === null ? null : await entryOf(c.env.DB, week, player.id);
     let group: object | null = null;
@@ -136,7 +196,7 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       const z = zonas(ordenado, entry.league);
       group = {
         league: entry.league,
-        rows: ordenado.map((r, i) => ({ rank: i + 1, nickname: r.nickname, points: r.points, games: r.games, wins: r.wins, zone: z[i], me: r.playerId === player.id })),
+        rows: ordenado.map((r, i) => ({ rank: i + 1, nickname: r.nickname, avatar: r.avatar ?? null, points: r.points, games: r.games, wins: r.wins, zone: z[i], me: r.playerId === player.id })),
       };
     }
     const last = await lastClosedEntry(c.env.DB, player.id, week);
@@ -153,6 +213,10 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       leagues: LIGAS,
       placement: { played: Math.min(rp.games, PARTIDAS_COLOCACAO), total: PARTIDAS_COLOCACAO, done: rp.league !== null },
       league: rp.league,
+      avatar: foto.url,
+      /** Rating e a curva das últimas partidas: null até a liga em que ele fica visível (`visibleFrom`). */
+      rating: serie ? { value: rp.rating, peak: Math.max(serie.peak, rp.rating), series: serie.series } : null,
+      ratingVisibleFrom: LIGA_RATING_VISIVEL,
       record: { games: rp.games, wins: rp.wins, losses: rp.losses, draws: rp.draws },
       /** Últimos resultados, do mais antigo para o mais novo. */
       form: formaRecente(resultados),
@@ -172,9 +236,54 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
   app.get('/api/ranked/history', async (c) => {
     const player = c.get('player');
     if (!player) return err(c, 401, 'token ausente ou inválido');
-    const rows = await rankedHistory(c.env.DB, player.id);
+    const [rows, rp] = await Promise.all([rankedHistory(c.env.DB, player.id), rankedPlayer(c.env.DB, player.id)]);
+    const comRating = ratingVisivel(rp.league);
     c.header('Cache-Control', 'no-store');
-    return c.json({ matches: rows.map(partidaDoHistorico) });
+    // A variação do rating só aparece para quem já vê o próprio rating.
+    return c.json({ matches: rows.map((r) => ({ ...partidaDoHistorico(r), delta: comRating ? r.delta : null })) });
+  });
+
+  /** Uma partida do jogador, rodada a rodada (resultados e replay). Quem não jogou nela recebe 404. */
+  app.get('/api/ranked/match/:id', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'token ausente ou inválido');
+    const id = c.req.param('id');
+    const r = /^[\w-]{1,80}$/.test(id) ? await rankedMatchOf(c.env.DB, id, player.id) : null;
+    if (!r) return err(c, 404, 'partida não encontrada');
+    c.header('Cache-Control', 'private, max-age=300');
+    return c.json(partidaCompleta(r));
+  });
+
+  /** Público: os melhores por rating, entre quem já tem o rating visível (de Ouro para cima). */
+  app.get('/api/ranked/top', async (c) => {
+    const rows = await rankedTop(c.env.DB, LIGA_RATING_VISIVEL);
+    c.header('Cache-Control', 'public, max-age=60');
+    return c.json({
+      visibleFrom: LIGA_RATING_VISIVEL,
+      rows: rows.map((r, i) => ({ rank: i + 1, nickname: r.nickname, avatar: r.avatar ?? null, league: r.league, rating: r.rating, games: r.games, wins: r.wins })),
+    });
+  });
+
+  /** Público: o perfil de um jogador no competitivo (liga, números e as últimas partidas). */
+  app.get('/api/ranked/profile/:nick', async (c) => {
+    const key = nicknameKey(c.req.param('nick').slice(0, 64));
+    const p = key ? await c.env.DB.prepare('SELECT id, nickname FROM players WHERE nickname_key = ?').bind(key).first<{ id: string; nickname: string }>() : null;
+    if (!p) return err(c, 404, 'jogador não encontrado');
+    const [rp, log, foto, partidas] = await Promise.all([rankedPlayer(c.env.DB, p.id), rankedLog(c.env.DB, p.id), avatarOf(c.env.DB, p.id), rankedHistory(c.env.DB, p.id, 10)]);
+    const resultados = log.map((r) => r.outcome);
+    const serie = ratingVisivel(rp.league) ? serieRating(log.map((r) => r.delta), RATING_INICIAL) : null;
+    c.header('Cache-Control', 'public, max-age=60');
+    return c.json({
+      nickname: p.nickname,
+      avatar: foto.url,
+      league: rp.league,
+      placement: { played: Math.min(rp.games, PARTIDAS_COLOCACAO), total: PARTIDAS_COLOCACAO, done: rp.league !== null },
+      rating: serie ? { value: rp.rating, peak: Math.max(serie.peak, rp.rating), series: serie.series } : null,
+      record: { games: rp.games, wins: rp.wins, losses: rp.losses, draws: rp.draws },
+      form: formaRecente(resultados),
+      streak: sequencias(resultados),
+      matches: partidas.map((m) => ({ at: m.at, opponent: m.opponent, outcome: m.outcome })),
+    });
   });
 
   // ---------------------------------------------------------------- fila

@@ -4,7 +4,7 @@ import { todayBRT, weekRange } from './dates';
 /**
  * Ligas do ranked (código puro). Cada semana (segunda a domingo, Brasília) os jogadores de
  * uma liga disputam em grupos de até TAMANHO_GRUPO; na virada, os primeiros sobem e os
- * últimos caem uma liga.
+ * últimos caem uma liga. O 1º de um grupo grande sobe duas.
  */
 
 export const LIGAS = ['Ferro', 'Bronze', 'Prata', 'Ouro', 'Platina', 'Diamante', 'Ascendente', 'Imortal', 'Radiante'] as const;
@@ -55,7 +55,12 @@ export function ordenarGrupo<T extends EntradaGrupo>(entradas: T[]): T[] {
     .sort((a, b) => b.points - a.points || b.wins - a.wins || b.rating - a.rating || a.games - b.games || a.playerId.localeCompare(b.playerId));
 }
 
-export type Zona = 'sobe' | 'cai' | null;
+/** Tamanho mínimo do grupo para o 1º colocado subir DUAS ligas de uma vez. */
+export const MIN_GRUPO_PROMOCAO_DUPLA = 10;
+/** A partir desta liga (Ouro) o rating do jogador fica visível para ele e ele entra no ranking global. */
+export const LIGA_RATING_VISIVEL = 3;
+
+export type Zona = 'sobe2' | 'sobe' | 'cai' | null;
 
 /** Zona de cada posição da classificação AGORA (o que aconteceria se a semana fechasse já). */
 export function zonas<T extends EntradaGrupo>(ordenado: T[], liga: number): Zona[] {
@@ -68,6 +73,8 @@ export function zonas<T extends EntradaGrupo>(ordenado: T[], liga: number): Zona
       if (ordenado[i].games >= MIN_PARTIDAS_SUBIR && ordenado[i].points > 0) zona[i] = 'sobe';
       vagas--;
     }
+    // Promoção dupla: o 1º de um grupo grande pula uma liga (se houver duas acima).
+    if (zona[0] === 'sobe' && n >= MIN_GRUPO_PROMOCAO_DUPLA && liga + 2 <= LIGA_MAX) zona[0] = 'sobe2';
   }
   if (liga > 0) {
     let vagas = vagasQueda(n);
@@ -91,7 +98,7 @@ export function fecharGrupo(entradas: EntradaGrupo[], liga: number): FechoEntrad
   const z = zonas(ordenado, liga);
   return ordenado.map((e, i) => ({
     playerId: e.playerId,
-    result: z[i] === 'sobe' ? 'subiu' : z[i] === 'cai' ? 'caiu' : 'ficou',
-    newLeague: z[i] === 'sobe' ? liga + 1 : z[i] === 'cai' ? liga - 1 : liga,
+    result: z[i] === 'sobe' || z[i] === 'sobe2' ? 'subiu' : z[i] === 'cai' ? 'caiu' : 'ficou',
+    newLeague: z[i] === 'sobe2' ? liga + 2 : z[i] === 'sobe' ? liga + 1 : z[i] === 'cai' ? liga - 1 : liga,
   }));
 }

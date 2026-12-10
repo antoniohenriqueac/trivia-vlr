@@ -134,18 +134,18 @@ describe('virada da semana', () => {
     expect(await closePendingRankedWeeks(t.db, new Date(fim - 1))).toEqual([]);
   });
 
-  it('top 3 sobe, últimos 3 caem, o resto fica; rodar de novo não muda nada', async () => {
+  it('top 3 sobe (o 1º, duas ligas), últimos 3 caem, o resto fica; rodar de novo não muda nada', async () => {
     const ids = await semanaCom(20, 3);
     expect(await closePendingRankedWeeks(t.db, new Date(fim))).toEqual([WEEK]);
     const liga = async (id: string) => (await rankedPlayer(t.db, id)).league;
-    expect(await Promise.all(ids.slice(0, 3).map(liga))).toEqual([4, 4, 4]);
+    expect(await Promise.all(ids.slice(0, 3).map(liga))).toEqual([5, 4, 4]);
     expect(await Promise.all(ids.slice(17).map(liga))).toEqual([2, 2, 2]);
     expect(await liga(ids[10])).toBe(3);
-    expect(await entryOf(t.db, WEEK, ids[0])).toMatchObject({ result: 'subiu', newLeague: 4 });
+    expect(await entryOf(t.db, WEEK, ids[0])).toMatchObject({ result: 'subiu', newLeague: 5 });
     expect(await entryOf(t.db, WEEK, ids[19])).toMatchObject({ result: 'caiu', newLeague: 2 });
     expect(await closePendingRankedWeeks(t.db, new Date(fim + 1000))).toEqual([]);
     expect(await closeRankedWeek(t.db, WEEK, fim + 2000)).toMatchObject({ closed: false });
-    expect(await liga(ids[0])).toBe(4);
+    expect(await liga(ids[0])).toBe(5);
   });
 
   it('quem tinha liga e não jogou na semana cai uma; Ferro e recém-colocados ficam', async () => {
