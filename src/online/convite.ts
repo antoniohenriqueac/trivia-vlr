@@ -85,12 +85,25 @@ export function resgatarPendente(): Promise<string | null> {
 }
 
 /** Copia o link de convite. Devolve o HTML do aviso para mostrar ao jogador. */
+/** Mostra no próprio botão que o link foi copiado (✓ verde por uns segundos) e depois volta o texto. */
+export function marcarCopiado(b: HTMLButtonElement) {
+  const antes = b.dataset.txt ?? b.textContent ?? '';
+  b.dataset.txt = antes;
+  b.textContent = '✓ Link copiado!';
+  b.classList.add('btn-copiado');
+  window.setTimeout(() => {
+    b.textContent = antes;
+    b.classList.remove('btn-copiado');
+  }, 2500);
+}
+
+/** Copia o link de convite. Devolve '' quando copiou (o botão avisa) ou o HTML do aviso (sem conexão, ou o link para copiar à mão). */
 export async function copiarLinkDeConvite(esc: (s: string) => string): Promise<string> {
   const url = await linkDeConvite();
   if (!url) return '<span class="bad">Sem conexão agora.</span>';
   try {
     await navigator.clipboard.writeText(url);
-    return 'Link copiado! Quem abrir já vira seu amigo (e quem não tem conta cria uma na hora).';
+    return '';
   } catch {
     return `Seu link de convite: <a href="${esc(url)}">${esc(url)}</a>`;
   }

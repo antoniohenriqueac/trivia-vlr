@@ -16,7 +16,7 @@ import {
 import { ESCOLHAS_MAPAS_1X1, lerOpcoesMapas1x1 } from '../game/mapas';
 import { ESCOLHAS_DUELO, lerOpcoesDuelo, type OpcoesSala } from '../game/duelo';
 import { LIVE_MODES, LIVE_MODE_EMOJI, LIVE_MODE_LABEL, createRoom, isLiveMode, rotuloModo, type LiveMode } from '../online/live';
-import { CONVITE_EVENT, copiarLinkDeConvite, linkDeConvite } from '../online/convite';
+import { CONVITE_EVENT, copiarLinkDeConvite, linkDeConvite, marcarCopiado } from '../online/convite';
 import { avatarHtml, emblemaHtml, fmtQuando, hrefPerfil } from '../online/ranked';
 import { createDuplasRoom } from './duplas';
 import { esc } from './html';
@@ -365,7 +365,13 @@ export function iniciarBarraAmigos() {
       await removeFriend(d.abRecusar);
       return void carregar();
     }
-    if ('abLink' in d) fb(await copiarLinkDeConvite(esc));
+    if ('abLink' in d) {
+      const r = await copiarLinkDeConvite(esc);
+      fb(r);
+      // Copiou: o aviso é no próprio botão.
+      const bt = barra.querySelector<HTMLButtonElement>('[data-ab-link]');
+      if (!r && bt) marcarCopiado(bt);
+    }
   });
 
   barra.addEventListener('change', async (e) => {

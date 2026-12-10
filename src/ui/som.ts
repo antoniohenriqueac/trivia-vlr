@@ -11,23 +11,32 @@ export type Efeito = 'conta' | 'go' | 'palpite' | 'pressa' | 'golpe' | 'vitoria'
 let ctx: AudioContext | null = null;
 let saida: GainNode | null = null;
 
-export function somLigado(): boolean {
+/** 'tudo': efeitos e música; 'efeitos': só os efeitos (contagem, GO!, golpe…), sem a música da rodada; 'mudo': nada. */
+export type ModoSom = 'tudo' | 'efeitos' | 'mudo';
+export const ROTULO_SOM: Record<ModoSom, string> = { tudo: '🔊 som e música', efeitos: '🔉 só efeitos', mudo: '🔇 mudo' };
+let naMemoria: ModoSom | null = null;
+
+export function modoSom(): ModoSom {
+  if (naMemoria) return naMemoria;
   try {
-    return localStorage.getItem(CHAVE) !== '0';
+    const v = localStorage.getItem(CHAVE);
+    return v === '0' ? 'mudo' : v === 'fx' ? 'efeitos' : 'tudo';
   } catch {
-    return true;
+    return 'tudo';
   }
 }
+export const somLigado = () => modoSom() !== 'mudo';
 
-export function alternarSom(): boolean {
-  const ligado = !somLigado();
+/** Passa para o próximo modo: tudo → só efeitos → mudo → tudo. */
+export function alternarSom(): ModoSom {
+  const m: ModoSom = modoSom() === 'tudo' ? 'efeitos' : modoSom() === 'efeitos' ? 'mudo' : 'tudo';
   try {
-    localStorage.setItem(CHAVE, ligado ? '1' : '0');
+    localStorage.setItem(CHAVE, m === 'mudo' ? '0' : m === 'efeitos' ? 'fx' : '1');
   } catch {
-    /* sem armazenamento: vale só nesta página */
+    naMemoria = m; // sem armazenamento: vale só nesta página
   }
-  if (!ligado) pararMusica();
-  return ligado;
+  if (m !== 'tudo') pararMusica();
+  return m;
 }
 
 /** O contexto de áudio (criado no primeiro uso); null onde não existe ou com o som desligado. */
@@ -141,14 +150,15 @@ function agendar() {
  * (relógio apertado). Pode ser chamada a cada quadro: só age quando algo muda.
  */
 export function musica(ligar: boolean, pressa = false) {
-  if (!ligar) return pararMusica();
+  if (!ligar || modoSom() !== 'tudo') return pararMusica();
   urgente = pressa;
   if (faixa) return;
   const c = audio();
   if (!c || !saida) return;
   faixa = c.createGain();
   faixa.gain.setValueAtTime(0.0001, c.currentTime);
-  faixa.gain.exponentialRampToValueAtTime(0.5, c.currentTime + 1.2);
+  // Bem baixa: fica no fundo, atrás dos efeitos.
+  faixa.gain.exponentialRampToValueAtTime(0.15, c.currentTime + 1.2);
   faixa.connect(saida);
   // Fundo: duas ondas levemente desafinadas, bem abafadas.
   const filtro = c.createBiquadFilter();

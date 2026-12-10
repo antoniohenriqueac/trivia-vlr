@@ -4,7 +4,8 @@ import { REGRAS_DUELO, nomeExibido, type PalpiteRede, type Ponto } from '../game
 import { formatPoints } from '../game/scoring';
 import { esc } from './html';
 import { MAPAS, mapaDe, pistaHtml, pistaInteira, urlAsset } from './mapas';
-import { alternarSom, musica, pararMusica, somLigado, tocar } from './som';
+import { criarContagem } from './contagem';
+import { ROTULO_SOM, alternarSom, modoSom, musica, pararMusica, tocar } from './som';
 import { minimapaHtml, montarMinimapa, type Marca, type Minimapa } from './minimapa';
 
 /**
@@ -69,13 +70,11 @@ export function criarDuelo(h: DueloHost) {
   let lastSync = 0;
   /** Vida de cada um antes do golpe da rodada (a barra desce a partir daqui). */
   let vidaAntes: { me: number; opp: number } | null = null;
-  /** Rodada cujo golpe já foi animado, e o último número da contagem mostrado. */
+  /** Rodada cujo golpe já foi animado. */
   let fxRodada = -1;
-  let cdMostrado = '';
   /** Rodada em que o alarme de "o oponente já palpitou" tocou. */
   let pressaRodada = -1;
   let fx: HTMLElement | null = null;
-  let cd: HTMLElement | null = null;
   let timers: number[] = [];
   let raf = 0;
   const semAnimacao = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -88,28 +87,9 @@ export function criarDuelo(h: DueloHost) {
     fx = null;
   }
 
-  /** Número grande no meio da tela, por cima do jogo: chega de longe, cresce e some ("3", "2", "1", "GO!"). */
-  function contagem(txt: string) {
-    if (txt === cdMostrado) return;
-    cdMostrado = txt;
-    if (txt) tocar(/^\d$/.test(txt) ? 'conta' : 'go');
-    if (!txt || semAnimacao()) return;
-    if (!cd) {
-      cd = document.createElement('div');
-      cd.className = 'du-cd';
-      cd.setAttribute('aria-hidden', 'true');
-      document.body.append(cd);
-    }
-    // No meio da tela do jogo (a barra de amigos ao lado não conta).
-    const q = h.root.getBoundingClientRect();
-    cd.style.left = `${q.left}px`;
-    cd.style.width = `${q.width}px`;
-    cd.textContent = txt;
-    cd.classList.toggle('du-cd-vai', !/^\d$/.test(txt));
-    cd.classList.remove('du-cd-on');
-    void cd.offsetWidth; // recomeça a animação
-    cd.classList.add('du-cd-on');
-  }
+  /** Contagem grande por cima do jogo ("3", "2", "1", "GO!"). */
+  const cdGrande = criarContagem(() => h.root);
+  const contagem = (txt: string) => cdGrande.mostrar(txt);
 
   /**
    * O golpe da rodada: os pontos dos dois aparecem grandes no meio da tela, viram o dano, o dano voa
@@ -139,26 +119,54 @@ export function criarDuelo(h: DueloHost) {
     fx.style.left = `${q.left + q.width / 2}px`;
     document.body.append(fx);
     const caixa = fx;
+    // Dano antes do multiplicador (o que aparece primeiro) e o tempo a mais que a multiplicação leva na tela.
+    const comMult = r.mult > 1 && r.dano > 0;
+    const base = comMult ? Math.round(r.dano / r.mult) : r.dano;
+    const extra = comMult ? 600 : 0;
     depois(1100, () => {
       if (!r.alvo) {
         caixa.innerHTML = '<b class="du-fx-n du-fx-empate">Empate</b>';
         return;
       }
-      // Fica só o dano, do lado de quem bateu.
-      caixa.innerHTML = `<b class="du-fx-n du-fx-dano">−${formatPoints(r.dano)}${r.mult > 1 ? `<small>${fmtMult(r.mult)}</small>` : ''}</b>`;
+      // Fica só o dano. Com multiplicador: primeiro o dano base, depois o multiplicador chega e o número sobe.
+      caixa.innerHTML = `<b class="du-fx-n du-fx-dano">−<span data-fx-v>${formatPoints(base)}</span></b>`;
     });
-    depois(1900, () => {
+    if (r.alvo && comMult) {
+      depois(1500, () => {
+        // Ao lado do número (fora dele: o degradê do número pintaria o multiplicador junto).
+        caixa.insertAdjacentHTML('beforeend', `<small class="du-fx-mult">${fmtMult(r.mult)}</small>`);
+        tocar('conta');
+      });
+      depois(1900, () => {
+        const v = caixa.querySelector<HTMLElement>('[data-fx-v]');
+        const n = caixa.querySelector<HTMLElement>('.du-fx-dano');
+        if (!v || !n) return;
+        n.classList.add('du-fx-sobe');
+        const t0 = performance.now();
+        const sobe = (t: number) => {
+          const k = Math.min(1, (t - t0) / 400);
+          v.textContent = formatPoints(Math.round(base + (r.dano - base) * k));
+          if (k < 1 && v.isConnected) raf = requestAnimationFrame(sobe);
+        };
+        raf = requestAnimationFrame(sobe);
+      });
+    }
+    depois(1900 + extra, () => {
       const n = caixa.querySelector<HTMLElement>('.du-fx-n');
       const destino = alvoEl?.isConnected ? alvoEl.querySelector<HTMLElement>('.du-vida-num') : null;
       if (!n) return;
       if (!destino) return void n.classList.add('du-fx-some');
       const a = n.getBoundingClientRect();
       const b = destino.getBoundingClientRect();
+      caixa.querySelector('.du-fx-mult')?.remove();
+      // A animação de entrada segura o `transform`: solta antes do voo.
+      n.style.animation = 'none';
+      void n.offsetWidth;
       n.style.transition = 'transform 0.42s cubic-bezier(0.5, 0, 0.9, 0.4), opacity 0.42s ease-in';
       n.style.transform = `translate(${b.left + b.width / 2 - (a.left + a.width / 2)}px, ${b.top + b.height / 2 - (a.top + a.height / 2)}px) scale(0.25)`;
       n.style.opacity = '0.4';
     });
-    depois(2320, () => {
+    depois(2320 + extra, () => {
       caixa.remove();
       if (fx === caixa) fx = null;
       if (!alvoEl?.isConnected || !barra || !num || inicial <= final) return;
@@ -207,7 +215,7 @@ export function criarDuelo(h: DueloHost) {
         <span class="du-vs" aria-hidden="true">VS</span>
         ${vidaHtml(h.oppName(), g.vida.opp, g.vidaMax, { golpe: golpe('opp'), sequencia: g.sequencia.opp, offline: h.oppOnline?.() === false, liga: h.ligaDe?.('opp'), ...st('opp') })}
       </div>
-      <p class="mp-status"><span>Rodada <b>${g.round + 1}</b> <button type="button" class="du-som" data-du-som aria-pressed="${somLigado()}" title="Som e música da partida" aria-label="Som e música da partida">${somLigado() ? '🔊' : '🔇'}</button></span>
+      <p class="mp-status"><span>Rodada <b>${g.round + 1}</b> <button type="button" class="du-som" data-du-som title="Som da partida: clique para trocar entre som e música, só efeitos e mudo">${ROTULO_SOM[modoSom()]}</button></span>
         <span class="du-mult" title="Dano = diferença de pontos (ou de distância em px, se for maior) × multiplicador. Cresce com rodadas seguidas vencidas e nas rodadas finais.">
           ${ultima ? 'Próxima rodada · se' : 'Se'} você vencer: <b>${fmtMult(g.mult.me)}</b> · se ${esc(h.oppName())} vencer: <b>${fmtMult(g.mult.opp)}</b></span></p>`;
   }
@@ -264,9 +272,7 @@ export function criarDuelo(h: DueloHost) {
   function wire(g: DueloView) {
     h.root.querySelector<HTMLButtonElement>('[data-du-som]')?.addEventListener('click', (e) => {
       const b = e.currentTarget as HTMLButtonElement;
-      const on = alternarSom();
-      b.textContent = on ? '🔊' : '🔇';
-      b.setAttribute('aria-pressed', String(on));
+      b.textContent = ROTULO_SOM[alternarSom()];
     });
     mm?.destroy();
     mm = null;
@@ -439,8 +445,7 @@ export function criarDuelo(h: DueloHost) {
       mm?.destroy();
       pararFx();
       pararMusica();
-      cd?.remove();
-      cd = null;
+      cdGrande.destroy();
     },
   };
 }
