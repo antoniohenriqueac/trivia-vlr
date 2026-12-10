@@ -1,13 +1,17 @@
 import { hashString } from '../../../../src/game/daily';
 import {
+  lerOpcoesMapas1x1,
   lerPalpites,
   prng,
+  regras1x1,
   revelar,
   rodadaPublica,
   rodadasAleatorias,
+  type Local,
+  type OpcoesMapas1x1,
   type PalpiteRede,
 } from '../../../../src/game/mapas';
-import { dadosMapas, fotoById, fotosDasDiarias } from '../../core/mapas';
+import { calloutById, dadosMapas, fotoById, fotosDasDiarias, idsMapas } from '../../core/mapas';
 import { todayBRT } from '../../core/dates';
 import type { LiveRules } from '../engine';
 
@@ -18,6 +22,10 @@ import type { LiveRules } from '../engine';
  * acabou) e recebe a posição certa daquela rodada. Mais pontos vence; empate, o mais
  * rápido. O oponente vê só quantas rodadas você já fez e os pontos (sem os palpites)
  * até a partida acabar.
+ *
+ * Quem cria a sala pode escolher (`opts`): fotos ou callouts (só o nome do lugar) e o nível, com
+ * as regras do solo — zoom/desfoque (aplicados na tela), tempo por rodada e, na Extrema, o mapa
+ * escondido (o palpite traz o mapa escolhido; mapa errado vale 0). Sem opções: fotos inteiras, 60 s.
  */
 
 export const RODADAS_1X1 = 5;
@@ -37,6 +45,21 @@ export interface MapasGame {
    */
   roundAt: (number | null)[];
   doneAt: (number | null)[];
+  /** Opções da sala (ausente = fotos inteiras, 60 s). */
+  opts?: OpcoesMapas1x1;
+  /** Sal do recorte com zoom (o mesmo pedaço da foto para os dois). */
+  sal?: string;
+}
+
+const opcoes = (g: MapasGame) => g.opts ?? null;
+const rodadaMs = (g: MapasGame) => regras1x1(opcoes(g)).tempo * 1000;
+const oculto = (g: MapasGame) => !!regras1x1(opcoes(g)).mapaOculto;
+/** O lugar da rodada: fotos e callouts têm ids próprios. */
+const local = (g: MapasGame, id: string): Local => (g.opts?.variante === 'nome' ? calloutById(id) : fotoById(id))!;
+
+/** Os callouts de uma sala de callouts (não passam pelas diárias, que são de fotos). */
+export function liveCalloutIds(seed: string): string[] {
+  return rodadasAleatorias(dadosMapas.callouts, RODADAS_1X1, [], prng(hashString(`1x1-callouts|${seed}`))).map((l) => l.id);
 }
 
 export function liveMapasIds(seed: string, now: number, cal: Parameters<typeof fotosDasDiarias>[1], horizonDays = 1): string[] {
@@ -45,14 +68,15 @@ export function liveMapasIds(seed: string, now: number, cal: Parameters<typeof f
 }
 
 const pontos = (g: MapasGame, seat: number) =>
-  (g.palpites[seat] ?? []).reduce((s, p, i) => s + revelar(fotoById(g.ids[i])!, p).pontos, 0);
+  (g.palpites[seat] ?? []).reduce((s, p, i) => s + revelar(local(g, g.ids[i]), p).pontos, 0);
 
 /** Rodadas cujo tempo acabou sem palpite viram `null` (0 pontos). */
 function vencer(g: MapasGame, seat: number, now: number): boolean {
   const at = g.roundAt[seat];
-  if (g.doneAt[seat] !== null || at === null || now < at + RODADA_MS) return false;
+  const ms = rodadaMs(g);
+  if (g.doneAt[seat] !== null || at === null || now < at + ms) return false;
   g.palpites[seat].push(null);
-  if (g.palpites[seat].length >= g.ids.length) g.doneAt[seat] = at + RODADA_MS;
+  if (g.palpites[seat].length >= g.ids.length) g.doneAt[seat] = at + ms;
   g.roundAt[seat] = null;
   return true;
 }
@@ -61,9 +85,12 @@ export const mapasRules: LiveRules<MapasGame> = {
   mode: 'mapas',
   maxMs: MAX_MS,
 
-  create({ seed, startsAt, seats, cal, pickAt, horizonDays }) {
+  create({ seed, startsAt, seats, cal, pickAt, horizonDays, opts }) {
+    const o = lerOpcoesMapas1x1(opts);
+    const escolha = o && o !== 'erro' ? o : null;
     return {
-      ids: liveMapasIds(seed, pickAt ?? startsAt, cal, horizonDays),
+      ...(escolha ? { opts: escolha, sal: hashString(`1x1-mapas-sal|${seed}`).toString(36) } : {}),
+      ids: escolha?.variante === 'nome' ? liveCalloutIds(seed) : liveMapasIds(seed, pickAt ?? startsAt, cal, horizonDays),
       startsAt,
       palpites: Array.from({ length: seats }, () => []),
       roundAt: Array.from({ length: seats }, () => startsAt),
@@ -82,7 +109,7 @@ export const mapasRules: LiveRules<MapasGame> = {
     if (msg.t !== 'pin') return { ok: false, error: 'jogada desconhecida' };
     if (g.roundAt[seat] === null) return { ok: false, error: 'abra a próxima rodada primeiro' };
     if (msg.round !== g.palpites[seat].length) return { ok: false, error: 'essa rodada já passou' };
-    const lido = lerPalpites([msg.p ?? null], 1);
+    const lido = lerPalpites([msg.p ?? null], 1, oculto(g) && msg.p != null ? idsMapas : undefined);
     if (typeof lido === 'string') return { ok: false, error: lido };
     g.palpites[seat].push(lido[0]);
     g.roundAt[seat] = null;
@@ -96,7 +123,7 @@ export const mapasRules: LiveRules<MapasGame> = {
     return mudou;
   },
   wake(g) {
-    const t = g.roundAt.filter((x, s): x is number => x !== null && g.doneAt[s] === null).map((x) => x + RODADA_MS);
+    const t = g.roundAt.filter((x, s): x is number => x !== null && g.doneAt[s] === null).map((x) => x + rodadaMs(g));
     return t.length ? Math.min(...t) : null;
   },
   isOver: (g) => g.doneAt.every((d) => d !== null),
@@ -119,19 +146,20 @@ export const mapasRules: LiveRules<MapasGame> = {
 
   view(g, seat, finished) {
     const other = 1 - seat;
-    const rev = (s: number) => (g.palpites[s] ?? []).map((p, i) => revelar(fotoById(g.ids[i])!, p));
+    const rev = (s: number) => (g.palpites[s] ?? []).map((p, i) => revelar(local(g, g.ids[i]), p));
     const mine = rev(seat);
     const n = mine.length;
     return {
       total: g.ids.length,
-      rodadaMs: RODADA_MS,
+      rodadaMs: rodadaMs(g),
+      ...(g.opts ? { opts: g.opts, sal: g.sal ?? '' } : {}),
       me: {
         rodadas: mine,
         score: pontos(g, seat),
         done: g.doneAt[seat] !== null,
         roundAt: g.roundAt[seat],
         // A foto da próxima rodada só sai com o relógio dela correndo.
-        atual: g.doneAt[seat] === null && n < g.ids.length && g.roundAt[seat] !== null ? rodadaPublica(fotoById(g.ids[n])!) : null,
+        atual: g.doneAt[seat] === null && n < g.ids.length && g.roundAt[seat] !== null ? rodadaPublica(local(g, g.ids[n]), oculto(g)) : null,
       },
       opp: {
         count: g.palpites[other]?.length ?? 0,
@@ -142,5 +170,5 @@ export const mapasRules: LiveRules<MapasGame> = {
     };
   },
 
-  summary: (g) => ({ ids: g.ids, palpites: g.palpites }),
+  summary: (g) => ({ ids: g.ids, palpites: g.palpites, ...(g.opts ? { opts: g.opts } : {}) }),
 };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fotoById as localById } from '../src/core/mapas';
+import { calloutById, fotoById as localById } from '../src/core/mapas';
 import { MAX_MS, RODADA_MS, RODADAS_1X1, mapasRules, type MapasGame } from '../src/live/modes/mapas';
 
 /** Mapas 1x1: mesmas fotos, relógio por foto, a próxima foto só sai quando o jogador abre. */
@@ -81,5 +81,48 @@ describe('Mapas 1x1', () => {
     expect(g.palpites[0]).toHaveLength(1);
     expect(g.palpites[1]).toHaveLength(0);
     expect(g.roundAt).toEqual([null, T0 + 50_000]);
+  });
+
+  it('opções da sala: callouts mostram só o nome, com o tempo do nível', () => {
+    const g = mapasRules.create({ seed: 'sala-1', startsAt: T0, seats: 2, cal: null, opts: { variante: 'nome', dificuldade: 'dificil' } });
+    expect(g.ids).toHaveLength(RODADAS_1X1);
+    const l = calloutById(g.ids[0])!;
+    const v = mapasRules.view(g, 0, false, T0) as any;
+    expect(v.opts).toEqual({ variante: 'nome', dificuldade: 'dificil' });
+    expect(v.rodadaMs).toBe(30_000);
+    expect(v.me.atual).toMatchObject({ mapa: l.mapa, nome: l.nome });
+    expect(v.me.atual.foto).toBeUndefined();
+    expect(mapasRules.wake(g)).toBe(T0 + 30_000);
+    expect(mapasRules.move(g, 0, { t: 'pin', round: 0, p: [l.x, l.y] }, T0 + 1000).ok).toBe(true);
+    expect((mapasRules.view(g, 0, false, T0 + 1000) as any).me.rodadas[0]).toMatchObject({ pontos: 1000, nome: l.nome });
+    // Sem palpite em 30 s, a rodada vale 0.
+    expect(mapasRules.tick(g, T0 + 30_000)).toBe(true);
+    expect(g.palpites[1]).toEqual([null]);
+  });
+
+  it('opções da sala: na Extrema o mapa vem escondido e o palpite traz o mapa escolhido', () => {
+    const g = mapasRules.create({ seed: 'sala-1', startsAt: T0, seats: 2, cal: null, opts: { variante: 'foto', dificuldade: 'extrema' } });
+    const l = localById(g.ids[0])!;
+    const v = mapasRules.view(g, 0, false, T0) as any;
+    expect(v.me.atual.mapa).toBe('');
+    expect(v.rodadaMs).toBe(45_000);
+    expect(typeof v.sal).toBe('string');
+    expect(mapasRules.move(g, 0, { t: 'pin', round: 0, p: [l.x, l.y] }, T0 + 1000)).toMatchObject({ ok: false });
+    expect(mapasRules.move(g, 0, { t: 'pin', round: 0, p: [l.x, l.y, 'narnia'] }, T0 + 1000)).toMatchObject({ ok: false });
+    expect(mapasRules.move(g, 0, { t: 'pin', round: 0, p: [l.x, l.y, l.mapa] }, T0 + 1000).ok).toBe(true);
+    expect((mapasRules.view(g, 0, false, T0 + 1000) as any).me.rodadas[0]).toMatchObject({ pontos: 1000, mapa: l.mapa });
+    // Mapa errado vale 0.
+    const outro = localById(g.ids[1])!.mapa;
+    expect(mapasRules.move(g, 1, { t: 'pin', round: 0, p: [l.x, l.y, outro] }, T0 + 2000).ok).toBe(true);
+    expect((mapasRules.view(g, 1, false, T0 + 2000) as any).me.rodadas[0]).toMatchObject({ pontos: 0, mapaErrado: outro });
+  });
+
+  it('opções da sala: Fácil de fotos tem relógio de 60 s; opções inválidas viram o 1x1 de sempre', () => {
+    const facil = mapasRules.create({ seed: 'sala-1', startsAt: T0, seats: 2, cal: null, opts: { variante: 'foto', dificuldade: 'facil' } });
+    expect((mapasRules.view(facil, 0, false, T0) as any).rodadaMs).toBe(60_000);
+    expect(facil.ids).toEqual(novo().ids);
+    const ruim = mapasRules.create({ seed: 'sala-1', startsAt: T0, seats: 2, cal: null, opts: { variante: 'nome', dificuldade: 'extrema' } });
+    expect(ruim.opts).toBeUndefined();
+    expect((mapasRules.view(ruim, 0, false, T0) as any).opts).toBeUndefined();
   });
 });

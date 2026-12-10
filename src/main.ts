@@ -57,6 +57,8 @@ import { emblemaHtml, getRankedMe, ligaGuardada } from './online/ranked';
 import { mostrarVirada } from './ui/ranked-fx';
 import { mountRankedLigas } from './ui/ranked-ligas';
 import { iniciarBarraAmigos, setEstadoPresenca } from './ui/amigos-barra';
+import { mountConvite } from './ui/convite';
+import { resgatarPendente } from './online/convite';
 import { mountRankedPartida } from './ui/ranked-partida';
 import { mountAssistir } from './ui/assistir';
 import { mountDuplasNova, mountDuplasRoom } from './ui/duplas';
@@ -1150,10 +1152,9 @@ function route() {
   const isOverlay =
     a === 'overlay' || ((a === 'subathon' || a === 'streamer-vs-chat') && b === 'overlay') || (a === 'mapas' && b === 'chat' && c === 'overlay');
   document.body.classList.toggle('overlay', isOverlay);
-  // Presença para os amigos: numa sala 1x1 (inclusive do competitivo), "em partida".
-  // (em partida de Duelo de Mapas, a própria tela do 1x1 avisa a sala, para os amigos assistirem)
-  if (!((a === '1x1' && !!b && b !== 'novo') || (a === 'duplas' && !!b && b !== 'fila'))) setEstadoPresenca('online');
-  else setEstadoPresenca('partida');
+  // Presença para os amigos: a sala 1x1 marca "em partida" quando a partida começa (e, no Duelo de Mapas, avisa a sala,
+  // para os amigos assistirem); a fila do competitivo, "na fila"; a sala de duplas, "em partida".
+  setEstadoPresenca(a === 'duplas' && !!b && b !== 'fila' ? 'partida' : 'online');
   document.documentElement.classList.toggle('overlay', isOverlay);
   const nav = document.querySelector<HTMLElement>('.nav')!;
   nav.innerHTML = navHtml(a, b);
@@ -1199,6 +1200,9 @@ function route() {
   } else if (a === 'ranked' && b === 'partida' && c && (!d || d === 'replay') && !parts[4]) {
     setTitle('Partida do competitivo');
     cleanup = mountRankedPartida(main, c, d === 'replay');
+  } else if (a === 'convite' && b && !c) {
+    setTitle('Convite de amigo');
+    cleanup = mountConvite(main, b.toLowerCase());
   } else if (a === 'duplas' && !b) {
     setTitle('Duplas (2v2)');
     cleanup = mountDuplasNova(main);
@@ -1335,6 +1339,9 @@ window.addEventListener('storage', drawMeChip);
 drawMeChip();
 route();
 iniciarBarraAmigos();
+// Convite de amigo aberto antes de ter conta: vira amizade assim que existir uma (criada ou logada).
+window.addEventListener(ACCOUNT_EVENT, () => void resgatarPendente());
+void resgatarPendente();
 // Quem joga o competitivo e abre o site pelo início depois da virada da semana vê o resultado dela
 // (em #/ranked a própria tela mostra; nas outras rotas, como overlays e partidas, nada aparece por cima).
 if (/^#?\/?$/.test(location.hash) && onlineEnabled() && ligaGuardada() !== undefined) {

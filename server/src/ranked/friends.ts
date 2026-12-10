@@ -51,6 +51,44 @@ export async function aceitarAmizade(db: D1Database, eu: string, de: string, now
   return !!r;
 }
 
+/** Amizade aceita na hora (link de convite): cria o par ou aceita o pedido que já existia, de qualquer lado. */
+export async function amizadeDireta(db: D1Database, de: string, para: string, now: number): Promise<void> {
+  const [lo, hi] = par(de, para);
+  await db
+    .prepare(
+      `INSERT INTO friendships (player_lo, player_hi, requested_by, status, created_at, accepted_at) VALUES (?, ?, ?, 'accepted', ?, ?)
+       ON CONFLICT (player_lo, player_hi) DO UPDATE SET status = 'accepted', accepted_at = COALESCE(friendships.accepted_at, excluded.accepted_at)`,
+    )
+    .bind(lo, hi, de, now, now)
+    .run();
+}
+
+// ------------------------------------------------------------------ link de convite
+
+const LETRAS_CODIGO = 'abcdefghjkmnpqrstuvwxyz23456789';
+export const CODIGO_RE = /^[a-z0-9]{10}$/;
+const novoCodigo = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => LETRAS_CODIGO[b % LETRAS_CODIGO.length]).join('');
+
+/** O código do link de convite do jogador (criado na primeira vez). */
+export async function codigoDeConvite(db: D1Database, id: string): Promise<string> {
+  for (let i = 0; i < 3; i++) {
+    const r = await db.prepare('SELECT friend_code AS code FROM players WHERE id = ?').bind(id).first<{ code: string | null }>();
+    if (r?.code) return r.code;
+    // Só grava se ainda não havia código (duas abas ao mesmo tempo ficam com o mesmo).
+    await db.prepare('UPDATE OR IGNORE players SET friend_code = ? WHERE id = ? AND friend_code IS NULL').bind(novoCodigo(), id).run();
+  }
+  throw new Error('não deu para criar o código de convite');
+}
+
+/** De quem é o código (null se não existe ou a conta foi juntada a outra). */
+export async function donoDoCodigo(db: D1Database, code: string): Promise<{ id: string; nickname: string; avatar: string | null } | null> {
+  if (!CODIGO_RE.test(code)) return null;
+  return db
+    .prepare(`SELECT p.id AS id, p.nickname AS nickname, ${avatarSql('p.id')} AS avatar FROM players p WHERE p.friend_code = ? AND p.nickname_key NOT LIKE '~%'`)
+    .bind(code)
+    .first<{ id: string; nickname: string; avatar: string | null }>();
+}
+
 /** Desfaz a amizade, recusa o pedido recebido ou cancela o pedido feito. false se não havia nada. */
 export async function removerAmizade(db: D1Database, a: string, b: string): Promise<boolean> {
   const [lo, hi] = par(a, b);
@@ -116,6 +154,18 @@ export async function baterPresenca(db: D1Database, id: string, state: EstadoPre
 /** Sai do ar na hora (fechou o site ou saiu da conta). */
 export async function sairDoAr(db: D1Database, id: string): Promise<void> {
   await db.prepare('UPDATE presence SET seen_at = 0 WHERE player_id = ?').bind(id).run();
+}
+
+/** Quantos jogadores estão com o site aberto agora, pelo que fazem (para os números do dono). */
+export async function contarOnline(db: D1Database, now: number): Promise<{ total: number; online: number; fila: number; partida: number }> {
+  const { results } = await db.prepare('SELECT state, COUNT(*) AS n FROM presence WHERE seen_at > ? GROUP BY state').bind(now - PRESENCA_ONLINE_MS).all<{ state: string | null; n: number }>();
+  const r = { total: 0, online: 0, fila: 0, partida: 0 };
+  for (const x of results) {
+    const e = x.state === 'fila' || x.state === 'partida' ? x.state : 'online';
+    r[e] += Number(x.n);
+    r.total += Number(x.n);
+  }
+  return r;
 }
 
 /** Quantos pedidos de amizade o jogador tem para responder. */

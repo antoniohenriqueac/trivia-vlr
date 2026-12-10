@@ -4,6 +4,7 @@ import { insertLiveResults } from '../db';
 import { applyRankedMatch } from '../ranked/store';
 import { applyDuplasMatch } from '../ranked/duplas-store';
 import { chaveItem, type DueloItem } from './modes/duelo';
+import { lerOpcoesMapas1x1 } from '../../../src/game/mapas';
 import { loadCalendar } from '../core/calendar';
 import {
   LIVE_ONLY_MODES,
@@ -204,18 +205,21 @@ export class RoomHost {
     const url = new URL(req.url);
     const now = this.p.now();
     if (req.method === 'POST' && url.pathname === '/init') {
-      const body = (await req.json().catch(() => null)) as { code?: string; mode?: string; kind?: string; player?: PlayerRef } | null;
+      const body = (await req.json().catch(() => null)) as { code?: string; mode?: string; kind?: string; player?: PlayerRef; opts?: unknown } | null;
       if (!body?.player || !body.code || !isRoomCode(body.code) || !isLiveMode(body.mode)) return json({ error: 'pedido inválido' }, 400);
       const kind = body.kind ?? 'live';
       if (!isRoomKind(kind)) return json({ error: 'pedido inválido' }, 400);
       if (kind === 'link' && LIVE_ONLY_MODES.includes(body.mode)) return json({ error: 'esse modo só existe ao vivo' }, 400);
+      // Opções da sala: só o Mapas tem (fotos ou callouts, e o nível).
+      const opts = body.mode === 'mapas' ? lerOpcoesMapas1x1(body.opts) : null;
+      if (opts === 'erro') return json({ error: 'opções inválidas' }, 400);
       const existing = await this.room();
       if (existing && !isExpired(existing, now)) return json({ error: 'código em uso' }, 409);
       const ticket = newTicket();
-      const s = newRoom(body.code, body.mode, { ...body.player, ticketHash: await sha256(ticket) }, now, kind);
+      const s = newRoom(body.code, body.mode, { ...body.player, ticketHash: await sha256(ticket) }, now, kind, opts);
       this.state = s;
       await this.commit(s);
-      return json({ code: s.code, mode: s.mode, kind, seat: 0, ticket }, 201);
+      return json({ code: s.code, mode: s.mode, kind, seat: 0, ticket, ...(opts ? { opts } : {}) }, 201);
     }
     if (req.method === 'POST' && url.pathname === '/init-ranked') {
       // Chamado só pela fila do ranked (nunca exposto pelo Worker): os dois já entram sentados.
@@ -239,6 +243,7 @@ export class RoomHost {
         mode: s.mode,
         kind: s.kind ?? 'live',
         ...(s.ranked ? { ranked: true } : {}),
+        ...(s.opts ? { opts: s.opts } : {}),
         phase: s.phase,
         players: s.seats.map((p) => p.nickname),
         // Desafio por link: quem já jogou e quem ganhou (sem placar nem respostas), para a lista "Meus desafios".
