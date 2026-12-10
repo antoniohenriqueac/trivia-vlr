@@ -84,7 +84,8 @@ export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { pla
     // Presença: só de amigos aceitos. Offline mostra quando foi visto por último.
     const presenca = (r: AmigoRow) => {
       const online = r.seenAt !== null && r.seenAt > 0 && t - r.seenAt < PRESENCA_ONLINE_MS;
-      return { online, state: online ? (r.state ?? 'online') : null, lastSeen: !online && r.seenAt && r.seenAt > 0 ? r.seenAt : null };
+      const emPartida = online && r.state === 'partida';
+      return { online, state: online ? (r.state ?? 'online') : null, lastSeen: !online && r.seenAt && r.seenAt > 0 ? r.seenAt : null, ...(emPartida && r.room ? { room: r.room } : {}) };
     };
     const amigos = rows.filter((r) => r.status === 'accepted').sort((a, b) => nivel(b) - nivel(a) || b.weekPoints - a.weekPoints || a.nickname.localeCompare(b.nickname));
     c.header('Cache-Control', 'no-store');
@@ -159,11 +160,13 @@ export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { pla
   app.post('/api/presence', async (c) => {
     const player = c.get('player');
     if (!player) return err(c, 401, 'token ausente ou inválido');
-    const b = (await c.req.json().catch(() => null)) as { state?: unknown } | null;
+    const b = (await c.req.json().catch(() => null)) as { state?: unknown; room?: unknown } | null;
     if (b?.state === 'off') await sairDoAr(c.env.DB, player.id);
     else {
       const state = ESTADOS_PRESENCA.includes(b?.state as EstadoPresenca) ? (b!.state as EstadoPresenca) : 'online';
-      await baterPresenca(c.env.DB, player.id, state, deps.now().getTime());
+      // A sala só vale em partida (é ela que os amigos assistem).
+      const room = state === 'partida' && typeof b?.room === 'string' && isRoomCode(b.room) ? b.room : null;
+      await baterPresenca(c.env.DB, player.id, state, deps.now().getTime(), room);
     }
     c.header('Cache-Control', 'no-store');
     return c.json({ everyMs: PRESENCA_BATIDA_MS, requests: await pedidosRecebidos(c.env.DB, player.id) });

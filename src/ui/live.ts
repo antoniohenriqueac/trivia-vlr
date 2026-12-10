@@ -49,6 +49,7 @@ import { answersTable, copyLinkRow, esc, shareOrCopy, tierBadge, wireCopyLink } 
 import { bandeira, linhaHtml, resumoJogador } from './jogador';
 import { nickForm, wireNickForm } from './ranking';
 import { getRankedMe, type RankedMe } from '../online/ranked';
+import { setEstadoPresenca } from './amigos-barra';
 import { montarSubida } from './ranked-fx';
 
 /**
@@ -413,6 +414,8 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
 
   function onState(next: RoomView) {
     v = next;
+    // Duelo de Mapas em jogo: os amigos veem "em partida" com o botão de assistir.
+    setEstadoPresenca('partida', next.mode === 'duelo' && next.kind !== 'link' && (next.phase === 'playing' || next.phase === 'ready') ? code : null);
     render();
   }
 

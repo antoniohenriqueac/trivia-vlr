@@ -236,6 +236,13 @@ export class RoomHost {
           : {}),
       });
     }
+    if (req.method === 'GET' && url.pathname === '/watch') {
+      // Espectador: vê o que o assento 0 vê (placar, a pista da rodada e as rodadas já fechadas), nunca
+      // um palpite da rodada aberta. Só o Duelo de Mapas; o Worker decide quem pode assistir.
+      if (s.mode !== 'duelo' || isLink(s) || s.seats.length < 2) return json({ error: 'só dá para assistir partidas do Duelo de Mapas' }, 409);
+      tick(s, now, this.rules);
+      return json({ playerIds: s.seats.map((p) => p.playerId), view: { ...view(s, 0, now, this.rules), spectator: true } });
+    }
     if (req.method === 'POST' && url.pathname === '/join') {
       const body = (await req.json().catch(() => null)) as { player?: PlayerRef } | null;
       if (!body?.player) return json({ error: 'pedido inválido' }, 400);

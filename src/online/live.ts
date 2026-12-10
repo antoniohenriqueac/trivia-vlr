@@ -108,6 +108,9 @@ export async function createRoom(mode: LiveMode, kind: RoomKind = 'live') {
   return r;
 }
 
+/** Estado da partida para quem assiste (só Duelo de Mapas; só amigos dos jogadores). */
+export const watchRoom = (code: string) => api<RoomView & { spectator: true }>(`/api/live/rooms/${encodeURIComponent(code)}/watch`);
+
 export async function joinRoom(code: string) {
   const r = await api<RoomTicket>(`/api/live/rooms/${code}/join`, { method: 'POST', body: {} });
   if (r.ok) saveTicket(r.data.code, r.data.ticket);
