@@ -112,6 +112,10 @@ describe('conta com senha', () => {
     const token = r.json.token as string;
     expect((await call('POST', '/api/me/avatar', { token, body: { custom: 'av:99:0' } })).status).toBe(400);
     expect((await call('POST', '/api/me/avatar', { token, body: { custom: 'https://exemplo.com/x.png' } })).status).toBe(400);
+    const pessoa = 'av:p:5.1.1.0.1.0.0.0.0.0.6.0';
+    const okP = await call('POST', '/api/me/avatar', { token, body: { custom: pessoa } });
+    expect(okP.json.avatar.custom).toBe(pessoa);
+    expect((await call('POST', '/api/me/avatar', { token, body: { custom: 'av:p:5.1' } })).status).toBe(400);
     const ok = await call('POST', '/api/me/avatar', { token, body: { custom: 'av:3:7' } });
     expect(ok.json.avatar).toEqual({ url: 'av:3:7', has: false, hidden: false, custom: 'av:3:7' });
     const perfil = await call('GET', '/api/ranked/profile/Com%20Avatar');

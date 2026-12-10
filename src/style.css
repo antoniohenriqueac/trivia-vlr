@@ -2558,3 +2558,39 @@ svg.rk-avatar { display: inline-block; vertical-align: middle; }
 .conta-form label.conta-check { display: flex; align-items: flex-start; gap: 8px; font-weight: 500; color: var(--muted); }
 .conta-form label.conta-check input { margin-top: 3px; flex: none; }
 [data-formas] .feedback:empty { display: none; }
+
+/* Editor do avatar de pessoa (conta). */
+.conta-avatar { margin-top: 4px !important; }
+.av-ed { display: flex; gap: 20px; align-items: flex-start; margin: 12px 0 8px; }
+.av-ed-previa { flex: none; display: flex; flex-direction: column; align-items: center; gap: 10px; position: sticky; top: 76px; }
+.rk-avatar.av-ed-grande { width: 132px; height: 132px; border: 3px solid var(--line-strong); }
+.av-ed-lado { flex: 1; min-width: 0; }
+.av-ed-cats { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.av-ed-cat { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--muted); font: 650 0.85rem var(--font); cursor: pointer; }
+.av-ed-cat:hover { color: var(--text); }
+.av-ed-cat.on { color: var(--text); background: var(--surface-3); border-color: var(--line-strong); }
+.av-ed-grade { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.av-ed-op { position: relative; padding: 0; border: 2px solid transparent; cursor: pointer; color: inherit; }
+.av-ed-op:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.av-ed-op.on { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
+.av-ed-cor { width: 32px; height: 32px; border-radius: 50%; }
+.av-ed-boneco { width: 62px; height: 62px; border-radius: 14px; background: var(--surface-2); overflow: hidden; display: grid; place-items: center; }
+.av-ed-boneco:hover { background: var(--surface-3); }
+.av-ed-mini { width: 100%; height: 100%; display: block; }
+/* Rosto, barba e óculos: a miniatura chega perto do rosto. */
+.av-ed-zoom { transform: scale(1.9); transform-origin: 50% 44%; }
+.av-ed-sem { position: absolute; right: 4px; bottom: 2px; font-style: normal; font-size: 0.8rem; color: var(--faint); }
+@media (max-width: 560px) {
+  .av-ed { flex-direction: column; align-items: stretch; }
+  .av-ed-previa { position: static; flex-direction: row; justify-content: center; }
+  .rk-avatar.av-ed-grande { width: 104px; height: 104px; }
+  .av-ed-boneco { width: 54px; height: 54px; }
+}
+
+.confirmar-modal.av-modal { width: min(760px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); overflow-y: auto; }
+.av-modal-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.av-modal-topo h2 { margin: 0; }
+.av-modal .av-ed { margin-top: 14px; }
+.av-modal .av-ed-previa { top: 0; }
+.confirmar-modal.av-modal { padding-bottom: 0; }
+.av-modal .confirmar-acoes { position: sticky; bottom: 0; margin: 0 -22px; padding: 12px 22px 16px; background: linear-gradient(var(--surface), var(--surface)), var(--bg-2); border-top: 1px solid var(--line); }

@@ -1311,7 +1311,8 @@ function drawMeChip() {
   }
   const liga = ligaGuardada();
   const foto = fotoGuardada();
-  const icone = foto
+  // Sem foto (mas já buscada): o boneco sorteado pelo apelido, o mesmo que os outros veem.
+  const icone = foto !== undefined
     ? `<span class="me-chip-ret">${avatarHtml(foto, acc.nickname, 'me-chip-foto')}${liga !== undefined ? emblemaHtml(liga, 'me-chip-emb') : ''}</span>`
     : liga !== undefined
       ? emblemaHtml(liga, 'me-chip-emblema')

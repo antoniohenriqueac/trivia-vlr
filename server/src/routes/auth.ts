@@ -1,4 +1,4 @@
-import { lerAvatar } from '../../../src/game/avatar';
+import { avatarDoSite } from '../../../src/game/avatar';
 import type { Context, Hono } from 'hono';
 import type { D1Database } from '@cloudflare/workers-types';
 import { burnPasswordTime, hashPassword, iterationsFrom, validateEmail, validatePassword, verifyPassword } from '../core/password';
@@ -240,9 +240,9 @@ export function authRoutes(app: Hono<{ Bindings: AuthEnv; Variables: { player: P
     const player = c.get('player');
     if (!player) return err(c, 401, 'token ausente ou inválido');
     const b = await body(c);
-    // `custom`: o avatar montado no site ("av:<fundo>:<figura>"), ou null para voltar à foto do login vinculado.
+    // `custom`: o avatar montado no site ("av:<fundo>:<figura>" ou a pessoa "av:p:…"), ou null para voltar à foto do login vinculado.
     if ('custom' in b) {
-      if (b.custom !== null && !lerAvatar(b.custom)) return err(c, 400, 'avatar inválido');
+      if (b.custom !== null && !avatarDoSite(b.custom)) return err(c, 400, 'avatar inválido');
       await setAvatarCustom(c.env.DB, player.id, b.custom as string | null);
     } else if (typeof b.hidden === 'boolean') await setAvatarHidden(c.env.DB, player.id, b.hidden);
     else return err(c, 400, 'informe hidden (true ou false) ou custom');

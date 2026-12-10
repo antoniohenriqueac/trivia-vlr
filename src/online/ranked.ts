@@ -1,4 +1,4 @@
-import { avatarSvg, lerAvatar } from '../game/avatar';
+import { avatarSvg, codigoPessoa, lerAvatar, lerPessoa, pessoaDoNick, type Pessoa } from '../game/avatar';
 import { ACCOUNT_EVENT, api, getAccount, onlineEnabled, setAccount } from './api';
 import { saveTicket } from './live';
 import type { DueloRodada } from '../game/duelo';
@@ -101,8 +101,33 @@ const escAttr = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').
  * Foto de perfil redonda (a do Discord ou do Google de quem vinculou o login). Sem foto, um disco com a
  * inicial do apelido. Só endereços https entram no `src`.
  */
+/** O desenho das pessoas, depois de baixado (é um pedaço à parte do site). */
+let desenhoPessoa: ((p: Pessoa, cls: string) => string) | null = null;
+let baixandoPessoa: Promise<void> | null = null;
+/** Baixa o desenho das pessoas (uma vez) e troca os marcadores que ficaram esperando na página. */
+export function carregarPessoas(): Promise<void> {
+  baixandoPessoa ??= import('../ui/avatar-pessoa').then((m) => {
+    desenhoPessoa = m.pessoaHtml;
+    document.querySelectorAll<HTMLElement>('[data-av-pessoa]').forEach((el) => {
+      const p = lerPessoa(el.dataset.avPessoa);
+      if (p) el.outerHTML = m.pessoaHtml(p, el.dataset.avCls ?? 'rk-avatar');
+    });
+  });
+  return baixandoPessoa;
+}
+
 export function avatarHtml(url: string | null | undefined, nick: string, cls = ''): string {
   const c = `rk-avatar${cls ? ` ${cls}` : ''}`;
+  // Avatar de pessoa ("av:p:…"): desenhado na hora se o desenho já foi baixado; senão, a inicial até ele chegar.
+  // Sem foto nenhuma: o boneco sorteado pelo apelido (quem quiser, edita na conta).
+  const semFoto = !url && !!nick.trim() && nick.trim() !== '?';
+  const pessoa = lerPessoa(url) ?? (semFoto ? pessoaDoNick(nick) : null);
+  if (pessoa) {
+    if (semFoto) url = codigoPessoa(pessoa);
+    if (desenhoPessoa) return desenhoPessoa(pessoa, `${c} rk-avatar-feito`);
+    void carregarPessoas();
+    return `<span class="${c} rk-avatar-vazio" aria-hidden="true" data-av-pessoa="${escAttr(url!)}" data-av-cls="${escAttr(`${c} rk-avatar-feito`)}">${escAttr((nick.trim()[0] ?? '?').toUpperCase())}</span>`;
+  }
   // Avatar montado no site (código "av:…"): desenhado aqui, sem imagem de fora.
   const feito = lerAvatar(url);
   if (feito) return avatarSvg(feito, `${c} rk-avatar-feito`);
