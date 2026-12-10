@@ -160,3 +160,71 @@ describe('detalhes das fotos do modo Mapas', () => {
     expect(m.get('b')!.map((d) => [d.slot, d.estado])).toEqual([[0, 'sem'], [1, 'ok']]);
   });
 });
+
+// ---------------------------------------------------------------- detalhes no Duelo de Mapas
+import { detalhesAte, zerarCacheDetalhes, type Linha } from '../src/core/detalhes';
+import { FOLGA_FOCO, dueloItens, dueloRules, focoDoItem, localDoItem, publicaDoItem, detDoItem } from '../src/live/modes/duelo';
+import { dadosMapas as dadosJogo } from '../src/core/mapas';
+import { ZOOM_ALVO, ZOOM_DETALHE } from '../../src/game/duelo';
+import { afterEach as depois } from 'vitest';
+
+describe('detalhes no Duelo de Mapas', () => {
+  const dia = Date.parse('2026-12-10T15:00:00Z');
+  const ontem = Date.parse('2026-12-09T15:00:00Z');
+  const linha = (foto_id: string, at: number, o: Partial<Linha> = {}): Linha => ({ foto_id, slot: 1, estado: 'ok', fx: 0.9, fy: 0.1, x: 0.25, y: 0.75, at, ...o });
+  depois(() => zerarCacheDetalhes());
+
+  it('só valem os detalhes marcados antes de o dia começar, e os apagados somem', () => {
+    const hist = [linha('a', ontem), linha('b', dia), linha('c', ontem), linha('c', ontem + 1, { estado: 'apagada', fx: null, fy: null, x: null, y: null }), linha('d', ontem, { slot: 0, estado: 'sem', fx: null, fy: null, x: null, y: null })];
+    const m = detalhesAte(Date.parse('2026-12-10T03:00:00Z'), hist);
+    expect([...m.keys()]).toEqual(['a']);
+    expect(m.get('a')).toEqual([{ fx: 0.9, fy: 0.1, x: 0.25, y: 0.75 }]);
+  });
+
+  it('sem detalhes marcados o duelo fica como era: recorte sorteado, valendo a câmera', () => {
+    const itens = Array.from({ length: 8 }, (_, i) => dueloItens(`s${i}`, dia, null)).flat();
+    expect(itens.some((it) => it.zoom === ZOOM_DETALHE)).toBe(true);
+    expect(itens.every((it) => !it.det && it.zoom !== ZOOM_ALVO)).toBe(true);
+  });
+
+  it('foto com detalhe: recorte de 3,5× em volta dele e o lugar certo passa a ser o do detalhe', () => {
+    zerarCacheDetalhes(dadosJogo.fotos.map((f) => linha(f.id, ontem)));
+    const itens = Array.from({ length: 8 }, (_, i) => dueloItens(`s${i}`, dia, null)).flat();
+    const recortes = itens.filter((it) => it.tipo === 'foto' && it.zoom > 1);
+    expect(recortes.length).toBeGreaterThan(0);
+    for (const it of recortes) {
+      expect(it.zoom).toBe(ZOOM_ALVO);
+      expect(it.oculto).toBe(false);
+      expect(it.det).toEqual({ fx: 0.9, fy: 0.1, x: 0.25, y: 0.75 });
+      expect(localDoItem(it)).toMatchObject({ x: 0.25, y: 0.75 });
+      const foco = focoDoItem(it, 'sal')!;
+      expect(Math.abs(foco[0] - 0.9)).toBeLessThanOrEqual(FOLGA_FOCO + 1e-9);
+      expect(Math.abs(foco[1] - 0.1)).toBeLessThanOrEqual(FOLGA_FOCO + 1e-9);
+      expect(focoDoItem(it, 'sal')).toEqual(foco);
+      // Com a rodada aberta sai só o centro do recorte, nunca o ponto exato nem o lugar.
+      const pub = publicaDoItem(it, 'sal') as Record<string, unknown>;
+      expect(pub.foco).toEqual(foco);
+      expect(pub).not.toHaveProperty('x');
+      expect(pub).not.toHaveProperty('det');
+      expect(detDoItem(it)).toEqual({ det: [0.9, 0.1] });
+    }
+    // Foto inteira e mapa escondido continuam valendo a câmera.
+    for (const it of itens.filter((x) => x.tipo === 'foto' && x.zoom === 1)) expect(it.det).toBeUndefined();
+  });
+
+  it('a partida pontua contra o detalhe e mostra o ponto dele quando a rodada fecha', () => {
+    zerarCacheDetalhes(dadosJogo.fotos.map((f) => linha(f.id, ontem)));
+    let g = dueloRules.create({ seed: 'x', startsAt: dia, seats: 2, cal: null });
+    for (let i = 0; !g.itens[0].det && i < 50; i++) g = dueloRules.create({ seed: `x${i}`, startsAt: dia, seats: 2, cal: null });
+    expect(g.itens[0].det).toBeTruthy();
+    const aberta = dueloRules.view(g, 0, false, dia + 3000) as any;
+    expect(aberta.atual.foco).toHaveLength(2);
+    expect(aberta.atual.zoom).toBe(ZOOM_ALVO);
+    dueloRules.move(g, 0, { t: 'pin', round: 0, p: [0.25, 0.75] }, dia + 1000);
+    const camera = dadosJogo.fotos.find((f) => f.id === g.itens[0].id)!;
+    dueloRules.move(g, 1, { t: 'pin', round: 0, p: [camera.x, camera.y] }, dia + 2000);
+    const v = dueloRules.view(g, 0, false, dia + 3000) as any;
+    expect(v.rodadas[0]).toMatchObject({ x: 0.25, y: 0.75, pontos: 1000, det: [0.9, 0.1] });
+    expect(v.rodadas[0].opp.pontos).toBeLessThan(1000);
+  });
+});

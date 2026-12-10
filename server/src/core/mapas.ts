@@ -20,7 +20,7 @@ import {
 } from '../../../src/game/mapas';
 import { saltFor, type Calendar } from './calendar';
 import { camerasAte, historicoCameras, inicioDoDiaBRT, sincronizarCameras } from './cameras';
-import { descartadasAte, historicoDescartes, sincronizarDescartes } from './detalhes';
+import { descartadasAte, historicoDescartes, sincronizarDescartes, sincronizarDetalhes } from './detalhes';
 import { todayBRT } from './dates';
 
 /**
@@ -88,6 +88,7 @@ let aplicado: { hist: unknown; desc: unknown; dia: string } | null = null;
 export async function prepararCameras(db: D1Database | null | undefined, agora: Date) {
   await sincronizarCameras(db, agora.getTime());
   await sincronizarDescartes(db, agora.getTime());
+  await sincronizarDetalhes(db, agora.getTime());
   const dia = todayBRT(agora);
   const hist = historicoCameras();
   const desc = historicoDescartes();

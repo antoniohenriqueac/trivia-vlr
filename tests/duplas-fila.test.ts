@@ -46,3 +46,26 @@ describe('duplas: fila e ranking na tela', () => {
     expect(h).toContain('data-ab-modo="fila2v2"');
   });
 });
+
+import { recorteNoFoco } from '../src/game/mapas';
+import { pistaHtml } from '../src/ui/mapas';
+
+describe('rodada de detalhe: o recorte e os avisos', () => {
+  it('o recorte fica em volta do foco e nunca sai da foto', () => {
+    expect(recorteNoFoco(3.5, [0.5, 0.5])).toMatchObject({ zoom: 3.5, x: 0.5 - 1 / 7, y: 0.5 - 1 / 7 });
+    expect(recorteNoFoco(3.5, [0.02, 0.99])).toMatchObject({ x: 0, y: 1 - 1 / 3.5 });
+    expect(recorteNoFoco(1, [0.2, 0.2])).toMatchObject({ zoom: 1, x: 0, y: 0 });
+  });
+
+  it('com foco, a dica pede o lugar do que aparece; revelada, a foto inteira mostra o ponto', () => {
+    const regras = { nome: 'Detalhe', desc: '', tempo: 60, zoom: 3.5, blur: 0, nitidezMs: 0, mult: 1 };
+    const aberta = pistaHtml({ mapa: 'ascent', foto: 'mapas/x.webp', foco: [0.5, 0.5] }, regras, 'sal');
+    expect(aberta).toContain('o lugar do que você está vendo');
+    expect(aberta).not.toContain('onde a câmera estava');
+    const semFoco = pistaHtml({ mapa: 'ascent', foto: 'mapas/x.webp' }, regras, 'sal');
+    expect(semFoco).toContain('onde a câmera estava');
+    const revelada = pistaHtml({ mapa: 'ascent', foto: 'mapas/x.webp', det: [0.9, 0.1] });
+    expect(revelada).toContain('mp-foto-det');
+    expect(revelada).toContain('left:90%;top:10%');
+  });
+});

@@ -2189,3 +2189,6 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .dp-delta .ok, .dp-ult .ok { color: var(--ok, #46d38a); }
 .dp-delta .bad, .dp-ult .bad { color: var(--bad, #ff4d5e); }
 @media (max-width: 760px) { .dp-hub { grid-template-columns: minmax(0, 1fr); } }
+
+/* Rodada de detalhe: o ponto que valia, marcado na foto inteira depois da rodada */
+.mp-foto-det { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 3px solid #fff; background: rgba(255, 77, 94, 0.85); box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55), 0 0 14px rgba(255, 77, 94, 0.9); pointer-events: none; }

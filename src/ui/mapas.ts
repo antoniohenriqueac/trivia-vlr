@@ -15,6 +15,7 @@ import {
   nomeExibido,
   pontosComMultiplicador,
   recorteDaRodada,
+  recorteNoFoco,
   registrarVista,
   semanaDe,
   sequenciaMapas,
@@ -115,12 +116,13 @@ export function creditosMapas(): string {
  * (em pt-BR). O recorte é sorteado por `sal` (a partida) + foto: igual em todo re-render e resize.
  * A img fica maior que o quadro 16:9 (overflow escondido), sem pinça nem arrasto.
  */
-export function pistaHtml(r: RodadaPublica, regras: RegrasDificuldade = REGRAS_DUELO, sal = ''): string {
+export function pistaHtml(r: RodadaPublica & { det?: [number, number] }, regras: RegrasDificuldade = REGRAS_DUELO, sal = ''): string {
   const mapa = mapaDe(r.mapa);
   if (!r.foto) {
     return `<div class="mp-nome-card"><span class="mp-nome-rot">Callout</span><b class="mp-nome">${esc(nomeExibido(r))}</b><span class="mp-nome-mapa">${esc(mapa.nome)}</span></div>`;
   }
-  const rec = recorteDaRodada(r.foto, regras.zoom, sal);
+  // Rodada de detalhe: o recorte fica em volta do detalhe marcado (o servidor manda o centro) e vale o lugar DELE.
+  const rec = r.foco ? recorteNoFoco(regras.zoom, r.foco) : recorteDaRodada(r.foto, regras.zoom, sal);
   const zoom = rec.zoom > 1;
   const e = estiloRecorte(rec);
   const estilo = zoom ? `width:${e.width};height:${e.height};left:${e.left};top:${e.top}` : '';
@@ -129,15 +131,21 @@ export function pistaHtml(r: RodadaPublica, regras: RegrasDificuldade = REGRAS_D
   const avisoDesfoque = regras.blur
     ? `<span class="mp-foto-aviso" data-aviso-desfoque>⏳ Desfocada de propósito · fica nítida em ${Math.round(regras.nitidezMs / 1000)} s</span>`
     : '';
-  const dicaZoom = zoom
+  const dicaZoom = zoom && r.foco
+    ? `<p class="mp-foto-dica mp-foto-dica-det" data-dica-zoom><span aria-hidden="true">🎯</span> <span>Isto é um <b>pedaço ampliado</b> da foto (zoom ${fmtX(rec.zoom)}).
+        Marque no mapa <b>o lugar do que você está vendo</b>, não de onde a foto foi tirada.
+        No fim da rodada a foto aparece inteira, com o ponto marcado.</span></p>`
+    : zoom
     ? `<p class="mp-foto-dica" data-dica-zoom><span aria-hidden="true">📍</span> <span>Isto é só um <b>pedaço ampliado</b> da foto (zoom ${fmtX(rec.zoom)}).
         Marque no mapa <b>de onde a foto foi tirada</b> — onde a câmera estava —, não o detalhe que você está vendo.
         No fim da rodada a foto aparece inteira.</span></p>`
     : '';
   return `<figure class="mp-foto${regras.blur ? ' mp-desfoque' : ''}${zoom ? ' mp-foto-zoom' : ''}"${varsDesfoque}><img src="${esc(urlAsset(r.foto))}" width="1280" height="720" draggable="false"
-      alt="Foto${zoom ? ` (recorte com zoom ${fmtX(rec.zoom)})` : ''} de um lugar ${r.mapa ? `do mapa ${esc(mapa.nome)}` : 'de um mapa escondido'} — onde ela foi tirada?" decoding="async"${estilo ? ` style="${estilo}"` : ''} data-foto />${
+      alt="Foto${zoom ? ` (recorte com zoom ${fmtX(rec.zoom)})` : ''} de um lugar ${r.mapa ? `do mapa ${esc(mapa.nome)}` : 'de um mapa escondido'} — ${r.foco ? 'onde fica o que aparece nela?' : 'onde ela foi tirada?'}" decoding="async"${estilo ? ` style="${estilo}"` : ''} data-foto />${
         zoom ? `<figcaption class="mp-foto-zoom-tag">${esc(regras.nome)} · zoom ${fmtX(rec.zoom)}</figcaption>` : ''
-      }${avisoDesfoque}</figure>${dicaZoom}`;
+      }${avisoDesfoque}${
+        r.det && !zoom ? `<i class="mp-foto-det" style="left:${Math.round(r.det[0] * 1e4) / 1e2}%;top:${Math.round(r.det[1] * 1e4) / 1e2}%" title="O detalhe que valia nesta rodada" aria-hidden="true"></i>` : ''
+      }</figure>${r.det && !zoom ? '<p class="mp-foto-dica mp-foto-dica-det"><span aria-hidden="true">🎯</span> <span>Nesta rodada valia o lugar do <b>ponto marcado na foto</b>, não o da câmera.</span></p>' : ''}${dicaZoom}`;
 }
 
 /** Depois de montar a pista: dispara o "desfoque que some" e, ao revelar, mostra a foto inteira. */
