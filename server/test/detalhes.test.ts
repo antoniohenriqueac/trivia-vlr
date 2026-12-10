@@ -60,7 +60,6 @@ describe('detalhes das fotos do modo Mapas', () => {
     expect((await marcar(dono, { id, estado: 'talvez' })).status).toBe(400);
     expect((await marcar(dono, { id, ...ok, fx: 1.2 })).status).toBe(400);
     expect((await marcar(dono, { id, estado: 'ok', fx: 0.5, fy: 0.5 })).status).toBe(400);
-    expect((await marcar(dono, { id, estado: 'descartada' })).status).toBe(400); // só foto nova
   });
 
   it('guarda a última marcação de cada slot; apagar volta a pendente', async () => {
@@ -151,6 +150,34 @@ describe('detalhes das fotos do modo Mapas', () => {
     expect(dadosMapas.fotos).toHaveLength(294);
     // Uma partida antiga que guardou essa foto ainda consegue resolvê-la.
     expect(fotoById(nova.id)).toMatchObject({ x: 0.4, y: 0.6 });
+  });
+
+  it('foto do jogo descartada sai no dia seguinte e volta se o descarte for desfeito', async () => {
+    const dono = await newPlayer('OPALATV');
+    const id = dadosMapas.fotos[0].id;
+    const noJogo = () => dadosMapas.fotos.some((f) => f.id === id);
+    await call('GET', '/api/health');
+    expect(noJogo()).toBe(true);
+    expect((await marcar(dono, { id, estado: 'descartada' })).status).toBe(200);
+    await call('GET', '/api/health');
+    expect(noJogo()).toBe(true); // hoje ainda vale
+    // Some de Marcar câmeras; em Marcar detalhes continua, como descartada.
+    expect((await call('GET', '/api/admin/cameras', { token: dono })).json.fotos.some((f: any) => f.id === id)).toBe(false);
+    expect((await call('GET', '/api/admin/detalhes', { token: dono })).json.fotos.find((f: any) => f.id === id).detalhes).toMatchObject([{ slot: 0, estado: 'descartada' }]);
+
+    clock = new Date('2026-12-06T12:00:00Z');
+    await call('GET', '/api/health');
+    expect(noJogo()).toBe(false);
+    expect(dadosMapas.fotos).toHaveLength(294 - 1);
+    expect(fotosNoDia('2026-12-06').some((f) => f.id === id)).toBe(false);
+    expect(fotosNoDia('2026-12-05').some((f) => f.id === id)).toBe(true); // o passado não muda
+    expect(fotoById(id)).toBeTruthy(); // partida antiga ainda resolve a foto
+
+    await marcar(dono, { id, estado: 'apagada' });
+    clock = new Date('2026-12-07T12:00:00Z');
+    await call('GET', '/api/health');
+    expect(noJogo()).toBe(true);
+    expect(dadosMapas.fotos).toHaveLength(294);
   });
 
   it('ultimosDetalhes: a linha mais nova de cada foto + slot vence', () => {

@@ -10,7 +10,7 @@ import { minimapaHtml, montarMinimapa, type Minimapa } from './minimapa';
  * (a diária de hoje não muda). Com o mínimo marcado, o Diário de mapas só sorteia fotos marcadas.
  * Minimapa com zoom (o mesmo do jogo): +/−, roda do mouse, pinça; com zoom, arrastar move o mapa.
  * Atalhos: Enter = próxima pendente · ←/→ = navegar (fora do minimapa) · Delete = apagar a marcação.
- * Foto nova que não presta (ex.: versão antiga do mapa) pode ser descartada daqui — o mesmo descarte
+ * Foto que não presta (ex.: versão antiga do mapa), nova ou do jogo, pode ser descartada daqui — o mesmo descarte
  * de #/detalhes: some desta lista e sai do jogo a partir de amanhã. Dá para desfazer o último.
  */
 export function mountCamerasPage(main: HTMLElement): () => void {
@@ -113,7 +113,7 @@ export function mountCamerasPage(main: HTMLElement): () => void {
             <button class="btn" data-cam-ant${i === 0 ? ' disabled' : ''}>← Anterior</button>
             <button class="btn primary" data-cam-prox>Próxima →</button>
             <button class="btn" data-cam-apagar${f.camera ? '' : ' hidden'}>Apagar marcação</button>
-            ${f.nova ? '<button class="btn" data-cam-descartar title="Tira a foto da lista e do jogo (ex.: versão antiga do mapa)">🗑 Descartar foto</button>' : ''}
+            <button class="btn" data-cam-descartar title="Tira a foto da lista e do jogo a partir de amanhã (ex.: versão antiga do mapa)">🗑 Descartar foto</button>
             <button class="btn" data-cam-desfazer${descarte ? '' : ' hidden'}>↩ Desfazer descarte</button>
           </div>
         </div>
@@ -151,10 +151,10 @@ export function mountCamerasPage(main: HTMLElement): () => void {
     if (visiveis[i] === f) atualizarTextos();
   }
 
-  /** Descarta a foto nova atual (some da lista; sai do jogo a partir de amanhã). */
+  /** Descarta a foto atual (some da lista; sai do jogo a partir de amanhã). */
   async function descartar() {
     const f = visiveis[i];
-    if (!view || !f?.nova) return;
+    if (!view || !f) return;
     flush();
     const proximo = (visiveis[i + 1] ?? visiveis[i - 1])?.id;
     const pos = view.fotos.indexOf(f);

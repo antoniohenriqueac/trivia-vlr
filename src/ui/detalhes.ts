@@ -67,7 +67,9 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
   const slotNovo = (f: FotoDetalhes) => (oks(f).length ? Math.max(...oks(f).map((d) => d.slot)) + 1 : 0);
   /** Resolvida = tem algum detalhe, ou foi dada como sem detalhe / descartada. */
   const resolvida = (f: FotoDetalhes) => f.detalhes.length > 0;
+  const descartada = (f: FotoDetalhes) => f.detalhes.some((d) => d.estado === 'descartada');
   const estadoTxt = (f: FotoDetalhes) => {
+    if (descartada(f)) return `${f.nova ? '<b class="det-nova">foto nova</b>' : 'foto do jogo'} · <b class="cam-pend">descartada${f.nova ? '' : ' (fora do jogo a partir do dia seguinte)'}</b>`;
     const n = oks(f).length;
     const d0 = n ? undefined : f.detalhes[0];
     const base = f.nova ? `<b class="det-nova">foto nova · ${f.camera ? 'entra no jogo pela câmera' : 'fora do jogo até ter câmera'}</b>` : 'foto do jogo';
@@ -88,7 +90,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
     const total = fs.reduce((t, f) => t + oks(f).length, 0);
     return `<b>${total}</b> detalhe${total === 1 ? '' : 's'} marcado${total === 1 ? '' : 's'} ao todo ·
       Fotos do jogo: <b>${ok(jogo)}</b> de ${jogo.length} com detalhe · Fotos novas: <b>${ok(novas)}</b> de ${novas.length} com detalhe,
-      ${novas.filter((f) => f.detalhes.some((d) => d.estado === 'descartada')).length} descartadas.
+      ${novas.filter(descartada).length} descartadas${jogo.some(descartada) ? ` · Fotos do jogo descartadas: <b>${jogo.filter(descartada).length}</b>` : ''}.
       <b>No Duelo de Mapas (competitivo e Duo), a foto com detalhe marcado vira rodada de recorte 3,5× valendo o lugar do detalhe, a partir do dia seguinte à marcação.</b> Nos outros modos os detalhes ainda não valem. Foto nova com câmera marcada entra no jogo no dia seguinte, valendo a câmera.`;
   };
 
@@ -273,7 +275,8 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
             <button class="btn" data-det-ficar title="Salva e continua nesta foto para marcar outro detalhe (Q)">✓ Confirmar e ficar nesta foto <kbd>Q</kbd></button>
             <button class="btn" data-det-ant${i === 0 ? ' disabled' : ''}>← Anterior <kbd>A</kbd></button>
             <button class="btn" data-det-pular>Próxima → <kbd>D</kbd></button>
-            <button class="btn" data-det-sem>${f.nova ? 'Descartar foto' : 'Sem detalhe bom'}</button>
+            <button class="btn" data-det-sem>${f.nova ? '🗑 Descartar foto' : 'Sem detalhe bom'}</button>
+            ${f.nova ? '' : descartada(f) ? '<button class="btn" data-det-voltar title="A foto volta para o jogo (a partir de amanhã)">↩ Desfazer descarte</button>' : '<button class="btn" data-det-descartar title="Tira a foto do jogo a partir de amanhã (ex.: versão antiga do mapa)">🗑 Descartar foto</button>'}
             <button class="btn" data-det-apagar hidden>Apagar este detalhe</button>
           </div>
           <p class="fine muted"><b>Atalhos:</b> <kbd>Q</kbd> salva e fica nesta foto para mais um detalhe · <kbd>A</kbd> foto anterior · <kbd>D</kbd> próxima foto.
@@ -438,6 +441,15 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       ir(i + 1);
     });
     on('[data-det-apagar]', 'click', apagar);
+    // Foto do jogo: sai do jogo a partir de amanhã. Os outros detalhes ficam guardados (o descarte ocupa o slot 0).
+    on('[data-det-descartar]', 'click', () => {
+      void marcarEstado(visiveis[i], 'descartada', 0);
+      ir(i + 1);
+    });
+    on('[data-det-voltar]', 'click', () => {
+      void marcarEstado(visiveis[i], 'apagada', 0);
+      render();
+    });
   }
   function apagar() {
     const f = visiveis[i];

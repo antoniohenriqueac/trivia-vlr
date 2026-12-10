@@ -72,11 +72,15 @@ export function candidatasNoDia(date: string): LocalFoto[] {
  */
 export const dadosMapas: DadosMapas = brutos;
 
-/** As fotos com as câmeras que valiam no começo do dia `date` (cópias; o diário usa estas). */
+/**
+ * As fotos com as câmeras que valiam no começo do dia `date` (cópias; o diário usa estas).
+ * Foto do jogo descartada pelo dono (ex.: versão antiga do mapa) sai a partir do dia seguinte ao descarte.
+ */
 export function fotosNoDia(date: string): LocalFoto[] {
+  const fora = descartadasAte(historicoDescartes(), inicioDoDiaBRT(date));
   return [
     ...aplicarCameras(
-      base.map((f) => ({ ...f, ...originais.get(f.id)!, camera: undefined })),
+      base.filter((f) => !fora.has(f.id)).map((f) => ({ ...f, ...originais.get(f.id)!, camera: undefined })),
       camerasAte(historicoCameras(), inicioDoDiaBRT(date)),
     ).map(({ camera, ...f }) => (camera ? { ...f, camera } : f)),
     ...candidatasNoDia(date),
@@ -96,7 +100,8 @@ export async function prepararCameras(db: D1Database | null | undefined, agora: 
   const doDia = fotosNoDia(dia);
   const hoje = new Map(doDia.map((f) => [f.id, f]));
   for (const f of base) {
-    const h = hoje.get(f.id)!;
+    const h = hoje.get(f.id);
+    if (!h) continue; // descartada
     f.x = h.x;
     f.y = h.y;
     if (h.camera) f.camera = true;
@@ -105,7 +110,7 @@ export async function prepararCameras(db: D1Database | null | undefined, agora: 
   // As fotos novas que valem hoje entram na lista do jogo (modos livres, 1x1, duelo).
   const novas = doDia.filter((f) => !baseIds.has(f.id));
   brutos.fotos.length = 0;
-  brutos.fotos.push(...base, ...novas);
+  brutos.fotos.push(...base.filter((f) => hoje.has(f.id)), ...novas);
   fotoPorId.clear();
   for (const f of brutos.fotos) fotoPorId.set(f.id, f);
   aplicado = { hist, desc, dia };
@@ -121,11 +126,12 @@ export const localById = (id: string) => porId.get(id);
 const fotoPorId = new Map<string, LocalFoto>(dadosMapas.fotos.map((l) => [l.id, l]));
 const calloutPorId = new Map<string, LocalCallout>(dadosMapas.callouts.map((l) => [l.id, l]));
 /**
- * Foto do jogo pelo id. Uma partida já sorteada (1x1 por link vale 7 dias) pode guardar uma foto nova
- * que saiu do jogo depois (descartada, câmera apagada): ela continua resolvendo, pela última câmera marcada.
+ * Foto do jogo pelo id. Uma partida já sorteada (1x1 por link vale 7 dias) pode guardar uma foto
+ * que saiu do jogo depois (descartada, câmera apagada): ela continua resolvendo (a nova, pela última câmera marcada).
  */
+const basePorId = new Map<string, LocalFoto>(base.map((f) => [f.id, f]));
 export const fotoById = (id: string): LocalFoto | undefined => {
-  const f = fotoPorId.get(id);
+  const f = fotoPorId.get(id) ?? basePorId.get(id);
   if (f) return f;
   const c = candidataPorId.get(id);
   if (!c) return undefined;

@@ -371,14 +371,16 @@ export function createApp(opts: AppOptions = {}) {
     const ultimas = camerasAte(historicoCameras(), Infinity);
     const hoje = camerasAte(historicoCameras(), inicioDoDiaBRT(todayBRT(now())));
     const detalhes = await lerDetalhes(c.env.DB);
+    // Descartadas em #/detalhes ou aqui (do jogo ou novas) não aparecem.
+    const descartada = (id: string) => !!detalhes.get(id)?.some((d) => d.estado === 'descartada');
     c.header('Cache-Control', 'private, no-store');
     return c.json({
       mapas: dadosMapas.mapas,
       minimo: MIN_FOTOS_CAMERA_DIARIO,
       // Só as fotos do jogo contam (as fotos novas de #/detalhes também guardam câmera aqui).
-      valendoHoje: [...hoje.keys()].filter((id) => fotoBaseById(id)).length,
+      valendoHoje: [...hoje.keys()].filter((id) => fotoBaseById(id) && !descartada(id)).length,
       fotos: [
-        ...fotosNoDia('1970-01-01').map((f) => ({
+        ...fotosNoDia('1970-01-01').filter((f) => !descartada(f.id)).map((f) => ({
           id: f.id,
           mapa: f.mapa,
           nome: f.nome,
@@ -392,7 +394,7 @@ export function createApp(opts: AppOptions = {}) {
         })),
         // Fotos novas: entram no jogo quando ganham câmera (a partir do dia seguinte). Sem callout; as descartadas em #/detalhes não aparecem.
         ...candidatasMapas
-          .filter((f) => !detalhes.get(f.id)?.some((d) => d.estado === 'descartada'))
+          .filter((f) => !descartada(f.id))
           .map((f) => ({ id: f.id, mapa: f.mapa, nome: f.nome, nomePt: f.nome, site: 0 as const, foto: f.foto, nova: true, callout: null, camera: ultimas.get(f.id) ?? null, valendo: hoje.has(f.id) })),
       ],
     });
@@ -445,7 +447,6 @@ export function createApp(opts: AppOptions = {}) {
     const slot = body.slot === undefined ? 0 : body.slot;
     if (typeof slot !== 'number' || !Number.isInteger(slot) || slot < 0 || slot >= SLOTS_DETALHE) return err(c, 400, 'slot inválido');
     if (!isEstadoDetalhe(body.estado)) return err(c, 400, 'estado inválido');
-    if (body.estado === 'descartada' && !candidataById(body.id)) return err(c, 400, 'só foto nova pode ser descartada');
     const ok01 = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1;
     const r4 = (n: number) => Math.round(n * 1e4) / 1e4;
     if (body.estado === 'ok') {
