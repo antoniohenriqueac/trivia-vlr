@@ -21,6 +21,9 @@ import {
   linkOf,
   linkOwner,
   linksOf,
+  avatarOf,
+  setAvatarHidden,
+  setLinkAvatar,
   mergePlayers,
   peekPendingLogin,
   savePendingLogin,
@@ -91,7 +94,7 @@ interface ProviderDef {
   extra: Record<string, string>;
   ids: (env: AuthEnv) => { id?: string; secret?: string };
   /** Tira o id (e o nome a mostrar ao dono) da resposta do provedor. */
-  user: (u: Record<string, unknown>) => { id: string; name: string | null } | null;
+  user: (u: Record<string, unknown>) => { id: string; name: string | null; avatar: string | null } | null;
   /** Tela da volta quando o `state` não vale (sem saber de onde veio). */
   defaultView: OauthView;
 }
@@ -110,7 +113,10 @@ export const PROVIDERS: Record<Provider, ProviderDef> = {
     user: (u) => {
       const id = str(u.id);
       if (!/^\d{5,30}$/.test(id)) return null;
-      return { id, name: (str(u.global_name) || str(u.username)).slice(0, 64) || null };
+      // A foto pública do Discord: o endereço sai do id e do hash do avatar (sem avatar próprio, fica sem foto).
+      const h = str(u.avatar);
+      const avatar = /^(a_)?[0-9a-f]{32}$/.test(h) ? `https://cdn.discordapp.com/avatars/${id}/${h}.png?size=128` : null;
+      return { id, name: (str(u.global_name) || str(u.username)).slice(0, 64) || null, avatar };
     },
     defaultView: 'ranked',
   },
@@ -119,14 +125,21 @@ export const PROVIDERS: Record<Provider, ProviderDef> = {
     authorize: 'https://accounts.google.com/o/oauth2/v2/auth',
     token: 'https://oauth2.googleapis.com/token',
     me: 'https://openidconnect.googleapis.com/v1/userinfo',
-    // Só o id e o e-mail (o e-mail é mostrado só ao dono, para saber qual Google está vinculado).
-    scope: 'openid email',
+    // O id, o e-mail (mostrado só ao dono, para saber qual Google está vinculado) e a foto do perfil.
+    scope: 'openid email profile',
     extra: { prompt: 'select_account' },
     ids: (env) => ({ id: env.GOOGLE_CLIENT_ID, secret: env.GOOGLE_CLIENT_SECRET }),
     user: (u) => {
       const id = str(u.sub);
       if (!/^[A-Za-z0-9_-]{1,255}$/.test(id)) return null;
-      return { id, name: str(u.email).slice(0, 254) || null };
+      let avatar: string | null = null;
+      try {
+        const pic = new URL(str(u.picture));
+        if (pic.protocol === 'https:' && pic.hostname.endsWith('.googleusercontent.com') && pic.href.length <= 500) avatar = pic.href;
+      } catch {
+        avatar = null;
+      }
+      return { id, name: str(u.email).slice(0, 254) || null, avatar };
     },
     defaultView: 'conta',
   },
@@ -203,7 +216,7 @@ export function authRoutes(app: Hono<{ Bindings: AuthEnv; Variables: { player: P
   app.get('/api/me/login', async (c) => {
     const player = c.get('player');
     if (!player) return err(c, 401, 'token ausente ou inválido');
-    const [cred, links] = await Promise.all([credentialsOf(c.env.DB, player.id), linksOf(c.env.DB, player.id)]);
+    const [cred, links, foto] = await Promise.all([credentialsOf(c.env.DB, player.id), linksOf(c.env.DB, player.id), avatarOf(c.env.DB, player.id)]);
     const link = (p: Provider) => {
       const l = links.find((x) => x.provider === p);
       return { configured: providerOn(c.env, p), linked: !!l, name: l?.name ?? null };
@@ -215,7 +228,20 @@ export function authRoutes(app: Hono<{ Bindings: AuthEnv; Variables: { player: P
       hasPassword: !!cred?.passwordHash,
       google: link('google'),
       discord: link('discord'),
+      /** Foto de perfil (do Discord ou do Google): o endereço como os outros veem, se há foto e se está escondida. */
+      avatar: { url: foto.url, has: foto.has, hidden: foto.hidden },
     });
+  });
+
+  /** Esconde ou volta a mostrar a foto de perfil. */
+  app.post('/api/me/avatar', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'token ausente ou inválido');
+    const b = await body(c);
+    if (typeof b.hidden !== 'boolean') return err(c, 400, 'informe hidden: true ou false');
+    await setAvatarHidden(c.env.DB, player.id, b.hidden);
+    const foto = await avatarOf(c.env.DB, player.id);
+    return c.json({ avatar: { url: foto.url, has: foto.has, hidden: foto.hidden } });
   });
 
   app.post('/api/me/password', async (c) => {
@@ -297,7 +323,8 @@ export function authRoutes(app: Hono<{ Bindings: AuthEnv; Variables: { player: P
     if (!player && view === 'ranked') return err(c, 401, `crie um apelido antes de vincular o ${def.label}`);
     if (!providerOn(c.env, p)) return err(c, 503, `o login com ${def.label} ainda não está configurado`);
     if (!(await deps.writeLimit(c, p, 20, 3600))) return err(c, 429, 'muitas tentativas deste IP, tente mais tarde');
-    if (player && (await linkOf(c.env.DB, player.id, p))) return err(c, 409, `sua conta já está vinculada a um ${def.label}`);
+    // Já vinculado só passa para atualizar a foto (`photo`): a volta confere que é o mesmo login e guarda a foto nova.
+    if (player && b.photo !== true && (await linkOf(c.env.DB, player.id, p))) return err(c, 409, `sua conta já está vinculada a um ${def.label}`);
     const origin = c.req.header('Origin') ?? '';
     const returnTo = origin && deps.originAllowed(origin, c.env.EXTRA_ORIGINS) ? origin : (c.env.SITE_URL ?? DEFAULT_SITE);
     const state = newCode();
@@ -336,6 +363,7 @@ export function authRoutes(app: Hono<{ Bindings: AuthEnv; Variables: { player: P
       if (!me.ok) return back('erro');
       const user = def.user((await me.json()) as Record<string, unknown>);
       if (!user) return back('erro');
+      await setLinkAvatar(c.env.DB, p, user.id, user.avatar, t);
       const dono = await linkOwner(c.env.DB, p, user.id);
       if (dono && dono === st.playerId) return back('ok');
       if (dono || !st.playerId) {

@@ -17,7 +17,7 @@ let rooms: ReturnType<typeof fakeRooms>;
 let env: any;
 let ipSeq = 0;
 /** O "Discord": cada `code` de login vira um usuário. */
-let discordUsers: Record<string, { id: string; username: string }>;
+let discordUsers: Record<string, { id: string; username: string; avatar?: string }>;
 let discordCalls: { url: string; body?: string }[];
 
 const fakeFetch = (async (input: any, init?: any) => {
@@ -71,11 +71,11 @@ async function newPlayer(nickname: string) {
 }
 
 /** Faz o login com o Discord `discordId` para a conta. Devolve para onde o navegador foi mandado. */
-async function vincular(token: string, discordId: string, origin?: string) {
-  const start = await call('POST', '/api/auth/discord/start', { token, origin });
+async function vincular(token: string, discordId: string, origin?: string, avatar?: string, photo?: boolean) {
+  const start = await call('POST', '/api/auth/discord/start', { token, origin, body: photo ? { photo: true } : undefined });
   if (start.status !== 200) return start;
   const state = new URL(start.json.url).searchParams.get('state')!;
-  discordUsers[`code-${discordId}`] = { id: discordId, username: `user${discordId}` };
+  discordUsers[`code-${discordId}`] = { id: discordId, username: `user${discordId}`, ...(avatar ? { avatar } : {}) };
   return call('GET', `/api/auth/discord/callback?code=code-${discordId}&state=${encodeURIComponent(state)}`);
 }
 
@@ -284,6 +284,39 @@ describe('fila e partida ranked', () => {
     expect(ha[0].rounds[0].damage).toBe(hb[0].rounds[0].damage);
     // Nada de gabarito nem palpites crus na resposta.
     expect(JSON.stringify(ha)).not.toMatch(/palpites|itens/);
+    // A variação do rating só aparece para quem já vê o rating (Ana, no Ouro).
+    expect(ha[0].delta).toBe(20);
+    expect(hb[0].delta).toBeNull();
+
+    // Rating visível a partir do Ouro, com a curva; na colocação, não.
+    expect((await call('GET', '/api/ranked/me', { token: a.token })).json.rating).toEqual({ value: 1020, peak: 1020, series: [1000, 1020] });
+    expect((await call('GET', '/api/ranked/me', { token: b.token })).json.rating).toBeNull();
+
+    // Resultados da partida, rodada a rodada: o lugar, os dois palpites, o dano e a vida depois de cada rodada.
+    expect((await call('GET', `/api/ranked/match/${ha[0].matchId}`)).status).toBe(401);
+    const pa = (await call('GET', `/api/ranked/match/${ha[0].matchId}`, { token: a.token })).json;
+    const pb = (await call('GET', `/api/ranked/match/${ha[0].matchId}`, { token: b.token })).json;
+    expect(pa).toMatchObject({ opponent: 'Beto Vlr', outcome: 'win', startLife: 6000, life: { opp: 0 } });
+    expect(pa.rounds).toHaveLength(ha[0].rounds.length);
+    const r0 = pa.rounds[0];
+    expect(r0).toMatchObject({ pontos: 1000, dist: 0, target: 'opp' });
+    expect(r0.palpite.slice(0, 2)).toEqual([r0.x, r0.y]);
+    expect(r0.opp.palpite).not.toBeNull();
+    expect(r0.life).toEqual({ me: 6000, opp: 6000 - r0.damage });
+    expect(pa.rounds[pa.rounds.length - 1].life.opp).toBe(0);
+    expect(pb.rounds[0]).toMatchObject({ target: 'me', life: { me: 6000 - r0.damage, opp: 6000 }, opp: { pontos: 1000 } });
+    // Quem não jogou a partida não a vê.
+    const c = await newPlayer('Curioso');
+    expect((await call('GET', `/api/ranked/match/${ha[0].matchId}`, { token: c.token })).status).toBe(404);
+    expect((await call('GET', '/api/ranked/match/nao-existe', { token: a.token })).status).toBe(404);
+
+    // Perfil público: liga, números e as últimas partidas; o rating só de quem já o vê.
+    const perfA = await call('GET', '/api/ranked/profile/ana%20clara');
+    expect(perfA.json).toMatchObject({ nickname: 'Ana Clara', league: 3, rating: { value: 1020 }, record: { games: 1, wins: 1 }, form: ['win'], matches: [{ opponent: 'Beto Vlr', outcome: 'win' }] });
+    const perfB = await call('GET', '/api/ranked/profile/Beto%20Vlr');
+    expect(perfB.json).toMatchObject({ league: null, rating: null, placement: { played: 1, done: false }, matches: [{ opponent: 'Ana Clara', outcome: 'loss' }] });
+    expect(JSON.stringify(perfB.json)).not.toMatch(/980|matchId/);
+    expect((await call('GET', '/api/ranked/profile/ninguem')).status).toBe(404);
   });
 
   it('depois da virada, /me traz o resultado da semana passada com a posição final no grupo', async () => {
@@ -360,13 +393,59 @@ describe('ranking das ligas', () => {
     expect(r.status).toBe(200);
     expect(r.json).toMatchObject({ week: '2026-11-30', league: 3, total: 3, counts: [0, 0, 1, 3, 0, 0, 0, 0, 1] });
     expect(r.json.rows).toEqual([
-      { rank: 1, nickname: 'Ouro Forte', points: 90, games: 4, wins: 4 },
-      { rank: 2, nickname: 'Ouro Medio', points: 90, games: 5, wins: 3 },
-      { rank: 3, nickname: 'Ouro Parado', points: 0, games: 0, wins: 0 },
+      { rank: 1, nickname: 'Ouro Forte', avatar: null, points: 90, games: 4, wins: 4 },
+      { rank: 2, nickname: 'Ouro Medio', avatar: null, points: 90, games: 5, wins: 3 },
+      { rank: 3, nickname: 'Ouro Parado', avatar: null, points: 0, games: 0, wins: 0 },
     ]);
     // O rating não sai na resposta.
     expect(JSON.stringify(r.json)).not.toMatch(/rating|1300/);
     expect((await call('GET', '/api/ranked/leaderboard?league=0')).json).toMatchObject({ total: 0, rows: [] });
+  });
+
+  it('ranking global: só de Ouro para cima, por rating', async () => {
+    await naLiga('Ouro Alto', 3, undefined, 1300);
+    await naLiga('Platina Baixa', 4, undefined, 1100);
+    await naLiga('Prata Forte', 2, undefined, 1500);
+    const r = await call('GET', '/api/ranked/top');
+    expect(r.status).toBe(200);
+    expect(r.json).toEqual({
+      visibleFrom: 3,
+      rows: [
+        { rank: 1, nickname: 'Ouro Alto', avatar: null, league: 3, rating: 1300, games: 20, wins: 0 },
+        { rank: 2, nickname: 'Platina Baixa', avatar: null, league: 4, rating: 1100, games: 20, wins: 0 },
+      ],
+    });
+  });
+
+  it('foto de perfil: vem do Discord, aparece no ranking e no perfil, e o jogador pode esconder', async () => {
+    const hash = 'a'.repeat(32);
+    const p = await naLiga('Com Foto', 3);
+    expect((await vincular(p.token, '333333', undefined, hash)).location).toBe('https://triviavlr.com.br/#/ranked/discord/ok');
+    const url = `https://cdn.discordapp.com/avatars/333333/${hash}.png?size=128`;
+    expect((await call('GET', '/api/ranked/me', { token: p.token })).json.avatar).toBe(url);
+    expect((await call('GET', '/api/ranked/leaderboard?league=3')).json.rows[0]).toMatchObject({ nickname: 'Com Foto', avatar: url });
+    expect((await call('GET', '/api/ranked/top')).json.rows[0].avatar).toBe(url);
+    expect((await call('GET', '/api/ranked/profile/comfoto')).json.avatar).toBe(url);
+    expect((await call('GET', '/api/me/login', { token: p.token })).json.avatar).toEqual({ url, has: true, hidden: false });
+
+    // Já vinculado: só com `photo` o login recomeça, e a volta troca a foto (avatar inválido = sem foto).
+    expect((await vincular(p.token, '333333')).status).toBe(409);
+    const novo = 'b'.repeat(32);
+    expect((await vincular(p.token, '333333', undefined, novo, true)).location).toBe('https://triviavlr.com.br/#/ranked/discord/ok');
+    expect((await call('GET', '/api/ranked/me', { token: p.token })).json.avatar).toBe(url.replace(hash, novo));
+    // Atualizar a foto com OUTRO Discord não troca o vínculo nem a foto.
+    expect((await vincular(p.token, '444444', undefined, hash, true)).location).toMatch(/em-uso$/);
+    expect((await call('GET', '/api/ranked/me', { token: p.token })).json.avatar).toBe(url.replace(hash, novo));
+
+    // Esconder: some para todo mundo; mostrar de novo: volta.
+    expect((await call('POST', '/api/me/avatar', { body: { hidden: true } })).status).toBe(401);
+    expect((await call('POST', '/api/me/avatar', { token: p.token, body: {} })).status).toBe(400);
+    expect((await call('POST', '/api/me/avatar', { token: p.token, body: { hidden: true } })).json.avatar).toEqual({ url: null, has: true, hidden: true });
+    expect((await call('GET', '/api/ranked/leaderboard?league=3')).json.rows[0].avatar).toBeNull();
+    expect((await call('POST', '/api/me/avatar', { token: p.token, body: { hidden: false } })).json.avatar.url).toBe(url.replace(hash, novo));
+
+    await vincular(p.token, '333333', undefined, 'javascript:alert(1)', true);
+    expect((await call('GET', '/api/ranked/me', { token: p.token })).json.avatar).toBeNull();
   });
 
   it('liga inválida é recusada', async () => {

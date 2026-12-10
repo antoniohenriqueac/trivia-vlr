@@ -103,6 +103,7 @@ describe('conta com senha', () => {
       hasPassword: true,
       google: { configured: true, linked: false, name: null },
       discord: { configured: true, linked: false, name: null },
+      avatar: { url: null, has: false, hidden: false },
     });
   });
 
@@ -212,11 +213,11 @@ const codigoDe = (loc: string | null, tipo: 'entrar' | 'novo') => {
 const google = (sub: string, email = `${sub}@gmail.com`) => ({ sub, email });
 
 describe('login com Google', () => {
-  it('pede só id e e-mail; vincula à conta do aparelho e volta para a conta', async () => {
+  it('pede id, e-mail e foto; vincula à conta do aparelho e volta para a conta', async () => {
     const a = (await call('POST', '/api/players', { body: { nickname: 'Ana Clara' } })).json;
     const r = await oauth('google', google('109876'), { token: a.token, view: 'conta', origin: 'http://localhost:5173' });
     expect(r.url!.origin + r.url!.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth');
-    expect(Object.fromEntries(r.url!.searchParams)).toMatchObject({ client_id: 'gid', scope: 'openid email', redirect_uri: 'https://api.test/api/auth/google/callback' });
+    expect(Object.fromEntries(r.url!.searchParams)).toMatchObject({ client_id: 'gid', scope: 'openid email profile', redirect_uri: 'https://api.test/api/auth/google/callback' });
     expect(r.location).toBe('http://localhost:5173/#/conta/google/ok');
     expect(calls[0].body).toContain('client_secret=gsegredo');
     expect((await call('GET', '/api/me/login', { token: a.token })).json.google).toEqual({ configured: true, linked: true, name: '109876@gmail.com' });

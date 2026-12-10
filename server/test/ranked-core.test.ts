@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formaRecente, sequencias, taxaVitoria } from '../src/core/ranked-stats';
+import { formaRecente, sequencias, serieRating, taxaVitoria } from '../src/core/ranked-stats';
 import {
   LIGA_MAX,
   fecharGrupo,
@@ -64,7 +64,8 @@ describe('grupo: quem sobe e quem cai', () => {
     const f = fecharGrupo(grupo(20), 3);
     expect(f.filter((x) => x.result === 'subiu').map((x) => x.playerId)).toEqual(['p00', 'p01', 'p02']);
     expect(f.filter((x) => x.result === 'caiu').map((x) => x.playerId)).toEqual(['p17', 'p18', 'p19']);
-    expect(f[0].newLeague).toBe(4);
+    // O 1º de um grupo grande sobe duas ligas; o 2º e o 3º, uma.
+    expect(f.slice(0, 3).map((x) => x.newLeague)).toEqual([5, 4, 4]);
     expect(f[19].newLeague).toBe(2);
     expect(f[10]).toMatchObject({ result: 'ficou', newLeague: 3 });
   });
@@ -80,6 +81,17 @@ describe('grupo: quem sobe e quem cai', () => {
     const pequeno = fecharGrupo(grupo(4), 3);
     expect(pequeno.map((x) => x.result)).toEqual(['subiu', 'ficou', 'ficou', 'caiu']);
     expect(fecharGrupo(grupo(1), 3).map((x) => x.result)).toEqual(['subiu']);
+  });
+  it('promoção dupla: só o 1º, só em grupo de 10 ou mais, e sem passar do Radiante', () => {
+    expect(zonas(ordenarGrupo(grupo(10)), 3).slice(0, 4)).toEqual(['sobe2', 'sobe', 'sobe', null]);
+    expect(zonas(ordenarGrupo(grupo(9)), 3)[0]).toBe('sobe');
+    expect(fecharGrupo(grupo(9), 3)[0].newLeague).toBe(4);
+    // No Imortal só há uma liga acima.
+    expect(fecharGrupo(grupo(20), LIGA_MAX - 1)[0]).toMatchObject({ result: 'subiu', newLeague: LIGA_MAX });
+    // Sem o mínimo de partidas, o 1º não sobe nem uma; a dupla não passa para o 2º.
+    const g = grupo(20);
+    g[0].games = 2;
+    expect(fecharGrupo(g, 3).slice(0, 2).map((x) => x.newLeague)).toEqual([3, 4]);
   });
   it('desempate: pontos, vitórias, rating', () => {
     const o = ordenarGrupo([
@@ -161,6 +173,14 @@ describe('números do jogador', () => {
     expect(formaRecente(r)).toHaveLength(10);
     expect(formaRecente(r).at(-1)).toBe('win');
     expect(formaRecente(['win'])).toEqual(['win']);
+  });
+  it('curva do rating: os últimos 15 pontos (mais o de partida) e o pico de sempre', () => {
+    expect(serieRating([], 1000)).toEqual({ series: [1000], peak: 1000 });
+    expect(serieRating([20, -10, 5], 1000)).toEqual({ series: [1000, 1020, 1010, 1015], peak: 1020 });
+    const longa = serieRating([200, ...Array.from({ length: 20 }, () => -5)], 1000);
+    expect(longa.series).toHaveLength(16);
+    expect(longa.series.at(-1)).toBe(1100);
+    expect(longa.peak).toBe(1200);
   });
   it('taxa de vitória', () => {
     expect(taxaVitoria(0, 0)).toBe(0);
