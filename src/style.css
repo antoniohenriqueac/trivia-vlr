@@ -2534,19 +2534,19 @@ svg.rk-avatar { display: inline-block; vertical-align: middle; }
 .conta-painel > .conta-bloco:first-child { margin-top: 4px; border-top: 0; }
 @media (max-width: 560px) { .conta-abas .rk-seg { gap: 16px; } }
 
-/* 1x1: os cards num grid de 6 colunas (cada card ocupa 2), para a última linha incompleta ficar centralizada:
-   1 2 3 / 4 5 em vez de deixar um buraco à direita. */
+/* 1x1: os cards num grid de 6 colunas (cada card ocupa 2). A última linha incompleta estica para fechar a largura:
+   [1][2][3] / [ 4 ][ 5 ] em vez de deixar um buraco à direita. */
 .live-lobby { container-type: inline-size; }
 .live-lobby .live-modes { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .live-lobby .live-modes > * { grid-column: span 2; }
-.live-lobby .live-modes > :nth-last-child(2):nth-child(3n + 1) { grid-column: 2 / span 2; }
-.live-lobby .live-modes > :last-child:nth-child(3n + 1) { grid-column: 3 / span 2; }
+.live-lobby .live-modes > :nth-last-child(2):nth-child(3n + 1),
+.live-lobby .live-modes > :last-child:nth-child(3n + 2) { grid-column: span 3; }
+.live-lobby .live-modes > :last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
 @container (max-width: 780px) {
-  .live-lobby .live-modes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .live-lobby .live-modes > *, .live-lobby .live-modes > :nth-last-child(2):nth-child(3n + 1), .live-lobby .live-modes > :last-child:nth-child(3n + 1) { grid-column: span 2; }
-  .live-lobby .live-modes > :last-child:nth-child(odd) { grid-column: 2 / span 2; }
+  .live-lobby .live-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .live-lobby .live-modes > *, .live-lobby .live-modes > :nth-last-child(2):nth-child(3n + 1), .live-lobby .live-modes > :last-child:nth-child(3n + 2), .live-lobby .live-modes > :last-child:nth-child(3n + 1) { grid-column: auto; }
+  .live-lobby .live-modes > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 @container (max-width: 520px) {
   .live-lobby .live-modes { grid-template-columns: minmax(0, 1fr); }
-  .live-lobby .live-modes > *, .live-lobby .live-modes > :last-child:nth-child(odd) { grid-column: auto; }
 }
