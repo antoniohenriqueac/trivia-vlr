@@ -256,13 +256,14 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
           <p class="fine" role="status" data-det-msg></p>
           <div class="cam-acoes">
             <button class="btn primary" data-det-ok>✓ Confirmar e próxima</button>
-            <button class="btn" data-det-ficar title="Salva e continua nesta foto para marcar outro detalhe (Shift+Enter)">✓ Confirmar e ficar nesta foto</button>
-            <button class="btn" data-det-ant${i === 0 ? ' disabled' : ''}>← Anterior</button>
-            <button class="btn" data-det-pular>Pular →</button>
+            <button class="btn" data-det-ficar title="Salva e continua nesta foto para marcar outro detalhe (Q)">✓ Confirmar e ficar nesta foto <kbd>Q</kbd></button>
+            <button class="btn" data-det-ant${i === 0 ? ' disabled' : ''}>← Anterior <kbd>A</kbd></button>
+            <button class="btn" data-det-pular>Próxima → <kbd>D</kbd></button>
             <button class="btn" data-det-sem>${f.nova ? 'Descartar foto' : 'Sem detalhe bom'}</button>
             <button class="btn" data-det-apagar hidden>Apagar este detalhe</button>
           </div>
-          <p class="fine muted"><kbd>Enter</kbd> confirma e vai para a próxima foto · <kbd>Shift</kbd>+<kbd>Enter</kbd> confirma e fica · <kbd>N</kbd> detalhe novo · <kbd>←</kbd>/<kbd>→</kbd> navegam sem salvar · <kbd>Delete</kbd> apaga o detalhe aberto.
+          <p class="fine muted"><b>Atalhos:</b> <kbd>Q</kbd> salva e fica nesta foto para mais um detalhe · <kbd>A</kbd> foto anterior · <kbd>D</kbd> próxima foto.
+            O clique no mapa já salva na hora. <kbd>Enter</kbd> confirma e vai para a próxima · <kbd>N</kbd> detalhe novo · <kbd>Delete</kbd> apaga o detalhe aberto.
             No mapa: <kbd>+</kbd>/<kbd>−</kbd> ou roda do mouse dão zoom, e com zoom dá para arrastar.</p>
         </div>
       </div>`;
@@ -430,6 +431,15 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
 
   const onKey = (e: KeyboardEvent) => {
     if (!view || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    // Q / A / D valem em qualquer lugar da página, mesmo com o minimapa selecionado (depois de clicar nele).
+    if (k === 'q' || k === 'a' || k === 'd') {
+      if (k === 'q') confirmar(true);
+      else ir(i + (k === 'a' ? -1 : 1));
+      e.preventDefault();
+      return;
+    }
     // Dentro do minimapa, setas/Enter/+/− são dele (mover o ponto, confirmar, zoom).
     if ((e.target as HTMLElement).closest?.('[data-minimapa]')) return;
     if (e.key === 'Enter') confirmar(e.shiftKey);
