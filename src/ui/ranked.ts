@@ -293,7 +293,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
     const vida = p.life ? `Vida final: você <b>${formatPoints(p.life.me)}</b> · ${esc(p.opponent)} <b>${formatPoints(p.life.opp)}</b>.` : '';
     return `<details class="rk-partida">
         <summary>${resHtml(p.outcome)}
-          <span class="rk-partida-adv">contra <b>${esc(p.opponent)}</b></span>
+          <span class="rk-partida-adv">contra ${avatarHtml(p.opponentAvatar ?? null, p.opponent, 'rk-mini-foto')}<b>${esc(p.opponent)}</b></span>
           ${p.points ? `<span class="rk-partida-pts ${p.points > 0 ? 'rk-dano-bom' : 'rk-dano-ruim'}">${sinal(p.points)} pts</span>` : ''}
           ${p.delta ? `<span class="rk-partida-pts rk-partida-rating ${p.delta > 0 ? 'rk-dano-bom' : 'rk-dano-ruim'}" title="Variação do rating">${sinal(p.delta)} rating</span>` : ''}
           <span class="rk-partida-quando">${esc(fmtQuando(p.at))}</span></summary>

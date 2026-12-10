@@ -78,7 +78,7 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
         : `${esc(nomeLiga(p.league, p.division))}${p.rating ? ` <small title="Rating">${formatPoints(p.rating.value)}</small>` : ''}`;
     const partidas = p.matches.length
       ? `<ul class="rk-perfil-partidas">${p.matches
-          .map((m) => `<li>${resHtml(m.outcome)}<span>contra <a href="${hrefPerfil(m.opponent)}">${esc(m.opponent)}</a></span><span class="muted">${esc(fmtQuando(m.at))}</span></li>`)
+          .map((m) => `<li>${resHtml(m.outcome)}<span>contra ${avatarHtml(m.opponentAvatar ?? null, m.opponent, 'rk-mini-foto')}<a href="${hrefPerfil(m.opponent)}">${esc(m.opponent)}</a></span><span class="muted">${esc(fmtQuando(m.at))}</span></li>`)
           .join('')}</ul>`
       : '<p class="muted">Nenhuma partida competitiva ainda.</p>';
     main.innerHTML = casca(`<div class="rk-perfil-topo ${p.league === null ? '' : classeLiga(p.league)}">

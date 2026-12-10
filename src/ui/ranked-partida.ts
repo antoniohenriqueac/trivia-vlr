@@ -5,6 +5,7 @@ import { getAccount, onlineEnabled } from '../online/api';
 import {
   MAX_NOTA_DENUNCIA,
   avatarHtml,
+  fotoGuardada,
   MOTIVOS_DENUNCIA,
   ROTULO_MOTIVO,
   fmtQuando,
@@ -133,9 +134,9 @@ export function mountRankedPartida(main: HTMLElement, matchId: string, replay = 
     main.innerHTML = casca(`${painel}${cabeca}
       <div class="mapas live-mapas duelo rkp-jogo">
         <div class="sb">
-          ${painelPlacarHtml('me', { nome: `${esc(eu)}${revisao ? '' : ' <small class="sb-sua">(você)</small>'}`, rotulo: eu, vida: r.life.me, max: p.startLife, golpe: r.target === 'me' ? r.damage : 0, retrato: avatarHtml(null, eu, 'sb-foto') })}
+          ${painelPlacarHtml('me', { nome: `${esc(eu)}${revisao ? '' : ' <small class="sb-sua">(você)</small>'}`, rotulo: eu, vida: r.life.me, max: p.startLife, golpe: r.target === 'me' ? r.damage : 0, retrato: avatarHtml(revisao ? null : (fotoGuardada() ?? null), eu, 'sb-foto') })}
           ${meioPlacarHtml(`Rodada ${i + 1}`, `<small>de ${p.rounds.length}</small>`)}
-          ${painelPlacarHtml('opp', { nome: esc(p.opponent), rotulo: p.opponent, vida: r.life.opp, max: p.startLife, golpe: r.target === 'opp' ? r.damage : 0, retrato: avatarHtml(null, p.opponent, 'sb-foto') })}
+          ${painelPlacarHtml('opp', { nome: esc(p.opponent), rotulo: p.opponent, vida: r.life.opp, max: p.startLife, golpe: r.target === 'opp' ? r.damage : 0, retrato: avatarHtml(p.opponentAvatar ?? null, p.opponent, 'sb-foto') })}
         </div>
         <p class="sb-sub">
           <span class="sb-pe sb-pe-me"><span class="du-vida-st${r.target === 'opp' ? ' du-st-ok' : ''}">${formatPoints(r.pontos)} pts<span class="sb-so-pc"> na rodada</span></span></span>

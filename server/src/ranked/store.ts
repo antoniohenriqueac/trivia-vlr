@@ -524,7 +524,7 @@ export async function rankedMatchOf(db: D1Database, matchId: string, playerId: s
       `SELECT m.match_id AS matchId, m.created_at AS at, m.winner AS winner,
               CASE WHEN m.player_a = ? THEN m.points_a ELSE m.points_b END AS points,
               CASE WHEN m.player_a = ? THEN m.delta_a ELSE m.delta_b END AS delta,
-              p.nickname AS opponent, l.reason AS reason, l.data AS data
+              p.nickname AS opponent, ${avatarSql('p.id')} AS opponentAvatar, l.reason AS reason, l.data AS data
        FROM ranked_matches m
        JOIN players p ON p.id = CASE WHEN m.player_a = ? THEN m.player_b ELSE m.player_a END
        LEFT JOIN live_results l ON l.match_id = m.match_id AND l.player_id = ?
@@ -541,6 +541,8 @@ export interface RankedHistoryRow {
   matchId: string;
   at: number;
   opponent: string;
+  /** Foto do adversário (avatar do site ou do login); null sem foto. */
+  opponentAvatar: string | null;
   outcome: Resultado;
   /** Pontos da semana que a partida valeu para o jogador (0 na colocação ou sem pontuar). */
   points: number;
@@ -559,7 +561,7 @@ export async function rankedHistory(db: D1Database, playerId: string, limit = 30
       `SELECT m.match_id AS matchId, m.created_at AS at, m.winner AS winner,
               CASE WHEN m.player_a = ? THEN m.points_a ELSE m.points_b END AS points,
               CASE WHEN m.player_a = ? THEN m.delta_a ELSE m.delta_b END AS delta,
-              p.nickname AS opponent, l.reason AS reason, l.data AS data
+              p.nickname AS opponent, ${avatarSql('p.id')} AS opponentAvatar, l.reason AS reason, l.data AS data
        FROM ranked_matches m
        JOIN players p ON p.id = CASE WHEN m.player_a = ? THEN m.player_b ELSE m.player_a END
        LEFT JOIN live_results l ON l.match_id = m.match_id AND l.player_id = ?

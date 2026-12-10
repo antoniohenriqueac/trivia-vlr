@@ -272,11 +272,12 @@ describe('fila e partida ranked', () => {
 
     // Histórico: a partida aparece para os dois, cada um do seu lado, com o resumo das rodadas.
     expect((await call('GET', '/api/ranked/history')).status).toBe(401);
+    expect((await call('POST', '/api/me/avatar', { token: b.token, body: { custom: 'av:3:7' } })).status).toBe(200);
     const ha = (await call('GET', '/api/ranked/history', { token: a.token })).json.matches;
     const hb = (await call('GET', '/api/ranked/history', { token: b.token })).json.matches;
     expect(ha).toHaveLength(1);
-    expect(ha[0]).toMatchObject({ opponent: 'Beto Vlr', outcome: 'win', reason: 'vida', life: { opp: 0 } });
-    expect(hb[0]).toMatchObject({ opponent: 'Ana Clara', outcome: 'loss', reason: 'vida', life: { me: 0 } });
+    expect(ha[0]).toMatchObject({ opponent: 'Beto Vlr', opponentAvatar: 'av:3:7', outcome: 'win', reason: 'vida', life: { opp: 0 } });
+    expect(hb[0]).toMatchObject({ opponent: 'Ana Clara', opponentAvatar: null, outcome: 'loss', reason: 'vida', life: { me: 0 } });
     expect(ha[0].rounds.length).toBeGreaterThan(0);
     expect(ha[0].rounds[0]).toMatchObject({ me: 1000, target: 'opp' });
     expect(hb[0].rounds[0]).toMatchObject({ opp: 1000, target: 'me' });

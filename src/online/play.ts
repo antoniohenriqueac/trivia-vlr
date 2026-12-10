@@ -291,7 +291,7 @@ export interface SemanalRanking {
   semana: string;
   fechada: boolean;
   jogadores: number;
-  top: { rank: number; nickname: string; raw: number }[];
+  top: { rank: number; nickname: string; raw: number; avatar?: string | null }[];
   meu: { raw: number; rank: number } | null;
 }
 export interface SemanalRevelacao {

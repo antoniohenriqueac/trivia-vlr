@@ -2603,3 +2603,6 @@ svg.rk-avatar { display: inline-block; vertical-align: middle; }
 .av-modal .av-ed-previa { top: 0; }
 .confirmar-modal.av-modal { padding-bottom: 0; }
 .av-modal .confirmar-acoes { position: sticky; bottom: 0; margin: 0 -22px; padding: 12px 22px 16px; background: linear-gradient(var(--surface), var(--surface)), var(--bg-2); border-top: 1px solid var(--line); }
+
+/* Avatar pequeno ao lado de um apelido no meio do texto ("contra X", listas). */
+.rk-avatar.rk-mini-foto { width: 20px; height: 20px; font-size: 0.65rem; vertical-align: -5px; margin: 0 5px 0 2px; }

@@ -212,11 +212,12 @@ async function drawMine(box: HTMLElement, alive: () => boolean) {
     .filter((x): x is RoomInfo => x !== null)
     .map((info) => {
       const st = mineStatus(info, acc.nickname);
-      const opp = info.players.find((n) => n !== acc.nickname);
+      const oppSeat = info.players.findIndex((n) => n !== acc.nickname);
+      const opp = oppSeat >= 0 ? info.players[oppSeat] : undefined;
       const left = info.kind === 'link' && info.expiresAt ? ` · vale por mais ${fmtLeft(info.expiresAt - Date.now())}` : '';
       return `<li><a class="live-mine${st.turn ? ' turn' : ''}${st.done ? ' done' : ''}" href="#/1x1/${esc(info.code)}">
         <span class="live-mine-emoji" aria-hidden="true">${LIVE_MODE_EMOJI[info.mode]}</span>
-        <span class="live-mine-body"><b>${esc(rotuloModo(info.mode, info.opts))}</b>${opp ? ` × ${esc(opp)}` : ''}
+        <span class="live-mine-body"><b>${esc(rotuloModo(info.mode, info.opts))}</b>${opp ? ` × ${avatarHtml(info.avatars?.[oppSeat] ?? null, opp, 'rk-mini-foto')}${esc(opp)}` : ''}
           <span class="live-mine-kind">${esc(KIND_LABEL[info.kind])} · ${esc(info.code)}${left}</span></span>
         <span class="live-mine-st">${esc(st.text)}</span></a></li>`;
     });

@@ -295,6 +295,7 @@ describe('Mapas: desafio semanal', () => {
       ['Semanal1', 10000],
       ['Semanal2', 8000],
     ]);
+    expect(rk.json.top.map((t: any) => t.avatar)).toEqual([null, null]);
     expect(rk.json.meu).toEqual({ raw: 8000, rank: 2 });
     expect(rk.json.fechada).toBe(false);
 

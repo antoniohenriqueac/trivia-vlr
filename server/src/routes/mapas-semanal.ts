@@ -6,6 +6,7 @@ import { loadCalendar } from '../core/calendar';
 import { GRACE_HOURS, isDateKey, msSinceMidnightBRT, todayBRT, weekRange } from '../core/dates';
 import { SEMANAL_INICIO, idsMapas, mapasDaSemana } from '../core/mapas';
 import { insertResult, isUniqueViolation } from '../db';
+import { avatarSql } from '../ranked/store';
 
 /**
  * Desafio semanal de mapas (regras da Extrema: mapa escondido, palpite [x, y, mapa]).
@@ -140,18 +141,18 @@ export function semanalRoutes(app: Hono<Env>, deps: SemanalDeps) {
     const db = c.env.DB;
     const rows = await db
       .prepare(
-        `SELECT p.nickname, r.raw_score FROM results r JOIN players p ON p.id = r.player_id
+        `SELECT p.nickname, r.raw_score, ${avatarSql('p.id')} AS avatar FROM results r JOIN players p ON p.id = r.player_id
          WHERE r.mode = ? AND r.date = ? ORDER BY r.raw_score DESC, r.created_at ASC LIMIT 50`,
       )
       .bind(MODO_SEMANAL, semana)
-      .all<{ nickname: string; raw_score: number }>();
+      .all<{ nickname: string; raw_score: number; avatar: string | null }>();
     const m = await meu(db, c.get('player') as Player, semana);
     c.header('Cache-Control', 'private, no-store'); // depende de quem pede (o token)
     return c.json({
       semana,
       fechada: sit === 'fechada',
       jogadores: await contar(db, semana),
-      top: (rows.results ?? []).map((r, i) => ({ rank: i + 1, nickname: r.nickname, raw: r.raw_score })),
+      top: (rows.results ?? []).map((r, i) => ({ rank: i + 1, nickname: r.nickname, raw: r.raw_score, avatar: r.avatar ?? null })),
       meu: m ? { raw: m.raw_score, rank: await posicao(db, semana, m.raw_score, m.created_at) } : null,
     });
   });

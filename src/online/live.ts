@@ -105,6 +105,8 @@ export interface RoomInfo {
   opts?: OpcoesSala;
   phase: Phase;
   players: string[];
+  /** Foto de cada assento (null = o boneco sorteado pelo apelido). */
+  avatars?: (string | null)[];
   /** Partida do ranked (criada pela fila). */
   ranked?: boolean;
   /** Só por link: quem já jogou, quem ganhou e o prazo (null depois do resultado). */

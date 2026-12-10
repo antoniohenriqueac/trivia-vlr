@@ -226,6 +226,8 @@ export interface RankedHistoryMatch {
   matchId: string;
   at: number;
   opponent: string;
+  /** Foto do adversário (null = o boneco sorteado pelo apelido). */
+  opponentAvatar?: string | null;
   outcome: RankedOutcome;
   /** Pontos da semana que a partida valeu (0 = colocação ou não pontuou). */
   points: number;
@@ -317,7 +319,7 @@ export interface RankedProfile {
   record: { games: number; wins: number; losses: number; draws: number };
   form: RankedOutcome[];
   streak: { current: number; best: number };
-  matches: { at: number; opponent: string; outcome: RankedOutcome }[];
+  matches: { at: number; opponent: string; opponentAvatar?: string | null; outcome: RankedOutcome }[];
   /** Ausente em servidor antigo. */
   badges?: RankedBadges;
 }

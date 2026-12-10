@@ -128,6 +128,7 @@ export function partidaCompleta(r: RankedHistoryRow) {
     matchId: r.matchId,
     at: r.at,
     opponent: r.opponent,
+    opponentAvatar: r.opponentAvatar ?? null,
     outcome: r.outcome,
     points: r.points,
     reason: r.reason,
@@ -162,6 +163,7 @@ export function partidaDoHistorico(r: RankedHistoryRow) {
     matchId: r.matchId,
     at: r.at,
     opponent: r.opponent,
+    opponentAvatar: r.opponentAvatar ?? null,
     outcome: r.outcome,
     points: r.points,
     reason: r.reason,
@@ -414,7 +416,7 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       record: { games: rp.games, wins: rp.wins, losses: rp.losses, draws: rp.draws },
       form: formaRecente(resultados),
       streak: sequencias(resultados),
-      matches: partidas.map((m) => ({ at: m.at, opponent: m.opponent, outcome: m.outcome })),
+      matches: partidas.map((m) => ({ at: m.at, opponent: m.opponent, opponentAvatar: m.opponentAvatar ?? null, outcome: m.outcome })),
       badges: selos,
     });
   });

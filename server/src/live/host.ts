@@ -251,6 +251,7 @@ export class RoomHost {
         ...(s.opts ? { opts: s.opts } : {}),
         phase: s.phase,
         players: s.seats.map((p) => p.nickname),
+        avatars: s.seats.map((p, i) => p.avatar ?? s.avatars?.[i] ?? null),
         // Desafio por link: quem já jogou e quem ganhou (sem placar nem respostas), para a lista "Meus desafios".
         ...(isLink(s)
           ? { played: s.solo!.map((p) => p.status === 'done'), winner: s.result?.winner ?? null, expiresAt: s.phase === 'finished' ? null : linkDeadline(s) }

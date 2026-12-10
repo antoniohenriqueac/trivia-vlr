@@ -4,6 +4,7 @@ import { formatPoints } from '../game/scoring';
 import { saveStore, type Store } from '../game/storage';
 import { getAccount, onlineEnabled } from '../online/api';
 import { enviarSemanal, rankingSemanal, revelacaoSemanal, semanalInfo, semanalRodada, type SemanalInfo } from '../online/play';
+import { avatarHtml } from '../online/ranked';
 import { esc, loadingHtml, showFailure } from './html';
 import { creditosMapas, distTexto, escolhaMapaHtml, mapaDe, pistaHtml, relogioRodada, urlAsset } from './mapas';
 import { calorHtml } from './mapas-stats';
@@ -255,7 +256,7 @@ export function mountMapasSemanal(root: HTMLElement, store: Store): () => void {
       ${
         r.data.top.length
           ? `<ol class="res-list">${r.data.top
-              .map((t) => `<li${t.nickname === eu ? ' class="mp-sem-eu"' : ''}><span>${t.rank}. <b>${esc(t.nickname)}</b></span> <b>${formatPoints(t.raw)}</b></li>`)
+              .map((t) => `<li${t.nickname === eu ? ' class="mp-sem-eu"' : ''}><span>${t.rank}. ${avatarHtml(t.avatar ?? null, t.nickname, 'rk-mini-foto')}<b>${esc(t.nickname)}</b></span> <b>${formatPoints(t.raw)}</b></li>`)
               .join('')}</ol>`
           : '<p class="muted">Ninguém jogou ainda esta semana. Seja o primeiro!</p>'
       }

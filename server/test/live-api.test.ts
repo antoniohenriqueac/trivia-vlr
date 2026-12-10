@@ -92,7 +92,7 @@ describe('salas 1x1: criação, convite e ingresso', () => {
     expect(r.json.ticket.length).toBeGreaterThan(20);
 
     const info = await call('GET', `/api/live/rooms/${r.json.code.toLowerCase()}`);
-    expect(info.json).toEqual({ code: r.json.code, mode: 'top5', kind: 'live', phase: 'created', players: ['Desafiante'] });
+    expect(info.json).toEqual({ code: r.json.code, mode: 'top5', kind: 'live', phase: 'created', players: ['Desafiante'], avatars: [null] });
     expect((await call('GET', '/api/live/rooms/ZZZZZZ')).status).toBe(404);
     expect((await call('GET', '/api/live/rooms/abc')).status).toBe(404);
 
