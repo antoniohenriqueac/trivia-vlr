@@ -140,6 +140,10 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       };
     }
     const last = await lastClosedEntry(c.env.DB, player.id, week);
+    // Posição final no grupo da semana fechada (a tela da virada mostra "você ficou em X de Y").
+    const grupoPassado = last ? ordenarGrupo(await groupRows(c.env.DB, last.groupId)) : [];
+    const posPassada = grupoPassado.findIndex((r) => r.playerId === player.id) + 1;
+    const [ultima] = await rankedHistory(c.env.DB, player.id, 1);
     c.header('Cache-Control', 'no-store');
     return c.json({
       open: rankedOn(c.env),
@@ -156,7 +160,11 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       week: { from: week, endsAt: fimDaSemana(week), minGamesToPromote: MIN_PARTIDAS_SUBIR },
       entry: entry ? { points: entry.points, games: entry.games, wins: entry.wins } : null,
       group,
-      last: last ? { week: last.week, league: last.league, result: last.result, newLeague: last.newLeague } : null,
+      last: last
+        ? { week: last.week, league: last.league, result: last.result, newLeague: last.newLeague, position: posPassada || null, size: grupoPassado.length, points: last.points }
+        : null,
+      /** A partida mais recente (a tela de fim de partida mostra os pontos que ela valeu). */
+      lastMatch: ultima ? { at: ultima.at, opponent: ultima.opponent, outcome: ultima.outcome, points: ultima.points } : null,
     });
   });
 

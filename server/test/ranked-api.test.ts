@@ -5,7 +5,7 @@ import { COUNTDOWN_MS, RANKED_JOIN_MS } from '../src/live/engine';
 import { localDoItem, type DueloGame } from '../src/live/modes/duelo';
 import { QueueHost, type QueuePlayer } from '../src/ranked/queue';
 import { createRankedRoom } from '../src/ranked/queue-do';
-import { rankedPlayer, recentSeen } from '../src/ranked/store';
+import { closeRankedWeek, ensureEntry, rankedPlayer, recentSeen } from '../src/ranked/store';
 import { createTestDb } from './d1-sqlite';
 import { fakeRooms } from './live-fakes';
 
@@ -201,11 +201,11 @@ describe('fila e partida ranked', () => {
     expect((await call('GET', '/api/ranked/me', { token: p.token })).json.hasLogin).toBe(true);
   });
 
-  it('novato: situação inicial (colocação 0/10, sem liga, sem grupo)', async () => {
+  it('novato: situação inicial (colocação 0/3, sem liga, sem grupo)', async () => {
     const p = await vinculado('Ana Clara', '111111');
     const me = await call('GET', '/api/ranked/me', { token: p.token });
     expect((await call('GET', '/api/ranked/status')).json).toEqual({ open: true });
-    expect(me.json).toMatchObject({ open: true, league: null, placement: { played: 0, total: 10, done: false }, entry: null, group: null, last: null });
+    expect(me.json).toMatchObject({ open: true, league: null, placement: { played: 0, total: 3, done: false }, entry: null, group: null, last: null });
     expect(me.json.leagues).toHaveLength(9);
     expect(me.json.week).toMatchObject({ from: '2026-11-30', endsAt: Date.parse('2026-12-07T03:00:00Z') });
   });
@@ -265,6 +265,8 @@ describe('fila e partida ranked', () => {
       record: { games: 1, wins: 1 },
       form: ['win'],
       streak: { current: 1, best: 1 },
+      lastMatch: { opponent: 'Beto Vlr', outcome: 'win', points: 25 },
+      last: null,
     });
     expect((await call('GET', '/api/ranked/me', { token: b.token })).json).toMatchObject({ form: ['loss'], streak: { current: 0, best: 0 } });
 
@@ -282,6 +284,24 @@ describe('fila e partida ranked', () => {
     expect(ha[0].rounds[0].damage).toBe(hb[0].rounds[0].damage);
     // Nada de gabarito nem palpites crus na resposta.
     expect(JSON.stringify(ha)).not.toMatch(/palpites|itens/);
+  });
+
+  it('depois da virada, /me traz o resultado da semana passada com a posição final no grupo', async () => {
+    const a = await newPlayer('Ana Clara');
+    const b = await newPlayer('Beto Vlr');
+    for (const p of [a, b]) db.raw.prepare('INSERT INTO ranked_players (player_id, rating, games, league, placed_at, updated_at) VALUES (?, 1000, 10, 2, 1, 1)').run(p.playerId);
+    const semana = '2026-11-30';
+    await ensureEntry(db.db, semana, a.playerId, 2);
+    await ensureEntry(db.db, semana, b.playerId, 2);
+    db.raw.prepare('UPDATE ranked_entries SET points = 60, games = 5, wins = 3 WHERE player_id = ?').run(a.playerId);
+    db.raw.prepare('UPDATE ranked_entries SET points = 20, games = 5, wins = 1 WHERE player_id = ?').run(b.playerId);
+    clock = Date.parse('2026-12-07T12:00:00Z'); // segunda seguinte
+    await closeRankedWeek(db.db, semana, clock);
+    const ma = (await call('GET', '/api/ranked/me', { token: a.token })).json;
+    expect(ma.week.from).toBe('2026-12-07');
+    expect(ma).toMatchObject({ league: 3, last: { week: semana, league: 2, result: 'subiu', newLeague: 3, position: 1, size: 2, points: 60 }, lastMatch: null });
+    const mb = (await call('GET', '/api/ranked/me', { token: b.token })).json;
+    expect(mb.last).toMatchObject({ result: 'ficou', newLeague: 2, position: 2, size: 2, points: 20 });
   });
 
   it('quem não aparece na sala em 30 s perde; se ninguém aparece, ninguém ganha', async () => {

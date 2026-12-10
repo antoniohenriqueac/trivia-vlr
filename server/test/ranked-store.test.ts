@@ -4,7 +4,7 @@ import { duelStandings, insertLiveResults, insertPlayer } from '../src/db';
 import { applyRankedMatch, closePendingRankedWeeks, closeRankedWeek, ensureEntry, entryOf, groupRows, rankedHistory, rankedOutcomes, rankedPlayer, recentSeen } from '../src/ranked/store';
 import { createTestDb } from './d1-sqlite';
 
-/** Rating, md10, pontos da semana, grupos e virada — no SQLite de verdade, com as migrations reais. */
+/** Rating, md3, pontos da semana, grupos e virada — no SQLite de verdade, com as migrations reais. */
 
 const WEEK = '2026-11-30';
 const T = Date.parse('2026-12-02T15:00:00Z'); // quarta da semana WEEK
@@ -20,7 +20,7 @@ async function jogador(id: string) {
   await insertPlayer(t.db, { id, nickname: id, key: id, tokenHash: `h-${id}`, now: T });
   return id;
 }
-/** Dá uma liga a um jogador sem jogar a md10. */
+/** Dá uma liga a um jogador sem jogar a md3. */
 const colocar = (id: string, league: number, rating = 1000, placedAt = T - 30 * 86_400_000) =>
   t.raw.prepare('INSERT INTO ranked_players (player_id, rating, games, league, placed_at, updated_at) VALUES (?, ?, 10, ?, ?, ?)').run(id, rating, league, placedAt, T);
 const partida = (a: string, b: string, winner: number | null, now = T, items: string[] = []) =>
@@ -38,22 +38,29 @@ describe('fim de partida ranked', () => {
     expect(await rankedPlayer(t.db, a)).toMatchObject({ rating: 1020, games: 1 });
   });
 
-  it('md10: sem liga nem pontos até a 10ª partida; depois a liga sai do rating', async () => {
+  it('md3: sem liga nem pontos até a 3ª partida; depois a liga sai do rating (Ferro a Ouro)', async () => {
     const a = await jogador('a');
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 3; i++) {
       const adv = await jogador(`adv${i}`);
       expect((await rankedPlayer(t.db, a)).league).toBeNull();
       await partida(a, adv, 0);
     }
     const p = await rankedPlayer(t.db, a);
-    expect(p.games).toBe(10);
-    expect(p.rating).toBeGreaterThanOrEqual(1100);
-    expect(p.league).toBe(p.rating >= 1200 ? 4 : 3);
+    expect(p.games).toBe(3);
+    expect(p.rating).toBeGreaterThanOrEqual(1040);
+    expect(p.league).toBe(3); // 3 vitórias: Ouro, o teto da colocação
     expect(await entryOf(t.db, WEEK, a)).toBeNull();
-    // Quem só perdeu cai no Ferro.
-    const z = await jogador('z');
-    for (let i = 0; i < 10; i++) await partida(z, `adv${i}`, 1);
-    expect((await rankedPlayer(t.db, z)).league).toBe(0);
+    // 2 vitórias: Prata; 1: Bronze; nenhuma: Ferro (cada um contra adversários novos).
+    const ligas: (number | null)[] = [];
+    for (const vitorias of [2, 1, 0]) {
+      const z = await jogador(`z${vitorias}`);
+      for (let i = 0; i < 3; i++) await partida(z, await jogador(`z${vitorias}adv${i}`), i < vitorias ? 0 : 1);
+      ligas.push((await rankedPlayer(t.db, z)).league);
+    }
+    expect(ligas).toEqual([2, 1, 0]);
+    // A 4ª partida já vale pontos da semana.
+    await partida(a, await jogador('outro'), 0);
+    expect(await entryOf(t.db, WEEK, a)).toMatchObject({ league: 3, points: 25 });
   });
 
   it('com liga: entra num grupo da semana e pontua (+25, bônus por liga acima, −10 com piso 0)', async () => {

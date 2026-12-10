@@ -48,6 +48,8 @@ import { nomeExibido, type Ponto, type RodadaRevelada } from '../game/mapas';
 import { answersTable, copyLinkRow, esc, shareOrCopy, tierBadge, wireCopyLink } from './html';
 import { bandeira, linhaHtml, resumoJogador } from './jogador';
 import { nickForm, wireNickForm } from './ranking';
+import { getRankedMe, type RankedMe } from '../online/ranked';
+import { montarSubida } from './ranked-fx';
 
 /**
  * Telas do 1x1 (ao vivo e por link):
@@ -287,6 +289,11 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
   /** Duelo de Mapas: a tela mora em ./duelo (criada depois de `mainEl`). */
   let duelo: ReturnType<typeof criarDuelo>;
   let lastSync = 0;
+  /** Competitivo: a situação do jogador depois da partida (grupo e pontos), buscada uma vez ao acabar. */
+  let fimRanked: RankedMe | 'erro' | null = null;
+  let fimBuscando = false;
+  let fimAnimado = false;
+  let pararSubida: () => void = () => {};
 
   main.innerHTML = `<section class="card live" aria-live="polite">
     <div class="live-top">
@@ -489,8 +496,10 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     lastKey = key;
     const keep = mainEl.querySelector<HTMLInputElement>('input[data-keep]');
     const kept = keep ? { id: keep.dataset.keep, value: keep.value, focused: document.activeElement === keep } : null;
+    pararSubida();
     mainEl.innerHTML = mainHtml();
     wireMain();
+    fimDoRanked();
     const again = kept && mainEl.querySelector<HTMLInputElement>(`input[data-keep="${kept.id}"]`);
     if (again && kept) {
       again.value = kept.value;
@@ -1177,8 +1186,8 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     const wantOpp = s.rematch.includes(oSeat);
     const oppGone = !s.players[oSeat]?.connected;
     const rematch = s.ranked
-      ? `<a class="btn primary big" href="#/ranked">Voltar ao competitivo</a>
-         <p class="fine">O resultado já entrou na sua liga. Lá você busca a próxima partida.</p>`
+      ? `<a class="btn primary big" href="#/ranked">Jogar de novo</a>
+         <p class="fine">O resultado já entrou na sua liga. No competitivo você busca a próxima partida.</p>`
       : s.link
       ? `<button class="btn primary big" data-act="rematch">Revanche ⏳</button>
          <p class="fine">Vira um desafio novo para os dois — cada um joga quando puder.</p>`
@@ -1197,6 +1206,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       <h1 class="duel-headline">${esc(headline)}</h1>
       <p class="lead">${esc(reasonText(res.reason, s.mode, winnerName, loserName))}</p>
       <div class="duel-score">${side(meSeat)}<span class="duel-x" aria-hidden="true">×</span>${side(oSeat)}</div>
+      ${s.ranked ? '<div data-rk-fim></div>' : ''}
       <div class="live-rematch">${rematch}</div>
       <div class="share">
         <pre class="share-text" aria-label="Texto para compartilhar">${esc(shareText)}</pre>
@@ -1206,6 +1216,41 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       <div class="hero-actions">${s.ranked ? '' : '<a class="btn" href="#/1x1">Novo desafio</a><a class="btn" href="#/ranking/1x1">Ranking 1x1</a>'}<a class="btn" href="#/">Jogos</a></div>
       ${revealHtml()}
     </div>`;
+  }
+
+  /**
+   * Competitivo, partida acabada: mostra o grupo da semana com a posição mudando. O servidor grava o
+   * resultado logo depois de avisar o fim, então a busca insiste um pouco até a partida aparecer.
+   */
+  function fimDoRanked() {
+    const s = v!;
+    const el = mainEl.querySelector<HTMLElement>('[data-rk-fim]');
+    if (!el || !s.ranked || s.phase !== 'finished' || !s.result) return;
+    if (fimRanked === 'erro') return;
+    if (fimRanked) {
+      pararSubida = montarSubida(el, fimRanked, !fimAnimado);
+      fimAnimado = true;
+      return;
+    }
+    el.innerHTML = '<p class="rkf-espera">Atualizando a sua liga…</p>';
+    if (fimBuscando) return;
+    fimBuscando = true;
+    const fim = s.result.endedAt;
+    const buscar = async (tentativa: number) => {
+      const r = await getRankedMe();
+      if (!alive) return;
+      const chegou = r.ok && !!r.data.lastMatch && r.data.lastMatch.at >= fim;
+      if (!chegou && tentativa < 5) return void window.setTimeout(() => void buscar(tentativa + 1), 1200);
+      fimRanked = chegou && r.ok ? r.data : 'erro';
+      const alvo = mainEl.querySelector<HTMLElement>('[data-rk-fim]');
+      if (!alvo) return;
+      if (fimRanked === 'erro') alvo.innerHTML = '';
+      else {
+        pararSubida = montarSubida(alvo, fimRanked, true);
+        fimAnimado = true;
+      }
+    };
+    void buscar(0);
   }
 
   function scoreShort(seat: number): string {
@@ -1417,6 +1462,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
   return () => {
     alive = false;
     window.clearInterval(timer);
+    pararSubida();
     duelo.destroy();
     conn?.close();
   };
