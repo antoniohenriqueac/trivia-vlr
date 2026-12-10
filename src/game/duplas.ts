@@ -1,0 +1,59 @@
+import type { PalpiteRede, RodadaPublica, RodadaRevelada } from './mapas';
+
+/**
+ * Duplas (2v2 do Duelo de Mapas): duas duplas, cada uma com UMA vida. Os quatro veem o mesmo lugar
+ * e palpitam; de cada dupla vale o MELHOR palpite. A dupla que ficou atrás perde vida: diferença
+ * de pontos × multiplicador, como no duelo. Quando uma dupla inteira já palpitou, a outra tem só
+ * APRESSA_MS. Quem cai ou desiste deixa o parceiro jogando sozinho pela dupla.
+ *
+ * Assentos 0 e 1 = dupla A (0); assentos 2 e 3 = dupla B (1). Aqui só tipos do que o servidor mostra.
+ */
+
+export const duplaDe = (seat: number) => (seat < 2 ? 0 : 1);
+export const parceiroDe = (seat: number) => seat ^ 1;
+
+export interface DuplasAtual extends RodadaPublica {
+  zoom: number;
+  oculto: boolean;
+  /** Quem já palpitou (por assento). */
+  palpitou: boolean[];
+  /** O palpite que o parceiro já mandou nesta rodada (para a dupla combinar); null se ainda não. */
+  parceiro: PalpiteRede;
+}
+
+/** O palpite de um assento numa rodada fechada. */
+export type DuplasPalpite = Pick<RodadaRevelada, 'palpite' | 'dist' | 'pontos' | 'mapaErrado'>;
+
+export interface DuplasRodada extends Omit<RodadaRevelada, 'palpite' | 'dist' | 'pontos' | 'mapaErrado'> {
+  zoom: number;
+  oculto: boolean;
+  /** Um por assento. */
+  palpites: DuplasPalpite[];
+  /** Assento do melhor palpite de cada dupla. */
+  melhor: [number, number];
+  /** Pontos de cada dupla na rodada (os do melhor palpite). */
+  pontos: [number, number];
+  /** Dupla que levou o dano (null = empate na rodada). */
+  alvo: number | null;
+  dano: number;
+  mult: number;
+}
+
+export interface DuplasView {
+  total: number;
+  round: number;
+  roundStart: number;
+  roundEnd: number;
+  revealUntil: number | null;
+  vidaMax: number;
+  /** Vida de cada dupla. */
+  vida: [number, number];
+  sequencia: [number, number];
+  /** Multiplicador se cada dupla vencer a rodada em jogo (ou a próxima, com a rodada fechada). */
+  mult: [number, number];
+  sal: string;
+  /** Assentos fora da partida (caíram ou desistiram). */
+  fora: number[];
+  atual: DuplasAtual | null;
+  rodadas: DuplasRodada[];
+}

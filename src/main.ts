@@ -59,6 +59,7 @@ import { mountRankedLigas } from './ui/ranked-ligas';
 import { iniciarBarraAmigos, setEstadoPresenca } from './ui/amigos-barra';
 import { mountRankedPartida } from './ui/ranked-partida';
 import { mountAssistir } from './ui/assistir';
+import { mountDuplasNova, mountDuplasRoom } from './ui/duplas';
 import { mountRankedPerfil } from './ui/ranked-perfil';
 import { mountRanked } from './ui/ranked';
 import {
@@ -1151,7 +1152,7 @@ function route() {
   document.body.classList.toggle('overlay', isOverlay);
   // Presença para os amigos: numa sala 1x1 (inclusive do competitivo), "em partida".
   // (em partida de Duelo de Mapas, a própria tela do 1x1 avisa a sala, para os amigos assistirem)
-  if (!(a === '1x1' && !!b && b !== 'novo')) setEstadoPresenca('online');
+  if (!((a === '1x1' && !!b && b !== 'novo') || (a === 'duplas' && !!b))) setEstadoPresenca('online');
   else setEstadoPresenca('partida');
   document.documentElement.classList.toggle('overlay', isOverlay);
   const nav = document.querySelector<HTMLElement>('.nav')!;
@@ -1198,6 +1199,12 @@ function route() {
   } else if (a === 'ranked' && b === 'partida' && c && (!d || d === 'replay') && !parts[4]) {
     setTitle('Partida do competitivo');
     cleanup = mountRankedPartida(main, c, d === 'replay');
+  } else if (a === 'duplas' && !b) {
+    setTitle('Duplas (2v2)');
+    cleanup = mountDuplasNova(main);
+  } else if (a === 'duplas' && b && !c) {
+    setTitle(`Sala ${b.toUpperCase()} · Duplas`);
+    cleanup = mountDuplasRoom(main, b);
   } else if (a === 'assistir' && /^[A-Za-z0-9]{6}$/.test(b ?? '') && !c) {
     setTitle('Assistir partida');
     cleanup = mountAssistir(main, b!.toUpperCase());
