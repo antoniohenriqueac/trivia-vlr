@@ -2550,3 +2550,11 @@ svg.rk-avatar { display: inline-block; vertical-align: middle; }
 @container (max-width: 520px) {
   .live-lobby .live-modes { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Conta em abas: as partes que antes vinham recolhidas ("Trocar a senha", "Com a chave de outra conta"…) ficam abertas. */
+.conta-sub { margin-top: 18px; }
+.conta-sub h3 { margin: 0 0 8px; font-size: 0.95rem; color: var(--text); }
+.conta-sub .conta-form { margin-top: 0; }
+.conta-form label.conta-check { display: flex; align-items: flex-start; gap: 8px; font-weight: 500; color: var(--muted); }
+.conta-form label.conta-check input { margin-top: 3px; flex: none; }
+[data-formas] .feedback:empty { display: none; }

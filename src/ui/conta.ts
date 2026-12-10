@@ -85,8 +85,8 @@ function senhaLoginHtml(juntar: string | null): string {
         <input name="password" type="password" autocomplete="current-password" required /></label>
       ${
         juntar
-          ? `<label class="conta-check"><input name="merge" type="checkbox" /> Levar o histórico de <b>${esc(juntar)}</b> para a conta em que vou entrar
-              (não dá para desfazer; o apelido ${esc(juntar)} deixa de existir)</label>`
+          ? `<label class="conta-check"><input name="merge" type="checkbox" /><span>Levar o histórico de <b>${esc(juntar)}</b> para a conta em que vou entrar
+              (não dá para desfazer; o apelido ${esc(juntar)} deixa de existir)</span></label>`
           : ''
       }
       <button class="btn primary" type="submit">Entrar</button>
@@ -485,14 +485,14 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
       <div class="conta-painel" data-painel="trocar">
       <div class="conta-bloco">
         <h2>Entrar em outra conta</h2>
-        <details class="conta-outra">
-          <summary>Com usuário e senha</summary>
+        <div class="conta-sub">
+          <h3>Com usuário e senha</h3>
           ${senhaLoginHtml(acc.nickname)}
-        </details>
-        <details class="conta-outra">
-          <summary>Com a chave de outra conta</summary>
+        </div>
+        <div class="conta-sub">
+          <h3>Com a chave de outra conta</h3>
           ${entrarComChaveHtml()}
-        </details>
+        </div>
       </div>
 
       <div class="conta-bloco">
@@ -643,8 +643,8 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
       </ul>
       <p class="feedback" role="status" data-oauth-msg></p>
 
-      <details class="conta-outra" ${info.hasPassword ? '' : 'open'}>
-        <summary>${info.hasPassword ? 'Trocar a senha' : 'Definir uma senha'}</summary>
+      <div class="conta-sub">
+        <h3>${info.hasPassword ? 'Trocar a senha' : 'Definir uma senha'}</h3>
         <form class="conta-form" data-senha-form>
           <input type="text" name="username" value="${esc(info.nickname)}" autocomplete="username" hidden />
           ${pedeAtual}
@@ -656,10 +656,10 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
           }</p>
           <p class="feedback" role="status" data-senha-msg></p>
         </form>
-      </details>
+      </div>
 
-      <details class="conta-outra">
-        <summary>${info.email ? `E-mail: ${esc(info.email)}` : 'Adicionar e-mail'}</summary>
+      <div class="conta-sub">
+        <h3>${info.email ? `E-mail: ${esc(info.email)}` : 'Adicionar e-mail'}</h3>
         <form class="conta-form" data-email-form>
           <label>E-mail <small>(serve para entrar no lugar do apelido; deixe vazio para tirar)</small>
             <input name="email" type="email" maxlength="254" value="${esc(info.email ?? '')}" autocomplete="email" autocapitalize="off" spellcheck="false" /></label>
@@ -669,7 +669,7 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
             vinculado ou com a chave de acesso e defina outra.</p>
           <p class="feedback" role="status" data-email-msg></p>
         </form>
-      </details>`;
+      </div>`;
 
     wireOAuth();
     olhos(el);
