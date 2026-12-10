@@ -10,6 +10,7 @@ import {
   ZOOM_DETALHE,
   baseDuelo,
   danoDuelo,
+  lerOpcoesDuelo,
   vencedorDuelo,
   multDuelo,
   type DueloRodada,
@@ -112,17 +113,18 @@ export function publicaDoItem(it: DueloItem, sal: string) {
 export const detDoItem = (it: Pick<DueloItem, 'det'>): { det?: [number, number] } => (it.det ? { det: [it.det.fx, it.det.fy] } : {});
 
 /**
- * Sorteio da partida: fotos e callouts misturados, mapas diferentes enquanto houver, fora das
+ * Sorteio da partida: fotos e callouts misturados (ou só um dos dois, se a sala pediu), mapas diferentes enquanto houver, fora das
  * diárias de mapas e de `evitar` (chaves de `chaveItem`: o que os dois viram em partidas recentes).
  * O mesmo lugar não aparece duas vezes (como foto e como callout) na mesma partida.
  */
-export function dueloItens(seed: string, now: number, cal: Parameters<typeof fotosDasDiarias>[1], evitar: string[] = [], horizonDays = 1): DueloItem[] {
+export function dueloItens(seed: string, now: number, cal: Parameters<typeof fotosDasDiarias>[1], evitar: string[] = [], horizonDays = 1, so?: 'foto' | 'nome'): DueloItem[] {
   const fora = [...fotosDasDiarias(todayBRT(new Date(now)), cal, horizonDays).map((id) => `f:${id}`), ...evitar];
   const rand = prng(hashString(`duelo|${seed}`));
   // Como as câmeras, valem os detalhes marcados antes de o dia começar.
   const detalhes = detalhesAte(inicioDoDiaBRT(todayBRT(new Date(now))));
   // O sorteio trabalha com ids únicos ("f:"/"c:"); o id de verdade volta no item.
-  const pool: Local[] = [...dadosMapas.fotos.map((l) => ({ ...l, id: `f:${l.id}` })), ...dadosMapas.callouts.map((l) => ({ ...l, id: `c:${l.id}` }))];
+  // `so`: a sala pediu só fotos ou só callouts.
+  const pool: Local[] = [...(so === 'nome' ? [] : dadosMapas.fotos.map((l) => ({ ...l, id: `f:${l.id}` }))), ...(so === 'foto' ? [] : dadosMapas.callouts.map((l) => ({ ...l, id: `c:${l.id}` })))];
   const vistos = new Set<string>();
   const locais = rodadasAleatorias(pool, MAX_RODADAS * 2, fora, rand)
     .filter((l) => {
@@ -180,10 +182,11 @@ export const dueloRules: LiveRules<DueloGame> = {
   mode: 'duelo',
   maxMs: MAX_RODADAS * (RODADA_DUELO_MS + LATE_GRACE_MS + REVELA_DUELO_MS) + 10_000,
 
-  create({ seed, startsAt, seats, cal, pickAt, horizonDays, evitar }) {
+  create({ seed, startsAt, seats, cal, pickAt, horizonDays, evitar, opts }) {
+    const o = lerOpcoesDuelo(opts);
     return {
       sal: hashString(`duelo-sal|${seed}`).toString(36),
-      itens: dueloItens(seed, pickAt ?? startsAt, cal, evitar, horizonDays),
+      itens: dueloItens(seed, pickAt ?? startsAt, cal, evitar, horizonDays, o && o !== 'erro' ? o.tipo : undefined),
       startsAt,
       round: 0,
       roundStart: startsAt,

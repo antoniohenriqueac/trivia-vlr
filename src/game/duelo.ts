@@ -1,4 +1,4 @@
-import type { PalpiteRede, RodadaPublica, RodadaRevelada } from './mapas';
+import { lerOpcoesMapas1x1, type OpcoesMapas1x1, type PalpiteRede, type RodadaPublica, type RodadaRevelada } from './mapas';
 
 /**
  * Duelo de Mapas (a regra do modo ranked): os dois veem o MESMO lugar ao mesmo tempo e
@@ -135,3 +135,34 @@ export interface DueloView {
 }
 
 export type PalpiteDuelo = PalpiteRede;
+
+/**
+ * Opção da sala de Duelo (só entre amigos; a fila do competitivo é sempre misturada):
+ * só fotos ou só nomes de callout. Sem opção, fotos e callouts misturados.
+ */
+export interface OpcoesDuelo {
+  tipo: 'foto' | 'nome';
+}
+
+/** Lê a opção vinda da rede: undefined/null = misturado; 'erro' = inválida. */
+export function lerOpcoesDuelo(raw: unknown): OpcoesDuelo | null | 'erro' {
+  if (raw === undefined || raw === null) return null;
+  const t = (raw as { tipo?: unknown }).tipo;
+  return typeof raw === 'object' && (t === 'foto' || t === 'nome') ? { tipo: t } : 'erro';
+}
+
+export const ESCOLHAS_DUELO: { tipo: 'misto' | 'foto' | 'nome'; nome: string; desc: string }[] = [
+  { tipo: 'misto', nome: '🔀 Misturado', desc: 'fotos e callouts, como no competitivo' },
+  { tipo: 'foto', nome: '📷 Só fotos', desc: 'de onde a foto foi tirada?' },
+  { tipo: 'nome', nome: '🏷️ Só callouts', desc: 'onde fica o lugar com esse nome?' },
+];
+
+export const nomeOpcoesDuelo = (o: OpcoesDuelo | null | undefined) => (!o ? '' : o.tipo === 'nome' ? 'Só callouts' : 'Só fotos');
+
+/** Opções de uma sala, conforme o modo: o Mapas e o Duelo têm; os outros, não. */
+export type OpcoesSala = OpcoesMapas1x1 | OpcoesDuelo;
+export function lerOpcoesSala(mode: unknown, raw: unknown): OpcoesSala | null | 'erro' {
+  return mode === 'mapas' ? lerOpcoesMapas1x1(raw) : mode === 'duelo' ? lerOpcoesDuelo(raw) : null;
+}
+export const opcoesMapas = (o: OpcoesSala | null | undefined): OpcoesMapas1x1 | null => (o && 'variante' in o ? o : null);
+export const opcoesDuelo = (o: OpcoesSala | null | undefined): OpcoesDuelo | null => (o && 'tipo' in o ? o : null);

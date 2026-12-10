@@ -4,7 +4,7 @@ import { insertLiveResults } from '../db';
 import { applyRankedMatch } from '../ranked/store';
 import { applyDuplasMatch } from '../ranked/duplas-store';
 import { chaveItem, type DueloItem } from './modes/duelo';
-import { lerOpcoesMapas1x1 } from '../../../src/game/mapas';
+import { lerOpcoesSala } from '../../../src/game/duelo';
 import { loadCalendar } from '../core/calendar';
 import {
   LIVE_ONLY_MODES,
@@ -210,8 +210,8 @@ export class RoomHost {
       const kind = body.kind ?? 'live';
       if (!isRoomKind(kind)) return json({ error: 'pedido inválido' }, 400);
       if (kind === 'link' && LIVE_ONLY_MODES.includes(body.mode)) return json({ error: 'esse modo só existe ao vivo' }, 400);
-      // Opções da sala: só o Mapas tem (fotos ou callouts, e o nível).
-      const opts = body.mode === 'mapas' ? lerOpcoesMapas1x1(body.opts) : null;
+      // Opções da sala: o Mapas (fotos ou callouts, e o nível) e o Duelo (só fotos ou só callouts).
+      const opts = lerOpcoesSala(body.mode, body.opts);
       if (opts === 'erro') return json({ error: 'opções inválidas' }, 400);
       const existing = await this.room();
       if (existing && !isExpired(existing, now)) return json({ error: 'código em uso' }, 409);

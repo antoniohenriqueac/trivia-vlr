@@ -4,6 +4,7 @@ import { REGRAS_DUELO, nomeExibido, type PalpiteRede, type Ponto } from '../game
 import { formatPoints } from '../game/scoring';
 import { esc } from './html';
 import { MAPAS, mapaDe, pistaHtml, pistaInteira, urlAsset } from './mapas';
+import { alternarSom, musica, pararMusica, somLigado, tocar } from './som';
 import { minimapaHtml, montarMinimapa, type Marca, type Minimapa } from './minimapa';
 
 /**
@@ -66,9 +67,122 @@ export function criarDuelo(h: DueloHost) {
   let enviando = false;
   let mm: Minimapa | null = null;
   let lastSync = 0;
+  /** Vida de cada um antes do golpe da rodada (a barra desce a partir daqui). */
+  let vidaAntes: { me: number; opp: number } | null = null;
+  /** Rodada cujo golpe já foi animado, e o último número da contagem mostrado. */
+  let fxRodada = -1;
+  let cdMostrado = '';
+  /** Rodada em que o alarme de "o oponente já palpitou" tocou. */
+  let pressaRodada = -1;
+  let fx: HTMLElement | null = null;
+  let cd: HTMLElement | null = null;
+  let timers: number[] = [];
+  let raf = 0;
+  const semAnimacao = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const depois = (ms: number, f: () => void) => timers.push(window.setTimeout(f, ms));
+  function pararFx() {
+    timers.forEach((t) => window.clearTimeout(t));
+    timers = [];
+    cancelAnimationFrame(raf);
+    fx?.remove();
+    fx = null;
+  }
+
+  /** Número grande no meio da tela, por cima do jogo: chega de longe, cresce e some ("3", "2", "1", "GO!"). */
+  function contagem(txt: string) {
+    if (txt === cdMostrado) return;
+    cdMostrado = txt;
+    if (txt) tocar(/^\d$/.test(txt) ? 'conta' : 'go');
+    if (!txt || semAnimacao()) return;
+    if (!cd) {
+      cd = document.createElement('div');
+      cd.className = 'du-cd';
+      cd.setAttribute('aria-hidden', 'true');
+      document.body.append(cd);
+    }
+    // No meio da tela do jogo (a barra de amigos ao lado não conta).
+    const q = h.root.getBoundingClientRect();
+    cd.style.left = `${q.left}px`;
+    cd.style.width = `${q.width}px`;
+    cd.textContent = txt;
+    cd.classList.toggle('du-cd-vai', !/^\d$/.test(txt));
+    cd.classList.remove('du-cd-on');
+    void cd.offsetWidth; // recomeça a animação
+    cd.classList.add('du-cd-on');
+  }
+
+  /**
+   * O golpe da rodada: os pontos dos dois aparecem grandes no meio da tela, viram o dano, o dano voa
+   * até a vida de quem perdeu, o placar treme e a barra desce com o número contando.
+   */
+  function animarGolpe(g: DueloView, r: DueloRodada) {
+    pararFx();
+    if (semAnimacao()) return;
+    const alvoEl = r.alvo ? h.root.querySelector<HTMLElement>(`.du-vida.${r.alvo === 'me' ? 'du-me' : 'du-opp'}`) : null;
+    const final = r.alvo ? g.vida[r.alvo] : 0;
+    const inicial = r.alvo ? Math.min(g.vidaMax, vidaAntes ? vidaAntes[r.alvo] : final + r.dano) : 0;
+    const barra = alvoEl?.querySelector<HTMLElement>('.du-vida-barra span') ?? null;
+    const num = alvoEl?.querySelector<HTMLElement>('.du-vida-num > span') ?? null;
+    if (alvoEl && barra && num && inicial > final) {
+      // Segura a vida no valor de antes até o golpe chegar.
+      alvoEl.classList.remove('du-golpe');
+      alvoEl.classList.add('du-fx-espera');
+      barra.style.transition = 'none';
+      barra.style.width = `${pct(inicial, g.vidaMax)}%`;
+      num.textContent = formatPoints(inicial);
+    }
+    fx = document.createElement('div');
+    fx.className = 'du-fx';
+    fx.setAttribute('aria-hidden', 'true');
+    fx.innerHTML = `<b class="du-fx-n" data-fx="me">${formatPoints(r.pontos)}</b><span class="du-fx-x">×</span><b class="du-fx-n" data-fx="opp">${formatPoints(r.opp.pontos)}</b>`;
+    const q = h.root.getBoundingClientRect();
+    fx.style.left = `${q.left + q.width / 2}px`;
+    document.body.append(fx);
+    const caixa = fx;
+    depois(1100, () => {
+      if (!r.alvo) {
+        caixa.innerHTML = '<b class="du-fx-n du-fx-empate">Empate</b>';
+        return;
+      }
+      // Fica só o dano, do lado de quem bateu.
+      caixa.innerHTML = `<b class="du-fx-n du-fx-dano">−${formatPoints(r.dano)}${r.mult > 1 ? `<small>${fmtMult(r.mult)}</small>` : ''}</b>`;
+    });
+    depois(1900, () => {
+      const n = caixa.querySelector<HTMLElement>('.du-fx-n');
+      const destino = alvoEl?.isConnected ? alvoEl.querySelector<HTMLElement>('.du-vida-num') : null;
+      if (!n) return;
+      if (!destino) return void n.classList.add('du-fx-some');
+      const a = n.getBoundingClientRect();
+      const b = destino.getBoundingClientRect();
+      n.style.transition = 'transform 0.42s cubic-bezier(0.5, 0, 0.9, 0.4), opacity 0.42s ease-in';
+      n.style.transform = `translate(${b.left + b.width / 2 - (a.left + a.width / 2)}px, ${b.top + b.height / 2 - (a.top + a.height / 2)}px) scale(0.25)`;
+      n.style.opacity = '0.4';
+    });
+    depois(2320, () => {
+      caixa.remove();
+      if (fx === caixa) fx = null;
+      if (!alvoEl?.isConnected || !barra || !num || inicial <= final) return;
+      alvoEl.classList.remove('du-fx-espera');
+      alvoEl.classList.add('du-golpe', 'du-fx-hit');
+      // O baque do golpe; se a vida acabou, o som do fim da partida logo depois.
+      tocar('golpe');
+      if (final <= 0) depois(700, () => tocar(r.alvo === 'me' ? 'derrota' : 'vitoria'));
+      barra.style.transition = 'width 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.3s';
+      barra.style.width = `${pct(final, g.vidaMax)}%`;
+      const t0 = performance.now();
+      const passo = (t: number) => {
+        const k = Math.min(1, (t - t0) / 900);
+        num.textContent = formatPoints(Math.round(inicial + (final - inicial) * (1 - (1 - k) ** 3)));
+        if (k < 1 && num.isConnected) raf = requestAnimationFrame(passo);
+      };
+      raf = requestAnimationFrame(passo);
+    });
+  }
 
   const novaRodada = (g: DueloView) => {
     if (rodada === g.round) return;
+    // Rodada nova na tela (não ao reabrir a página no meio de uma): "GO!".
+    if (g.atual && g.revealUntil === null && (rodada !== -1 || g.round === 0)) contagem('GO!');
     rodada = g.round;
     palpite = null;
     mapaEscolhido = '';
@@ -93,13 +207,14 @@ export function criarDuelo(h: DueloHost) {
         <span class="du-vs" aria-hidden="true">VS</span>
         ${vidaHtml(h.oppName(), g.vida.opp, g.vidaMax, { golpe: golpe('opp'), sequencia: g.sequencia.opp, offline: h.oppOnline?.() === false, liga: h.ligaDe?.('opp'), ...st('opp') })}
       </div>
-      <p class="mp-status"><span>Rodada <b>${g.round + 1}</b></span>
+      <p class="mp-status"><span>Rodada <b>${g.round + 1}</b> <button type="button" class="du-som" data-du-som aria-pressed="${somLigado()}" title="Som e música da partida" aria-label="Som e música da partida">${somLigado() ? '🔊' : '🔇'}</button></span>
         <span class="du-mult" title="Dano = diferença de pontos (ou de distância em px, se for maior) × multiplicador. Cresce com rodadas seguidas vencidas e nas rodadas finais.">
           ${ultima ? 'Próxima rodada · se' : 'Se'} você vencer: <b>${fmtMult(g.mult.me)}</b> · se ${esc(h.oppName())} vencer: <b>${fmtMult(g.mult.opp)}</b></span></p>`;
   }
 
   function html(g: DueloView): string {
     novaRodada(g);
+    if (g.revealUntil === null && g.atual) vidaAntes = { ...g.vida };
     if (g.revealUntil !== null || !g.atual) {
       const r = g.rodadas[g.rodadas.length - 1];
       if (!r) return '<p class="muted">Carregando a rodada…</p>';
@@ -147,6 +262,12 @@ export function criarDuelo(h: DueloHost) {
   }
 
   function wire(g: DueloView) {
+    h.root.querySelector<HTMLButtonElement>('[data-du-som]')?.addEventListener('click', (e) => {
+      const b = e.currentTarget as HTMLButtonElement;
+      const on = alternarSom();
+      b.textContent = on ? '🔊' : '🔇';
+      b.setAttribute('aria-pressed', String(on));
+    });
     mm?.destroy();
     mm = null;
     const el = h.root.querySelector<HTMLElement>('[data-minimapa]');
@@ -162,6 +283,10 @@ export function criarDuelo(h: DueloHost) {
       if (dele) marcas.push({ p: dele, tipo: 'outro', rotulo: h.oppName() });
       if (meu) marcas.push({ p: meu, tipo: 'palpite', rotulo: 'Você' });
       mm.revelar(r, marcas);
+      if (fxRodada !== g.rodadas.length) {
+        fxRodada = g.rodadas.length;
+        animarGolpe(g, r);
+      }
       return;
     }
     const a = g.atual;
@@ -182,6 +307,7 @@ export function criarDuelo(h: DueloHost) {
     const enviar = () => {
       if (!palpite || enviando || a.euPalpitei) return;
       enviando = true;
+      tocar('palpite');
       if (btn) {
         btn.disabled = true;
         btn.textContent = 'Enviando…';
@@ -220,12 +346,21 @@ export function criarDuelo(h: DueloHost) {
     if (next && g.revealUntil !== null) {
       const left = g.revealUntil - now;
       next.textContent = `${Math.max(0, Math.ceil(left / 1000))}s`;
+      // Últimos 3 s antes da próxima rodada: 3, 2, 1 por cima da tela (não quando a partida acabou).
+      const n = Math.ceil(left / 1000);
+      if (n >= 1 && n <= 3 && g.vida.me > 0 && g.vida.opp > 0) contagem(String(n));
       if (left <= -1500) pedirEstado();
     }
     const bar = h.root.querySelector<HTMLElement>('[data-du-bar]');
     const sec = h.root.querySelector<HTMLElement>('[data-du-sec]');
-    if (!bar || !sec || !g.atual) return;
+    // Música de tensão só enquanto a rodada está valendo; acelera quando o relógio aperta.
+    if (!bar || !sec || !g.atual || g.revealUntil !== null) return void musica(false);
     const left = Math.max(0, g.roundEnd - now);
+    musica(left > 0, left < APRESSA_MS);
+    if (g.atual.oppPalpitou && !g.atual.euPalpitei && pressaRodada !== g.round) {
+      pressaRodada = g.round;
+      tocar('pressa');
+    }
     bar.style.width = `${Math.min(100, (left / RODADA_DUELO_MS) * 100)}%`;
     sec.textContent = `${Math.ceil(left / 1000)}s`;
     // O placar não é redesenhado a cada palpite: o "já palpitou" de cada lado é atualizado aqui.
@@ -293,5 +428,19 @@ export function criarDuelo(h: DueloHost) {
     return `<h2>Rodada a rodada</h2><ol class="res-list">${rows}</ol>`;
   }
 
-  return { key, html, wire, tick, onError, resumoHtml, destroy: () => mm?.destroy() };
+  return {
+    key,
+    html,
+    wire,
+    tick,
+    onError,
+    resumoHtml,
+    destroy: () => {
+      mm?.destroy();
+      pararFx();
+      pararMusica();
+      cd?.remove();
+      cd = null;
+    },
+  };
 }

@@ -1,7 +1,8 @@
 import { formatPoints } from '../game/scoring';
 import { getAccount, onlineEnabled } from '../online/api';
 import { copiarLinkDeConvite, linkDeConvite } from '../online/convite';
-import { acceptFriend, addFriend, estadoAmizade, getFriends } from '../online/friends';
+import { acceptFriend, addFriend, estadoAmizade, getFriends, removeFriend } from '../online/friends';
+import { confirmar } from './confirmar';
 import { avatarHtml, classeLiga, emblemaHtml, fmtQuando, getRankedProfile, hrefPerfil, nomeLiga, type RankedOutcome, type RankedProfile } from '../online/ranked';
 import { esc } from './html';
 import { withAccount } from './live';
@@ -119,10 +120,24 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
     const estado = estadoAmizade(r.data, nick);
     el.innerHTML =
       estado === 'amigo'
-        ? '<span class="muted">✓ Vocês são amigos</span>'
+        ? '<span class="muted">✓ Vocês são amigos</span> <button type="button" class="btn small ghost" data-remover>Remover amizade</button>'
         : estado === 'enviado'
-          ? '<span class="muted">Pedido de amizade enviado</span>'
+          ? '<span class="muted">Pedido de amizade enviado</span> <button type="button" class="btn small ghost" data-remover>Cancelar pedido</button>'
           : `<button type="button" class="btn small primary" data-amigo>${estado === 'recebido' ? 'Aceitar o pedido de amizade' : 'Adicionar amigo'}</button>`;
+    // Desfazer a amizade (com confirmação) ou cancelar o pedido enviado, daqui mesmo.
+    el.querySelector<HTMLButtonElement>('[data-remover]')?.addEventListener('click', async (e) => {
+      const b = e.currentTarget as HTMLButtonElement;
+      if (estado === 'amigo' && !(await confirmar(`Desfazer a amizade com “${nick}”?`, { ok: 'Desfazer', perigo: true }))) return;
+      if (!alive) return;
+      b.disabled = true;
+      const x = await removeFriend(nick);
+      if (!alive) return;
+      if (x.ok) void amizade(nick);
+      else {
+        b.disabled = false;
+        el.insertAdjacentHTML('beforeend', ` <span class="bad">${esc(x.status === 0 ? 'Sem conexão agora.' : x.error)}</span>`);
+      }
+    });
     el.querySelector<HTMLButtonElement>('[data-amigo]')?.addEventListener('click', async (e) => {
       const b = e.currentTarget as HTMLButtonElement;
       b.disabled = true;

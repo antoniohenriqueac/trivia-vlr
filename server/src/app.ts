@@ -10,7 +10,8 @@ import { candidataById, candidatasMapas, dadosMapas, fotoBaseById, fotoById, fot
 import { SLOTS_DETALHE, isEstadoDetalhe, lerDetalhes, marcarDetalhe } from './core/detalhes';
 import { camerasAte, historicoCameras, inicioDoDiaBRT, marcarCamera, sincronizarCameras } from './core/cameras';
 import { MIN_FOTOS_CAMERA_DIARIO } from '../../src/game/mapas';
-import { estadoMapas, lerOpcoesMapas1x1, normalizarMapas } from '../../src/game/mapas';
+import { estadoMapas, normalizarMapas } from '../../src/game/mapas';
+import { lerOpcoesSala } from '../../src/game/duelo';
 import { validateNickname, withSuffix } from './core/nickname';
 import { checkJogador, checkTop5 } from './core/puzzles';
 import { leaderboardView } from './core/ranking';
@@ -608,9 +609,9 @@ export function createApp(opts: AppOptions = {}) {
     if (!isLiveMode(body?.mode)) return err(c, 400, 'modo inválido (trivia, jogador, top5, mapas ou duelo)');
     const kind = body.kind ?? 'live';
     if (!isRoomKind(kind)) return err(c, 400, 'tipo inválido (live ou link)');
-    // Mapas: quem cria escolhe fotos ou callouts e o nível (sem opções, o 1x1 de sempre).
-    const opts = body.mode === 'mapas' ? lerOpcoesMapas1x1(body.opts) : null;
-    if (opts === 'erro') return err(c, 400, 'opções de mapas inválidas');
+    // Mapas: quem cria escolhe fotos ou callouts e o nível; Duelo: só fotos ou só callouts (sem opções, o de sempre).
+    const opts = lerOpcoesSala(body.mode, body.opts);
+    if (opts === 'erro') return err(c, 400, 'opções da sala inválidas');
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = newRoomCode();
       const r = await roomCall(c, code, 'init', { code, mode: body.mode, kind, ...(opts ? { opts } : {}), player: { playerId: player.id, nickname: player.nickname } });
