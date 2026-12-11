@@ -38,7 +38,7 @@ import { modesMenu } from './ui/modes';
 import { isOwner, mountNumbersPage } from './ui/numeros';
 import { isAbaAdmin, mountAdminPage, type AbaAdmin } from './ui/admin';
 import { iniciarMenuConta } from './ui/menu-conta';
-import { gameName, navHtml, subnavHtml } from './ui/nav';
+import { navHtml } from './ui/nav';
 import { annotateTriviaRounds, annotateTriviaStats, mountRankingPage, mountRankingPanel } from './ui/ranking';
 import { mountApoie } from './ui/apoie';
 import { isAbaConta, mountConta } from './ui/conta';
@@ -142,6 +142,7 @@ function viewHome() {
         <a class="btn primary big" href="#/diaria">${done ? 'Ver meu resultado de hoje' : 'Jogar a diária'} <span aria-hidden="true">→</span></a>
         <a class="btn big" href="#/ilimitado">Modo ilimitado</a>
         <a class="btn big" href="${onlineEnabled() ? '#/1x1' : '#/desafio'}">⚔️ Desafio 1x1</a>
+        <a class="btn big" href="#/arquivo">📚 Arquivo</a>
       </div>
       ${resume}
       <div class="tiles">
@@ -1162,14 +1163,6 @@ function route() {
   const nav = document.querySelector<HTMLElement>('.nav')!;
   nav.innerHTML = navHtml(a, b);
   nav.querySelector<HTMLElement>('[aria-current]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-  // Barra do jogo: só dentro de um jogo, com o nome dele e as páginas dele.
-  const sub = document.querySelector<HTMLElement>('.subnav');
-  if (sub) {
-    const html = subnavHtml(a, b);
-    sub.innerHTML = html;
-    sub.hidden = !html;
-    sub.setAttribute('aria-label', gameName(a));
-  }
   if (!a) viewHub();
   else if (a === 'trivia' && !b) viewHome();
   else if (a === 'diaria') startDaily();

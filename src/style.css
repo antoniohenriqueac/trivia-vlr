@@ -687,28 +687,6 @@ main { flex: 1; width: 100%; max-width: var(--page); margin: 0 auto; padding: 24
 }
 
 /* ---------- Hub de jogos ---------- */
-/* Barra do jogo (abaixo do topo, só dentro de um jogo): nome do jogo + páginas dele */
-.subnav { width: 100%; border-bottom: 1px solid var(--line); background: rgba(11, 13, 18, 0.5); }
-.subnav[hidden] { display: none; }
-.subnav-in {
-  display: flex; align-items: center; gap: 6px 14px; padding: 8px calc(max(0px, (100% - var(--page)) / 2) + 16px);
-  overflow-x: auto; scrollbar-width: none;
-}
-.subnav-in::-webkit-scrollbar { display: none; }
-.subnav-jogo { flex: none; color: var(--text); font: 700 0.95rem var(--display); text-decoration: none; white-space: nowrap; }
-.subnav-jogo:hover { color: var(--accent-2, var(--text)); }
-.subnav-links { display: flex; gap: 2px; padding-left: 14px; border-left: 1px solid var(--line); }
-.subnav-links a {
-  color: var(--muted); text-decoration: none; padding: 5px 11px; border-radius: 999px; font-weight: 600; font-size: 0.85rem;
-  white-space: nowrap; transition: color 0.15s, background 0.15s;
-}
-.subnav-links a:hover { color: var(--text); }
-.subnav-links a[aria-current] { color: var(--text); background: var(--surface-3); }
-@media (max-width: 480px) {
-  .subnav-in { padding: 6px 12px; gap: 10px; }
-  .subnav-links { padding-left: 10px; }
-  .subnav-links a { padding: 5px 8px; font-size: 0.8rem; }
-}
 .nav a { white-space: nowrap; }
 .hub .modes { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; margin-top: 26px; }
 .hub .mode { padding-top: 20px; padding-bottom: 20px; }
@@ -1127,7 +1105,7 @@ button.stream-bar:hover { border-color: var(--line-strong); }
 /* color-scheme "normal": com "dark" o navegador pinta o fundo da página e o OBS perde a transparência. */
 html.overlay { color-scheme: normal; background: transparent !important; }
 body.overlay { background: transparent !important; min-height: 0; }
-body.overlay::before, body.overlay .topbar, body.overlay .subnav, body.overlay .footer, body.overlay .skip { display: none !important; }
+body.overlay::before, body.overlay .topbar, body.overlay .footer, body.overlay .skip { display: none !important; }
 body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none !important; }
 .ov { position: fixed; left: 0; right: 0; padding: 32px 48px; display: flex; justify-content: center; font-size: 22px; }
 .ov-bottom { bottom: 0; }
@@ -2633,9 +2611,9 @@ svg.rk-avatar { display: inline-block; vertical-align: middle; }
 @media (min-width: 1000px) {
   .topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); padding-top: 6px; padding-bottom: 6px; }
   .topbar .brand { grid-column: 1; justify-self: start; gap: 12px; }
-  .topbar .brand-mark { width: 48px; height: 48px; }
-  .topbar .brand-text { font-size: 1.3rem; white-space: nowrap; }
-  .topbar .me-chip, .topbar .me-entrar { grid-column: 3; justify-self: end; }
+  .topbar .brand-mark { width: 60px; height: 60px; }
+  .topbar .brand-text { font-size: 1.5rem; white-space: nowrap; }
+  .topbar .me-chip, .topbar .me-entrar { grid-column: 3; grid-row: 1; justify-self: end; }
   .topbar .nav { grid-column: 2; margin: 0; gap: 2px; padding: 0; border: 0; border-radius: 0; background: none; }
   .topbar .nav a {
     position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px;
@@ -2660,6 +2638,7 @@ svg.rk-avatar { display: inline-block; vertical-align: middle; }
     max-width: none; min-height: 0; padding: 1px 10px 7px; line-height: 1.2; border-radius: 12px; border-color: transparent; background: none;
     font: 700 0.64rem var(--display); letter-spacing: 0.08em; text-transform: uppercase;
   }
+  .topbar .me-chip[hidden] { display: none; }
   .topbar .me-chip:hover, .topbar .me-chip[aria-expanded="true"], .topbar .me-chip[aria-current] { background: var(--surface); border-color: transparent; }
   .topbar .me-chip-ret { grid-column: 1 / -1; margin: 0; }
   .topbar .me-chip-nick { max-width: 100%; }
