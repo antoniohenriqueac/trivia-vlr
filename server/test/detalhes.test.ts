@@ -370,17 +370,16 @@ describe('detalhes nos modos de zoom 3,5×', () => {
     expect(revelarRodada(dadosJogo.fotos[0], null)).not.toHaveProperty('det');
   });
 
-  it('diária e semanal: vale o publicado antes de o dia (ou a semana) começar, e não muda depois', () => {
-    zerarCacheDetalhes(todas(t0), pub);
-    // No dia da publicação a diária fica como era; no dia seguinte, com os detalhes.
+  it('diária e semanal: o publicado vale na hora, inclusive no dia e na semana em andamento', () => {
+    zerarCacheDetalhes(todas(t0), null);
     expect(mapasDoDiaJogo('2026-12-08', null)).toEqual(mapasDoDiaServer('2026-12-08', null));
-    const amanha = mapasDoDiaJogo('2026-12-09', null);
-    expect(amanha.map((l) => l.id)).toEqual(mapasDoDiaServer('2026-12-09', null).map((l) => l.id));
-    expect(amanha.every((l) => l.det && l.x === 0.25)).toBe(true);
-    expect(mapasDoDiaJogo('2026-12-09', null)).toEqual(amanha);
-    // Semana que já tinha começado antes da publicação não muda; a seguinte usa.
     expect(mapasDaSemanaJogo('2026-12-07', null)).toEqual(mapasDaSemana('2026-12-07', null));
-    expect(mapasDaSemanaJogo('2026-12-14', null).every((l) => l.det)).toBe(true);
+    zerarCacheDetalhes(todas(t0), pub);
+    const hoje = mapasDoDiaJogo('2026-12-08', null);
+    expect(hoje.map((l) => l.id)).toEqual(mapasDoDiaServer('2026-12-08', null).map((l) => l.id));
+    expect(hoje.every((l) => l.det && l.x === 0.25)).toBe(true);
+    expect(mapasDoDiaJogo('2026-12-08', null)).toEqual(hoje);
+    expect(mapasDaSemanaJogo('2026-12-07', null).every((l) => l.det)).toBe(true);
   });
 
   it('1x1 ao vivo de Mapas: Difícil e Extrema valem o detalhe; Fácil e Médio, a câmera', () => {

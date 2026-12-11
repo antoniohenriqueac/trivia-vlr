@@ -154,11 +154,11 @@ export function mapasDoDiaServer(date: string, cal: Calendar | null | undefined)
 }
 
 /**
- * A diária como ela é JOGADA (zoom 3,5×): foto com detalhe publicado antes de o dia começar vale
- * pelo detalhe. O corte no começo do dia deixa a diária igual para todo mundo, o dia inteiro e depois.
+ * A diária como ela é JOGADA (zoom 3,5×): foto com detalhe publicado vale pelo detalhe.
+ * Vale na hora em que o dono publica, inclusive no dia em andamento (decisão dele).
  */
 export const mapasDoDiaJogo = (date: string, cal: Calendar | null | undefined): LocalFoto[] =>
-  mapasDoDiaServer(date, cal).map((l) => comDetalhe(l, `diario|${date}`, inicioDoDiaBRT(date)));
+  mapasDoDiaServer(date, cal).map((l) => comDetalhe(l, `diario|${date}`, Infinity));
 
 /** Ids das fotos das diárias de ontem e hoje (os modos livres e o 1x1 não devem estragá-las). */
 export function fotosDasDiarias(today: string, cal: Calendar | null | undefined, ate = 0): string[] {
@@ -226,6 +226,6 @@ export function mapasDaSemana(semana: string, cal: Calendar | null | undefined):
   return rodadasDoDia(`semanal|${semana}${salt ? `|${salt}` : ''}`, fotosNoDia(semana));
 }
 
-/** O desafio semanal como ele é JOGADO (regras da Extrema, zoom 3,5×): vale o detalhe publicado antes de a semana começar. */
+/** O desafio semanal como ele é JOGADO (regras da Extrema, zoom 3,5×): vale o detalhe publicado, na hora em que o dono publica. */
 export const mapasDaSemanaJogo = (semana: string, cal: Calendar | null | undefined): LocalFoto[] =>
-  mapasDaSemana(semana, cal).map((l) => comDetalhe(l, `semanal|${semana}`, inicioDoDiaBRT(semana)));
+  mapasDaSemana(semana, cal).map((l) => comDetalhe(l, `semanal|${semana}`, Infinity));
