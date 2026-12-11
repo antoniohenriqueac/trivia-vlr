@@ -66,7 +66,7 @@ describe('skins do avatar', () => {
     const a = await novo('Ana Clara');
     db.raw.prepare('INSERT INTO ranked_players (player_id, rating, games, wins, league, division, placed_at, updated_at) VALUES (?, 1500, 10, 6, 3, 1, 1, 1)').run(a.playerId);
     const s = (await call('GET', '/api/me/skins', { token: a.token })).json;
-    expect(s.owned.sort()).toEqual(['acessorio:headset', 'moldura:ouro']);
+    expect(s.owned.sort()).toEqual(['acessorio:headset', 'borda:bronze', 'borda:ferro', 'borda:ouro', 'borda:prata', 'moldura:ouro']);
     db.raw.prepare('UPDATE ranked_players SET league = 1 WHERE player_id = ?').run(a.playerId);
     expect((await call('POST', '/api/me/avatar', { token: a.token, body: { custom: `${BONECO}~0.3.1.0` } })).status).toBe(200);
   });
@@ -79,8 +79,8 @@ describe('skins do avatar', () => {
 
   it('o dono tem todas', async () => {
     const d = await novo('OpalaTV');
-    expect((await call('GET', '/api/me/skins', { token: d.token })).json.owned).toHaveLength(35);
-    expect((await call('POST', '/api/me/avatar', { token: d.token, body: { custom: `${BONECO}~9.10.8.8` } })).status).toBe(200);
+    expect((await call('GET', '/api/me/skins', { token: d.token })).json.owned).toHaveLength(44);
+    expect((await call('POST', '/api/me/avatar', { token: d.token, body: { custom: `${BONECO}~9.9.7.7.3` } })).status).toBe(200);
   });
 });
 
@@ -112,7 +112,7 @@ describe('indique um amigo', () => {
     expect(r.list[0]).toMatchObject({ days: 3, valid: true });
     const s = (await call('GET', '/api/me/skins', { token: a.token })).json;
     expect(s.progress.indicados).toBe(1);
-    expect(s.owned).toContain('mascote:coracao');
+    expect(s.owned).toContain('borda:anfitriao1');
     // Abrir o link de novo (ou o de outra pessoa) não conta duas vezes.
     await call('POST', `/api/friends/link/${code}`, { token: b.token, body: {} });
     const c2 = await novo('Caio');

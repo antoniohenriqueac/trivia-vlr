@@ -48,7 +48,6 @@ export const SKINS = {
     { id: 'coroa', nome: 'Coroa', raridade: 'lendario', meta: { tipo: 'liga', n: 7 } },
     { id: 'chama', nome: 'Cabeça em chamas', raridade: 'lendario', meta: { tipo: 'vrank', n: 150 } },
     { id: 'chamaazul', nome: 'Chama azul', raridade: 'lendario', meta: { tipo: 'seguidos', n: 60 } },
-    { id: 'cartola', nome: 'Cartola de anfitrião', raridade: 'lendario', meta: { tipo: 'indicados', n: 20 } },
   ],
   moldura: [
     { id: 'sem', nome: 'Sem' },
@@ -59,7 +58,6 @@ export const SKINS = {
     { id: 'arcoiris', nome: 'Arco-íris girando', raridade: 'lendario', meta: { tipo: 'dias', n: 100 } },
     { id: 'fogo', nome: 'Anel de fogo', raridade: 'lendario', meta: { tipo: 'liga', n: 6 } },
     { id: 'cometa', nome: 'Cometa em órbita', raridade: 'epico', meta: { tipo: 'seguidos', n: 30 } },
-    { id: 'constelacao', nome: 'Constelação', raridade: 'epico', meta: { tipo: 'indicados', n: 5 } },
   ],
   mascote: [
     { id: 'sem', nome: 'Sem' },
@@ -70,7 +68,23 @@ export const SKINS = {
     { id: 'robo', nome: 'Robô', raridade: 'epico', meta: { tipo: 'liga', n: 5 } },
     { id: 'dragao', nome: 'Dragão', raridade: 'lendario', meta: { tipo: 'dias', n: 365 } },
     { id: 'foguinho', nome: 'Foguinho', raridade: 'raro', meta: { tipo: 'seguidos', n: 7 } },
-    { id: 'coracao', nome: 'Coração', raridade: 'raro', meta: { tipo: 'indicados', n: 1 } },
+  ],
+  // Bordas: saem para fora do círculo do avatar e evoluem por nível (cada nível é uma peça).
+  borda: [
+    { id: 'sem', nome: 'Sem' },
+    { id: 'anfitriao1', nome: 'Anfitrião I', raridade: 'raro', meta: { tipo: 'indicados', n: 1 } },
+    { id: 'anfitriao2', nome: 'Anfitrião II', raridade: 'epico', meta: { tipo: 'indicados', n: 5 } },
+    { id: 'anfitriao3', nome: 'Anfitrião III', raridade: 'lendario', meta: { tipo: 'indicados', n: 20 } },
+    // Uma por liga do competitivo.
+    { id: 'ferro', nome: 'Ferro', raridade: 'raro', meta: { tipo: 'liga', n: 0 } },
+    { id: 'bronze', nome: 'Bronze', raridade: 'raro', meta: { tipo: 'liga', n: 1 } },
+    { id: 'prata', nome: 'Prata', raridade: 'raro', meta: { tipo: 'liga', n: 2 } },
+    { id: 'ouro', nome: 'Ouro', raridade: 'raro', meta: { tipo: 'liga', n: 3 } },
+    { id: 'platina', nome: 'Platina', raridade: 'epico', meta: { tipo: 'liga', n: 4 } },
+    { id: 'diamante', nome: 'Diamante', raridade: 'epico', meta: { tipo: 'liga', n: 5 } },
+    { id: 'ascendente', nome: 'Ascendente', raridade: 'epico', meta: { tipo: 'liga', n: 6 } },
+    { id: 'imortal', nome: 'Imortal', raridade: 'lendario', meta: { tipo: 'liga', n: 7 } },
+    { id: 'radiante', nome: 'Radiante', raridade: 'lendario', meta: { tipo: 'liga', n: 8 } },
   ],
 } as const satisfies Record<string, readonly ItemSkin[]>;
 
@@ -78,7 +92,7 @@ export type PecaSkin = keyof typeof SKINS;
 export const ORDEM_SKIN = Object.keys(SKINS) as PecaSkin[];
 /** As skins de um avatar: o índice de cada peça (0 = sem). */
 export type Skin = Record<PecaSkin, number>;
-export const SEM_SKIN: Skin = { fundo: 0, acessorio: 0, moldura: 0, mascote: 0 };
+export const SEM_SKIN: Skin = { fundo: 0, acessorio: 0, moldura: 0, mascote: 0, borda: 0 };
 
 /** A raridade mais alta entre as peças do avatar (null = nenhuma skin). */
 export function raridadeDaSkin(s: Skin): Raridade | null {

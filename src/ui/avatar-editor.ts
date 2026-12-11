@@ -12,7 +12,7 @@ export interface MinhasSkins {
   progress: ProgressoSkins;
   owned: string[];
 }
-const TITULO_SKIN: Record<PecaSkin, string> = { fundo: 'Fundo especial', acessorio: 'Na cabeça', moldura: 'Moldura', mascote: 'Mascote' };
+const TITULO_SKIN: Record<PecaSkin, string> = { fundo: 'Fundo especial', acessorio: 'Na cabeça', moldura: 'Moldura', mascote: 'Mascote', borda: 'Borda' };
 
 type Grupo = { peca: PecaPessoa; titulo: string; tipo: 'cor' | 'boneco'; nomes?: string[] };
 const CATEGORIAS: { id: string; titulo: string; grupos: Grupo[]; zoom?: boolean }[] = [

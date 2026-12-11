@@ -1,7 +1,8 @@
 /**
- * Bordas do avatar (estilo "borda de nível"): um aro de metal com enfeites que saem para fora do círculo
- * (crista em cima, asas dos lados, gema embaixo). Desenhadas num quadro de 360×360 com o avatar (280) no
- * meio; quanto maior o nível (1 a 3), mais enfeite. As animações usam as classes `avx-*` do site.
+ * Bordas do avatar (estilo "borda de armadura"): um aro de metal com enfeites que saem para fora do círculo
+ * (crista ou coroa em cima, asas dos lados, placa com gema embaixo). Desenhadas num quadro de 400×400 com o
+ * avatar (280) no meio. Cada borda é uma receita (`Borda`): quanto mais alta a liga, mais enfeite.
+ * As animações usam as classes `avx-*` do site. Desenhos próprios do Trivia VLR.
  */
 export interface TemaBorda {
   /** Metal: claro, médio e escuro. */
@@ -10,57 +11,147 @@ export interface TemaBorda {
   brilho: string;
 }
 
-export const TEMAS_BORDA: Record<string, TemaBorda> = {
-  bronze: { metal: ['#f3c9a0', '#b9743a', '#5e3414'], gema: '#ff8a3d', brilho: '#ffb36b' },
-  prata: { metal: ['#ffffff', '#aeb9c9', '#4a5568'], gema: '#6fd0ff', brilho: '#cfe9ff' },
-  ouro: { metal: ['#fff3a6', '#e0a100', '#7a5200'], gema: '#ff4d5e', brilho: '#ffd84d' },
-  ametista: { metal: ['#f0d9ff', '#a855f7', '#4c1d95'], gema: '#5dffb0', brilho: '#d9a8ff' },
-  rubi: { metal: ['#ffd0d6', '#e11d48', '#6b0a1e'], gema: '#ffd84d', brilho: '#ff7a86' },
-  gelo: { metal: ['#f2fdff', '#5cc8ff', '#155e8a'], gema: '#ffffff', brilho: '#a8e9ff' },
+export interface Borda {
+  tema: TemaBorda;
+  /** Penas de cada lado (0 = sem asas) e o comprimento da maior. */
+  penas: number;
+  pena: number;
+  /** Picos em cima: 0, 1, 3 ou 5 (cinco = coroa) e a altura do pico do meio. */
+  picos: number;
+  pico: number;
+  /** Espessura do aro. */
+  aro: number;
+  /** Tamanho da gema de baixo. */
+  gema: number;
+  /** Gemas presas no aro. */
+  rebites?: number;
+  /** Asas de cristal (pontudas) em vez de penas. */
+  cristal?: boolean;
+  /** Halo pulsando em volta. */
+  aura?: boolean;
+  /** Raios de luz atrás (a borda mais alta). */
+  raios?: boolean;
+}
+
+const T = (metal: [string, string, string], gema: string, brilho: string): TemaBorda => ({ metal, gema, brilho });
+
+export const TEMAS_BORDA = {
+  ferro: T(['#a9a39c', '#5f5a55', '#25221f'], '#8c8279', '#b8b0a8'),
+  bronze: T(['#f3c9a0', '#b9743a', '#5e3414'], '#ff8a3d', '#ffb36b'),
+  prata: T(['#ffffff', '#aeb9c9', '#4a5568'], '#6fd0ff', '#cfe9ff'),
+  ouro: T(['#fff3a6', '#e0a100', '#7a5200'], '#ff4d5e', '#ffd84d'),
+  platina: T(['#d9fffb', '#3fb8b0', '#0f4f55'], '#b6fff4', '#7df3e6'),
+  diamante: T(['#f3e6ff', '#b07cff', '#3d1f8f'], '#8fe3ff', '#d6b8ff'),
+  ascendente: T(['#d8ffe6', '#2fbf71', '#0c5131'], '#f6ff7a', '#7dffb0'),
+  imortal: T(['#ffd0d6', '#d81b4a', '#5c0a1c'], '#ffd84d', '#ff7a86'),
+  radiante: T(['#fffdf0', '#ffd95a', '#a56a00'], '#ffffff', '#fff3a6'),
+  /** Indique um amigo: ouro rosado com gema rosa. */
+  anfitriao: T(['#ffe9dc', '#e8917a', '#7a3326'], '#ff4d8d', '#ffb3c7'),
+} satisfies Record<string, TemaBorda>;
+
+/** A receita de cada peça de `SKINS.borda` (pelo id). */
+export const BORDAS: Record<string, Borda> = {
+  anfitriao1: { tema: TEMAS_BORDA.anfitriao, penas: 0, pena: 0, picos: 1, pico: 22, aro: 14, gema: 12 },
+  anfitriao2: { tema: TEMAS_BORDA.anfitriao, penas: 3, pena: 54, picos: 3, pico: 30, aro: 16, gema: 15, rebites: 2 },
+  anfitriao3: { tema: TEMAS_BORDA.anfitriao, penas: 5, pena: 78, picos: 5, pico: 40, aro: 18, gema: 18, rebites: 4, aura: true },
+  ferro: { tema: TEMAS_BORDA.ferro, penas: 0, pena: 0, picos: 0, pico: 0, aro: 14, gema: 9, rebites: 4 },
+  bronze: { tema: TEMAS_BORDA.bronze, penas: 0, pena: 0, picos: 1, pico: 20, aro: 14, gema: 11 },
+  prata: { tema: TEMAS_BORDA.prata, penas: 2, pena: 40, picos: 1, pico: 24, aro: 15, gema: 12 },
+  ouro: { tema: TEMAS_BORDA.ouro, penas: 3, pena: 52, picos: 3, pico: 28, aro: 16, gema: 14 },
+  platina: { tema: TEMAS_BORDA.platina, penas: 4, pena: 62, picos: 3, pico: 32, aro: 16, gema: 15, rebites: 2 },
+  diamante: { tema: TEMAS_BORDA.diamante, penas: 4, pena: 72, picos: 3, pico: 36, aro: 17, gema: 16, rebites: 2, cristal: true },
+  ascendente: { tema: TEMAS_BORDA.ascendente, penas: 5, pena: 76, picos: 5, pico: 36, aro: 17, gema: 17, rebites: 4 },
+  imortal: { tema: TEMAS_BORDA.imortal, penas: 6, pena: 84, picos: 5, pico: 40, aro: 18, gema: 18, rebites: 4, aura: true },
+  radiante: { tema: TEMAS_BORDA.radiante, penas: 7, pena: 92, picos: 5, pico: 44, aro: 19, gema: 19, rebites: 6, aura: true, raios: true },
 };
 
-const C = 180;
-const polar = (r: number, graus: number): [number, number] => [C + r * Math.cos((graus * Math.PI) / 180), C + r * Math.sin((graus * Math.PI) / 180)];
-const p = (xy: [number, number]) => `${xy[0].toFixed(1)} ${xy[1].toFixed(1)}`;
+/** Lado do quadro com borda; o avatar (280) fica no meio. */
+export const QUADRO_BORDA = 400;
+const C = QUADRO_BORDA / 2;
+/** Raio do meio do aro (o avatar tem raio 140). */
+const R = 146;
 
-/** Uma pena/lâmina saindo do aro, no ângulo `a` (0 = direita, -90 = cima), com a ponta puxada para cima. */
-function lamina(a: number, len: number, larg: number): string {
-  const b1 = polar(148, a + larg), b2 = polar(148, a - larg), ponta = polar(150 + len, a - larg * 1.6), meio = polar(150 + len * 0.45, a + larg * 0.9);
-  return `M${p(b1)} Q${p(meio)} ${p(ponta)} L${p(b2)}Z`;
+const rad = (g: number) => (g * Math.PI) / 180;
+const polar = (r: number, graus: number): [number, number] => [C + r * Math.cos(rad(graus)), C + r * Math.sin(rad(graus))];
+const p = (x: number, y: number) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+
+/** Uma pena do lado direito: nasce no aro, no ângulo `a` (0 = direita, -90 = cima), e abre para fora e para cima. */
+function pena(a: number, para: number, len: number, larg: number, cristal: boolean): { folha: string; veio: string } {
+  const [bx, by] = polar(R + 2, a);
+  const dir = rad(para);
+  const dx = Math.cos(dir), dy = Math.sin(dir), nx = -dy, ny = dx;
+  const tx = bx + dx * len, ty = by + dy * len;
+  const folha = cristal
+    ? `M${p(bx + nx * larg, by + ny * larg)} L${p(bx + dx * len * 0.55 + nx * larg * 1.25, by + dy * len * 0.55 + ny * larg * 1.25)} L${p(tx, ty)} L${p(bx + dx * len * 0.5 - nx * larg * 0.9, by + dy * len * 0.5 - ny * larg * 0.9)} L${p(bx - nx * larg, by - ny * larg)}Z`
+    : `M${p(bx + nx * larg, by + ny * larg)} Q${p(bx + dx * len * 0.6 + nx * larg * 1.9, by + dy * len * 0.6 + ny * larg * 1.9)} ${p(tx, ty)} Q${p(bx + dx * len * 0.5 - nx * larg * 0.5, by + dy * len * 0.5 - ny * larg * 0.5)} ${p(bx - nx * larg, by - ny * larg)}Z`;
+  return { folha, veio: `M${p(bx, by)} L${p(bx + dx * len * 0.78, by + dy * len * 0.78)}` };
 }
 
 let serie = 0;
-/** O desenho da borda (vai por cima do avatar, num svg de viewBox 0 0 360 360). */
-export function bordaSvg(tema: TemaBorda, nivel: 1 | 2 | 3): string {
+/** O desenho da borda (vai por cima do avatar, num svg de viewBox 0 0 400 400). */
+export function bordaSvg(b: Borda): string {
   const id = `bd${(++serie).toString(36)}`;
-  const [claro, medio, escuro] = tema.metal;
+  const [claro, medio, escuro] = b.tema.metal;
   const metal = `url(#${id}m)`;
-  // Asas: nível 2 tem três penas de cada lado; nível 3, cinco, maiores.
-  const angulos = nivel === 1 ? [] : nivel === 2 ? [-18, -40, -62] : [8, -14, -36, -58, -78];
-  const penas = angulos.map((a, i) => lamina(a, (nivel === 3 ? 46 : 30) - Math.abs(i - (angulos.length - 1) / 2) * (nivel === 3 ? 7 : 5), nivel === 3 ? 8 : 7)).join(' ');
-  const asas = penas ? `<g fill="${metal}" stroke="${escuro}" stroke-width="2.5" stroke-linejoin="round"><path d="${penas}"/><path d="${penas}" transform="translate(360 0) scale(-1 1)"/></g>` : '';
-  // Crista: um pico no nível 1, três no 2, coroa de cinco no 3.
-  const picos = nivel === 1 ? [[0, 20]] : nivel === 2 ? [[-17, 16], [0, 30], [17, 16]] : [[-30, 14], [-15, 26], [0, 42], [15, 26], [30, 14]];
-  const crista = picos
-    .map(([dx, h]) => {
-      const base = polar(150, -90 + dx * 0.42);
-      return `M${(base[0] - 9).toFixed(1)} ${(base[1] + 4).toFixed(1)} L${base[0].toFixed(1)} ${(base[1] - h).toFixed(1)} L${(base[0] + 9).toFixed(1)} ${(base[1] + 4).toFixed(1)}Z`;
+  const traco = `stroke="${escuro}" stroke-width="2.5" stroke-linejoin="round"`;
+
+  // Asas: as penas se abrem em leque do lado (de um pouco abaixo do meio até perto do topo); a do meio é a maior.
+  let asas = '';
+  if (b.penas > 0) {
+    // Nascem ao longo do aro (de pouco abaixo do meio até perto do topo) e todas apontam para cima e para
+    // fora, cada vez mais em pé e mais compridas: o conjunto forma uma asa aberta, não espinhos.
+    const de = 14, ate = -50;
+    const folhas: string[] = [], veios: string[] = [];
+    for (let i = 0; i < b.penas; i++) {
+      const t = b.penas === 1 ? 0.6 : i / (b.penas - 1);
+      const f = pena(de + (ate - de) * t, -22 - 42 * t, b.pena * (0.42 + 0.58 * t), b.cristal ? 11 : 13, !!b.cristal);
+      folhas.push(f.folha);
+      veios.push(f.veio);
+    }
+    // De baixo para cima, para as de cima ficarem na frente.
+    const lado = `<path d="${folhas.join(' ')}" fill="${metal}" ${traco}/><path d="${veios.join(' ')}" stroke="${escuro}" stroke-width="1.5" opacity=".45" fill="none"/>`;
+    asas = `<g>${lado}</g><g transform="translate(${QUADRO_BORDA} 0) scale(-1 1)">${lado}</g>`;
+  }
+
+  // Crista: um pico, três, ou coroa de cinco (com gema no do meio).
+  const alturas = b.picos === 1 ? [[0, 1]] : b.picos === 3 ? [[-14, 0.55], [0, 1], [14, 0.55]] : b.picos === 5 ? [[-25, 0.4], [-13, 0.68], [0, 1], [13, 0.68], [25, 0.4]] : [];
+  const crista = alturas
+    .map(([g, k]) => {
+      const [x, y] = polar(R + b.aro / 2 - 2, -90 + g);
+      const l = 10 + k * 3;
+      return `M${p(x - l, y + 5)} L${p(x + g * 0.25, y - b.pico * k)} L${p(x + l, y + 5)}Z`;
     })
     .join(' ');
-  const gemaTopo = nivel >= 2 ? `<circle cx="180" cy="${nivel === 3 ? 22 : 30}" r="${nivel === 3 ? 7 : 5}" fill="${tema.gema}" stroke="${escuro}" stroke-width="2" class="avx-pulsa"/>` : '';
-  // Embaixo: a placa com a gema (maior a cada nível).
-  const g = 10 + nivel * 3;
-  const placa = `<path d="M${180 - g * 2.4} 318 L${180 + g * 2.4} 318 L${180 + g * 1.3} ${326 + g} L180 ${332 + g * 1.25} L${180 - g * 1.3} ${326 + g}Z" fill="${metal}" stroke="${escuro}" stroke-width="2.5" stroke-linejoin="round"/>
-    <path d="M180 ${322 - g * 0.2} L${180 + g} ${326 + g * 0.35} L180 ${330 + g} L${180 - g} ${326 + g * 0.35}Z" fill="${tema.gema}" stroke="${escuro}" stroke-width="2"/>
-    <path d="M180 ${322 - g * 0.2} L${180 + g} ${326 + g * 0.35} L180 ${326 + g * 0.35}Z" fill="#fff" opacity=".45"/>`;
-  const rebites = nivel === 3 ? [45, 135, 225, 315].map((a) => `<circle cx="${polar(146, a)[0].toFixed(1)}" cy="${polar(146, a)[1].toFixed(1)}" r="5.5" fill="${tema.gema}" stroke="${escuro}" stroke-width="2"/>`).join('') : '';
-  const aura = nivel === 3 ? `<circle cx="180" cy="180" r="158" fill="none" stroke="${tema.brilho}" stroke-width="10" opacity=".35" class="avx-pulsa"/>` : '';
+  const topo = C - R - b.aro / 2;
+  const gemaTopo = b.picos >= 3 ? `<path d="M${C} ${topo - b.pico * 0.62} l6 8 l-6 9 l-6 -9Z" fill="${b.tema.gema}" stroke="${escuro}" stroke-width="2" class="avx-pulsa"/>` : '';
+
+  // Embaixo: a placa com a gema.
+  const g = b.gema, y0 = C + R - 4;
+  const placa = `<path d="M${C - g * 2.5} ${y0} L${C + g * 2.5} ${y0} L${C + g * 1.35} ${y0 + 8 + g} L${C} ${y0 + 13 + g * 1.3} L${C - g * 1.35} ${y0 + 8 + g}Z" fill="${metal}" ${traco}/>
+    <path d="M${C} ${y0 + 3} L${C + g} ${y0 + 6 + g * 0.5} L${C} ${y0 + 9 + g} L${C - g} ${y0 + 6 + g * 0.5}Z" fill="${b.tema.gema}" stroke="${escuro}" stroke-width="2"/>
+    <path d="M${C} ${y0 + 3} L${C + g} ${y0 + 6 + g * 0.5} L${C} ${y0 + 6 + g * 0.5}Z" fill="#fff" opacity=".45"/>`;
+
+  const n = b.rebites ?? 0;
+  const angs = n === 2 ? [150, 30] : n === 4 ? [140, 40, 215, 325] : n === 6 ? [140, 40, 180, 0, 215, 325] : [];
+  const rebites = angs
+    .map((a) => {
+      const [x, y] = polar(R, a);
+      return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(b.aro * 0.3).toFixed(1)}" fill="${b.tema.gema}" stroke="${escuro}" stroke-width="2"/>`;
+    })
+    .join('');
+  const aura = b.aura ? `<circle cx="${C}" cy="${C}" r="${R + b.aro / 2 + 4}" fill="none" stroke="${b.tema.brilho}" stroke-width="10" opacity=".4" class="avx-pulsa"/>` : '';
+  const raios = b.raios
+    ? `<g fill="${b.tema.brilho}" opacity=".5" class="avx-pulsa">${[-90, -128, -52, -160, -20].map((a) => {
+        const [x1, y1] = polar(R, a - 3), [x2, y2] = polar(R, a + 3), [x3, y3] = polar(a === -90 ? 198 : 192, a);
+        return `<path d="M${p(x1, y1)} L${p(x3, y3)} L${p(x2, y2)}Z"/>`;
+      }).join('')}</g>`
+    : '';
   return `<defs><linearGradient id="${id}m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${claro}"/><stop offset=".45" stop-color="${medio}"/><stop offset=".7" stop-color="${claro}"/><stop offset="1" stop-color="${escuro}"/></linearGradient></defs>
-    ${aura}${asas}
-    <path d="${crista}" fill="${metal}" stroke="${escuro}" stroke-width="2.5" stroke-linejoin="round"/>
-    <circle cx="180" cy="180" r="146" fill="none" stroke="${escuro}" stroke-width="${12 + nivel * 2 + 5}"/>
-    <circle cx="180" cy="180" r="146" fill="none" stroke="${metal}" stroke-width="${12 + nivel * 2}"/>
-    <circle cx="180" cy="180" r="${146 - (12 + nivel * 2) / 2 + 2.5}" fill="none" stroke="#000" stroke-width="2" opacity=".35"/>
-    <circle cx="180" cy="180" r="${146 + (12 + nivel * 2) / 2 - 3}" fill="none" stroke="#fff" stroke-width="1.5" opacity=".5"/>
+    ${raios}${aura}${asas}
+    ${crista ? `<path d="${crista}" fill="${metal}" ${traco}/>` : ''}
+    <circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="${escuro}" stroke-width="${b.aro + 5}"/>
+    <circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="${metal}" stroke-width="${b.aro}"/>
+    <circle cx="${C}" cy="${C}" r="${R - b.aro / 2 + 2.5}" fill="none" stroke="#000" stroke-width="2" opacity=".35"/>
+    <circle cx="${C}" cy="${C}" r="${R + b.aro / 2 - 3}" fill="none" stroke="#fff" stroke-width="1.5" opacity=".5"/>
     ${rebites}${gemaTopo}${placa}`;
 }

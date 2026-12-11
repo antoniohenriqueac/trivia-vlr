@@ -58,11 +58,11 @@ export type PecaPessoa = keyof typeof PECAS_PESSOA;
 export const ORDEM_PESSOA = Object.keys(PECAS_PESSOA) as PecaPessoa[];
 export type Pessoa = Record<PecaPessoa, number>;
 
-/** O código do boneco; com skin, ganha um final "~fundo.acessorio.moldura.mascote". */
+/** O código do boneco; com skin, ganha um final "~fundo.acessorio.moldura.mascote.borda". */
 export const codigoPessoa = (p: Pessoa, skin?: Skin | null) =>
   `av:a:${ORDEM_PESSOA.map((k) => p[k]).join('.')}${skin && ORDEM_SKIN.some((k) => skin[k] > 0) ? `~${ORDEM_SKIN.map((k) => skin[k]).join('.')}` : ''}`;
 
-const RE_PESSOA = /^av:([ap]):(\d{1,2}(?:\.\d{1,2})*)(?:~(\d{1,2}(?:\.\d{1,2}){3}))?$/;
+const RE_PESSOA = /^av:([ap]):(\d{1,2}(?:\.\d{1,2})*)(?:~(\d{1,2}(?:\.\d{1,2}){3,4}))?$/;
 
 /** As skins de um código de avatar de pessoa; null se não tem (ou o código não vale). */
 export function lerSkin(s: unknown): Skin | null {
@@ -72,8 +72,10 @@ export function lerSkin(s: unknown): Skin | null {
   const skin = {} as Skin;
   for (let i = 0; i < ORDEM_SKIN.length; i++) {
     const k = ORDEM_SKIN[i];
-    if (n[i] >= SKINS[k].length) return null;
-    skin[k] = n[i];
+    // Os códigos antigos têm uma peça a menos (a borda veio depois): o que falta é "sem".
+    const v = n[i] ?? 0;
+    if (v >= SKINS[k].length) return null;
+    skin[k] = v;
   }
   return ORDEM_SKIN.some((k) => skin[k] > 0) ? skin : null;
 }

@@ -64,11 +64,11 @@ export function mountIndique(main: HTMLElement): () => void {
       <div class="ind-link"><input type="text" readonly value="${esc(url)}" aria-label="Seu link de convite" data-ind-url />
         <button type="button" class="btn primary" data-ind-copiar>Copiar link</button>
         ${typeof navigator !== 'undefined' && 'share' in navigator ? '<button type="button" class="btn" data-ind-mandar>Compartilhar</button>' : ''}</div>
-      <h2>Skins exclusivas <small>${d.valid} indicaç${d.valid === 1 ? 'ão valendo' : 'ões valendo'}</small></h2>
+      <h2>Borda Anfitrião <small>${d.valid} indicaç${d.valid === 1 ? 'ão valendo' : 'ões valendo'}</small></h2>
       ${recompensasHtml(d.valid, boneco)}
       <h2>Quem entrou pelo seu link</h2>
       ${indicadosHtml(d)}
-      <p class="muted ind-regra">Só conta quem cria a conta agora (contas antigas viram amigas, mas não valem como indicação). As skins liberadas aparecem na aba ✨ Skins do editor do avatar.</p>`);
+      <p class="muted ind-regra">Só conta quem cria a conta agora (contas antigas viram amigas, mas não valem como indicação). A borda liberada aparece na aba ✨ Skins do editor do avatar.</p>`);
     const campo = main.querySelector<HTMLInputElement>('[data-ind-url]')!;
     campo.addEventListener('focus', () => campo.select());
     main.querySelector<HTMLButtonElement>('[data-ind-copiar]')!.addEventListener('click', async (e) => {
