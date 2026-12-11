@@ -299,10 +299,11 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
     const variante = r.daily ? 'foto' : isVariante(body.variante) ? body.variante : 'foto';
     // Extrema (só no solo de fotos): o mapa não é enviado e o palpite traz o mapa escolhido.
     const oculto = !r.daily && variante === 'foto' && body.oculto === true;
-    const sorteadas: Local[] = r.daily ? mapasDoDiaJogo(r.daily, r.cal) : mapasLivre(r.seed!, r.cal, r.issued, variante, RODADAS_MAPAS, oculto, variante === 'foto' ? lerVistas(body.vistas) : []);
+    const comZoom = !r.daily && variante === 'foto' && zoomDaDificuldade(oculto ? 'extrema' : body.dif) >= ZOOM_COM_DETALHE;
+    const sorteadas: Local[] = r.daily ? mapasDoDiaJogo(r.daily, r.cal) : mapasLivre(r.seed!, r.cal, r.issued, variante, RODADAS_MAPAS, oculto, variante === 'foto' ? lerVistas(body.vistas) : [], [], comZoom);
     // Solo de fotos com zoom 3,5× (Difícil e Extrema): a foto com detalhe publicado vale pelo detalhe.
     // Vale o que está publicado agora (o dono publica e já vale).
-    const locais = !r.daily && variante === 'foto' && zoomDaDificuldade(oculto ? 'extrema' : body.dif) >= ZOOM_COM_DETALHE ? sorteadas.map((l) => (temFoto(l) ? comDetalhe(l, r.seed!, Infinity) : l)) : sorteadas;
+    const locais = comZoom ? sorteadas.map((l) => (temFoto(l) ? comDetalhe(l, r.seed!, Infinity) : l)) : sorteadas;
     const v = estadoMapas(locais, variante, body.palpites, oculto ? idsMapas : undefined);
     if (!v.ok) return error(c, 422, v.error);
     return c.json({ ...v.view, ...(r.daily ? { date: r.daily, number: dailyNumber(r.daily) } : {}) });
@@ -384,7 +385,7 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
     const mapas = lerMapasFiltro(body.mapas);
     if (!mapas) return error(c, 400, 'lista de mapas inválida');
     const comZoom = zoomDaDificuldade(body.dif) >= ZOOM_COM_DETALHE;
-    const locais = mapasLivre(body.seed as string, k, issued, 'foto', CHAT_RODADAS, false, [], mapas).map((l) => (comZoom && temFoto(l) ? comDetalhe(l, body.seed as string, Infinity) : l));
+    const locais = mapasLivre(body.seed as string, k, issued, 'foto', CHAT_RODADAS, false, [], mapas, comZoom).map((l) => (comZoom && temFoto(l) ? comDetalhe(l, body.seed as string, Infinity) : l));
     const i = typeof body.rodada === 'number' && Number.isInteger(body.rodada) ? body.rodada : -1;
     if (i < 0 || i >= locais.length) return error(c, 404, 'rodada inexistente');
     const loc = locais[i];

@@ -56,11 +56,15 @@ async function playingRoom(mode: 'trivia' | 'jogador' | 'top5') {
 }
 
 describe('salas 1x1: criação, convite e ingresso', () => {
-  it('sala de Duelo não tem opções: é sempre igual ao competitivo', async () => {
+  it('sala de Duelo guarda a opção de só fotos ou só callouts', async () => {
     const a = await newPlayer('Duelista');
+    for (const opts of [{ tipo: 'video' }, { variante: 'nome', dificuldade: 'dificil' }, 'foto'])
+      expect((await call('POST', '/api/live/rooms', { token: a.token, body: { mode: 'duelo', opts } })).status).toBe(400);
     const r = await call('POST', '/api/live/rooms', { token: a.token, body: { mode: 'duelo', opts: { tipo: 'nome' } } });
     expect(r.status).toBe(201);
-    expect((await call('GET', `/api/live/rooms/${r.json.code}`)).json).not.toHaveProperty('opts');
+    expect((await call('GET', `/api/live/rooms/${r.json.code}`)).json).toMatchObject({ mode: 'duelo', opts: { tipo: 'nome' } });
+    const s = await call('POST', '/api/live/rooms', { token: a.token, body: { mode: 'duelo' } });
+    expect((await call('GET', `/api/live/rooms/${s.json.code}`)).json).not.toHaveProperty('opts');
   });
 
   it('sala de Mapas guarda as opções de quem criou (fotos ou callouts, e o nível)', async () => {

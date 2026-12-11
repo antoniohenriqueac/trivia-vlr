@@ -9,6 +9,8 @@ import {
   ZOOM_ALVO,
   baseDuelo,
   danoDuelo,
+  lerOpcoesDuelo,
+  type OpcoesDuelo,
   vencedorDuelo,
   multDuelo,
   type DueloRodada,
@@ -103,27 +105,34 @@ export function focoDoItem(it: Pick<DueloItem, 'id' | 'det'>, sal: string): [num
 
 /** O que os jogadores veem do item com a rodada aberta (sem posição; na rodada de detalhe, o centro do recorte). */
 export function publicaDoItem(it: DueloItem, sal: string) {
-  const foco = it.oculto ? undefined : focoDoItem(it, sal);
+  const foco = focoDoItem(it, sal);
   return { ...rodadaPublica(localDoItem(it), it.oculto), ...(foco ? { foco } : {}) };
 }
+
+/** Com menos fotos com detalhe publicado do que isto, o sorteio usa todas as fotos (as sem detalhe vêm inteiras). */
+const MIN_FOTOS_COM_DETALHE = 15;
 
 /** Rodada fechada de detalhe: o ponto do detalhe na foto, para marcar na foto inteira. */
 export const detDoItem = (it: Pick<DueloItem, 'det'>): { det?: [number, number] } => (it.det ? { det: [it.det.fx, it.det.fy] } : {});
 
 /**
- * Sorteio da partida: fotos e callouts misturados (igual na sala entre amigos e na fila), mapas diferentes enquanto houver, fora das
+ * Sorteio da partida: fotos com detalhe em zoom de 3,5× (ou o que a sala pediu), mapas diferentes enquanto houver, fora das
  * diárias de mapas e de `evitar` (chaves de `chaveItem`: o que os dois viram em partidas recentes).
  * O mesmo lugar não aparece duas vezes (como foto e como callout) na mesma partida.
  */
-export function dueloItens(seed: string, now: number, cal: Parameters<typeof fotosDasDiarias>[1], evitar: string[] = [], horizonDays = 1): DueloItem[] {
+export function dueloItens(seed: string, now: number, cal: Parameters<typeof fotosDasDiarias>[1], evitar: string[] = [], horizonDays = 1, so?: OpcoesDuelo['tipo']): DueloItem[] {
   const fora = [...fotosDasDiarias(todayBRT(new Date(now)), cal, horizonDays).map((id) => `f:${id}`), ...evitar];
   const rand = prng(hashString(`duelo|${seed}`));
   // Valem os detalhes que o dono publicou (sem publicação conhecida: os marcados antes de o dia começar).
   const detalhes = detalhesAte(corteDetalhes(inicioDoDiaBRT(todayBRT(new Date(now)))));
   // O sorteio trabalha com ids únicos ("f:"/"c:"); o id de verdade volta no item.
-  const pool: Local[] = [...dadosMapas.fotos.map((l) => ({ ...l, id: `f:${l.id}` })), ...dadosMapas.callouts.map((l) => ({ ...l, id: `c:${l.id}` }))];
+  // Sem `so` (competitivo, Duo e sala "como no competitivo") e na sala só de zoom: só fotos com
+  // detalhe publicado. `so`: a sala pediu só fotos inteiras ou só callouts.
+  const comDetalhe = dadosMapas.fotos.filter((l) => detalhes.has(l.id));
+  const fotos = so !== 'foto' && comDetalhe.length >= MIN_FOTOS_COM_DETALHE ? comDetalhe : dadosMapas.fotos;
+  const pool: Local[] = so === 'nome' ? dadosMapas.callouts.map((l) => ({ ...l, id: `c:${l.id}` })) : fotos.map((l) => ({ ...l, id: `f:${l.id}` }));
   const vistos = new Set<string>();
-  const locais = rodadasAleatorias(pool, MAX_RODADAS * 2, fora, rand)
+  const locais = rodadasAleatorias(pool, MAX_RODADAS, fora, rand)
     .filter((l) => {
       const base = l.id.slice(2);
       if (vistos.has(base)) return false;
@@ -134,14 +143,13 @@ export function dueloItens(seed: string, now: number, cal: Parameters<typeof fot
   return locais.map((l, i) => {
     const id = l.id.slice(2);
     if (!temFoto(l)) return { id, tipo: 'nome', zoom: 1, oculto: false };
-    const oculto = i >= RODADA_MAPA_OCULTO;
-    // Metade das fotos vem como detalhe (recorte); com o mapa escondido, sempre a foto inteira.
-    const detalhe = rand() < 0.5;
-    // Recorte só existe de 3,5×, em volta de um detalhe publicado, e aí vale o lugar do DETALHE.
-    // Foto sem detalhe publicado vem inteira, valendo a câmera.
-    const ds = detalhes.get(id);
+    // Mapa escondido só no sorteio do competitivo, da rodada 10 em diante.
+    const oculto = !so && i >= RODADA_MAPA_OCULTO;
+    // Recorte de 3,5× em volta de um detalhe publicado, valendo o lugar do DETALHE (também com o
+    // mapa escondido). Foto sem detalhe publicado, ou sala de fotos inteiras: a foto toda, valendo a câmera.
+    const ds = so === 'foto' ? undefined : detalhes.get(id);
     const sorteio = rand();
-    if (oculto || !detalhe || !ds?.length) return { id, tipo: 'foto', zoom: 1, oculto };
+    if (!ds?.length) return { id, tipo: 'foto', zoom: 1, oculto };
     return { id, tipo: 'foto', zoom: ZOOM_ALVO, oculto, det: ds[Math.floor(sorteio * ds.length) % ds.length] };
   });
 }
@@ -179,10 +187,11 @@ export const dueloRules: LiveRules<DueloGame> = {
   mode: 'duelo',
   maxMs: MAX_RODADAS * (RODADA_DUELO_MS + LATE_GRACE_MS + REVELA_DUELO_MS) + 10_000,
 
-  create({ seed, startsAt, seats, cal, pickAt, horizonDays, evitar }) {
+  create({ seed, startsAt, seats, cal, pickAt, horizonDays, evitar, opts }) {
+    const o = lerOpcoesDuelo(opts);
     return {
       sal: hashString(`duelo-sal|${seed}`).toString(36),
-      itens: dueloItens(seed, pickAt ?? startsAt, cal, evitar, horizonDays),
+      itens: dueloItens(seed, pickAt ?? startsAt, cal, evitar, horizonDays, o && o !== 'erro' ? o.tipo : undefined),
       startsAt,
       round: 0,
       roundStart: startsAt,

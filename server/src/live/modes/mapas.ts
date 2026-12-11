@@ -13,7 +13,7 @@ import {
 } from '../../../../src/game/mapas';
 import { calloutById, dadosMapas, fotoById, fotosDasDiarias, idsMapas } from '../../core/mapas';
 import { todayBRT } from '../../core/dates';
-import { ZOOM_COM_DETALHE, comDetalhe } from '../../core/detalhes';
+import { ZOOM_COM_DETALHE, comDetalhe, soComDetalhe } from '../../core/detalhes';
 import type { LiveRules } from '../engine';
 
 /**
@@ -69,9 +69,11 @@ export function liveCalloutIds(seed: string): string[] {
   return rodadasAleatorias(dadosMapas.callouts, RODADAS_1X1, [], prng(hashString(`1x1-callouts|${seed}`))).map((l) => l.id);
 }
 
-export function liveMapasIds(seed: string, now: number, cal: Parameters<typeof fotosDasDiarias>[1], horizonDays = 1): string[] {
-  const evitar = fotosDasDiarias(todayBRT(new Date(now)), cal, horizonDays);
-  return rodadasAleatorias(dadosMapas.fotos, RODADAS_1X1, evitar, prng(hashString(`1x1-mapas|${seed}`))).map((l) => l.id);
+/** `detalhe`: sala de zoom 3,5× (Difícil e Extrema), só fotos com detalhe publicado. */
+export function liveMapasIds(seed: string, now: number, cal: Parameters<typeof fotosDasDiarias>[1], horizonDays = 1, detalhe = false): string[] {
+  const hoje = todayBRT(new Date(now));
+  const evitar = fotosDasDiarias(hoje, cal, horizonDays);
+  return rodadasAleatorias(detalhe ? soComDetalhe(dadosMapas.fotos, hoje, RODADAS_1X1 * 3) : dadosMapas.fotos, RODADAS_1X1, evitar, prng(hashString(`1x1-mapas|${seed}`))).map((l) => l.id);
 }
 
 const pontos = (g: MapasGame, seat: number) =>
@@ -97,7 +99,7 @@ export const mapasRules: LiveRules<MapasGame> = {
     const escolha = o && o !== 'erro' ? o : null;
     return {
       ...(escolha ? { opts: escolha, sal: hashString(`1x1-mapas-sal|${seed}`).toString(36) } : {}),
-      ids: escolha?.variante === 'nome' ? liveCalloutIds(seed) : liveMapasIds(seed, pickAt ?? startsAt, cal, horizonDays),
+      ids: escolha?.variante === 'nome' ? liveCalloutIds(seed) : liveMapasIds(seed, pickAt ?? startsAt, cal, horizonDays, regras1x1(escolha).zoom >= ZOOM_COM_DETALHE),
       startsAt,
       palpites: Array.from({ length: seats }, () => []),
       roundAt: Array.from({ length: seats }, () => startsAt),

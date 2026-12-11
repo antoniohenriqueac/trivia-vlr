@@ -20,8 +20,9 @@ import {
 } from '../../../src/game/mapas';
 import { saltFor, type Calendar } from './calendar';
 import { camerasAte, historicoCameras, inicioDoDiaBRT, sincronizarCameras } from './cameras';
-import { comDetalhe, descartadasAte, historicoDescartes, sincronizarDescartes, sincronizarDetalhes } from './detalhes';
+import { comDetalhe, soComDetalhe, descartadasAte, historicoDescartes, sincronizarDescartes, sincronizarDetalhes } from './detalhes';
 import { todayBRT } from './dates';
+import { MIN_FOTOS_CAMERA_DIARIO } from '../../../src/game/mapas';
 
 /**
  * Gabarito do modo Mapas: posições de cada foto/callout e o nome neutro de cada foto.
@@ -147,10 +148,13 @@ const candidataPorId = new Map<string, FotoCandidata>(candidatasMapas.map((f) =>
 export const candidataById = (id: string) => candidataPorId.get(id);
 export const calloutById = (id: string) => calloutPorId.get(id);
 
-/** As 5 fotos da diária de mapas (com o sal secreto do calendário a partir de `cal.since`, como as outras diárias). */
+/**
+ * As 5 fotos da diária de mapas (com o sal secreto do calendário a partir de `cal.since`, como as outras diárias).
+ * A diária é jogada com zoom 3,5×: só entram fotos com detalhe publicado antes de o dia começar.
+ */
 export function mapasDoDiaServer(date: string, cal: Calendar | null | undefined): LocalFoto[] {
   const salt = saltFor(date, cal);
-  return rodadasDoDia(salt ? `${date}|${salt}` : date, fotosDoDiario(fotosNoDia(date)));
+  return rodadasDoDia(salt ? `${date}|${salt}` : date, soComDetalhe(fotosDoDiario(fotosNoDia(date)), date, MIN_FOTOS_CAMERA_DIARIO));
 }
 
 /**
@@ -196,13 +200,16 @@ export function mapasLivre(
   vistas: string[] = [],
   /** Só estes mapas (Mapas no chat); vazio = todos. Já validado com `lerMapasFiltro`. */
   mapas: string[] = [],
+  /** Partida de zoom 3,5× (Difícil e Extrema): só fotos com detalhe publicado. */
+  detalhe = false,
 ): Local[] {
   const evitar = variante === 'foto' ? [...fotosDasDiarias(issued, cal), ...vistas] : [];
   // `oculto` (Extrema) e o filtro de mapas entram no sorteio: a mesma semente com outro pedido sorteia outras fotos.
   const filtro = mapas.length && mapas.length < idsMapas.length ? `|mapas:${mapas.join(',')}` : '';
   const rand = prng(hashString(`mapas-livre|${cal.salt}|${seed}|${variante}${oculto ? '|oculto' : ''}${filtro}`));
   const todos = locaisDaVariante(dadosMapas, variante);
-  const locais = filtro ? todos.filter((l) => mapas.includes(l.mapa)) : todos;
+  const doFiltro = filtro ? todos.filter((l) => mapas.includes(l.mapa)) : todos;
+  const locais = detalhe && variante === 'foto' ? soComDetalhe(doFiltro, issued, n * 3) : doFiltro;
   return rodadasAleatorias(locais, n, evitar, rand);
 }
 
@@ -219,11 +226,15 @@ export function lerMapasFiltro(raw: unknown): string[] | null {
 /** Primeira semana do desafio semanal (segunda-feira). */
 export const SEMANAL_INICIO = '2026-11-30';
 
+/** A semana que já estava em andamento quando o sorteio passou a ser só de fotos com detalhe: fica como era. */
+const SEMANA_SEM_FILTRO = '2026-12-07';
+
 /** As 5 fotos do desafio semanal (`semana` = segunda-feira). Chave diferente da do diário. */
 export function mapasDaSemana(semana: string, cal: Calendar | null | undefined): LocalFoto[] {
   const salt = saltFor(semana, cal);
   // Posições do começo da semana: marcar uma câmera no meio da semana não muda o desafio em andamento.
-  return rodadasDoDia(`semanal|${semana}${salt ? `|${salt}` : ''}`, fotosNoDia(semana));
+  // Só fotos com detalhe publicado antes de a semana começar (o semanal é de zoom 3,5×).
+  return rodadasDoDia(`semanal|${semana}${salt ? `|${salt}` : ''}`, semana === SEMANA_SEM_FILTRO ? fotosNoDia(semana) : soComDetalhe(fotosNoDia(semana), semana, MIN_FOTOS_CAMERA_DIARIO));
 }
 
 /** O desafio semanal como ele é JOGADO (regras da Extrema, zoom 3,5×): vale o detalhe publicado, na hora em que o dono publica. */

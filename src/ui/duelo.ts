@@ -62,7 +62,7 @@ export const multPlacarHtml = (mult: number, title: string) => `<span class="sb-
 export function avisoOcultoHtml(g: { round: number; revealUntil: number | null; rodadas: unknown[] }, acabou = false): string {
   const revelando = g.revealUntil !== null;
   if (acabou || (revelando ? g.rodadas.length !== RODADA_MAPA_OCULTO : g.round !== RODADA_MAPA_OCULTO)) return '';
-  return `<p class="du-oculto-aviso" role="status">🕵️ <b>${revelando ? 'A partir da próxima rodada' : 'A partir desta rodada'}: mapa escondido.</b> Nas fotos, você escolhe o mapa antes de marcar o lugar; mapa errado vale 0.</p>`;
+  return `<p class="du-oculto-aviso" role="status">🕵️ <b>${revelando ? 'A partir da próxima rodada' : 'A partir desta rodada'}: mapa escondido.</b> Você escolhe o mapa antes de marcar o lugar; mapa errado vale 0.</p>`;
 }
 
 /** "0:18": o relógio do placar. */
