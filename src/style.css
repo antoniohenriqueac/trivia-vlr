@@ -2336,11 +2336,7 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .ab-pilula:hover { border-color: var(--accent-2); }
 .ab-pil-on { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: rgba(93, 219, 148, 0.18); color: var(--t-comum); font-size: 0.74rem; }
 .ab-pil-aviso { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 0.72rem; font-style: normal; font-weight: 800; }
-/* Em tela larga a barra aberta empurra o site para o lado, em vez de cobrir. */
-@media (min-width: 1240px) {
-  body.ab-aberta:not(.overlay) { padding-right: 268px; }
-  .ab { box-shadow: none; }
-}
+/* A barra aberta fica por cima do site (não empurra o conteúdo), em qualquer largura. */
 @media (max-width: 900px) {
   .ab { width: min(300px, 86vw); }
   body.ab-jogando .ab-pilula { display: none !important; }
