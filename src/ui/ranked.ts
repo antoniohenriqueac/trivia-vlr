@@ -35,6 +35,7 @@ import { confirmar } from './confirmar';
 import { mostrarVirada } from './ranked-fx';
 import { graficoRating } from './ranked-perfil';
 import { amigosHtml, wireAmigos } from './ranked-amigos';
+import { bordasHtml, proximaBordaHtml } from './ranked-bordas';
 import { setEstadoPresenca } from './amigos-barra';
 import { FIM_TEMPORADA, FUNDADOR_ATE, TEMPORADA_ATUAL, diaMesBR } from '../game/temporada';
 import { getFriends, type FriendsList } from '../online/friends';
@@ -51,9 +52,10 @@ import { getFriends, type FriendsList } from '../online/friends';
 const chips = (atual: number | null = null) =>
   `<ul class="ranked-ligas" aria-label="Ligas">${LIGAS.map((l, i) => `<li class="${classeLiga(i)}${i === atual ? ' liga-atual' : ''}">${emblemaHtml(i)}${l}</li>`).join('')}</ul>`;
 
-type Aba = 'grupo' | 'melhores' | 'amigos' | 'historico' | 'numeros';
+type Aba = 'grupo' | 'bordas' | 'melhores' | 'amigos' | 'historico' | 'numeros';
 const ABAS: [Aba, string][] = [
   ['grupo', 'Grupo'],
+  ['bordas', 'Bordas'],
   ['melhores', 'Melhores'],
   ['amigos', 'Amigos'],
   ['historico', 'Histórico'],
@@ -180,6 +182,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
           <p class="rk-perfil-liga">Colocação <small>${m.placement.played} de ${m.placement.total}</small></p>
           <p class="rk-pips" aria-hidden="true">${pips}</p>
           <p class="rk-perfil-sub">${falta === 1 ? 'Falta 1 partida' : `Faltam ${falta} partidas`} para descobrir a sua liga.</p>
+          ${proximaBordaHtml(m, nick)}
         </div>`;
     }
     const eu = m.group?.rows.find((r) => r.me);
@@ -192,6 +195,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
             ? `<p class="rk-perfil-sub">Esta semana: <b>${formatPoints(m.entry.points)} pts</b>${eu && m.group ? ` · <b>${eu.rank}º</b> de ${m.group.rows.length}` : ''}</p>`
             : '<p class="rk-perfil-sub">Jogue uma partida para entrar num grupo desta semana.</p>'
         }
+        ${proximaBordaHtml(m, nick)}
       </div>`;
   }
 
@@ -342,6 +346,8 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   const abaHtml = (m: RankedMe) =>
     aba === 'grupo'
       ? grupoHtml(m)
+      : aba === 'bordas'
+        ? bordasHtml(m, getAccount()?.nickname ?? '')
       : aba === 'melhores'
         ? melhoresHtml(m)
         : aba === 'amigos'

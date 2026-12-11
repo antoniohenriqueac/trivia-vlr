@@ -179,3 +179,13 @@ export const skinsFaltando = (s: Skin, tenho: ReadonlySet<string>): string[] => 
 export const DIAS_INDICADO = 3;
 /** As skins do "indique um amigo", da mais fácil para a mais difícil. */
 export const SKINS_INDICACAO = TODAS_SKINS.filter((x) => x.item.meta?.tipo === 'indicados').sort((a, b) => a.item.meta!.n - b.item.meta!.n);
+
+/** O degrau do competitivo (liga × 3 + divisão − 1; Radiante = 24); -1 sem liga. Igual ao do servidor. */
+export const degrauDe = (liga: number | null | undefined, divisao: number | null | undefined): number =>
+  liga == null || liga < 0 ? -1 : liga >= 8 ? 24 : liga * 3 + Math.min(3, Math.max(1, divisao ?? 1)) - 1;
+
+/** As bordas de liga, do degrau mais baixo ao mais alto (`i` = a posição em `SKINS.borda`). */
+export const BORDAS_DE_LIGA: { i: number; nome: string; degrau: number }[] = (SKINS.borda as readonly ItemSkin[])
+  .map((item, i) => ({ i, nome: item.nome, degrau: item.meta?.tipo === 'degrau' ? item.meta.n : -1 }))
+  .filter((x) => x.degrau >= 0)
+  .sort((a, b) => a.degrau - b.degrau);
