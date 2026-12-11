@@ -1,13 +1,10 @@
 import { esc } from './html';
 
 /**
- * Navegação em dois níveis, para o topo não mudar conforme a página:
- *
- * 1. Menu do topo (`navItems`): SEMPRE os mesmos itens (em tela larga, com o ícone em cima do nome) — Jogos, Ranked, Ranking, 1x1, Streamer, Stats e ajuda —
- *    e só um marcado (a seção em que a pessoa está; dentro de qualquer jogo, "Jogos").
- * 2. Barra do jogo (`subnavItems`): só aparece dentro de um jogo, logo abaixo do topo, com o nome do
- *    jogo e as páginas dele (ex.: Trivia → Início, Diária, Ilimitado, Arquivo). O Ranked também tem a sua
- *    (Jogar, Ligas), para não se misturar com o Ranking das diárias.
+ * Menu do topo (`navItems`): SEMPRE os mesmos itens (em tela larga, com o ícone em cima do nome) — Jogos,
+ * Competitivo, Ranking, 1x1, Streamer, Stats e ajuda — e só um marcado (a seção em que a pessoa está;
+ * dentro de qualquer jogo, "Jogos"). As páginas de cada jogo (diária, modo livre, arquivo…) ficam nos
+ * botões da própria tela do jogo: não há barra do jogo abaixo do topo.
  */
 export type GameId = 'trivia' | 'jogador' | 'top5' | 'maior-menor' | 'mapas';
 
@@ -48,28 +45,6 @@ export function gameOfRoute(a: string | undefined): GameId | null {
   }
 }
 
-const GAME_NAME: Record<GameId, string> = {
-  trivia: 'Trivia',
-  jogador: 'Jogador do dia',
-  top5: 'Top 5',
-  'maior-menor': 'Maior ou menor',
-  mapas: 'Mapas',
-};
-const GAME_EMOJI: Record<GameId, string> = {
-  trivia: '🎯',
-  jogador: '🕵️',
-  top5: '🏆',
-  'maior-menor': '📈',
-  mapas: '🗺️',
-};
-const GAME_HOME: Record<GameId, string> = {
-  trivia: '#/trivia',
-  jogador: '#/jogador',
-  top5: '#/top5',
-  'maior-menor': '#/maior-ou-menor',
-  mapas: '#/mapas',
-};
-
 /** Menu do topo: sempre os mesmos itens; só a seção atual marcada. */
 export function navItems(a: string | undefined, _b?: string): NavItem[] {
   const game = gameOfRoute(a);
@@ -87,54 +62,6 @@ export function navItems(a: string | undefined, _b?: string): NavItem[] {
   ];
 }
 
-export interface Subnav {
-  game: GameId | 'ranked';
-  nome: string;
-  emoji: string;
-  home: string;
-  items: NavItem[];
-}
-
-/** Barra do jogo (abaixo do topo): o nome do jogo e as páginas dele. `null` fora de um jogo e no desafio por link. */
-export function subnavItems(a: string | undefined, b?: string): Subnav | null {
-  if (a === 'ranked') {
-    return {
-      game: 'ranked',
-      nome: 'Competitivo',
-      emoji: '🏅',
-      home: '#/ranked',
-      items: [
-        { href: '#/ranked', label: 'Jogar', aria: 'Competitivo: jogar', current: b !== 'ligas' },
-        { href: '#/ranked/ligas', label: 'Ligas', aria: 'Competitivo: ranking de cada liga', current: b === 'ligas' },
-      ],
-    };
-  }
-  const game = gameOfRoute(a);
-  if (!game || a === 'desafio') return null;
-  let items: NavItem[];
-  if (game === 'trivia') {
-    items = [
-      { href: '#/trivia', label: 'Início', aria: 'Trivia: início', current: a === 'trivia' || a === 'categoria' },
-      { href: '#/diaria', label: 'Diária', aria: 'Trivia: diária', current: a === 'diaria' },
-      { href: '#/ilimitado', label: 'Ilimitado', aria: 'Trivia: ilimitado', current: a === 'ilimitado' },
-      { href: '#/arquivo', label: 'Arquivo', aria: 'Trivia: arquivo', current: a === 'arquivo' },
-    ];
-  } else if (game === 'mapas') {
-    items = [
-      { href: '#/mapas', label: 'Jogar', aria: 'Mapas: escolher o jogo', current: !b || b === 'fotos' || b === 'callouts' },
-      { href: '#/mapas/diario', label: 'Diário', aria: 'Mapas: diário', current: b === 'diario' },
-      { href: '#/mapas/chat', label: 'No chat', aria: 'Mapas no chat da live', current: b === 'chat' },
-    ];
-  } else {
-    const base = GAME_HOME[game];
-    items = [
-      { href: base, label: 'Diário', aria: `${GAME_NAME[game]}: diário`, current: !b },
-      { href: `${base}/livre`, label: 'Modo livre', aria: `${GAME_NAME[game]}: modo livre`, current: b === 'livre' },
-    ];
-  }
-  return { game, nome: GAME_NAME[game], emoji: GAME_EMOJI[game], home: GAME_HOME[game], items };
-}
-
 const linkHtml = (i: NavItem) => {
   const txt = i.icon
     ? `<span class="nav-ico" aria-hidden="true">${i.icon}</span><span class="nav-txt"${i.largo ? ` data-largo="${esc(i.largo)}"` : ''}>${esc(i.label)}</span>`
@@ -147,19 +74,3 @@ const linkHtml = (i: NavItem) => {
 export function navHtml(a: string | undefined, b?: string): string {
   return navItems(a, b).map(linkHtml).join('');
 }
-
-/** HTML da barra do jogo ('' fora de um jogo). */
-export function subnavHtml(a: string | undefined, b?: string): string {
-  const s = subnavItems(a, b);
-  if (!s) return '';
-  return `<div class="subnav-in">
-      <a class="subnav-jogo" href="${esc(s.home)}"><span aria-hidden="true">${s.emoji}</span> ${esc(s.nome)}</a>
-      <span class="subnav-links">${s.items.map(linkHtml).join('')}</span>
-    </div>`;
-}
-
-/** Nome do jogo da rota, para o rótulo do menu. */
-export const gameName = (a: string | undefined) => {
-  const g = gameOfRoute(a);
-  return g ? GAME_NAME[g] : 'Principal';
-};
