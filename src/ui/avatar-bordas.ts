@@ -24,6 +24,8 @@ const TEMAS = {
   ascendente: T(['#dcffe9', '#32c176', '#07412a'], ['#0d8a57', '#052e1c'], '#f6ff7a', '#7dffb0'),
   imortal: T(['#ffc2cb', '#d81b4a', '#45060f'], ['#5a1146', '#12030c'], '#ffd84d', '#ff3d5e'),
   radiante: T(['#ffffff', '#ffe07a', '#a86a00'], ['#fff6d0', '#e29a00'], '#ffffff', '#fff0a0'),
+  fogo: T(['#ffe2b0', '#e56a1c', '#360c04'], ['#ffb02e', '#a81c0c'], '#ffe45c', '#ff7a1f'),
+  fenix: T(['#fff6cf', '#ffb300', '#5e1d00'], ['#ff7a1f', '#b3200e'], '#ffffff', '#ffb84d'),
   anfitriao: T(['#fff0e6', '#eb9a82', '#6c2a1b'], ['#e0407a', '#5c0f2c'], '#ff6fa3', '#ffb3c7'),
 } satisfies Record<string, Tema>;
 
@@ -304,11 +306,61 @@ const anfitriao = (nivel: 1 | 2 | 3): Desenho => (t, id) => {
   return { tras, frente };
 };
 
+/** Uma labareda: três línguas (vermelha, laranja e amarela) saindo de (bx,by) para `dir`. */
+function labareda(t: Tinta, bx: number, by: number, dir: number, len: number, larg: number, vira = 1): string {
+  const lingua = (k: number, fill: string, extra = '') => {
+    const L = len * k, W = larg * (0.55 + 0.45 * k);
+    const dx = Math.cos(rad(dir)), dy = Math.sin(rad(dir)), nx = dy * vira, ny = -dx * vira;
+    const P = (f: number, s: number) => p(bx + dx * L * f + nx * W * s, by + dy * L * f + ny * W * s);
+    return `<path d="M${P(0, 1)} C${P(0.3, 1.7)} ${P(0.55, 0.1)} ${P(1, 0.55)} C${P(0.72, -0.2)} ${P(0.38, -1.6)} ${P(0, -1)}Z" fill="${fill}"${extra}/>`;
+  };
+  return lingua(1, '#e2311c', ` ${t.traco}`) + lingua(0.7, '#ff8a1f') + `<g class="avx-pulsa">${lingua(0.42, '#ffe45c')}</g>`;
+}
+
+/** Labaredas em volta do aro, de `a1` a `a2` graus, puxando para cima (como fogo de verdade). */
+function fogueira(t: Tinta, a1: number, a2: number, q: number, len: number, larg: number): string {
+  let s = '';
+  for (let k = 0; k < q; k++) {
+    const a = a1 + ((a2 - a1) * k) / Math.max(1, q - 1);
+    const L = len * (0.72 + 0.28 * Math.abs(Math.sin(k * 2.4 + 1)));
+    // Quanto mais para o lado, mais a labareda dobra para cima.
+    const [x, y] = pol(R + 2, a);
+    s += labareda(t, x, y, a + (-90 - a) * 0.35, L, larg, k % 2 ? 1 : -1);
+  }
+  return s;
+}
+
+/** Sequência de dias: do aro em brasa (1) à fênix (5). */
+const fogo = (nivel: number): Desenho => (t, id) => {
+  const brasa = `<circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="${t.gema}" stroke-width="3" stroke-dasharray="2 14" opacity=".9" class="avx-pulsa"/>`;
+  const fagulhas = (pts: number[][]) => `<g fill="${t.gema}" class="avx-pulsa">${pts.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/><circle cx="${QUADRO_BORDA - x}" cy="${y - 14}" r="${r * 0.8}"/>`).join('')}</g>`;
+  if (nivel === 1) return { tras: fogueira(t, -112, -68, 3, 44, 12), frente: brasa + escudo(t, 12) };
+  if (nivel === 2) return { tras: fogueira(t, -150, -30, 7, 56, 13), frente: brasa + rebites(t, [180, 0], 5) + escudo(t, 14) };
+  if (nivel === 3) return { tras: fogueira(t, -200, 20, 13, 68, 14), frente: brasa + rebites(t, [180, 0], 5) + escudo(t, 15) + fagulhas([[70, 96, 4], [110, 40, 3]]) };
+  if (nivel === 4)
+    return {
+      tras: aura(id) + fogueira(t, -236, 56, 19, 84, 15) + fogueira(t, -160, -20, 6, 50, 10),
+      frente: brasa + rebites(t, [150, 30, 212, 328]) + espigao(t, 30) + escudo(t, 17) + fagulhas([[58, 110, 5], [96, 40, 4], [40, 200, 3.5]]),
+    };
+  // Fênix: asas de fogo, o penacho em cima e a cauda embaixo.
+  const penacho = [-18, 0, 18].map((g) => lam(t, ...pol(F - 4, -90 + g), -90 + g * 1.6, g ? 44 : 64, 9, g ? t.e : t.m)).join('');
+  const cauda = lam(t, ...pol(R, 90), 90, 62, 12, t.e) + espelho(lam(t, ...pol(R, 72), 64, 66, 11, t.m) + lam(t, ...pol(R, 54), 40, 54, 10, t.e));
+  return {
+    tras: aura(id) + fogueira(t, -150, -30, 9, 70, 13) + asas(t, 7, 112) + cauda,
+    frente: brasa + faixa(t, 40, 9, t.e) + penacho + gema(t, C, C - F - 4, 9, 'avx-pulsa') + rebites(t, [150, 30, 212, 328]) + escudo(t, 18) + faiscas([[56, 120, 7], [36, 262, 5], [128, 30, 5]], t.gema),
+  };
+};
+
 const DESENHOS: Record<string, { tema: Tema; desenho: Desenho; n: number }> = {
   anfitriao1: { tema: TEMAS.anfitriao, desenho: anfitriao(1), n: 1 },
   anfitriao2: { tema: TEMAS.anfitriao, desenho: anfitriao(2), n: 2 },
   anfitriao3: { tema: TEMAS.anfitriao, desenho: anfitriao(3), n: 3 },
   radiante: { tema: TEMAS.radiante, desenho: radiante, n: 3 },
+  faisca: { tema: TEMAS.fogo, desenho: fogo(1), n: 1 },
+  chama: { tema: TEMAS.fogo, desenho: fogo(2), n: 2 },
+  fogueira: { tema: TEMAS.fogo, desenho: fogo(3), n: 3 },
+  incendio: { tema: TEMAS.fogo, desenho: fogo(4), n: 3 },
+  fenix: { tema: TEMAS.fenix, desenho: fogo(5), n: 3 },
 };
 // As ligas com divisão: "bronze1", "bronze2", "bronze3"...
 for (const [k, desenho] of Object.entries({ ferro, bronze, prata, ouro, platina, diamante, ascendente, imortal })) {

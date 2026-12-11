@@ -229,7 +229,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       <p class="fine">Para subir é preciso ter ${m.week.minGamesToPromote} partidas na semana. Da divisão 3, quem sobe vai para a liga de cima.</p>`;
   }
 
-  function melhoresHtml(m: RankedMe): string {
+  function melhoresHtml(_m: RankedMe): string {
     if (board === null && top === null) return '<p class="muted">Carregando o ranking…</p>';
     if (board === 'erro') return `<p class="muted">Não deu para carregar o ranking agora.</p><button class="btn" data-act="rk-aba-retry">Tentar de novo</button>`;
     const eu = getAccount()?.nickname;
@@ -244,8 +244,8 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
           <td class="rk-num"><b>${formatPoints(r.rating)}</b></td></tr>`,
         )
         .join('');
-      return `<div class="rk-aba-topo"><h2>Melhores do competitivo</h2><span>por rating, de ${esc(nomeLiga(top.visibleFrom))} para cima</span></div>
-        <p class="rk-ligas-link rk-ligas-topo"><a class="btn small" href="#/ranked/ligas">🏅 Ranking completo, liga por liga →</a></p>
+      return `<div class="rk-aba-topo rk-ligas-topo"><h2>Melhores do competitivo</h2><a class="btn small" href="#/ranked/ligas">🏅 Ranking completo, liga por liga →</a></div>
+        <p class="muted rk-aba-sub">Por rating, de ${esc(nomeLiga(top.visibleFrom))} para cima.</p>
         <div class="rk-tabela-wrap rk-rolagem"><table class="rk-tabela"><thead><tr><th>#</th><th>Jogador</th><th class="rk-num">Liga</th><th class="rk-num">Rating</th></tr></thead>
           <tbody>${linhas}</tbody></table></div>`;
     }
@@ -261,9 +261,8 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
           <td class="rk-num"><b>${formatPoints(r.points)}</b></td></tr>`,
       )
       .join('');
-    return `<div class="rk-aba-topo"><h2>${emblemaHtml(b.league)} Melhores do ${esc(nomeLiga(b.league))}</h2>
-        <span>${b.league === m.league ? 'a sua liga, todos os grupos' : 'a liga mais alta com jogadores'}</span></div>
-      <p class="rk-ligas-link rk-ligas-topo"><a class="btn small" href="#/ranked/ligas/${slugLiga(b.league)}">🏅 Ranking completo, liga por liga →</a></p>
+    return `<div class="rk-aba-topo rk-ligas-topo"><h2>${emblemaHtml(b.league)} Melhores do ${esc(nomeLiga(b.league))}</h2>
+        <a class="btn small" href="#/ranked/ligas/${slugLiga(b.league)}">🏅 Ranking completo, liga por liga →</a></div>
       ${
         b.rows.length
           ? `<div class="rk-tabela-wrap"><table class="rk-tabela"><thead><tr><th>#</th><th>Jogador</th><th class="rk-num" title="Vitórias / partidas na semana">V/P</th><th class="rk-num">Pontos</th></tr></thead>

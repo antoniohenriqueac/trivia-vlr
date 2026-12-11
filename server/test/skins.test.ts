@@ -53,7 +53,7 @@ describe('skins do avatar', () => {
     expect(s.progress.dias).toBe(7);
     // 7 dias seguidos: também vem o Foguinho.
     expect(s.progress.seguidos).toBe(7);
-    expect(s.owned.sort()).toEqual(['acessorio:gato', 'fundo:neon', 'mascote:foguinho', 'mascote:pintinho']);
+    expect(s.owned.sort()).toEqual(['acessorio:gato', 'borda:chama', 'borda:faisca', 'fundo:neon', 'mascote:foguinho', 'mascote:pintinho']);
     expect(s.novas.sort()).toEqual(s.owned);
     expect((await call('GET', '/api/me/skins', { token: a.token })).json.novas).toEqual([]);
     const r = await call('POST', '/api/me/avatar', { token: a.token, body: { custom: `${BONECO}~1.1.0.1` } });
@@ -79,7 +79,7 @@ describe('skins do avatar', () => {
 
   it('o dono tem todas', async () => {
     const d = await novo('OpalaTV');
-    expect((await call('GET', '/api/me/skins', { token: d.token })).json.owned).toHaveLength(60);
+    expect((await call('GET', '/api/me/skins', { token: d.token })).json.owned).toHaveLength(65);
     expect((await call('POST', '/api/me/avatar', { token: d.token, body: { custom: `${BONECO}~9.9.7.7.3` } })).status).toBe(200);
   });
 });
