@@ -145,8 +145,8 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
   return `<div class="ab-topo"><b>Amigos</b>
       <button type="button" class="ab-add" data-ab-gerir aria-haspopup="dialog" aria-label="Adicionar e gerenciar amigos" title="Adicionar e gerenciar amigos"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c.6-3.6 3.2-5.6 6.5-5.6s5.900 2 6.500 5.600M18.500 7v6M15.500 10h6"/></svg></button>
       <button type="button" class="ab-x" data-ab-fechar aria-label="Minimizar a lista de amigos" title="Minimizar">–</button></div>
-    ${convites || pedidos ? `<ul class="ab-avisos">${convites}${pedidos}</ul>` : ''}
-    ${lista}
+    <div class="ab-meio" data-ab-meio>${convites || pedidos ? `<ul class="ab-avisos">${convites}${pedidos}</ul>` : ''}
+    ${lista}</div>
     <div class="ab-fim">
       <p class="ab-fb" role="status" data-ab-fb>${o.aviso ?? ''}</p>
       <button type="button" class="btn small ab-link" data-ab-link title="Abre a tela do seu link de convite: quem entrar por ele já vira seu amigo, e as indicações valem bordas.">🎁 Convidar amigo <small>ganhe bordas</small></button>
@@ -233,7 +233,11 @@ export function iniciarBarraAmigos() {
         return;
       }
     }
+    // A lista é redesenhada a cada atualização: guarda onde o jogador estava na rolagem.
+    const rolagem = barra.querySelector<HTMLElement>('[data-ab-meio]')?.scrollTop ?? 0;
     barra.innerHTML = barraHtml(lista, { chamando, mapas: escolhendoMapas, duelo: escolhendoDuelo, aviso, meuNick: getAccount()!.nickname, fechadas });
+    const meio = barra.querySelector<HTMLElement>('[data-ab-meio]');
+    if (meio && rolagem) meio.scrollTop = rolagem;
   }
 
   function fecharConversa() {
