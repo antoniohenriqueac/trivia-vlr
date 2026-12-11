@@ -4,7 +4,7 @@ import { itensMenuConta, menuContaHtml } from '../src/ui/menu-conta';
 describe('menu da conta', () => {
   it('atalhos: páginas que existem, mais as ações de amigos e dica', () => {
     const itens = itensMenuConta('Zé Ninja');
-    expect(itens.map((i) => i.id)).toEqual(['conta', 'perfil', 'amigos', 'stats', 'ranking', 'login', 'dica', 'trocar']);
+    expect(itens.map((i) => i.id)).toEqual(['conta', 'perfil', 'amigos', 'indique', 'stats', 'ranking', 'login', 'dica', 'trocar']);
     expect(itens.find((i) => i.id === 'perfil')!.href).toBe('#/perfil/Z%C3%A9%20Ninja');
     expect(itens.filter((i) => !i.href).map((i) => i.id)).toEqual(['amigos', 'dica']);
   });

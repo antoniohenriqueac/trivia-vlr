@@ -80,11 +80,11 @@ describe('skins do avatar', () => {
     expect(ler(`${cod(p)}~1.0.0`)).toBeNull();
   });
   it('toda skin tem meta e raridade', () => {
-    expect(TODAS_SKINS).toHaveLength(32);
+    expect(TODAS_SKINS).toHaveLength(35);
     for (const x of TODAS_SKINS) expect(x.item.meta && x.item.raridade, x.item.nome).toBeTruthy();
   });
   it('metas: o que já bateu, o que falta e os textos', () => {
-    const prog = { dias: 7, seguidos: 2, v1x1: 0, jrank: 0, vrank: 0, liga: -1, amigos: 1 };
+    const prog = { dias: 7, seguidos: 2, v1x1: 0, jrank: 0, vrank: 0, liga: -1, amigos: 1, indicados: 0 };
     expect(skinsBatidas(prog).sort()).toEqual(['acessorio:gato', 'fundo:confete', 'fundo:neon', 'mascote:pintinho']);
     expect(skinsFaltando({ fundo: 1, acessorio: 7, moldura: 0, mascote: 0 }, new Set(['fundo:neon']))).toEqual(['acessorio:coroa']);
     expect(textoMeta({ tipo: 'liga', n: 7 })).toBe('Chegue à liga Imortal no competitivo');

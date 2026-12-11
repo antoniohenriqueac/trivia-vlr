@@ -1,5 +1,5 @@
 import type { D1Database } from '@cloudflare/workers-types';
-import { TODAS_SKINS, idSkin, skinsBatidas, type ProgressoSkins } from '../../src/game/skins';
+import { DIAS_INDICADO, TODAS_SKINS, idSkin, skinsBatidas, type ProgressoSkins } from '../../src/game/skins';
 import { sequenciaDe } from '../../src/game/streak';
 import { todayBRT } from './core/dates';
 
@@ -17,13 +17,15 @@ export async function progressoDe(db: D1Database, playerId: string, agora: numbe
               (SELECT games FROM ranked_players WHERE player_id = ?1) AS jrank,
               (SELECT wins FROM ranked_players WHERE player_id = ?1) AS vrank,
               (SELECT league FROM ranked_players WHERE player_id = ?1) AS liga,
-              (SELECT COUNT(*) FROM friendships WHERE (player_lo = ?1 OR player_hi = ?1) AND status = 'accepted') AS amigos`,
+              (SELECT COUNT(*) FROM friendships WHERE (player_lo = ?1 OR player_hi = ?1) AND status = 'accepted') AS amigos,
+              (SELECT COUNT(*) FROM referrals f WHERE f.inviter_id = ?1
+                 AND (SELECT COUNT(DISTINCT date) FROM results WHERE player_id = f.invited_id) >= ${DIAS_INDICADO}) AS indicados`,
     )
     .bind(playerId)
     .first<Record<Exclude<keyof ProgressoSkins, 'seguidos'>, number | null>>();
   // O recorde de dias seguidos (o foguinho): uma vez batido, não se perde.
   const seguidos = sequenciaDe(((await datas).results ?? []).map((x) => x.date), todayBRT(new Date(agora))).best;
-  return { dias: r?.dias ?? 0, seguidos, v1x1: r?.v1x1 ?? 0, jrank: r?.jrank ?? 0, vrank: r?.vrank ?? 0, liga: r?.liga ?? -1, amigos: r?.amigos ?? 0 };
+  return { dias: r?.dias ?? 0, seguidos, v1x1: r?.v1x1 ?? 0, jrank: r?.jrank ?? 0, vrank: r?.vrank ?? 0, liga: r?.liga ?? -1, amigos: r?.amigos ?? 0, indicados: r?.indicados ?? 0 };
 }
 
 /**

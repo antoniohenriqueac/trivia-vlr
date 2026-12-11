@@ -8,7 +8,7 @@ export type Raridade = 'raro' | 'epico' | 'lendario';
 export const NOME_RARIDADE: Record<Raridade, string> = { raro: 'Raro', epico: 'Épico', lendario: 'Lendário' };
 
 /** O que a meta de uma skin conta. */
-export type TipoMeta = 'dias' | 'seguidos' | 'v1x1' | 'jrank' | 'vrank' | 'liga' | 'amigos';
+export type TipoMeta = 'dias' | 'seguidos' | 'v1x1' | 'jrank' | 'vrank' | 'liga' | 'amigos' | 'indicados';
 export interface MetaSkin {
   tipo: TipoMeta;
   n: number;
@@ -48,6 +48,7 @@ export const SKINS = {
     { id: 'coroa', nome: 'Coroa', raridade: 'lendario', meta: { tipo: 'liga', n: 7 } },
     { id: 'chama', nome: 'Cabeça em chamas', raridade: 'lendario', meta: { tipo: 'vrank', n: 150 } },
     { id: 'chamaazul', nome: 'Chama azul', raridade: 'lendario', meta: { tipo: 'seguidos', n: 60 } },
+    { id: 'cartola', nome: 'Cartola de anfitrião', raridade: 'lendario', meta: { tipo: 'indicados', n: 20 } },
   ],
   moldura: [
     { id: 'sem', nome: 'Sem' },
@@ -58,6 +59,7 @@ export const SKINS = {
     { id: 'arcoiris', nome: 'Arco-íris girando', raridade: 'lendario', meta: { tipo: 'dias', n: 100 } },
     { id: 'fogo', nome: 'Anel de fogo', raridade: 'lendario', meta: { tipo: 'liga', n: 6 } },
     { id: 'cometa', nome: 'Cometa em órbita', raridade: 'epico', meta: { tipo: 'seguidos', n: 30 } },
+    { id: 'constelacao', nome: 'Constelação', raridade: 'epico', meta: { tipo: 'indicados', n: 5 } },
   ],
   mascote: [
     { id: 'sem', nome: 'Sem' },
@@ -68,6 +70,7 @@ export const SKINS = {
     { id: 'robo', nome: 'Robô', raridade: 'epico', meta: { tipo: 'liga', n: 5 } },
     { id: 'dragao', nome: 'Dragão', raridade: 'lendario', meta: { tipo: 'dias', n: 365 } },
     { id: 'foguinho', nome: 'Foguinho', raridade: 'raro', meta: { tipo: 'seguidos', n: 7 } },
+    { id: 'coracao', nome: 'Coração', raridade: 'raro', meta: { tipo: 'indicados', n: 1 } },
   ],
 } as const satisfies Record<string, readonly ItemSkin[]>;
 
@@ -114,6 +117,8 @@ export function textoMeta(m: MetaSkin): string {
       return `Vença ${m.n} partida${s} no competitivo`;
     case 'liga':
       return `Chegue à liga ${NOMES_LIGA[m.n] ?? m.n} no competitivo`;
+    case 'indicados':
+      return m.n === 1 ? 'Indique 1 amigo que jogue 3 dias' : `Indique ${m.n} amigos que joguem 3 dias cada`;
     case 'amigos':
       return m.n === 1 ? 'Adicione 1 amigo' : `Tenha ${m.n} amigos`;
   }
@@ -133,3 +138,8 @@ export const skinsBatidas = (p: ProgressoSkins): string[] => TODAS_SKINS.filter(
 
 /** As peças de uma skin que a pessoa NÃO tem (ids); vazio = pode usar. */
 export const skinsFaltando = (s: Skin, tenho: ReadonlySet<string>): string[] => ORDEM_SKIN.filter((k) => s[k] > 0 && !tenho.has(idSkin(k, s[k]))).map((k) => idSkin(k, s[k]));
+
+/** Indique um amigo: quantos dias de diário o indicado precisa jogar para a indicação valer. */
+export const DIAS_INDICADO = 3;
+/** As skins do "indique um amigo", da mais fácil para a mais difícil. */
+export const SKINS_INDICACAO = TODAS_SKINS.filter((x) => x.item.meta?.tipo === 'indicados').sort((a, b) => a.item.meta!.n - b.item.meta!.n);

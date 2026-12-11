@@ -116,8 +116,15 @@ ACESSORIO.chamaazul = () =>
    <path d="M100 92c-14-22 0-34 0-52 14 10 16 22 22 32 2-16 8-26 20-38 2 20 14 28 16 46 6-8 8-16 14-22 8 22 6 30 0 34Z" fill="#35d0ff"/>
    <path d="M122 92c-6-12 2-18 4-28 8 8 10 14 14 20 4-8 6-12 12-18 2 12 6 18 2 26Z" fill="#eaffff"/></g>`;
 
+ACESSORIO.cartola = () =>
+  `<g transform="rotate(-7 140 60)"><ellipse cx="140" cy="84" rx="74" ry="13" fill="#15171f" stroke="#000" stroke-width="4"/>
+   <path d="M98 84V22c0-10 84-10 84 0v62Z" fill="#1d2030" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+   <path d="M98 62h84v18H98Z" fill="#ffcc33" stroke="#a86a00" stroke-width="3"/><rect x="130" y="60" width="20" height="22" rx="3" fill="#fff3a6" stroke="#a86a00" stroke-width="3"/>
+   <path d="M108 26v30" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".22"/>
+   <path d="M172 10l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" fill="#fff6c9" class="avx-pisca"/></g>`;
+
 /** Quanto cada acessório desce (e anda para o lado) para assentar na cabeça. */
-const DY_ACESSORIO: Record<string, number> = { aureola: 30, headset: 44, festa: 34, coroa: 34 };
+const DY_ACESSORIO: Record<string, number> = { aureola: 30, headset: 44, festa: 34, coroa: 34, cartola: 26 };
 const DX_ACESSORIO: Record<string, number> = {};
 
 const MOLDURA: Record<string, () => string> = {
@@ -161,8 +168,20 @@ MOLDURA.cometa = () =>
    <path d="M140 9a131 131 0 0 0-46 9" fill="none" stroke="#fff6c9" stroke-width="9" stroke-linecap="round"/>
    <circle cx="140" cy="9" r="12" fill="#fff6c9"/><circle cx="140" cy="9" r="7" fill="#ffffff"/></g>`;
 
-const BICHO: Record<string, string> = { pintinho: '🐥', gato: '🐱', raposa: '🦊', fantasma: '👻', robo: '🤖', dragao: '🐉', foguinho: '🔥' };
-const COR_BICHO: Record<string, string> = { pintinho: '#fff3a6', gato: '#ffd9b0', raposa: '#ffb37a', fantasma: '#c9b8ff', robo: '#a8e9ff', dragao: '#9dffb0', foguinho: '#ffd9a8' };
+MOLDURA.constelacao = () => {
+  let pontos = '', linhas = '';
+  const pt = (i: number) => [140 + 131 * Math.cos(((i * 30 - 90) * Math.PI) / 180), 140 + 131 * Math.sin(((i * 30 - 90) * Math.PI) / 180)];
+  for (let i = 0; i < 12; i++) {
+    const [x, y] = pt(i), [x2, y2] = pt(i + 1);
+    linhas += `<path d="M${x.toFixed(1)} ${y.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="#9db8ff" stroke-width="2.5" opacity=".7"/>`;
+    const r = i % 3 === 0 ? 11 : 6;
+    pontos += `<path d="M${x.toFixed(1)} ${(y - r).toFixed(1)}l${(r * 0.3).toFixed(1)} ${(r * 0.7).toFixed(1)} ${(r * 0.7).toFixed(1)} ${(r * 0.3).toFixed(1)}-${(r * 0.7).toFixed(1)} ${(r * 0.3).toFixed(1)}-${(r * 0.3).toFixed(1)} ${(r * 0.7).toFixed(1)}-${(r * 0.3).toFixed(1)}-${(r * 0.7).toFixed(1)}-${(r * 0.7).toFixed(1)}-${(r * 0.3).toFixed(1)} ${(r * 0.7).toFixed(1)}-${(r * 0.3).toFixed(1)}Z" fill="${i % 3 === 0 ? '#fff6c9' : '#cfe0ff'}"${i % 2 ? ' class="avx-pisca"' : ''}/>`;
+  }
+  return `<circle cx="140" cy="140" r="131" fill="none" stroke="#131c3a" stroke-width="18"/>${linhas}${pontos}`;
+};
+
+const BICHO: Record<string, string> = { pintinho: '🐥', gato: '🐱', raposa: '🦊', fantasma: '👻', robo: '🤖', dragao: '🐉', foguinho: '🔥', coracao: '💖' };
+const COR_BICHO: Record<string, string> = { pintinho: '#fff3a6', gato: '#ffd9b0', raposa: '#ffb37a', fantasma: '#c9b8ff', robo: '#a8e9ff', dragao: '#9dffb0', foguinho: '#ffd9a8', coracao: '#ffd0e4' };
 const mascote = (id: string) =>
   `<g class="avx-flutua"><circle cx="208" cy="210" r="42" fill="#12141c" opacity=".55"/><circle cx="208" cy="210" r="38" fill="${COR_BICHO[id]}" stroke="#12141c" stroke-width="5"/>
    <text x="208" y="228" font-size="48" text-anchor="middle" fill="#000">${BICHO[id]}</text></g>`;

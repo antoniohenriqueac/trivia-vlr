@@ -2832,3 +2832,29 @@ body.overlay .fogo-pop { display: none !important; }
 }
 @keyframes avx-sobe { from { transform: translateY(18px); opacity: 0.4; } 50% { opacity: 1; } to { transform: translateY(-18px); opacity: 0.4; } }
 @keyframes avx-onda { from { transform: translateX(-8px) skewX(-3deg); } to { transform: translateX(8px) skewX(3deg); } }
+
+/* ---- Indique um amigo ---- */
+.ind h2 { margin: 26px 0 12px; font-size: 1.1rem; }
+.ind h2 small { margin-left: 8px; font: 600 0.8rem var(--font); color: var(--muted); }
+.ind-link { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.ind-link input { flex: 1 1 240px; min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); font: inherit; font-size: 0.9rem; }
+.ind-premios { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ind-premio { display: grid; justify-items: center; gap: 3px; padding: 16px 12px 14px; border-radius: 16px; border: 2px solid #4da3ff; background: var(--surface); text-align: center; }
+.ind-premio.ind-epico { border-color: #c56bff; }
+.ind-premio.ind-lendario { border-color: #ffcc4d; }
+.ind-boneco { width: 96px; height: 96px; margin-bottom: 6px; border-radius: 50%; overflow: hidden; background: var(--surface-3); }
+.ind-av { width: 100%; height: 100%; display: block; }
+.ind-premio:not(.ind-ok) .ind-av { filter: grayscale(0.5) brightness(0.8); }
+.ind-premio small { font-size: 0.76rem; color: var(--muted); }
+.ind-meta { margin-top: 6px; font: 700 0.86rem var(--display); }
+.ind-barra { width: 100%; height: 8px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.ind-barra i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #ff8a3d, #ffcc4d); }
+.ind-quanto { font-size: 0.78rem; color: var(--muted); }
+.ind-ok .ind-quanto { color: var(--t-comum); font-weight: 700; }
+.ind-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ind-lista li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 0.9rem; }
+.ind-quem { display: inline-flex; align-items: center; gap: 10px; min-width: 0; color: inherit; text-decoration: none; }
+.ind-quem b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ind-valeu { color: var(--t-comum); font-weight: 700; }
+.ind-regra { margin-top: 18px; font-size: 0.8rem; }
+@media (max-width: 560px) { .ind-premios { grid-template-columns: 1fr; } .ind-premio { grid-template-columns: auto 1fr; justify-items: start; text-align: left; column-gap: 14px; } .ind-boneco { grid-row: span 5; width: 76px; height: 76px; margin: 0; align-self: center; } }

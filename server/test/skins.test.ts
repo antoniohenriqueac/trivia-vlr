@@ -38,7 +38,7 @@ describe('skins do avatar', () => {
     expect((await call('GET', '/api/me/skins')).status).toBe(401);
     const s = (await call('GET', '/api/me/skins', { token: a.token })).json;
     expect(s.owned).toEqual([]);
-    expect(s.progress).toEqual({ dias: 0, seguidos: 0, v1x1: 0, jrank: 0, vrank: 0, liga: -1, amigos: 0 });
+    expect(s.progress).toEqual({ dias: 0, seguidos: 0, v1x1: 0, jrank: 0, vrank: 0, liga: -1, amigos: 0, indicados: 0 });
     // Sem skin, o boneco salva normalmente.
     expect((await call('POST', '/api/me/avatar', { token: a.token, body: { custom: BONECO } })).status).toBe(200);
     expect((await call('POST', '/api/me/avatar', { token: a.token, body: { custom: `${BONECO}~1.0.0.0` } })).status).toBe(403);
@@ -79,8 +79,8 @@ describe('skins do avatar', () => {
 
   it('o dono tem todas', async () => {
     const d = await novo('OpalaTV');
-    expect((await call('GET', '/api/me/skins', { token: d.token })).json.owned).toHaveLength(32);
-    expect((await call('POST', '/api/me/avatar', { token: d.token, body: { custom: `${BONECO}~9.9.7.7` } })).status).toBe(200);
+    expect((await call('GET', '/api/me/skins', { token: d.token })).json.owned).toHaveLength(35);
+    expect((await call('POST', '/api/me/avatar', { token: d.token, body: { custom: `${BONECO}~9.10.8.8` } })).status).toBe(200);
   });
 });
 
@@ -93,5 +93,39 @@ describe('foguinho', () => {
     for (const d of ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-08', '2026-12-09', '2026-12-10']) ins(d);
     ins('2026-12-10', 'top5');
     expect((await call('GET', '/api/me/streak', { token: a.token })).json).toEqual({ current: 3, best: 4, last: '2026-12-10' });
+  });
+});
+
+describe('indique um amigo', () => {
+  const link = async (token: string) => (await call('GET', '/api/friends/link', { token })).json.code as string;
+  it('conta nova que entra pelo link vira indicada, e vale depois de 3 dias de diário', async () => {
+    const a = await novo('Ana Clara');
+    const code = await link(a.token);
+    const b = await novo('Beto Vlr');
+    expect((await call('POST', `/api/friends/link/${code}`, { token: b.token, body: {} })).status).toBe(200);
+    let r = (await call('GET', '/api/me/referrals', { token: a.token })).json;
+    expect(r).toMatchObject({ code, valid: 0, needDays: 3 });
+    expect(r.list).toEqual([{ nickname: 'Beto Vlr', avatar: null, at: clock, days: 0, valid: false }]);
+    expect((await call('GET', '/api/me/skins', { token: a.token })).json.progress.indicados).toBe(0);
+    jogou(b.playerId, 3);
+    r = (await call('GET', '/api/me/referrals', { token: a.token })).json;
+    expect(r.list[0]).toMatchObject({ days: 3, valid: true });
+    const s = (await call('GET', '/api/me/skins', { token: a.token })).json;
+    expect(s.progress.indicados).toBe(1);
+    expect(s.owned).toContain('mascote:coracao');
+    // Abrir o link de novo (ou o de outra pessoa) não conta duas vezes.
+    await call('POST', `/api/friends/link/${code}`, { token: b.token, body: {} });
+    const c2 = await novo('Caio');
+    await call('POST', `/api/friends/link/${await link(c2.token)}`, { token: b.token, body: {} });
+    expect((await call('GET', '/api/me/referrals', { token: a.token })).json.list).toHaveLength(1);
+    expect((await call('GET', '/api/me/referrals', { token: c2.token })).json.list).toHaveLength(0);
+  });
+  it('conta antiga vira amiga, mas não conta como indicada', async () => {
+    const a = await novo('Ana Clara');
+    const b = await novo('Beto Vlr');
+    db.raw.prepare('UPDATE players SET created_at = ? WHERE id = ?').run(clock - 8 * 86_400_000, b.playerId);
+    expect((await call('POST', `/api/friends/link/${await link(a.token)}`, { token: b.token, body: {} })).status).toBe(200);
+    expect((await call('GET', '/api/me/referrals', { token: a.token })).json.list).toEqual([]);
+    expect((await call('GET', '/api/me/referrals')).status).toBe(401);
   });
 });

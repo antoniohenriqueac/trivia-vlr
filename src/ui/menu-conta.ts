@@ -18,6 +18,7 @@ export function itensMenuConta(nick: string, o: { owner?: boolean } = {}): ItemM
     { id: 'conta', icon: '👤', titulo: 'Minha conta', desc: 'Avatar, apelido e posição no ranking', href: '#/conta/perfil' },
     { id: 'perfil', icon: '🏅', titulo: 'Perfil competitivo', desc: 'Liga, partidas e histórico', href: `#/perfil/${encodeURIComponent(nick)}` },
     { id: 'amigos', icon: '👥', titulo: 'Amigos', desc: 'Quem está online e convites' },
+    { id: 'indique', icon: '🎁', titulo: 'Indique um amigo', desc: 'Chame a galera e ganhe skins', href: '#/indique' },
     { id: 'stats', icon: '📊', titulo: 'Estatísticas', desc: 'Sequências e resultados dos jogos', href: '#/estatisticas' },
     { id: 'ranking', icon: '🏆', titulo: 'Ranking', desc: 'Pontos das diárias e do 1x1', href: '#/ranking' },
     { id: 'login', icon: '🔑', titulo: 'Login', desc: 'Senha, e-mail, Google e Discord', href: '#/conta/login' },
