@@ -998,10 +998,36 @@ main { flex: 1; width: 100%; max-width: var(--page); margin: 0 auto; padding: 24
 .nm-online { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 0 0 14px; padding: 12px 16px; border: 1px solid rgba(74, 222, 128, 0.3); border-radius: 14px; background: rgba(74, 222, 128, 0.07); }
 .nm-online b { font-size: 1.6rem; }
 .nm-online-ponto { width: 10px; height: 10px; border-radius: 50%; background: #4ade80; align-self: center; }
-.cv-topo { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
-.cv-topo h1 { margin: 0; }
-.cv-topo .lead { margin: 4px 0 0; }
-.rk-avatar.cv-foto { width: 84px; height: 84px; border-radius: 50%; flex: none; font-size: 2rem; }
+/* Tela do link de convite: um cartão estreito e centralizado, com quem convidou em destaque. */
+.card.cv { position: relative; max-width: 540px; margin-inline: auto; padding: 30px 28px 26px; text-align: center; overflow: hidden; }
+.card.cv::before { content: ''; position: absolute; inset: 0 0 auto; height: 190px; background: radial-gradient(120% 100% at 50% 0%, rgba(255, 77, 94, 0.22), transparent 70%); pointer-events: none; }
+.card.cv > * { position: relative; }
+.cv .eyebrow { margin-bottom: 16px; }
+.cv-topo { display: grid; justify-items: center; gap: 4px; margin-bottom: 18px; }
+.cv-topo h1 { margin: 10px 0 0; font-size: clamp(1.7rem, 6vw, 2.2rem); overflow-wrap: anywhere; }
+.cv-topo .lead { margin: 0; font-size: 1rem; }
+.cv-aro { display: grid; place-items: center; padding: 4px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), #ff8a5c); box-shadow: 0 14px 36px -12px rgba(255, 77, 94, 0.7); }
+.rk-avatar.cv-foto { width: 104px; height: 104px; border-radius: 50%; flex: none; font-size: 2.4rem; border: 4px solid #12151d; }
+.cv-vantagens { list-style: none; margin: 0 0 20px; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.cv-vantagens li { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 99px; background: var(--surface); border: 1px solid var(--line); font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+.cv .hero-actions { justify-content: center; }
+.cv .rk-panel { margin: 0; max-width: none; padding: 20px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; text-align: center; }
+.cv .rk-title { font-size: 1.15rem; }
+.cv .rk-form { flex-direction: column; align-items: stretch; gap: 10px; margin-top: 14px; padding: 0; border: 0; background: none; box-shadow: none; max-width: none; }
+.cv .rk-form input { width: 100%; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface); text-align: center; font-size: 1rem; }
+.cv .rk-form input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255, 77, 94, 0.18); }
+.cv .rk-form .btn { width: 100%; min-height: 50px; justify-content: center; font-size: 1rem; }
+.cv .fine { margin-top: 10px; }
+.cv .entrar-conta { margin-top: 18px; }
+.cv .entrar-provs { display: grid; grid-template-columns: 1fr 1fr; }
+.cv .entrar-provs .btn { white-space: nowrap; font-size: 0.86rem; padding-inline: 10px; }
+.cv .entrar-senha { text-align: left; }
+.cv .entrar-senha summary { text-align: center; list-style-position: inside; }
+.cv .entrar-senha .conta-form { max-width: none; }
+@media (max-width: 420px) {
+  .card.cv { padding: 24px 16px 20px; }
+  .cv .entrar-provs { grid-template-columns: 1fr; }
+}
 .nm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
 .nm-card {
   display: flex; flex-direction: column; gap: 4px; padding: 16px 18px;

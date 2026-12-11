@@ -18,8 +18,14 @@ export function mountConvite(main: HTMLElement, code: string): () => void {
     return () => {};
   }
 
-  const topo = (c: Convite, texto: string) =>
-    `<div class="cv-topo">${avatarHtml(c.avatar, c.nickname, 'cv-foto')}<div><h1>${esc(c.nickname)}</h1><p class="lead">${texto}</p></div></div><div data-cv></div>`;
+  /** O que a amizade dá: mostra para quem chega por que vale aceitar. */
+  const vantagens = `<ul class="cv-vantagens">
+      <li><span aria-hidden="true">🟢</span> Veja quando está online</li>
+      <li><span aria-hidden="true">⚔️</span> Chame para um 1x1</li>
+      <li><span aria-hidden="true">💬</span> Converse no chat de amigos</li>
+    </ul>`;
+  const topo = (c: Convite, texto: string, comVantagens = false) =>
+    `<div class="cv-topo"><span class="cv-aro">${avatarHtml(c.avatar, c.nickname, 'cv-foto')}</span><h1>${esc(c.nickname)}</h1><p class="lead">${texto}</p></div>${comVantagens ? vantagens : ''}<div data-cv></div>`;
 
   function amigos(c: Convite) {
     main.innerHTML = casca(`${topo(c, 'Vocês agora são amigos no Trivia VLR. ✓')}
@@ -47,7 +53,7 @@ export function mountConvite(main: HTMLElement, code: string): () => void {
       main.innerHTML = casca(`<h1>Este é o seu link de convite</h1><p class="lead">Mande para a galera: quem abrir já vira seu amigo, e quem não tem conta cria uma na hora.</p>${fim}`);
       return;
     }
-    main.innerHTML = casca(topo(c, 'te convidou para ser amigo no Trivia VLR.'));
+    main.innerHTML = casca(topo(c, 'te convidou para ser amigo no Trivia VLR.', true));
     const box = main.querySelector<HTMLElement>('[data-cv]')!;
     if (eu) {
       box.innerHTML = `<p class="hero-actions"><button type="button" class="btn primary" data-cv-add>Adicionar amigo</button><a class="btn" href="${hrefPerfil(c.nickname)}">Ver o perfil</a></p>`;
@@ -59,7 +65,7 @@ export function mountConvite(main: HTMLElement, code: string): () => void {
     }
     // Sem conta: o convite fica guardado; qualquer jeito de criar ou entrar numa conta resgata depois.
     guardarPendente(code);
-    withAccount(box, `<p class="rk-title">Crie sua conta e já entre com <b>${esc(c.nickname)}</b> na lista de amigos.</p>`, 'Criar conta e adicionar', async () => {
+    withAccount(box, `<p class="rk-title">Crie sua conta para aceitar</p>`, 'Criar conta e adicionar', async () => {
       const nick = await resgatarPendente();
       if (!alive) return;
       if (nick) amigos(c);
