@@ -171,7 +171,7 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
             <a href="#/top5"${mode === 'diaria' ? ' aria-current="page"' : ''}>Diário</a>
             <a href="#/top5/livre"${mode === 'livre' ? ' aria-current="page"' : ''}>Modo livre</a></nav>
         </div>
-        <p class="t5-evento">${esc(v.evento)}</p>
+        <p class="mm-evento" title="Os números são só deste campeonato"><span aria-hidden="true">📍</span><span class="sr-only">Campeonato: </span>${esc(v.evento)}</p>
         <h1 class="jd-title">${esc(v.titulo)}</h1>
         <p class="lead">Estes são os 5 primeiros em <b>${esc(v.explica)}</b>. Coloque na ordem certa, do
           <b>1º</b> ao <b>5º</b>.</p>
