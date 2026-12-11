@@ -2241,7 +2241,7 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .rkp-progresso { display: block; height: 3px; border-radius: 99px; background: var(--surface-3); overflow: hidden; margin-bottom: 8px; }
 .rkp-progresso span { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: left; animation: rkp-anda linear both; }
 @keyframes rkp-anda { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.rkp-voltar { margin: 16px 0 0; }
+.rkp-voltar { margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
 /* Perfil público. */
 .rk-perfil-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin: 6px 0 18px; }
 .rk-perfil-topo h1 { margin: 0; overflow-wrap: anywhere; }
