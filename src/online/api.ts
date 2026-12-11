@@ -73,6 +73,8 @@ function write(key: string, value: unknown) {
 
 /** Evento disparado em `window` quando o apelido é criado ou esquecido (o topo do site escuta). */
 export const ACCOUNT_EVENT = 'trivia-vlr:account';
+/** Um resultado diário acabou de ser aceito pelo servidor. */
+export const RESULT_EVENT = 'trivia-vlr:resultado';
 const accountChanged = () => {
   try {
     window.dispatchEvent(new Event(ACCOUNT_EVENT));
@@ -112,6 +114,7 @@ function saveSent(r: ServerResult) {
   const keys = Object.keys(all).sort((a, b) => (all[b].date > all[a].date ? 1 : -1));
   for (const k of keys.slice(60)) delete all[k];
   write(SENT_KEY, all);
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(RESULT_EVENT));
 }
 
 export type ApiResponse<T> = { ok: true; status: number; data: T } | { ok: false; status: number; error: string; data?: unknown };

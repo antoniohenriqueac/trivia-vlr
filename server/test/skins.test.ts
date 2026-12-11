@@ -81,3 +81,15 @@ describe('skins do avatar', () => {
     expect((await call('POST', '/api/me/avatar', { token: d.token, body: { custom: `${BONECO}~7.7.6.6` } })).status).toBe(200);
   });
 });
+
+describe('foguinho', () => {
+  it('conta os dias seguidos da conta', async () => {
+    const a = await novo('Ana Clara');
+    expect((await call('GET', '/api/me/streak')).status).toBe(401);
+    expect((await call('GET', '/api/me/streak', { token: a.token })).json).toEqual({ current: 0, best: 0, last: null });
+    const ins = (d: string, m = 'trivia_daily') => db.raw.prepare("INSERT INTO results (player_id, mode, date, score, data, created_at) VALUES (?, ?, ?, 500, '{}', 1)").run(a.playerId, m, d);
+    for (const d of ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-08', '2026-12-09', '2026-12-10']) ins(d);
+    ins('2026-12-10', 'top5');
+    expect((await call('GET', '/api/me/streak', { token: a.token })).json).toEqual({ current: 3, best: 4, last: '2026-12-10' });
+  });
+});

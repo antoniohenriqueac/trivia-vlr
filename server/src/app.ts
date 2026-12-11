@@ -70,6 +70,7 @@ import { hashPassword, iterationsFrom, validateEmail, validatePassword } from '.
 import { avatarSql, closePendingRankedWeeks } from './ranked/store';
 import { semanalRoutes } from './routes/mapas-semanal';
 import { chatRoutes } from './routes/chat';
+import { sequenciaDe } from '../../src/game/streak';
 
 export interface Env {
   DB: D1Database;
@@ -288,6 +289,15 @@ export function createApp(opts: AppOptions = {}) {
   app.get('/api/me', (c) => {
     const p = c.get('player');
     return p ? c.json({ playerId: p.id, nickname: p.nickname }) : err(c, 401, 'token ausente ou inválido');
+  });
+
+  /** O foguinho: dias seguidos com pelo menos um jogo diário terminado. */
+  app.get('/api/me/streak', async (c) => {
+    const p = c.get('player');
+    if (!p) return err(c, 401, 'token ausente ou inválido');
+    const r = await c.env.DB.prepare('SELECT DISTINCT date FROM results WHERE player_id = ?').bind(p.id).all<{ date: string }>();
+    c.header('Cache-Control', 'no-store');
+    return c.json(sequenciaDe((r.results ?? []).map((x) => x.date), todayBRT(now())));
   });
 
   /**

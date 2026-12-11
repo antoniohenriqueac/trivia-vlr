@@ -2635,7 +2635,7 @@ svg.rk-avatar { display: inline-block; vertical-align: middle; }
   .topbar .brand { grid-column: 1; justify-self: start; gap: 12px; }
   .topbar .brand-mark { width: 48px; height: 48px; }
   .topbar .brand-text { font-size: 1.3rem; white-space: nowrap; }
-  .topbar .me-chip, .topbar .me-entrar { grid-column: 3; justify-self: end; }
+  .topbar .me-lado { grid-column: 3; justify-self: end; }
   .topbar .nav { grid-column: 2; margin: 0; gap: 2px; padding: 0; border: 0; border-radius: 0; background: none; }
   .topbar .nav a {
     position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px;
@@ -2786,3 +2786,33 @@ body.overlay .mc { display: none !important; }
 .av-ed-conta { margin: 0 0 12px; font-size: 0.86rem; color: var(--muted); }
 .av-ed-meta { margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--line-strong); border-left-width: 4px; border-radius: 10px; background: var(--surface); font-size: 0.88rem; line-height: 1.45; }
 @media (max-width: 560px) { .av-ed-skin { width: 58px; height: 58px; } }
+
+/* ---- Foguinho da sequência de dias (topo) ---- */
+.me-lado { flex: none; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.me-fogo {
+  position: relative; flex: none; display: inline-flex; align-items: center; gap: 3px; min-height: 34px; padding: 4px 10px 4px 7px;
+  border-radius: 999px; border: 1px solid rgba(255, 138, 61, 0.55); background: rgba(255, 138, 61, 0.14);
+  color: #ffb36b; font: 800 0.9rem var(--display); cursor: pointer;
+}
+.me-fogo[hidden] { display: none; }
+.me-fogo:hover { background: rgba(255, 138, 61, 0.24); }
+.me-fogo-ico { font-size: 1.05rem; line-height: 1; }
+.me-fogo.apagado { border-color: var(--line-strong); background: var(--surface-2); color: var(--muted); }
+.me-fogo.apagado .me-fogo-ico { filter: grayscale(1); opacity: 0.6; }
+@media (prefers-reduced-motion: no-preference) {
+  .me-fogo:not(.apagado) .me-fogo-ico { animation: me-fogo 1.4s ease-in-out infinite alternate; transform-origin: 50% 90%; }
+  .me-fogo.subiu { animation: me-fogo-subiu 0.7s ease-out; }
+}
+@keyframes me-fogo { from { transform: scale(1) rotate(-3deg); } to { transform: scale(1.12) rotate(3deg); } }
+@keyframes me-fogo-subiu { 0% { transform: scale(1); } 40% { transform: scale(1.35); box-shadow: 0 0 22px rgba(255, 138, 61, 0.8); } 100% { transform: scale(1); } }
+.fogo-pop {
+  position: fixed; z-index: 40; width: min(280px, calc(100vw - 24px)); padding: 14px 16px; border-radius: 14px;
+  border: 1px solid var(--line-strong); background: #12151c; box-shadow: 0 20px 50px -18px rgba(0, 0, 0, 0.95);
+}
+.fogo-pop[hidden] { display: none; }
+.fogo-pop h3 { margin: 0 0 4px; font-size: 1.05rem; }
+.fogo-pop p { margin: 4px 0 0; font-size: 0.86rem; color: var(--muted); }
+.fogo-pop .fogo-alerta { color: #ffb36b; font-weight: 700; }
+.fogo-pop .btn { margin-top: 10px; width: 100%; }
+@media (max-width: 560px) { .me-fogo { min-height: 32px; padding: 3px 8px 3px 6px; font-size: 0.8rem; } .me-lado { gap: 5px; } }
+body.overlay .fogo-pop { display: none !important; }
