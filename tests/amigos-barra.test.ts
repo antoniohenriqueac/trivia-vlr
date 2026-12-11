@@ -52,7 +52,8 @@ describe('barra de amigos', () => {
   });
   it('botão recolhido conta os online e os avisos', () => {
     const p = pilulaHtml(lista({ friends: [f('a', { online: true }), f('b', { online: true }), f('c')], incoming: [f('d')], invites: [{ nickname: 'e', avatar: null, code: 'ABCD', mode: 'mapas', at: AGORA, expiresAt: AGORA + 1 }] }));
-    expect(p).toContain('<b class="ab-pil-on">2</b>');
+    expect(p).toContain('title="2 amigos online"');
+    expect(p).toMatch(/<b class="ab-pil-on"[^>]*><i aria-hidden="true"><\/i>2</);
     expect(p).toContain('2 avisos');
     expect(pilulaHtml(lista())).not.toContain('ab-pil');
   });

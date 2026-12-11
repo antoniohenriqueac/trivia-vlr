@@ -93,7 +93,8 @@ export function iniciarChat() {
   pilula.type = 'button';
   pilula.className = 'papo-pilula';
   pilula.setAttribute('aria-controls', 'papo');
-  pilula.innerHTML = '<span aria-hidden="true">💬</span> Chat';
+  pilula.innerHTML =
+    '<svg class="pil-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-8l-4.5 3.5v-3.5H4A1.5 1.5 0 0 1 2.5 16V7A1.5 1.5 0 0 1 4 5.5z"/></svg><span class="pil-txt">Chat</span>';
   const painel = document.createElement('section');
   painel.id = 'papo';
   painel.className = 'papo';
