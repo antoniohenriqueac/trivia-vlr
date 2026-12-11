@@ -1,4 +1,4 @@
-import { lerAvatar, lerPessoa, lerSkin, pessoaDoNick } from '../game/avatar';
+import { codigoPessoa, lerAvatar, lerPessoa, lerSkin, pessoaDoNick } from '../game/avatar';
 import { SKINS, idSkin } from '../game/skins';
 import { avisarSkins } from './skin-nova';
 import { formatPoints } from '../game/scoring';
@@ -634,8 +634,13 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
       .map((p) => `<button class="conta-op" type="button" data-oauth="${p}" data-foto="1"><span aria-hidden="true">${ICONE[p]}</span><span>${vinculados.length > 1 || !foto.has ? 'Usar a foto' : 'Atualizar a foto'} do ${PROVIDER_NAME[p]}</span></button>`)
       .join('')}${meu ? `<button class="conta-op" type="button" data-av-tirar><span aria-hidden="true">↩</span><span>${foto.has ? 'Voltar para a foto das redes' : 'Tirar o avatar'}</span></button>` : ''}`;
     // A foto fica ao lado do apelido. Colado nela: o lápis (abre o mini modal de trocar) e os atalhos de avatar, borda e esconder.
+    // Borda: em volta da foto do login vinculado ou, com o avatar do site (o montado ou o sorteado pelo apelido), como peça dele.
+    const bordaNaFoto = !!foto.url && /^https:/.test(foto.url) && !meu;
+    const bordaNoAvatar = !bordaNaFoto && (!!lerPessoa(foto.custom) || (!foto.url && !meu));
+    const pessoaAtual = lerPessoa(foto.custom) ?? pessoaDoNick(info.nickname);
+    const skinAtual = lerSkin(foto.custom) ?? { fundo: 0, acessorio: 0, moldura: 0, mascote: 0, borda: 0 };
     const fotoHtml = `<p class="conta-foto-acoes"><button class="conta-chip" type="button" data-av-abrir>🎨 ${temAvatar ? 'Editar avatar' : 'Montar avatar'}</button>${
-      foto.url && /^https:/.test(foto.url) && !meu ? `<button class="conta-chip" type="button" data-foto-borda-abrir aria-expanded="false">🖼️ Borda</button>` : ''
+      bordaNaFoto || bordaNoAvatar ? `<button class="conta-chip" type="button" data-foto-borda-abrir aria-expanded="false">🖼️ Borda</button>` : ''
     }${foto.has && !meu ? `<button class="conta-chip" type="button" data-foto-esconder="${foto.hidden ? '0' : '1'}">${foto.hidden ? '👁 Mostrar a foto' : '🙈 Esconder'}</button>` : ''}</p>
       <div class="conta-foto-menu" data-foto-menu role="dialog" aria-label="Foto de perfil" hidden>
         <p class="conta-foto-menu-tit">📷 Foto de perfil</p>
@@ -745,9 +750,10 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
       if (!alive) return;
       const base = (foto.url ?? '').split('#')[0];
       const tenho = new Set(sk.ok ? sk.data.owned : []);
-      const atual = foto.photoBorder ?? 0;
+      const atual = bordaNoAvatar ? skinAtual.borda : (foto.photoBorder ?? 0);
+      const desenho = (i: number) => (bordaNoAvatar ? codigoPessoa(pessoaAtual, { ...skinAtual, borda: i }) : i ? `${base}#borda=${i}` : base);
       const item = (i: number, nome: string) =>
-        `<button type="button" class="conta-borda${i === atual ? ' conta-borda-atual' : ''}" data-foto-borda="${i}" aria-pressed="${i === atual}"><span class="conta-borda-av">${avatarHtml(i ? `${base}#borda=${i}` : base, info.nickname)}</span><small>${esc(nome)}</small></button>`;
+        `<button type="button" class="conta-borda${i === atual ? ' conta-borda-atual' : ''}" data-foto-borda="${i}" aria-pressed="${i === atual}"><span class="conta-borda-av">${avatarHtml(desenho(i), info.nickname)}</span><small>${esc(nome)}</small></button>`;
       const minhas = SKINS.borda.map((x, i) => ({ x, i })).filter(({ i }) => i > 0 && tenho.has(idSkin('borda', i)));
       caixa.innerHTML = `${item(0, 'Sem borda')}${minhas.map(({ x, i }) => item(i, x.nome)).join('')}${
         minhas.length ? '' : '<p class="fine">Você ainda não ganhou nenhuma borda. Elas vêm do competitivo, da sequência de dias e de indicar amigos.</p>'
@@ -759,6 +765,8 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-foto-borda]');
       if (!b) return;
       b.disabled = true;
+      // No avatar do site a borda é uma peça dele: grava o avatar de novo, só com a borda trocada.
+      if (bordaNoAvatar) return void gravarAvatar(b, codigoPessoa(pessoaAtual, { ...skinAtual, borda: Number(b.dataset.fotoBorda) }));
       const r = await setPhotoBorder(Number(b.dataset.fotoBorda));
       if (!alive) return;
       if (r.ok) drawFormas(el, { ...info, avatar: r.data.avatar });
