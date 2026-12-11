@@ -642,6 +642,12 @@ main { flex: 1; width: 100%; max-width: var(--page); margin: 0 auto; padding: 24
 }
 
 /* ---------- Maior ou menor ---------- */
+/* O campeonato de onde vêm os números: em destaque, porque a comparação só vale dentro dele. */
+.mm-evento {
+  display: inline-flex; align-items: center; gap: 8px; margin: 2px 0 10px; padding: 6px 14px 6px 10px; border-radius: 999px;
+  font: 700 1.02rem var(--display); color: var(--warn); background: rgba(255, 200, 87, 0.1); border: 1px solid rgba(255, 200, 87, 0.45);
+}
+.mm-pergunta .mm-onde { color: var(--warn); }
 .mm-dots { margin: 12px 0 14px; }
 .dot.mm-dot-ok { background: var(--jd-certo); }
 .dot.mm-dot-bad { background: var(--accent-2); }

@@ -141,7 +141,7 @@ export function mountMaiorMenor(root: HTMLElement, store: Store, opts: MaiorMeno
             <a href="#/maior-ou-menor"${mode === 'diaria' ? ' aria-current="page"' : ''}>Diário</a>
             <a href="#/maior-ou-menor/livre"${mode === 'livre' ? ' aria-current="page"' : ''}>Modo livre</a></nav>
         </div>
-        <p class="t5-evento">${esc(v.evento)}</p>
+        <p class="mm-evento" title="Os números são só deste campeonato"><span aria-hidden="true">📍</span><span class="sr-only">Campeonato: </span>${esc(v.evento)}</p>
         <h1 class="jd-title">${esc(v.rotulo)}: maior ou menor?</h1>
         <p class="lead">${
           mode === 'diaria'
@@ -171,7 +171,7 @@ export function mountMaiorMenor(root: HTMLElement, store: Store, opts: MaiorMeno
         <div data-alvo>${cartao(alvo, v, { rotulo: 'E este?' })}</div>
       </div>
       <p class="mm-pergunta">${esc(alvo.nome)} teve ${esc(v.rotulo)} <b>maior</b> ou <b>menor</b> que
-        ${esc(ref.nome)} (${esc(ref.texto)})?</p>
+        ${esc(ref.nome)} (${esc(ref.texto)}) no <b class="mm-onde">${esc(v.evento)}</b>?</p>
       <div class="mm-botoes">
         <button class="btn big mm-btn mm-maior" data-palpite="maior"><span aria-hidden="true">▲</span> Maior</button>
         <button class="btn big mm-btn mm-menor" data-palpite="menor"><span aria-hidden="true">▼</span> Menor</button>
