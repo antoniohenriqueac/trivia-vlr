@@ -508,6 +508,30 @@ export interface TopRow {
   avatar: string | null;
 }
 
+export interface BuscaRow {
+  nickname: string;
+  avatar: string | null;
+  league: number | null;
+  division: number | null;
+}
+
+/**
+ * Busca de jogadores pelo começo do apelido (`key` = chave normalizada, só a–z e 0–9), em ordem alfabética.
+ * A faixa `>= key AND < key + U+FFFF` usa o índice de `nickname_key`; as contas juntadas (chave "~…") nunca entram.
+ */
+export async function buscarPorApelido(db: D1Database, key: string, limit = 8): Promise<BuscaRow[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT p.nickname AS nickname, ${avatarSql('p.id')} AS avatar, r.league AS league, r.division AS division
+       FROM players p LEFT JOIN ranked_players r ON r.player_id = p.id
+       WHERE p.nickname_key >= ?1 AND p.nickname_key < ?2
+       ORDER BY p.nickname_key LIMIT ?3`,
+    )
+    .bind(key, `${key}\uffff`, limit)
+    .all<BuscaRow>();
+  return results;
+}
+
 /** Ranking global por rating: só quem já está na liga `ligaMin` ou acima (o rating deles é visível). */
 export async function rankedTop(db: D1Database, ligaMin: number, limit = 50): Promise<TopRow[]> {
   const { results } = await db

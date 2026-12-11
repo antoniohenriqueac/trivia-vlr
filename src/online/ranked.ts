@@ -348,6 +348,16 @@ export interface RankedProfile {
 /** Perfil público de um jogador no competitivo. */
 export const getRankedProfile = (nick: string) => api<RankedProfile>(`/api/ranked/profile/${encodeURIComponent(nick)}`, { auth: false });
 
+/** Um jogador achado pela busca de apelidos. */
+export interface PlayerFound {
+  nickname: string;
+  avatar: string | null;
+  league: number | null;
+  division?: number | null;
+}
+/** Jogadores cujo apelido começa com `q` (público; até 8, em ordem alfabética). */
+export const searchPlayers = (q: string) => api<{ players: PlayerFound[] }>(`/api/ranked/search?q=${encodeURIComponent(q)}`, { auth: false });
+
 /** As últimas partidas competitivas do jogador, da mais nova para a mais antiga. */
 export const getRankedHistory = () => api<{ matches: RankedHistoryMatch[] }>('/api/ranked/history');
 

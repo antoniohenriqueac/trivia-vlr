@@ -13,7 +13,7 @@ import { detDoItem, localDoItem, type DueloItem } from '../live/modes/duelo';
 import { DIAS_SUSPENSAO, MAX_NOTA_DENUNCIA, contarAbertas, denunciaPorId, denunciar, isMotivoDenuncia, isStatusDenuncia, jaDenunciou, julgarDenuncia, listarDenuncias, suspender, suspensoAte } from '../ranked/reports';
 import { MIN_PARTIDAS_RANKING_DUPLAS, duplasHistory, duplasPlayer, duplasRank, duplasTop } from '../ranked/duplas-store';
 import { amizade } from '../ranked/friends';
-import { avatarOf, entryOf, groupRows, lastClosedEntry, leagueCounts, divisionCounts, leagueRows, linksOf, primeirosDasLigas, selosDe, subiramDeLiga, topDaSemana, rankedHistory, rankedLog, rankedMatchOf, rankedPlayer, rankedTop, type RankedHistoryRow } from '../ranked/store';
+import { avatarOf, buscarPorApelido, entryOf, groupRows, lastClosedEntry, leagueCounts, divisionCounts, leagueRows, linksOf, primeirosDasLigas, selosDe, subiramDeLiga, topDaSemana, rankedHistory, rankedLog, rankedMatchOf, rankedPlayer, rankedTop, type RankedHistoryRow } from '../ranked/store';
 
 /**
  * Rotas do ranked (o login com o Discord fica em routes/auth.ts, junto do Google e da senha):
@@ -24,6 +24,7 @@ import { avatarOf, entryOf, groupRows, lastClosedEntry, leagueCounts, divisionCo
  *   GET    /api/ranked/match/:id       uma partida do jogador, rodada a rodada, com os dois palpites (tela de resultados e replay)
  *   GET    /api/ranked/top             público: ranking global por rating (só quem já tem rating visível, de Ouro para cima)
  *   GET    /api/ranked/profile/:nick   público: perfil de um jogador no competitivo (com os selos)
+ *   GET    /api/ranked/search?q=       público: jogadores cujo apelido começa com o texto (para achar um perfil)
  *   GET    /api/ranked/destaques       público: temporada, top da semana, quem subiu de liga e os 1º a chegar
  *   POST   /api/ranked/report          denuncia o adversário de uma partida do jogador (uma vez por partida)
  *   GET    /api/admin/reports          só o dono: a fila de denúncias (?done=1 para as já julgadas)
@@ -57,6 +58,10 @@ export interface RankedDeps {
   /** Limite de escritas por IP (o mesmo das outras rotas): false quando estoura. */
   writeLimit?: (c: C, route: string, limit: number, windowSec: number) => Promise<boolean>;
 }
+
+/** Busca de jogadores: o mínimo de letras/números para procurar e quantos voltam. */
+const BUSCA_MIN = 2;
+const BUSCA_MAX = 8;
 
 const discordOn = (env: RankedEnv) => !!env.DISCORD_CLIENT_ID && !!env.DISCORD_CLIENT_SECRET;
 const rankedOn = (env: RankedEnv) => !!env.QUEUE && !!env.ROOMS;
@@ -388,6 +393,24 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
     return c.json({
       visibleFrom: LIGA_RATING_VISIVEL,
       rows: rows.map((r, i) => ({ rank: i + 1, nickname: r.nickname, avatar: r.avatar ?? null, league: r.league, division: r.division, rating: r.rating, games: r.games, wins: r.wins })),
+    });
+  });
+
+  /**
+   * Público: procura jogadores pelo começo do apelido (sem caixa, acento ou pontuação), para abrir o perfil.
+   * Com menos de 2 letras ou números não procura nada.
+   */
+  app.get('/api/ranked/search', async (c) => {
+    const key = nicknameKey((c.req.query('q') ?? '').slice(0, 64));
+    const rows = key.length >= BUSCA_MIN ? await buscarPorApelido(c.env.DB, key, BUSCA_MAX) : [];
+    c.header('Cache-Control', 'public, max-age=60');
+    return c.json({
+      players: rows.map((r) => {
+        // O dono do site aparece como no perfil dele (a vitrine de Radiante).
+        const vitrine = deps.isOwner?.(r.nickname) === true;
+        const league = vitrine ? LIGA_MAX : r.league;
+        return { nickname: r.nickname, avatar: r.avatar ?? null, league, division: league === null ? null : vitrine ? 1 : r.division };
+      }),
     });
   });
 

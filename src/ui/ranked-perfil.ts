@@ -6,6 +6,7 @@ import { avatarHtml, classeLiga, emblemaHtml, fmtQuando, getRankedProfile, hrefP
 import { FUNDADOR_ATE, diaMesBR } from '../game/temporada';
 import { esc } from './html';
 import { withAccount } from './live';
+import { buscaJogadorHtml, wireBuscaJogador } from './busca-jogador';
 
 /**
  * Perfil público de um jogador no competitivo (#/perfil/<apelido>): foto, liga, números, a curva do
@@ -57,11 +58,18 @@ export function graficoRating(series: number[]): string {
 
 export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
   let alive = true;
-  const casca = (corpo: string) => `<section class="card ranked rk-perfil-pg"><p class="eyebrow">Competitivo · Perfil</p>${corpo}
+  const cascaHtml = (corpo: string) => `<section class="card ranked rk-perfil-pg"><div class="rk-perfil-cab"><p class="eyebrow">Competitivo · Perfil</p>${onlineEnabled() ? buscaJogadorHtml() : ''}</div>${corpo}
       <p class="rkp-voltar"><a class="btn" href="#/ranked">← Competitivo</a><span data-perfil-convidar></span></p></section>`;
+  /** A busca é redesenhada junto com a tela: desliga a anterior e liga a nova. */
+  let soltarBusca = () => {};
+  const pintar = (corpo: string) => {
+    soltarBusca();
+    main.innerHTML = cascaHtml(corpo);
+    soltarBusca = wireBuscaJogador(main);
+  };
 
   if (!onlineEnabled()) {
-    main.innerHTML = casca('<h1>Perfil</h1><p class="muted">Os perfis não estão ativos nesta versão do site.</p>');
+    pintar('<h1>Perfil</h1><p class="muted">Os perfis não estão ativos nesta versão do site.</p>');
     return () => {};
   }
 
@@ -80,7 +88,7 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
           .map((m) => `<li>${resHtml(m.outcome)}<span>contra ${avatarHtml(m.opponentAvatar ?? null, m.opponent, 'rk-mini-foto')}<a href="${hrefPerfil(m.opponent)}">${esc(m.opponent)}</a></span><span class="muted">${esc(fmtQuando(m.at))}</span></li>`)
           .join('')}</ul>`
       : '<p class="muted">Nenhuma partida competitiva ainda.</p>';
-    main.innerHTML = casca(`<div class="rk-perfil-topo ${p.league === null ? '' : classeLiga(p.league)}">
+    pintar(`<div class="rk-perfil-topo ${p.league === null ? '' : classeLiga(p.league)}">
         <div class="rk-retrato">${avatarHtml(p.avatar, p.nickname, 'rk-retrato-foto')}${emblemaHtml(p.league, 'rk-retrato-brasao', p.division)}</div>
         <div><h1>${esc(p.nickname)}</h1><p class="rk-perfil-liga">${liga}</p>
           ${p.form.length ? `<p class="rk-forma" aria-label="Últimos resultados, do mais antigo para o mais novo">${p.form.map(resHtml).join('')}</p>` : ''}
@@ -164,11 +172,11 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
   }
 
   async function load() {
-    main.innerHTML = casca('<h1>Perfil</h1><p class="muted">Carregando…</p>');
+    pintar('<h1>Perfil</h1><p class="muted">Carregando…</p>');
     const r = await getRankedProfile(nick);
     if (!alive) return;
     if (!r.ok) {
-      main.innerHTML = casca(`<h1>Perfil</h1><p class="muted">${esc(r.status === 404 ? 'Não achamos nenhum jogador com esse apelido.' : r.status === 0 ? 'Sem conexão com o servidor agora.' : r.error)}</p>`);
+      pintar(`<h1>Perfil</h1><p class="muted">${esc(r.status === 404 ? 'Não achamos nenhum jogador com esse apelido.' : r.status === 0 ? 'Sem conexão com o servidor agora.' : r.error)}</p>`);
       return;
     }
     draw(r.data);
@@ -177,5 +185,6 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
   void load();
   return () => {
     alive = false;
+    soltarBusca();
   };
 }
