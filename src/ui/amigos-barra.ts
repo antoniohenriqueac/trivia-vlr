@@ -16,7 +16,7 @@ import {
 import { ESCOLHAS_MAPAS_1X1, lerOpcoesMapas1x1 } from '../game/mapas';
 import { ESCOLHAS_DUELO, lerOpcoesDuelo, type OpcoesSala } from '../game/duelo';
 import { LIVE_MODES, LIVE_MODE_EMOJI, LIVE_MODE_LABEL, createRoom, isLiveMode, rotuloModo, type LiveMode } from '../online/live';
-import { CONVITE_EVENT, copiarLinkDeConvite, linkDeConvite, marcarCopiado } from '../online/convite';
+import { CONVITE_EVENT } from '../online/convite';
 import { avatarHtml, emblemaHtml, fmtQuando, hrefPerfil } from '../online/ranked';
 import { confirmar } from './confirmar';
 import { createDuplasRoom } from './duplas';
@@ -149,7 +149,7 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
     ${lista}
     <div class="ab-fim">
       <p class="ab-fb" role="status" data-ab-fb>${o.aviso ?? ''}</p>
-      <button type="button" class="btn small ab-link" data-ab-link title="Copia o seu link de convite: quem abrir já vira seu amigo, e quem não tem conta cria uma na hora.">Convidar amigo</button>
+      <button type="button" class="btn small ab-link" data-ab-link title="Abre a tela do seu link de convite: quem entrar por ele já vira seu amigo, e as indicações valem bordas.">🎁 Convidar amigo <small>ganhe bordas</small></button>
       ${l ? `<label class="ab-chave" title="Desligado, ninguém consegue te mandar pedido de amizade. Você ainda pode adicionar quem quiser."><input type="checkbox" role="switch" data-ab-receber${l.acceptRequests === false ? '' : ' checked'} /><span>Receber pedidos de amizade</span></label>` : ''}
     </div>`;
 }
@@ -258,8 +258,6 @@ export function iniciarBarraAmigos() {
     const r = await getFriends();
     if (!r.ok || !getAccount()) return;
     lista = r.data;
-    // Deixa o link de convite pronto: copiar precisa acontecer logo no clique.
-    void linkDeConvite();
     // Convite novo abre a barra, para o jogador ver.
     const novos = (lista.invites ?? []).filter((i) => !vistos.has(`${i.nickname}:${i.code}`));
     for (const i of lista.invites ?? []) vistos.add(`${i.nickname}:${i.code}`);
@@ -429,11 +427,13 @@ export function iniciarBarraAmigos() {
       return void carregar();
     }
     if ('abLink' in d) {
-      const r = await copiarLinkDeConvite(esc);
-      fb(r);
-      // Copiou: o aviso é no próprio botão.
-      const bt = barra.querySelector<HTMLButtonElement>('[data-ab-link]');
-      if (!r && bt) marcarCopiado(bt);
+      // A tela de indicação tem o link para copiar ou compartilhar e as bordas que ele rende.
+      location.hash = '#/indique';
+      // No celular a janela cobre a tela: sai da frente (sem mudar a preferência guardada).
+      if (window.innerWidth < LARGURA_ABERTA) {
+        aberta = false;
+        draw();
+      }
     }
   });
 
