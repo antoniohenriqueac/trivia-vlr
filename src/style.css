@@ -1375,6 +1375,10 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 }
 .mp-foto-dica b { color: var(--warn); }
 .mp-pista:has(.mp-inteira) .mp-foto-dica { display: none; }
+/* Rodada de detalhe com zoom: o ponto e o aviso só aparecem quando a foto abre inteira. */
+.mp-foto-det-zoom, .mp-foto-dica.mp-foto-nota-det { display: none; }
+.mp-inteira .mp-foto-det-zoom { display: block; }
+.mp-pista:has(.mp-inteira) .mp-foto-dica.mp-foto-nota-det { display: flex; }
 .mp-dif-res { margin: -4px 0 8px; color: var(--muted); }
 .mp-dif-res b { color: var(--text); }
 .mp-nome-card {
@@ -2197,6 +2201,10 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .det-lista { display: flex; flex-wrap: wrap; gap: 6px; }
 .det-sit { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .det-sit b { opacity: 0.75; font-weight: 600; margin-left: 2px; }
+.det-publicar { margin-left: auto; border-color: rgba(255, 200, 87, 0.6); background: rgba(255, 200, 87, 0.12); color: var(--warn); font-weight: 700; }
+.det-publicar:hover:not(:disabled) { background: rgba(255, 200, 87, 0.22); }
+.det-publicar:disabled { opacity: 0.45; }
+.det-espera { color: var(--warn); }
 .det-slots-baixo { margin: 10px 0 4px; max-height: 120px; overflow-y: auto; }
 .det-acoes { display: grid; gap: 8px; margin-top: 10px; }
 .det-acoes-linha { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -3156,4 +3164,17 @@ body.overlay .fogo-pop { display: none !important; }
 @media (max-width: 560px) {
   .me-chip:has(.av-com-borda) { width: 44px; padding: 0; justify-content: center; }
   .me-chip:has(.av-com-borda)::after { display: none; }
+}
+
+/* Foto com borda no confronto do 1x1: a moldura passa do círculo (escala 1,57), então sai a sombra
+   quadrada e abre espaço em volta para ela não cobrir o apelido nem a coroa. */
+.lv-c .rk-avatar.lv-foto.av-com-borda, .live-vs .rk-avatar.lv-foto.av-com-borda { box-shadow: none; }
+.lv-c .lv-ret:has(.av-com-borda) { margin: 22px 0 30px; }
+.lv-c .lv-ret:has(.av-com-borda) .lv-emb { right: -30px; bottom: -26px; }
+.lv-c .lv-ret:has(.av-com-borda) .lv-coroa { margin-top: -22px; }
+.live-vs .lv-ret:has(.av-com-borda) { margin: 6px 12px 8px 10px; }
+@media (max-width: 560px) {
+  .lv-c .lv-ret:has(.av-com-borda) { margin: 17px 0 24px; }
+  .lv-c .lv-ret:has(.av-com-borda) .lv-emb { right: -24px; bottom: -20px; }
+  .live-vs .lv-ret:has(.av-com-borda) { margin: 4px 9px 6px 7px; }
 }

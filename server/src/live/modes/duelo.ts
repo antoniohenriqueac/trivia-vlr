@@ -20,7 +20,7 @@ import { lerPalpites, prng, revelar, rodadaPublica, rodadasAleatorias, temFoto, 
 import { calloutById, dadosMapas, fotoById, fotosDasDiarias, idsMapas } from '../../core/mapas';
 import { todayBRT } from '../../core/dates';
 import { inicioDoDiaBRT } from '../../core/cameras';
-import { detalhesAte, type DetalheJogo } from '../../core/detalhes';
+import { corteDetalhes, detalhesAte, type DetalheJogo } from '../../core/detalhes';
 import type { LiveRules } from '../engine';
 import { LATE_GRACE_MS } from './trivia';
 
@@ -120,8 +120,8 @@ export const detDoItem = (it: Pick<DueloItem, 'det'>): { det?: [number, number] 
 export function dueloItens(seed: string, now: number, cal: Parameters<typeof fotosDasDiarias>[1], evitar: string[] = [], horizonDays = 1, so?: 'foto' | 'nome'): DueloItem[] {
   const fora = [...fotosDasDiarias(todayBRT(new Date(now)), cal, horizonDays).map((id) => `f:${id}`), ...evitar];
   const rand = prng(hashString(`duelo|${seed}`));
-  // Como as câmeras, valem os detalhes marcados antes de o dia começar.
-  const detalhes = detalhesAte(inicioDoDiaBRT(todayBRT(new Date(now))));
+  // Valem os detalhes que o dono publicou (sem publicação conhecida: os marcados antes de o dia começar).
+  const detalhes = detalhesAte(corteDetalhes(inicioDoDiaBRT(todayBRT(new Date(now)))));
   // O sorteio trabalha com ids únicos ("f:"/"c:"); o id de verdade volta no item.
   // `so`: a sala pediu só fotos ou só callouts.
   const pool: Local[] = [...(so === 'nome' ? [] : dadosMapas.fotos.map((l) => ({ ...l, id: `f:${l.id}` }))), ...(so === 'foto' ? [] : dadosMapas.callouts.map((l) => ({ ...l, id: `c:${l.id}` })))];

@@ -1,10 +1,13 @@
 import type { D1Database } from '@cloudflare/workers-types';
+import { hashString } from '../../../src/game/daily';
+import { prng, type LocalFoto } from '../../../src/game/mapas';
 
 /**
  * Detalhes das fotos do modo Mapas (#/detalhes, só o dono do site): um ponto na foto e o lugar
  * dele no minimapa. A ideia é o recorte com zoom ficar em volta do detalhe e o jogo pontuar o
  * lugar do DETALHE (o que o jogador vê), não o da câmera. O Duelo de Mapas (e as Duplas) usa os
- * detalhes nas rodadas de recorte: ver `detalhesAte`.
+ * detalhes nas rodadas de recorte: ver `detalhesAte`. Só vale no jogo o que o dono PUBLICOU
+ * (map_details_publish): ver `corteDetalhes`.
  *
  * Fica no D1 como histórico (map_details_log); vale a última linha de cada foto + slot.
  */
@@ -54,16 +57,16 @@ export function ultimosDetalhes(linhas: Linha[]): Map<string, Detalhe[]> {
   return out;
 }
 
-/** Lê o histórico inteiro (só o dono usa: sem cache). Sem a tabela (migração pendente) = vazio. */
-export async function lerDetalhes(db: D1Database | null | undefined): Promise<Map<string, Detalhe[]>> {
-  if (!db) return new Map();
+/** Lê o histórico inteiro, linha a linha (só o dono usa: sem cache). Sem a tabela (migração pendente) = vazio. */
+export async function lerLinhasDetalhes(db: D1Database | null | undefined): Promise<Linha[]> {
+  if (!db) return [];
   try {
-    const rows = await db.prepare('SELECT foto_id, slot, estado, fx, fy, x, y, at FROM map_details_log ORDER BY at').all<Linha>();
-    return ultimosDetalhes(rows.results);
+    return (await db.prepare('SELECT foto_id, slot, estado, fx, fy, x, y, at FROM map_details_log ORDER BY at').all<Linha>()).results;
   } catch {
-    return new Map();
+    return [];
   }
 }
+export const lerDetalhes = async (db: D1Database | null | undefined): Promise<Map<string, Detalhe[]>> => ultimosDetalhes(await lerLinhasDetalhes(db));
 
 export interface MarcacaoDetalhe {
   estado: EstadoDetalhe;
@@ -139,13 +142,59 @@ export interface DetalheJogo {
 }
 let historico: Linha[] = [];
 let historicoEm = -Infinity;
+/** Instante da última publicação (ms); null = não se sabe (sem a tabela): vale a regra antiga, do começo do dia. */
+let publicado: number | null = null;
+/** Todas as publicações, em ordem (para saber o que valia num certo momento). */
+let publicacoes: number[] = [];
+/** `detalhesAte` já calculado por corte (zera quando o histórico é relido). */
+let porCorte = new Map<number, Map<string, DetalheJogo[]>>();
+
+/** Todas as publicações gravadas, em ordem ([] se nunca houve ou se a tabela ainda não existe). */
+export async function lerPublicacoes(db: D1Database | null | undefined): Promise<number[]> {
+  if (!db) return [];
+  try {
+    return (await db.prepare('SELECT at FROM map_details_publish ORDER BY at').all<{ at: number }>()).results.map((r) => r.at);
+  } catch {
+    return [];
+  }
+}
+
+/** A última publicação gravada (null se nunca houve ou se a tabela ainda não existe). */
+export async function lerPublicacao(db: D1Database | null | undefined): Promise<number | null> {
+  if (!db) return null;
+  try {
+    const r = await db.prepare('SELECT MAX(at) AS at FROM map_details_publish').first<{ at: number | null }>();
+    return r?.at ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Publica: tudo o que está marcado até `agora` passa a valer no jogo. */
+export async function publicarDetalhes(db: D1Database, agora: number): Promise<number> {
+  await db.prepare('INSERT OR IGNORE INTO map_details_publish (at) VALUES (?)').bind(agora).run();
+  // Este isolate já passa a usar; os outros releem no próximo vencimento do cache.
+  historicoEm = -Infinity;
+  await sincronizarDetalhes(db, agora, true);
+  return agora;
+}
+
+/**
+ * Até quando valem os detalhes no jogo: a última publicação. Sem saber dela (tabela ausente),
+ * fica a regra antiga: o começo do dia.
+ */
+export const corteDetalhes = (inicioDoDia: number): number => publicado ?? inicioDoDia;
 
 /** Relê o histórico inteiro se o cache venceu (o mesmo prazo dos descartes). Falha no D1 = segue com o que tinha. */
 export async function sincronizarDetalhes(db: D1Database | null | undefined, agora: number, forcar = false): Promise<void> {
   if (!db || (!forcar && agora - historicoEm < DESCARTES_TTL_MS)) return;
   try {
     const rows = await db.prepare('SELECT foto_id, slot, estado, fx, fy, x, y, at FROM map_details_log ORDER BY at').all<Linha>();
+    const pubs = await lerPublicacoes(db);
     historico = rows.results;
+    publicacoes = pubs;
+    publicado = pubs.length ? pubs[pubs.length - 1] : null;
+    porCorte = new Map();
     historicoEm = agora;
   } catch {
     /* sem a tabela (migração pendente) ou D1 fora */
@@ -153,8 +202,8 @@ export async function sincronizarDetalhes(db: D1Database | null | undefined, ago
 }
 
 /**
- * Os detalhes que valem no jogo: os marcados ('ok') ANTES de `corte` (o começo do dia, como as
- * câmeras, para uma partida não mudar de regra no meio do dia). Por foto.
+ * Os detalhes marcados ('ok') ANTES de `corte`, por foto. No jogo o corte é a última publicação
+ * (`corteDetalhes`); a partida guarda o detalhe no item, então não muda no meio.
  */
 export function detalhesAte(corte: number, linhas: Linha[] = historico): Map<string, DetalheJogo[]> {
   const out = new Map<string, DetalheJogo[]>();
@@ -166,7 +215,51 @@ export function detalhesAte(corte: number, linhas: Linha[] = historico): Map<str
 }
 
 /** Para testes: esquece o cache dos detalhes do jogo (ou põe um histórico no lugar). */
-export function zerarCacheDetalhes(linhas: Linha[] = []) {
+export function zerarCacheDetalhes(linhas: Linha[] = [], pub: number | null = null) {
   historico = linhas;
+  publicado = pub;
+  publicacoes = pub === null ? [] : [pub];
+  porCorte = new Map();
   historicoEm = linhas.length ? Infinity : -Infinity;
+}
+
+// ---------------------------------------------------------------- detalhe nas rodadas de zoom 3,5×
+
+/** A partir deste zoom a rodada vale pelo detalhe (Difícil, Extrema, diária e semanal). */
+export const ZOOM_COM_DETALHE = 3.5;
+/** Até onde o centro do recorte se afasta do detalhe (fração da foto): ele fica sempre dentro do recorte. */
+export const FOLGA_FOCO_DETALHE = 0.08;
+
+/** A última publicação feita ANTES de `t` (0 = nenhuma: nada valia ainda). */
+export function publicacaoAntesDe(t: number): number {
+  let ult = 0;
+  for (const p of publicacoes) if (p < t) ult = p;
+  return ult;
+}
+
+/** Os detalhes que estavam no ar no momento `t` (publicados antes dele), por foto. */
+export function detalhesNoArEm(t: number): Map<string, DetalheJogo[]> {
+  const corte = publicacaoAntesDe(t);
+  let m = porCorte.get(corte);
+  if (!m) {
+    m = corte ? detalhesAte(corte) : new Map();
+    if (porCorte.size > 50) porCorte.clear();
+    porCorte.set(corte, m);
+  }
+  return m;
+}
+
+/**
+ * A foto como rodada de DETALHE: sorteia (pelo sal, sempre igual) um dos detalhes que estavam no ar em
+ * `t`, e o lugar certo passa a ser o do detalhe; `foco` é o centro do recorte (o detalhe com um pequeno
+ * deslocamento) e `det` o ponto exato, para mostrar na foto inteira depois. Foto sem detalhe no ar
+ * volta como veio: recorte sorteado, valendo a câmera.
+ */
+export function comDetalhe(l: LocalFoto, sal: string, t: number): LocalFoto {
+  const ds = detalhesNoArEm(t).get(l.id);
+  if (!ds?.length) return l;
+  const rand = prng(hashString(`detalhe|${sal}|${l.id}`));
+  const d = ds[Math.floor(rand() * ds.length)];
+  const perto = (c: number) => Math.round(Math.min(1, Math.max(0, c + (rand() * 2 - 1) * FOLGA_FOCO_DETALHE)) * 1e4) / 1e4;
+  return { ...l, x: d.x, y: d.y, det: [d.fx, d.fy], foco: [perto(d.fx), perto(d.fy)] };
 }

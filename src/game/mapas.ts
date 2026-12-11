@@ -104,6 +104,12 @@ export interface LocalFoto extends Ponto {
   foto: string;
   /** true = x/y é onde a câmera estava (marcado à mão); sem isso, x/y é o marcador do callout na wiki. */
   camera?: true;
+  /**
+   * Rodada que vale pelo DETALHE (só o servidor preenche, nos modos de zoom 3,5×): o ponto do detalhe
+   * na foto e o centro do recorte. Com eles, `x`/`y` já são o lugar do detalhe, não o da câmera.
+   */
+  det?: [number, number];
+  foco?: [number, number];
 }
 
 /** Mínimo de fotos marcadas para o diário passar a usar só elas (abaixo disso, repetiria demais). */
@@ -298,7 +304,7 @@ export interface MapasView {
 }
 
 export const rodadaPublica = (l: Local, oculto = false): RodadaPublica =>
-  temFoto(l) ? { mapa: oculto ? '' : l.mapa, foto: l.foto } : { mapa: l.mapa, nome: l.nome, ...(l.nomePt ? { nomePt: l.nomePt } : {}) };
+  temFoto(l) ? { mapa: oculto ? '' : l.mapa, foto: l.foto, ...(l.foco ? { foco: l.foco } : {}) } : { mapa: l.mapa, nome: l.nome, ...(l.nomePt ? { nomePt: l.nomePt } : {}) };
 
 export function revelar(l: Local, p: PalpiteRede): RodadaRevelada {
   // Mapa escondido: o palpite traz o mapa escolhido; mapa errado vale 0, sem distância.
@@ -315,6 +321,7 @@ export function revelar(l: Local, p: PalpiteRede): RodadaRevelada {
     dist: d === null ? null : Math.round(d),
     pontos: d === null ? 0 : pontosPorDistancia(d),
     ...(errado ? { mapaErrado: errado } : {}),
+    ...(temFoto(l) && l.det ? { det: l.det } : {}),
   };
 }
 

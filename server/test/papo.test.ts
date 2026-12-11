@@ -213,18 +213,11 @@ describe('rotas do chat', () => {
     return s;
   }
 
-  it('sem conta só lê; conta nova espera 1 dia e 3 diários', async () => {
+  it('sem conta só lê; conta nova já escreve desde o cadastro', async () => {
     expect((await entra()).att).toEqual({ role: 'leitor' });
     const a = await novo('Ana Clara');
-    let s = await entra(a.token);
-    expect(s.att).toMatchObject({ role: 'jogador', nick: 'Ana Clara', pode: false });
-    expect(s.att.motivo).toMatch(/depois de 1 dia/);
-    clock += 25 * 3_600_000;
-    s = await entra(a.token);
-    expect(s.att.motivo).toMatch(/Jogue 3 dias.*você tem 0/);
-    jogou(a.playerId, 3);
-    s = await entra(a.token);
-    expect(s.att).toMatchObject({ pode: true, dono: false });
+    const s = await entra(a.token);
+    expect(s.att).toMatchObject({ role: 'jogador', nick: 'Ana Clara', pode: true, dono: false });
     expect(s.att.motivo).toBeUndefined();
   });
 
