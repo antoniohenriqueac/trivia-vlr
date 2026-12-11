@@ -246,7 +246,7 @@ export function mountJogador(root: HTMLElement, store: Store, opts: JogadorOptio
         <p class="fine">Time, função e agente consideram a temporada VCT 2026 (elenco e agente mais jogado até o fim do
           Stage 2) — quem mudou de função ao longo da carreira aparece com a de 2026. “Liga desde” é o primeiro ano do
           jogador nas ligas de franquia do VCT (criadas em 2023; China em 2024), não o começo da carreira.
-          <a href="#/como-jogar">Como funciona →</a></p>
+          <a href="#/como-jogar/jogador">Como funciona →</a></p>
       </section>`;
 
     if (fim) wireFim(linhas, venceu);

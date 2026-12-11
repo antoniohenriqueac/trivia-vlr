@@ -184,7 +184,7 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
         </ul>
         <p class="fine">Fonte: estatísticas do evento no VLR.gg${
           v.media ? ` (só quem jogou ${MIN_ROUNDS} rounds ou mais)` : ''
-        }. A sigla é o time do jogador naquele evento. <a href="#/como-jogar">Como funciona →</a></p>
+        }. A sigla é o time do jogador naquele evento. <a href="#/como-jogar/top5">Como funciona →</a></p>
       </section>`;
 
     if (fim) wireFim(v);
