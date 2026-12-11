@@ -23,14 +23,14 @@ import { esc } from './html';
 
 /**
  * Barra de amigos, no site todo: quem está online (e o que está fazendo), pedidos de amizade, convites
- * para um 1x1 e o botão de chamar um amigo para jogar. Em tela larga fica aberta na lateral direita;
- * nas menores, vira um botão no canto que abre a barra por cima. Também é ela que bate a presença
- * do jogador enquanto o site está aberto.
+ * para um 1x1 e o botão de chamar um amigo para jogar. É uma janela pequena no canto de baixo, à direita,
+ * por cima do site (como o chat, que fica à esquerda): em tela larga começa aberta; minimizada, vira um botão.
+ * Também é ela que bate a presença do jogador enquanto o site está aberto.
  */
 
-const CHAVE = 'triviavlr:amigos-barra';
-/** A partir desta largura a barra cabe ao lado do conteúdo e começa aberta. */
-export const LARGURA_ABERTA = 1240;
+const CHAVE = 'triviavlr:amigos-janela';
+/** Acima desta largura a janela começa aberta (no celular ela cobre boa parte da tela: lá começa minimizada). */
+export const LARGURA_ABERTA = 901;
 const LISTA_MS = 15_000;
 
 const ROTULO_ESTADO: Record<EstadoPresenca, string> = { online: 'online', fila: 'na fila do competitivo', partida: 'em partida' };
@@ -131,7 +131,7 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
       : '<p class="ab-vazio">Você ainda não tem amigos aqui. Adicione pelo apelido (no botão ali em cima) ou convide a galera pelo link: quem abrir já vira seu amigo.</p>';
   return `<div class="ab-topo"><b>Amigos</b>
       <button type="button" class="ab-add" data-ab-gerir aria-haspopup="dialog" aria-label="Adicionar e gerenciar amigos" title="Adicionar e gerenciar amigos"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c.6-3.6 3.2-5.6 6.5-5.6s5.900 2 6.500 5.600M18.500 7v6M15.500 10h6"/></svg></button>
-      <button type="button" class="ab-x" data-ab-fechar aria-label="Recolher a barra de amigos" title="Recolher">›</button></div>
+      <button type="button" class="ab-x" data-ab-fechar aria-label="Minimizar a lista de amigos" title="Minimizar">–</button></div>
     ${convites || pedidos ? `<ul class="ab-avisos">${convites}${pedidos}</ul>` : ''}
     ${lista}
     <div class="ab-fim">
