@@ -290,8 +290,9 @@ export function criarDuelo(h: DueloHost) {
           : r.alvo === 'opp'
             ? `Você tirou <b>${formatPoints(r.dano)}</b> de vida de ${esc(h.oppName())}`
             : `${esc(h.oppName())} tirou <b>${formatPoints(r.dano)}</b> da sua vida`;
+      const fim = g.vida.me <= 0 || g.vida.opp <= 0;
       const conta = r.alvo === null ? '' : ` <small>(${contaDuelo(r.dano, r.mult, r.pontos - r.opp.pontos)})</small>`;
-      return `<div class="mapas live-mapas duelo">${placar(g, r)}${avisoOcultoHtml(g, g.vida.me <= 0 || g.vida.opp <= 0)}
+      return `<div class="mapas live-mapas duelo">${placar(g, r)}${avisoOcultoHtml(g, fim)}
         <div class="mp-jogo"><div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}</div>
           <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
             <div class="mp-acoes"><div class="mp-revela du-revela" role="status">
@@ -300,7 +301,13 @@ export function criarDuelo(h: DueloHost) {
               <p class="mp-revela-num"><span>${esc(h.oppName())}: <b>${distTexto(r.opp)}</b></span><span class="mp-revela-pts">${formatPoints(r.opp.pontos)} pts</span></p>
               <p class="du-golpe-txt${r.alvo === 'me' ? ' bad' : ''}">${golpe}${conta}</p>
             </div></div>
-            <p class="live-pulse">Próxima rodada em <b data-du-next></b>…</p></div></div></div>`;
+            ${
+              fim
+                ? `<p class="du-fim ${g.vida.opp <= 0 ? 'du-fim-vitoria' : 'du-fim-derrota'}" role="status">${
+                    g.vida.opp <= 0 ? `💥 <b>Golpe final!</b> Você zerou a vida de ${esc(h.oppName())}.` : `💀 <b>Golpe final.</b> ${esc(h.oppName())} zerou a sua vida.`
+                  }</p><button type="button" class="btn primary" data-du-resultado>Ver resultado →</button>`
+                : '<p class="live-pulse">Próxima rodada em <b data-du-next></b>…</p>'
+            }</div></div></div>`;
     }
     const a = g.atual;
     const regras = { ...REGRAS_DUELO, nome: 'Detalhe', zoom: a.zoom };

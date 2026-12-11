@@ -1667,6 +1667,9 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .du-oculto-aviso b { color: var(--warn); }
 .du-golpe-txt { margin-top: 8px !important; font-weight: 600; }
 .du-golpe-txt.bad { color: var(--accent-2); }
+.du-fim { margin: 12px 0 10px !important; padding: 10px 12px; border-radius: 12px; font-size: 1.05rem; border: 1px solid transparent; }
+.du-fim-vitoria { background: color-mix(in srgb, #ffc94d 16%, transparent); border-color: color-mix(in srgb, #ffc94d 55%, transparent); }
+.du-fim-derrota { background: color-mix(in srgb, var(--accent-2) 14%, transparent); border-color: color-mix(in srgb, var(--accent-2) 50%, transparent); }
 .du-golpe-txt small, .du-res-dano { color: var(--muted); font-weight: 500; }
 .du-res-dano { margin: 4px 0 0; }
 @media (max-width: 560px) { .du-placar { gap: 5px; } .du-vida { padding: 8px 10px; gap: 4px 6px; } .du-vida-num { font-size: 0.9rem; } .du-vida-nome { font-size: 0.9rem; gap: 4px; } .du-vs { font-size: 0.6rem; } .du-vida-nome .you { display: none; } }
@@ -1895,7 +1898,10 @@ body.mpo-claro .mpo-pausa { color: #4a5263; }
 .rk-colocacao { color: var(--text); border-color: var(--line-strong); }
 .rk-pips { display: flex; gap: 5px; margin-top: 8px !important; }
 .rk-pip { flex: 1; max-width: 34px; height: 8px; border-radius: 99px; background: var(--surface-3); }
-.rk-pip-ok { background: var(--accent); }
+.rk-pip-ok { background: var(--muted); }
+.rk-pip-win { background: #2fbf7f; }
+.rk-pip-loss { background: #e0525f; }
+.rk-pip-draw { background: var(--muted); }
 .rk-ultima { margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
 .rk-ultima-subiu { border-color: rgba(93, 219, 148, 0.5); }
 .rk-ultima-caiu { border-color: rgba(255, 122, 134, 0.45); }
