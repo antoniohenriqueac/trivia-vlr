@@ -283,10 +283,10 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
               <button class="btn primary" data-det-ok title="Salva e vai para a próxima foto (Enter)">✓ Confirmar e próxima <kbd>Enter</kbd></button>
               <button class="btn" data-det-ficar title="Salva e continua nesta foto para marcar outro detalhe (W)">✓ Confirmar e ficar <kbd>W</kbd></button>
             </div>
-            <div class="det-acoes-linha">
+            <div class="det-acoes-linha det-acoes-nav">
               <button class="btn small" data-det-ant${i === 0 ? ' disabled' : ''}>← Anterior <kbd>A</kbd></button>
-              <button class="btn small" data-det-pular>Próxima → <kbd>D</kbd></button>
               <button type="button" class="btn small det-acoes-sugerir" data-det-sugerir title="Calcula o lugar pela câmera e pelo ponto clicado na foto. Não salva nada. (S)">🧭 Sugerir lugar <kbd>S</kbd></button>
+              <button class="btn small" data-det-pular>Próxima → <kbd>D</kbd></button>
             </div>
             <div class="det-acoes-linha det-acoes-tirar">
               <button class="btn small" data-det-sem>${f.nova ? '🗑 Descartar foto' : 'Sem detalhe bom'}</button>

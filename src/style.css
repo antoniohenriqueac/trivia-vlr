@@ -2201,7 +2201,8 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .det-acoes { display: grid; gap: 8px; margin-top: 10px; }
 .det-acoes-linha { display: flex; flex-wrap: wrap; gap: 8px; }
 .det-acoes-salvar .btn { flex: 1 1 200px; justify-content: center; }
-.det-acoes-sugerir { margin-left: auto; border-color: rgba(255, 200, 87, 0.5); color: var(--warn); }
+.det-acoes-nav .btn { flex: 1 1 0; justify-content: center; white-space: nowrap; }
+.det-acoes-sugerir { border-color: rgba(255, 200, 87, 0.5); color: var(--warn); }
 .det-acoes-tirar { padding-top: 8px; border-top: 1px solid var(--line); }
 .det-acoes-tirar .btn { color: var(--muted); }
 .det-acoes kbd { margin-left: 4px; opacity: 0.75; }
