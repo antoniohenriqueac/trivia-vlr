@@ -357,7 +357,7 @@ export function rankingTipoHtml(atual: 'diarias' | '1x1', href: { diarias?: stri
     '1x1',
     'vitórias nos duelos',
     atual === '1x1',
-  )}</nav><a class="rk-tipo-comp" href="#/ranked/ligas">🏅 Ranking do competitivo →</a></div>`;
+  )}</nav><a class="rk-tipo-op rk-tipo-comp" href="#/ranked/ligas"><span class="rk-tipo-ico" aria-hidden="true">🏅</span><span class="rk-tipo-txt"><b>Competitivo</b><small>ranking das ligas, no Competitivo</small></span><span class="rk-tipo-seta" aria-hidden="true">→</span></a></div>`;
 }
 
 export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug?: string, duelSlug?: string, focoEu = false): () => void {
