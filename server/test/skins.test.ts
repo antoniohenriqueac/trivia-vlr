@@ -38,7 +38,7 @@ describe('skins do avatar', () => {
     expect((await call('GET', '/api/me/skins')).status).toBe(401);
     const s = (await call('GET', '/api/me/skins', { token: a.token })).json;
     expect(s.owned).toEqual([]);
-    expect(s.progress).toEqual({ dias: 0, v1x1: 0, jrank: 0, vrank: 0, liga: -1, amigos: 0 });
+    expect(s.progress).toEqual({ dias: 0, seguidos: 0, v1x1: 0, jrank: 0, vrank: 0, liga: -1, amigos: 0 });
     // Sem skin, o boneco salva normalmente.
     expect((await call('POST', '/api/me/avatar', { token: a.token, body: { custom: BONECO } })).status).toBe(200);
     expect((await call('POST', '/api/me/avatar', { token: a.token, body: { custom: `${BONECO}~1.0.0.0` } })).status).toBe(403);
@@ -51,7 +51,9 @@ describe('skins do avatar', () => {
     jogou(a.playerId, 7);
     const s = (await call('GET', '/api/me/skins', { token: a.token })).json;
     expect(s.progress.dias).toBe(7);
-    expect(s.owned.sort()).toEqual(['acessorio:gato', 'fundo:neon', 'mascote:pintinho']);
+    // 7 dias seguidos: também vem o Foguinho.
+    expect(s.progress.seguidos).toBe(7);
+    expect(s.owned.sort()).toEqual(['acessorio:gato', 'fundo:neon', 'mascote:foguinho', 'mascote:pintinho']);
     expect(s.novas.sort()).toEqual(s.owned);
     expect((await call('GET', '/api/me/skins', { token: a.token })).json.novas).toEqual([]);
     const r = await call('POST', '/api/me/avatar', { token: a.token, body: { custom: `${BONECO}~1.1.0.1` } });
@@ -77,8 +79,8 @@ describe('skins do avatar', () => {
 
   it('o dono tem todas', async () => {
     const d = await novo('OpalaTV');
-    expect((await call('GET', '/api/me/skins', { token: d.token })).json.owned).toHaveLength(27);
-    expect((await call('POST', '/api/me/avatar', { token: d.token, body: { custom: `${BONECO}~7.7.6.6` } })).status).toBe(200);
+    expect((await call('GET', '/api/me/skins', { token: d.token })).json.owned).toHaveLength(32);
+    expect((await call('POST', '/api/me/avatar', { token: d.token, body: { custom: `${BONECO}~9.9.7.7` } })).status).toBe(200);
   });
 });
 

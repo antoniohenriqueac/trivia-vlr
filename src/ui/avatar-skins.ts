@@ -59,6 +59,23 @@ const FUNDO: Record<string, () => string> = {
      <g stroke="#fff" stroke-width="10" opacity=".28"><path d="M-40 120 160 -80"/><path d="M20 300 320 0"/><path d="M120 320 340 100"/></g></g>`,
 };
 
+FUNDO.brasas = () => {
+  let t = 23;
+  const r = () => ((t = (t * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  let pontos = '';
+  for (let i = 0; i < 30; i++) pontos += `<circle cx="${Math.round(r() * 280)}" cy="${Math.round(40 + r() * 240)}" r="${(1.5 + r() * 3.5).toFixed(1)}" fill="${i % 3 ? '#ff9d2e' : '#ffe066'}" opacity="${(0.5 + r() * 0.5).toFixed(2)}"/>`;
+  return `<defs><radialGradient id="fx-bra" cx=".5" cy="1.05" r="1"><stop offset="0" stop-color="#ff6a1a"/><stop offset=".45" stop-color="#5a1206"/><stop offset="1" stop-color="#120606"/></radialGradient></defs>
+    <rect width="280" height="280" fill="url(#fx-bra)"/><g class="avx-sobe">${pontos}</g><g class="avx-pisca">${estrelas(10, '#ffd23f', 3)}</g>`;
+};
+FUNDO.aurora = () =>
+  `<defs><linearGradient id="fx-aur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050b24"/><stop offset="1" stop-color="#0c2a3a"/></linearGradient>
+   <linearGradient id="fx-aur2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3dffb0"/><stop offset=".5" stop-color="#4da3ff"/><stop offset="1" stop-color="#c56bff"/></linearGradient></defs>
+   <rect width="280" height="280" fill="url(#fx-aur)"/>${estrelas(26, '#ffffff', 17)}
+   <g class="avx-hue"><g class="avx-onda" fill="none" stroke="url(#fx-aur2)" stroke-linecap="round">
+     <path d="M-20 90C40 40 90 130 150 80s110 10 160-30" stroke-width="34" opacity=".5"/>
+     <path d="M-20 140C50 100 100 170 160 130s100 0 150-20" stroke-width="22" opacity=".42"/>
+     <path d="M-20 60C60 20 110 90 170 50s90 10 140-10" stroke-width="14" opacity=".6"/></g></g>`;
+
 const ACESSORIO: Record<string, () => string> = {
   gato: () =>
     `<g stroke="#2b2b33" stroke-width="5" stroke-linejoin="round"><path d="M84 92 78 28l50 34Z" fill="#3a3a46"/><path d="M196 92l6-64-50 34Z" fill="#3a3a46"/></g>
@@ -93,6 +110,11 @@ const ACESSORIO: Record<string, () => string> = {
      <path d="M100 92c-14-22 0-34 0-52 14 10 16 22 22 32 2-16 8-26 20-38 2 20 14 28 16 46 6-8 8-16 14-22 8 22 6 30 0 34Z" fill="#ffd23f"/>
      <path d="M122 92c-6-12 2-18 4-28 8 8 10 14 14 20 4-8 6-12 12-18 2 12 6 18 2 26Z" fill="#fff6c9"/></g>`,
 };
+
+ACESSORIO.chamaazul = () =>
+  `<g class="avx-chama"><path d="M86 92C60 60 84 40 80 8c22 14 26 30 34 44 2-22 12-36 30-52 2 26 22 36 26 58 8-12 8-24 18-34 12 30 16 52 6 78Z" fill="#2b6bff"/>
+   <path d="M100 92c-14-22 0-34 0-52 14 10 16 22 22 32 2-16 8-26 20-38 2 20 14 28 16 46 6-8 8-16 14-22 8 22 6 30 0 34Z" fill="#35d0ff"/>
+   <path d="M122 92c-6-12 2-18 4-28 8 8 10 14 14 20 4-8 6-12 12-18 2 12 6 18 2 26Z" fill="#eaffff"/></g>`;
 
 /** Quanto cada acessório desce (e anda para o lado) para assentar na cabeça. */
 const DY_ACESSORIO: Record<string, number> = { aureola: 30, headset: 44, festa: 34, coroa: 34 };
@@ -133,8 +155,14 @@ const MOLDURA: Record<string, () => string> = {
   },
 };
 
-const BICHO: Record<string, string> = { pintinho: '🐥', gato: '🐱', raposa: '🦊', fantasma: '👻', robo: '🤖', dragao: '🐉' };
-const COR_BICHO: Record<string, string> = { pintinho: '#fff3a6', gato: '#ffd9b0', raposa: '#ffb37a', fantasma: '#c9b8ff', robo: '#a8e9ff', dragao: '#9dffb0' };
+MOLDURA.cometa = () =>
+  `<circle cx="140" cy="140" r="131" fill="none" stroke="#1c2a4a" stroke-width="16"/><circle cx="140" cy="140" r="131" fill="none" stroke="#6fa8ff" stroke-width="3" stroke-dasharray="2 14" stroke-linecap="round"/>
+   <g class="avx-gira"><path d="M140 9a131 131 0 0 0-92 38" fill="none" stroke="#ffd23f" stroke-width="9" stroke-linecap="round" opacity=".55"/>
+   <path d="M140 9a131 131 0 0 0-46 9" fill="none" stroke="#fff6c9" stroke-width="9" stroke-linecap="round"/>
+   <circle cx="140" cy="9" r="12" fill="#fff6c9"/><circle cx="140" cy="9" r="7" fill="#ffffff"/></g>`;
+
+const BICHO: Record<string, string> = { pintinho: '🐥', gato: '🐱', raposa: '🦊', fantasma: '👻', robo: '🤖', dragao: '🐉', foguinho: '🔥' };
+const COR_BICHO: Record<string, string> = { pintinho: '#fff3a6', gato: '#ffd9b0', raposa: '#ffb37a', fantasma: '#c9b8ff', robo: '#a8e9ff', dragao: '#9dffb0', foguinho: '#ffd9a8' };
 const mascote = (id: string) =>
   `<g class="avx-flutua"><circle cx="208" cy="210" r="42" fill="#12141c" opacity=".55"/><circle cx="208" cy="210" r="38" fill="${COR_BICHO[id]}" stroke="#12141c" stroke-width="5"/>
    <text x="208" y="228" font-size="48" text-anchor="middle" fill="#000">${BICHO[id]}</text></g>`;

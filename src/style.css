@@ -2823,3 +2823,12 @@ body.overlay .fogo-pop { display: none !important; }
 .sn-x:hover { background: var(--surface-2); color: var(--text); }
 @media (prefers-reduced-motion: no-preference) { .sn-cartao { animation: sn-entra 0.35s ease-out; } }
 @keyframes sn-entra { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Skins de sequência */
+.avx-sobe, .avx-onda { transform-box: view-box; transform-origin: 140px 140px; }
+@media (prefers-reduced-motion: no-preference) {
+  .avx-sobe { animation: avx-sobe 4s linear infinite; }
+  .avx-onda { animation: avx-onda 5s ease-in-out infinite alternate; }
+}
+@keyframes avx-sobe { from { transform: translateY(18px); opacity: 0.4; } 50% { opacity: 1; } to { transform: translateY(-18px); opacity: 0.4; } }
+@keyframes avx-onda { from { transform: translateX(-8px) skewX(-3deg); } to { transform: translateX(8px) skewX(3deg); } }

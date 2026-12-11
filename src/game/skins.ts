@@ -8,7 +8,7 @@ export type Raridade = 'raro' | 'epico' | 'lendario';
 export const NOME_RARIDADE: Record<Raridade, string> = { raro: 'Raro', epico: 'Épico', lendario: 'Lendário' };
 
 /** O que a meta de uma skin conta. */
-export type TipoMeta = 'dias' | 'v1x1' | 'jrank' | 'vrank' | 'liga' | 'amigos';
+export type TipoMeta = 'dias' | 'seguidos' | 'v1x1' | 'jrank' | 'vrank' | 'liga' | 'amigos';
 export interface MetaSkin {
   tipo: TipoMeta;
   n: number;
@@ -34,6 +34,8 @@ export const SKINS = {
     { id: 'tempestade', nome: 'Tempestade', raridade: 'epico', meta: { tipo: 'vrank', n: 25 } },
     { id: 'radiante', nome: 'Radiante', raridade: 'lendario', meta: { tipo: 'liga', n: 8 } },
     { id: 'holo', nome: 'Holográfico', raridade: 'lendario', meta: { tipo: 'dias', n: 200 } },
+    { id: 'brasas', nome: 'Brasas', raridade: 'epico', meta: { tipo: 'seguidos', n: 14 } },
+    { id: 'aurora', nome: 'Aurora', raridade: 'lendario', meta: { tipo: 'seguidos', n: 100 } },
   ],
   acessorio: [
     { id: 'sem', nome: 'Sem' },
@@ -45,6 +47,7 @@ export const SKINS = {
     { id: 'antenas', nome: 'Antenas alien', raridade: 'epico', meta: { tipo: 'amigos', n: 10 } },
     { id: 'coroa', nome: 'Coroa', raridade: 'lendario', meta: { tipo: 'liga', n: 7 } },
     { id: 'chama', nome: 'Cabeça em chamas', raridade: 'lendario', meta: { tipo: 'vrank', n: 150 } },
+    { id: 'chamaazul', nome: 'Chama azul', raridade: 'lendario', meta: { tipo: 'seguidos', n: 60 } },
   ],
   moldura: [
     { id: 'sem', nome: 'Sem' },
@@ -54,6 +57,7 @@ export const SKINS = {
     { id: 'louros', nome: 'Louros', raridade: 'epico', meta: { tipo: 'vrank', n: 50 } },
     { id: 'arcoiris', nome: 'Arco-íris girando', raridade: 'lendario', meta: { tipo: 'dias', n: 100 } },
     { id: 'fogo', nome: 'Anel de fogo', raridade: 'lendario', meta: { tipo: 'liga', n: 6 } },
+    { id: 'cometa', nome: 'Cometa em órbita', raridade: 'epico', meta: { tipo: 'seguidos', n: 30 } },
   ],
   mascote: [
     { id: 'sem', nome: 'Sem' },
@@ -63,6 +67,7 @@ export const SKINS = {
     { id: 'fantasma', nome: 'Fantasma', raridade: 'epico', meta: { tipo: 'v1x1', n: 50 } },
     { id: 'robo', nome: 'Robô', raridade: 'epico', meta: { tipo: 'liga', n: 5 } },
     { id: 'dragao', nome: 'Dragão', raridade: 'lendario', meta: { tipo: 'dias', n: 365 } },
+    { id: 'foguinho', nome: 'Foguinho', raridade: 'raro', meta: { tipo: 'seguidos', n: 7 } },
   ],
 } as const satisfies Record<string, readonly ItemSkin[]>;
 
@@ -99,6 +104,8 @@ export function textoMeta(m: MetaSkin): string {
   switch (m.tipo) {
     case 'dias':
       return `Jogue ${m.n} dias de jogos diários`;
+    case 'seguidos':
+      return `Jogue ${m.n} dias seguidos de jogos diários (o foguinho do topo)`;
     case 'v1x1':
       return `Vença ${m.n} partida${s} de 1x1 ao vivo`;
     case 'jrank':
@@ -115,6 +122,7 @@ export function textoMeta(m: MetaSkin): string {
 /** Quanto falta, em palavras (vazio para a liga, que não é uma contagem). */
 export function textoProgresso(m: MetaSkin, p: ProgressoSkins): string {
   if (m.tipo === 'liga') return p.liga < 0 ? 'você ainda não tem liga' : `você está na liga ${NOMES_LIGA[p.liga] ?? p.liga}`;
+  if (m.tipo === 'seguidos') return `seu recorde é ${Math.min(p.seguidos, m.n)} de ${m.n}`;
   return `você tem ${Math.min(p[m.tipo], m.n)} de ${m.n}`;
 }
 
