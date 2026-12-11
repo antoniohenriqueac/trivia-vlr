@@ -157,7 +157,8 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
 export function pilulaHtml(l: FriendsList | null): string {
   const online = l ? l.friends.filter((f) => f.online).length : 0;
   const avisos = (l?.invites?.length ?? 0) + (l?.incoming.length ?? 0) + mensagensNovas(l);
-  return `<span aria-hidden="true">👥</span> Amigos${online ? ` <b class="ab-pil-on">${online}</b>` : ''}${avisos ? `<i class="ab-pil-aviso" aria-label="${avisos} aviso${avisos === 1 ? '' : 's'}">${avisos}</i>` : ''}`;
+  const ico = '<svg class="pil-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M2.5 19.5c.4-3.6 3-5.6 6.5-5.6s6.1 2 6.5 5.6"/><circle cx="17" cy="9" r="2.6"/><path d="M17.3 13.9c2.400.200 4 1.700 4.3 4.3"/></svg>';
+  return `${ico}<span class="pil-txt">Amigos</span>${online ? `<b class="ab-pil-on" title="${online} amigo${online === 1 ? '' : 's'} online"><i aria-hidden="true"></i>${online}<span class="sr-only"> online</span></b>` : ''}${avisos ? `<i class="ab-pil-aviso" aria-label="${avisos} aviso${avisos === 1 ? '' : 's'}">${avisos}</i>` : ''}`;
 }
 
 export function iniciarBarraAmigos() {
