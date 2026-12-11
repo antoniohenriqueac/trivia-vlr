@@ -181,7 +181,7 @@ export class PapoHost {
 
   async message(ws: HostSocket, att: PapoAtt, raw: string | ArrayBuffer): Promise<void> {
     if (typeof raw !== 'string' || raw.length > 2000) return;
-    let m: { t?: unknown; text?: unknown; id?: unknown };
+    let m: { t?: unknown; text?: unknown; mid?: unknown };
     try {
       m = JSON.parse(raw);
     } catch {
@@ -192,7 +192,7 @@ export class PapoHost {
     const now = this.p.now();
     if (m.t === 'apaga') {
       if (!att.dono) return;
-      const id = Number(m.id);
+      const id = Number(m.mid);
       if (!s.hist.some((x) => x.id === id)) return;
       s.hist = s.hist.filter((x) => x.id !== id);
       await this.p.save(s);

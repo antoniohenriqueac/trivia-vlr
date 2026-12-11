@@ -163,9 +163,9 @@ describe('sala do chat', () => {
     await f.say(a, 'uma');
     clock += PAPO_INTERVALO_MS;
     await f.say(a, 'duas');
-    await f.host.message(a as any, a.att, JSON.stringify({ t: 'apaga', id: 1 }));
+    await f.host.message(a as any, a.att, JSON.stringify({ t: 'apaga', mid: 1 }));
     expect(f.stored.hist.length).toBe(2);
-    await f.host.message(d as any, d.att, JSON.stringify({ t: 'apaga', id: 1 }));
+    await f.host.message(d as any, d.att, JSON.stringify({ t: 'apaga', mid: 1 }));
     expect(a.last('apaga')).toEqual({ t: 'apaga', ids: [1] });
     const r = await f.host.handle(new Request('https://papo/mudo', { method: 'POST', body: JSON.stringify({ pid: 'ana' }) }));
     expect(await r.json()).toEqual({ ok: true, apagadas: 1 });

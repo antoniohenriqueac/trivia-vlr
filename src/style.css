@@ -2649,3 +2649,62 @@ svg.rk-avatar { display: inline-block; vertical-align: middle; }
 @keyframes avx-chama { from { transform: scaleY(1) skewX(0); } to { transform: scaleY(1.06) skewX(-2deg); } }
 @keyframes avx-cai { from { transform: translateY(-14px); } to { transform: translateY(14px); } }
 @keyframes avx-hue { to { filter: hue-rotate(360deg); } }
+
+/* ---- Chat geral (site todo) ---- */
+.papo-pilula {
+  position: fixed; left: 14px; bottom: 14px; z-index: 14; display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: rgba(17, 20, 27, 0.96);
+  color: var(--text); font: 700 0.86rem var(--font); cursor: pointer; box-shadow: 0 12px 28px -14px rgba(0, 0, 0, 0.9);
+}
+.papo-pilula:hover { border-color: var(--accent-2); }
+.papo {
+  position: fixed; left: 14px; bottom: 14px; z-index: 16; width: 340px; height: min(520px, calc(100vh - 90px));
+  display: flex; flex-direction: column; border: 1px solid var(--line-strong); border-radius: 16px; overflow: hidden;
+  background: #0d1016 !important; box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.95);
+}
+.papo[hidden], .papo-pilula[hidden], body.overlay .papo, body.overlay .papo-pilula, body.ab-jogando .papo, body.ab-jogando .papo-pilula { display: none !important; }
+.papo-topo { display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 14px; border-bottom: 1px solid var(--line); }
+.papo-topo b { font: 700 0.98rem var(--display); }
+.papo-topo small { font-size: 0.74rem; color: var(--faint); }
+.papo-topo .ab-x { margin-left: auto; }
+.papo-lista { flex: 1; min-height: 0; list-style: none; margin: 0; padding: 8px 6px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 2px; }
+.papo-vazio { margin: auto; padding: 20px; text-align: center; font-size: 0.86rem; color: var(--muted); }
+.papo-msg { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; padding: 5px 6px; border-radius: 10px; }
+.papo-msg:hover { background: var(--surface); }
+.papo-minha { background: rgba(255, 204, 77, 0.06); }
+.papo-foto { line-height: 0; align-self: start; margin-top: 2px; }
+.papo .rk-avatar { width: 30px; height: 30px; }
+.papo-quem { margin: 0; display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 0.8rem; line-height: 1.2; }
+.papo-quem a { font-weight: 700; color: var(--text); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.papo-quem a:hover { color: var(--accent-2); text-decoration: underline; }
+.papo-do-dono .papo-quem a { color: #ffcc4d; }
+.papo-selo { flex: none; padding: 1px 6px; border-radius: 99px; background: rgba(255, 204, 77, 0.16); color: #ffcc4d; font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
+.papo-liga { flex: none; width: 18px; height: 18px; }
+.papo-quem time { flex: none; font-size: 0.68rem; color: var(--faint); }
+.papo-mais { flex: none; margin-left: auto; width: 26px; height: 22px; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; color: var(--faint); font-size: 1rem; line-height: 1; cursor: pointer; }
+.papo-mais:hover, .papo-mais[aria-expanded="true"] { background: var(--surface-2); color: var(--text); }
+.papo-texto { margin: 2px 0 0; font-size: 0.9rem; line-height: 1.35; overflow-wrap: anywhere; white-space: pre-wrap; }
+.papo-acoes { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.papo-acoes .btn { min-height: 28px; padding: 3px 9px; font-size: 0.74rem; }
+.papo-mudo { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 0.74rem; color: var(--muted); }
+.papo-bloq, .papo-fb { margin: 0; padding: 4px 12px; font-size: 0.76rem; color: var(--muted); }
+.papo-fb { color: var(--warn, #ffcc4d); }
+.papo-fb:empty { display: none; }
+.papo-rodape { padding: 8px 10px 4px; border-top: 1px solid var(--line); }
+.papo-form { display: flex; gap: 6px; }
+.papo-form input { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 0.9rem; }
+.papo-form input:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 1px; }
+.papo-entrar { width: 100%; }
+.papo-aviso { margin: 4px 2px; font-size: 0.82rem; color: var(--muted); }
+.papo-regra { margin: 0; padding: 2px 12px 8px; font-size: 0.68rem; color: var(--faint); }
+@media (max-width: 560px) {
+  .papo { left: 0; right: 0; bottom: 0; width: auto; height: min(72vh, 560px); border-radius: 16px 16px 0 0; border-width: 1px 0 0; }
+  .papo-form input { font-size: 16px; }
+}
+/* Admin: denúncias do chat */
+.adm-papo h2 { margin: 22px 0 10px; font-size: 1.1rem; }
+.adm-papo-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.adm-papo-item { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.adm-papo-item p { margin: 0 0 6px; }
+.adm-papo-item blockquote { margin: 0 0 8px; padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: 0 8px 8px 0; overflow-wrap: anywhere; }
+.adm-papo-acoes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
