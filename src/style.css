@@ -2198,6 +2198,8 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .det-sit { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .det-sit b { opacity: 0.75; font-weight: 600; margin-left: 2px; }
 .det-slots-baixo { margin: 10px 0 4px; max-height: 120px; overflow-y: auto; }
+.det-beta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 8px 0 0; }
+.det-beta-selo { margin-left: 4px; padding: 1px 6px; border-radius: 999px; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #1a1300; background: var(--warn); }
 .adm-abas { display: flex; flex-wrap: wrap; gap: 8px; max-width: 1100px; margin: 0 auto 12px; }
 .det-pt { position: absolute; transform: translate(-50%, -50%); min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; border: 2px solid #fff; background: #5ddb94; color: #03130c; font: 700 0.72rem/1 var(--font); cursor: pointer; box-shadow: 0 0 0 1px #000; }
 .det-alvo { margin-left: auto; font-size: 0.85rem; color: var(--muted); }

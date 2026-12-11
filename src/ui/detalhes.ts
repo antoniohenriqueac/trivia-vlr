@@ -1,5 +1,6 @@
 import { getDetalhes, onlineEnabled, setCamera, setDetalhe, type DetalheFoto, type DetalhesView, type FotoDetalhes } from '../online/api';
 import { DIFICULDADES, type Ponto } from '../game/mapas';
+import { sugerirLugar } from '../game/detalhe-sugestao';
 import { esc } from './html';
 import { urlAsset } from './mapas';
 import { minimapaHtml, montarMinimapa, type Minimapa } from './minimapa';
@@ -54,6 +55,10 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
   let mira: Ponto = { x: 0.5, y: 0.5 };
   let lugar: Ponto | null = null;
   let sugerido = false;
+  /** true = o lugar veio do botão "Sugerir lugar (beta)": só os botões de confirmar gravam (Enter e Q não). */
+  let beta = false;
+  /** Área jogável de cada minimapa (canal alfa), para a sugestão beta não atravessar parede. */
+  const chaos = new Map<string, Promise<((x: number, y: number) => boolean) | undefined>>();
   let salvarDepois: number | undefined;
   /** Fotos mexidas nesta visita: continuam na lista mesmo com "só pendentes", para dar para voltar nelas. */
   const mexidas = new Set<string>();
@@ -165,7 +170,9 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       '[data-det-dica]',
       alvo === 'camera'
         ? 'Clique no mapa <b>onde a câmera estava</b>.'
-        : sugerido
+        : beta
+          ? 'Sugestão <b>beta</b> pelo cálculo da câmera: <b>nada foi salvo</b>. Se o ponto está certo, clique em um dos botões <b>Confirmar</b>; se não, clique no lugar certo no mapa.'
+          : sugerido
           ? 'O ponto amarelo é a <b>sugestão</b> (o callout da wiki). Se é ali que a mira aponta, aperte <kbd>Enter</kbd>. Se não, clique no lugar certo.'
           : lugar && editando
             ? 'Corrigindo este detalhe: clique na foto para mover a mira ou no mapa para mudar o lugar. <kbd>N</kbd> começa um detalhe novo.'
@@ -203,6 +210,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       editando = false;
       alvo = 'detalhe';
     }
+    beta = false;
     const d = f ? det(f) : undefined;
     if (d?.estado === 'ok') {
       mira = { x: d.fx!, y: d.fy! };
@@ -268,6 +276,8 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
           ${minimapaHtml(m, urlAsset(m.minimapa))}
           <p class="cam-legenda"><span><i class="cam-camera"></i>${alvo === 'camera' ? 'câmera' : 'detalhe'}</span><span><i class="cam-callout"></i>${alvo === 'camera' ? 'detalhe' : 'câmera'}</span></p>
           <div class="det-slots det-slots-baixo"><span class="fine muted">Detalhes desta foto:</span><span class="det-lista" data-det-lista></span></div>
+          <p class="det-beta"><button type="button" class="btn small" data-det-sugerir title="Calcula o lugar pela câmera e pelo ponto clicado na foto. Não salva nada.">🧭 Sugerir lugar <span class="det-beta-selo">beta</span></button>
+            <span class="fine muted">só mostra o ponto no mapa; não salva</span></p>
           <p class="fine" data-det-dica></p>
           <p class="fine" role="status" data-det-msg></p>
           <div class="cam-acoes">
@@ -307,6 +317,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
     else {
       lugar = p;
       sugerido = false;
+      beta = false;
     }
     atualizarTextos();
     clearTimeout(salvarDepois);
@@ -315,6 +326,78 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       salvarDepois = undefined;
       void (a === 'camera' ? salvarCamera(f, p) : salvarDetalhe(f));
     }, 350);
+  }
+
+  function limparBeta() {
+    beta = false;
+    sugerido = false;
+    const f = visiveis[i];
+    const d = f ? det(f) : undefined;
+    // Volta ao que estava salvo neste detalhe (ou a nada).
+    lugar = d?.estado === 'ok' ? { x: d.x!, y: d.y! } : null;
+    mm?.setPalpite(lugar);
+    atualizarTextos();
+  }
+  /** Área jogável do minimapa (pixels opacos). Se a imagem não puder ser lida, a sugestão sai sem o limite da parede. */
+  function chaoDe(mapa: string) {
+    let c = chaos.get(mapa);
+    if (!c) {
+      c = new Promise((ok) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          try {
+            const cv = document.createElement('canvas');
+            cv.width = cv.height = 1024;
+            const ctx = cv.getContext('2d', { willReadFrequently: true })!;
+            ctx.drawImage(img, 0, 0, 1024, 1024);
+            const px = ctx.getImageData(0, 0, 1024, 1024).data;
+            ok((x, y) => px[(y * 1024 + x) * 4 + 3] >= 40);
+          } catch {
+            ok(undefined);
+          }
+        };
+        img.onerror = () => ok(undefined);
+        img.src = urlAsset(mapaDe(mapa).minimapa);
+      });
+      chaos.set(mapa, c);
+    }
+    return c;
+  }
+  /** Botão "Sugerir lugar (beta)": põe o ponto calculado no mapa. NÃO salva: quem grava são os botões de confirmar. */
+  async function sugerirBeta() {
+    const f = visiveis[i];
+    if (!f || alvo !== 'detalhe') {
+      msg = 'A sugestão é só para o detalhe: desmarque "marcar a câmera".';
+      return atualizarTextos();
+    }
+    if (!f.camera) {
+      msg = 'Sem sugestão: esta foto ainda não tem a câmera marcada.';
+      return atualizarTextos();
+    }
+    const miraAgora = mira;
+    const chao = await chaoDe(f.mapa);
+    if (!alive || visiveis[i] !== f || mira !== miraAgora) return;
+    const marcas = oks(f)
+      .filter((d) => d.slot !== slot)
+      .map((d) => ({ fx: d.fx!, fy: d.fy!, x: d.x!, y: d.y! }));
+    const s = sugerirLugar({ camera: f.camera, callout: f.callout, marcas, mira, chao });
+    if (!s) {
+      msg = 'Sem sugestão: falta uma referência nesta foto (um detalhe já marcado ou o callout).';
+      return atualizarTextos();
+    }
+    // Um clique seu no mapa que ainda ia ser gravado é gravado agora, com o lugar que VOCÊ clicou; a sugestão fica só na tela.
+    if (salvarDepois !== undefined) {
+      clearTimeout(salvarDepois);
+      salvarDepois = undefined;
+      void salvarDetalhe(f);
+    }
+    lugar = s.p;
+    sugerido = true;
+    beta = true;
+    msg = `Sugestão beta (${s.base === 'marcas' ? 'pelos detalhes já marcados nesta foto' : 'pela direção câmera → callout'}${chao ? '' : ', sem o limite das paredes'}). Nada foi salvo.`;
+    mm?.setPalpite(lugar);
+    atualizarTextos();
   }
 
   const erro = (e: string) => `Não salvou: ${e}. Tente de novo.`;
@@ -366,9 +449,15 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
     abrir();
   }
   /** Enter / "Confirmar e próxima": aceita a sugestão (se ainda for só sugestão), salva e segue. */
-  function confirmar(ficar = false) {
+  function confirmar(ficar = false, porBotao = false) {
     const f = visiveis[i];
     if (!f) return;
+    // Sugestão beta: só grava com um clique num botão de confirmar.
+    if (beta && !porBotao) {
+      msg = 'Sugestão beta: confirme clicando em um dos botões "Confirmar" (Enter e Q não gravam sugestão).';
+      atualizarTextos();
+      return;
+    }
     if (alvo === 'detalhe') {
       if (!lugar && !oks(f).length) {
         msg = 'Clique no mapa primeiro: esta foto não tem sugestão de lugar.';
@@ -379,6 +468,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       salvarDepois = undefined;
       if (lugar) {
         sugerido = false;
+        beta = false;
         void salvarDetalhe(f);
       }
     } else flush();
@@ -423,14 +513,17 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       if (f && alvo === 'detalhe' && det(f)?.estado === 'ok' && !editando) return novoDetalhe(p);
       mira = p;
       desenharFoto();
+      // A sugestão beta valia para a mira antiga.
+      if (beta) limparBeta();
     });
     on<HTMLInputElement>('[data-det-camera]', 'change', (el) => {
       flush();
       alvo = el.checked ? 'camera' : 'detalhe';
       render();
     });
-    on('[data-det-ok]', 'click', () => confirmar());
-    on('[data-det-ficar]', 'click', () => confirmar(true));
+    on('[data-det-ok]', 'click', () => confirmar(false, true));
+    on('[data-det-ficar]', 'click', () => confirmar(true, true));
+    on('[data-det-sugerir]', 'click', () => void sugerirBeta());
     on('[data-det-ant]', 'click', () => ir(i - 1));
     on('[data-det-pular]', 'click', () => ir(i + 1));
     on('[data-det-sem]', 'click', () => {
