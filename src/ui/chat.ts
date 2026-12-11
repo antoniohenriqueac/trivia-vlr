@@ -36,34 +36,74 @@ export interface VisaoChat {
   menu: number | null;
 }
 
+/** Tamanhos da letra do chat (rem); a pessoa escolhe com A− / A+ e a escolha fica guardada. */
+export const LETRAS = [0.8, 0.9, 1, 1.12, 1.26];
+export const LETRA_PADRAO = 1;
+const CHAVE_LETRA = 'triviavlr:chat-letra';
+
+/**
+ * Resposta = menção: a mensagem começa com "@apelido ". Como apelido pode ter espaço, a menção só é
+ * reconhecida quando bate com um apelido conhecido (quem já falou no chat, ou o seu).
+ */
+export function mencaoInicial(text: string, nicks: string[]): string | null {
+  if (!text.startsWith('@')) return null;
+  const t = text.slice(1).toLowerCase();
+  let achou: string | null = null;
+  for (const n of nicks) {
+    const k = n.toLowerCase();
+    if (t.startsWith(k) && (t.length === k.length || /[\s,.:!?]/.test(t[k.length])) && (!achou || n.length > achou.length)) achou = n;
+  }
+  return achou;
+}
+
 /** Uma mensagem. O texto vai sempre escapado: link não vira clicável e nada de HTML passa. */
-export function msgHtml(m: ChatMsg, v: Pick<VisaoChat, 'meuNick' | 'dono' | 'menu'>): string {
+export function msgHtml(m: ChatMsg, v: Pick<VisaoChat, 'meuNick' | 'dono' | 'menu'> & { nicks?: string[] }): string {
   const minha = v.meuNick !== null && chave(v.meuNick) === chave(m.nick);
-  const acoes =
-    v.menu === m.id
-      ? `<div class="papo-acoes" role="group" aria-label="Ações para a mensagem de ${esc(m.nick)}">
-          ${minha ? '' : `<button type="button" class="btn small" data-papo-denunciar="${m.id}">🚩 Denunciar</button><button type="button" class="btn small" data-papo-bloquear="${esc(m.nick)}">🙈 Não ver mais ${esc(m.nick)}</button>`}
-          ${v.dono ? `<button type="button" class="btn small" data-papo-apagar="${m.id}">🗑 Apagar</button>` : ''}
-          ${v.dono && !minha ? `<span class="papo-mudo">Silenciar: <button type="button" class="btn small" data-papo-mudo="1" data-papo-quem="${esc(m.nick)}">1 dia</button><button type="button" class="btn small" data-papo-mudo="7" data-papo-quem="${esc(m.nick)}">7 dias</button><button type="button" class="btn small" data-papo-mudo="0" data-papo-quem="${esc(m.nick)}">sempre</button></span>` : ''}
-        </div>`
-      : '';
+  const para = mencaoInicial(m.text, [...(v.nicks ?? []), ...(v.meuNick ? [v.meuNick] : [])]);
+  const paraMim = !minha && para !== null && v.meuNick !== null && chave(para) === chave(v.meuNick);
+  const texto = para === null ? esc(m.text) : `<span class="papo-arroba">@${esc(m.text.slice(1, 1 + para.length))}</span>${esc(m.text.slice(1 + para.length))}`;
   const temMenu = !minha || v.dono;
-  return `<li class="papo-msg${minha ? ' papo-minha' : ''}${m.dono ? ' papo-do-dono' : ''}" data-papo-id="${m.id}">
+  const botoes = `<span class="papo-btns">${
+    minha ? '' : `<button type="button" class="papo-mais" data-papo-responder="${esc(m.nick)}" title="Responder" aria-label="Responder a ${esc(m.nick)}">↩</button>`
+  }${temMenu ? `<button type="button" class="papo-mais" data-papo-menu="${m.id}" aria-haspopup="menu" aria-expanded="${v.menu === m.id}" title="Mais opções" aria-label="Mais opções para a mensagem de ${esc(m.nick)}">⋯</button>` : ''}</span>`;
+  return `<li class="papo-msg${minha ? ' papo-minha' : ''}${m.dono ? ' papo-do-dono' : ''}${paraMim ? ' papo-para-mim' : ''}" data-papo-id="${m.id}">
       <a class="papo-foto" href="${hrefPerfil(m.nick)}" title="Ver o perfil de ${esc(m.nick)}">${avatarHtml(m.avatar, m.nick)}</a>
       <div class="papo-corpo">
-        <p class="papo-quem"><a href="${hrefPerfil(m.nick)}">${esc(m.nick)}</a>${m.dono ? '<span class="papo-selo">dono</span>' : ''}${m.liga === null ? '' : emblemaHtml(m.liga, 'papo-liga')}<time>${hora(m.at)}</time>
-          ${temMenu ? `<button type="button" class="papo-mais" data-papo-menu="${m.id}" aria-expanded="${v.menu === m.id}" aria-label="Ações para a mensagem de ${esc(m.nick)}">⋯</button>` : ''}</p>
-        <p class="papo-texto">${esc(m.text)}</p>
-        ${acoes}
+        <p class="papo-quem"><a href="${hrefPerfil(m.nick)}">${esc(m.nick)}</a>${m.dono ? '<span class="papo-selo">dono</span>' : ''}${m.liga === null ? '' : emblemaHtml(m.liga, 'papo-liga')}<time>${hora(m.at)}</time>${botoes}</p>
+        <p class="papo-texto">${texto}</p>
       </div>
     </li>`;
+}
+
+/** O mini modal de opções de uma mensagem (aberto pelo ⋯). */
+export function menuHtml(m: ChatMsg, v: Pick<VisaoChat, 'meuNick' | 'dono'>): string {
+  const minha = v.meuNick !== null && chave(v.meuNick) === chave(m.nick);
+  const item = (attrs: string, ico: string, rot: string, cls = '') => `<button type="button" role="menuitem" class="papo-op${cls}" ${attrs}><span aria-hidden="true">${ico}</span>${rot}</button>`;
+  const nick = esc(m.nick);
+  return `<p class="papo-menu-tit">Mensagem de <b>${nick}</b></p>
+    ${minha ? '' : item(`data-papo-responder="${nick}"`, '↩', 'Responder')}
+    <a role="menuitem" class="papo-op" href="${hrefPerfil(m.nick)}" data-papo-perfil><span aria-hidden="true">👤</span>Ver o perfil</a>
+    ${minha ? '' : item(`data-papo-bloquear="${nick}"`, '🙈', `Não ver mais ${nick}`) + item(`data-papo-denunciar="${m.id}"`, '🚩', 'Denunciar', ' papo-op-perigo')}
+    ${v.dono ? `<hr />${item(`data-papo-apagar="${m.id}"`, '🗑', 'Apagar a mensagem', ' papo-op-perigo')}` : ''}
+    ${
+      v.dono && !minha
+        ? [
+            [1, 'Silenciar por 1 dia'],
+            [7, 'Silenciar por 7 dias'],
+            [0, 'Silenciar para sempre'],
+          ]
+            .map(([d, r]) => item(`data-papo-mudo="${d}" data-papo-quem="${nick}"`, '🔇', String(r)))
+            .join('')
+        : ''
+    }`;
 }
 
 export function listaHtml(v: VisaoChat): string {
   const bloq = new Set(v.bloqueados.map(chave));
   const vis = v.msgs.filter((m) => !bloq.has(chave(m.nick)));
   if (!vis.length) return '<li class="papo-vazio">Ninguém falou ainda. Puxe o assunto!</li>';
-  return vis.map((m) => msgHtml(m, v)).join('');
+  const nicks = [...new Set(v.msgs.map((m) => m.nick))];
+  return vis.map((m) => msgHtml(m, { ...v, nicks })).join('');
 }
 
 export interface RodapeChat {
@@ -101,12 +141,14 @@ export function iniciarChat() {
   painel.setAttribute('aria-label', 'Chat geral');
   painel.hidden = true;
   painel.innerHTML = `<header class="papo-topo"><b>💬 Chat geral</b><small data-papo-status></small>
-      <button type="button" class="ab-x" data-papo-fechar aria-label="Minimizar o chat">–</button></header>
+      <span class="papo-topo-btns"><button type="button" class="ab-x papo-letra" data-papo-letra="-1" aria-label="Diminuir a letra" title="Diminuir a letra">A−</button><button type="button" class="ab-x papo-letra" data-papo-letra="1" aria-label="Aumentar a letra" title="Aumentar a letra">A+</button>
+      <button type="button" class="ab-x" data-papo-fechar aria-label="Minimizar o chat" title="Minimizar">–</button></span></header>
     <ol class="papo-lista" data-papo-lista aria-live="polite"></ol>
     <p class="papo-bloq" data-papo-bloq hidden></p>
     <p class="papo-fb" data-papo-fb role="status"></p>
     <div class="papo-rodape" data-papo-rodape></div>
-    <p class="papo-regra">Seja legal: ofensa e spam dão silêncio. Não passe dados pessoais.</p>`;
+    <p class="papo-regra">Seja legal: ofensa e spam dão silêncio. Não passe dados pessoais.</p>
+    <div class="papo-menu" data-papo-menu-cx role="menu" hidden></div>`;
   document.body.append(painel, pilula);
 
   const lista = painel.querySelector<HTMLElement>('[data-papo-lista]')!;
@@ -114,6 +156,22 @@ export function iniciarChat() {
   const fb = painel.querySelector<HTMLElement>('[data-papo-fb]')!;
   const linhaBloq = painel.querySelector<HTMLElement>('[data-papo-bloq]')!;
   const statusEl = painel.querySelector<HTMLElement>('[data-papo-status]')!;
+  const menuEl = painel.querySelector<HTMLElement>('[data-papo-menu-cx]')!;
+
+  // Tamanho da letra (A− / A+), guardado neste navegador.
+  let letra = LETRA_PADRAO;
+  try {
+    const n = Number(localStorage.getItem(CHAVE_LETRA) ?? LETRA_PADRAO);
+    if (Number.isInteger(n) && n >= 0 && n < LETRAS.length) letra = n;
+  } catch {
+    /* sem armazenamento */
+  }
+  const aplicarLetra = () => {
+    painel.style.setProperty('--papo-fs', `${LETRAS[letra]}rem`);
+    painel.querySelector<HTMLButtonElement>('[data-papo-letra="-1"]')!.disabled = letra === 0;
+    painel.querySelector<HTMLButtonElement>('[data-papo-letra="1"]')!.disabled = letra === LETRAS.length - 1;
+  };
+  aplicarLetra();
 
   let sock: RoomSocket<ChatEvento> | null = null;
   let vez = 0;
@@ -131,9 +189,44 @@ export function iniciarChat() {
     if (t) fbTimer = window.setTimeout(() => (fb.textContent = ''), 6000);
   };
   const noFim = () => lista.scrollHeight - lista.scrollTop - lista.clientHeight < 60;
+  /** Abre o mini modal de opções colado no ⋯ da mensagem (ou fecha, com null). */
+  function abrirMenu(id: number | null) {
+    menu = id;
+    const m = id === null ? undefined : msgs.find((x) => x.id === id);
+    const botao = m ? lista.querySelector<HTMLElement>(`[data-papo-menu="${m.id}"]`) : null;
+    lista.querySelectorAll('[data-papo-menu]').forEach((b) => b.setAttribute('aria-expanded', String(b === botao)));
+    if (!m || !botao) {
+      menu = null;
+      menuEl.hidden = true;
+      return;
+    }
+    menuEl.innerHTML = menuHtml(m, { meuNick: getAccount()?.nickname ?? null, dono });
+    menuEl.hidden = false;
+    const p = painel.getBoundingClientRect();
+    const r = botao.getBoundingClientRect();
+    const alt = menuEl.offsetHeight;
+    // Embaixo do botão; sem espaço, em cima dele.
+    const embaixo = r.bottom - p.top + 4;
+    menuEl.style.top = `${Math.max(6, embaixo + alt > p.height - 6 ? r.top - p.top - alt - 4 : embaixo)}px`;
+    menuEl.querySelector<HTMLElement>('.papo-op')?.focus();
+  }
+  /** Põe "@apelido " no campo de escrever. */
+  function responder(nick: string) {
+    abrirMenu(null);
+    const campo = rodape.querySelector<HTMLInputElement>('input[name="texto"]');
+    if (!campo) return avisar(getAccount() ? 'Você ainda não pode escrever no chat.' : 'Entre na sua conta para responder.');
+    // Trocar de pessoa: a menção que já estava no começo sai.
+    const antes = mencaoInicial(campo.value, [...new Set(msgs.map((m) => m.nick))]);
+    const resto = antes === null ? campo.value : campo.value.slice(1 + antes.length).trimStart();
+    campo.value = `@${nick} ${resto}`.slice(0, CHAT_MAX);
+    campo.focus();
+    campo.setSelectionRange(campo.value.length, campo.value.length);
+  }
   const desenharLista = (descer = noFim()) => {
     lista.innerHTML = listaHtml({ msgs, meuNick: getAccount()?.nickname ?? null, dono, bloqueados, menu });
     if (descer) lista.scrollTop = lista.scrollHeight;
+    // O menu aberto acompanha a lista redesenhada (ou fecha, se a mensagem sumiu).
+    if (menu !== null) abrirMenu(msgs.some((m) => m.id === menu) && !descer ? menu : null);
     linhaBloq.hidden = !bloqueados.length;
     linhaBloq.innerHTML = bloqueados.length ? `Você escondeu ${bloqueados.length} pessoa${bloqueados.length === 1 ? '' : 's'}. <button type="button" class="link-btn" data-papo-desbloquear>Mostrar de novo</button>` : '';
   };
@@ -225,9 +318,26 @@ export function iniciarChat() {
   });
   painel.addEventListener('click', async (e) => {
     const alvo = e.target as HTMLElement;
+    if (alvo.closest('[data-papo-perfil]')) return abrirMenu(null);
     const b = alvo.closest<HTMLElement>('button');
-    if (!b) return;
+    if (!b) {
+      if (menu !== null && !alvo.closest('[data-papo-menu-cx]')) abrirMenu(null);
+      return;
+    }
     if (b.matches('[data-papo-fechar]')) return abrir(false);
+    if (b.dataset.papoLetra) {
+      letra = Math.max(0, Math.min(LETRAS.length - 1, letra + Number(b.dataset.papoLetra)));
+      try {
+        localStorage.setItem(CHAVE_LETRA, String(letra));
+      } catch {
+        /* sem armazenamento */
+      }
+      const fim = noFim();
+      aplicarLetra();
+      if (fim) lista.scrollTop = lista.scrollHeight;
+      return;
+    }
+    if (b.dataset.papoResponder) return responder(b.dataset.papoResponder);
     if (b.matches('[data-papo-tentar]')) return void ligar();
     if (b.matches('[data-papo-entrar]')) {
       const { abrirEntrar } = await import('./entrar');
@@ -241,8 +351,7 @@ export function iniciarChat() {
     }
     if (b.dataset.papoMenu) {
       const id = Number(b.dataset.papoMenu);
-      menu = menu === id ? null : id;
-      return desenharLista();
+      return abrirMenu(menu === id ? null : id);
     }
     if (b.dataset.papoBloquear) {
       bloqueados = [...new Set([...bloqueados, chave(b.dataset.papoBloquear)])];
@@ -251,28 +360,37 @@ export function iniciarChat() {
       } catch {
         /* sem armazenamento */
       }
-      menu = null;
+      abrirMenu(null);
       return desenharLista();
     }
     if (b.dataset.papoDenunciar) {
       if (!getAccount()) return avisar('Entre na sua conta para denunciar.');
-      menu = null;
-      desenharLista();
+      abrirMenu(null);
       const r = await denunciarMsg(Number(b.dataset.papoDenunciar));
       return avisar(r.ok ? 'Denúncia enviada. Obrigado por avisar.' : r.error);
     }
     if (b.dataset.papoApagar) {
       sock?.send({ t: 'apaga', mid: Number(b.dataset.papoApagar) });
-      menu = null;
-      return;
+      return abrirMenu(null);
     }
     if (b.dataset.papoMudo && b.dataset.papoQuem) {
       const dias = Number(b.dataset.papoMudo);
-      menu = null;
-      desenharLista();
+      abrirMenu(null);
       const r = await silenciar(b.dataset.papoQuem, dias);
       return avisar(r.ok ? `${b.dataset.papoQuem} foi silenciado${dias ? ` por ${dias} dia${dias === 1 ? '' : 's'}` : ' para sempre'}.` : r.error);
     }
+  });
+  // O mini modal fecha com Esc, com a rolagem da lista e com um clique fora do chat.
+  painel.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && menu !== null) {
+      const id = menu;
+      abrirMenu(null);
+      lista.querySelector<HTMLElement>(`[data-papo-menu="${id}"]`)?.focus();
+    }
+  });
+  lista.addEventListener('scroll', () => menu !== null && abrirMenu(null), { passive: true });
+  document.addEventListener('click', (e) => {
+    if (menu !== null && !painel.contains(e.target as Node)) abrirMenu(null);
   });
   // Entrou ou saiu da conta: a conexão volta com a situação nova.
   window.addEventListener(ACCOUNT_EVENT, () => {

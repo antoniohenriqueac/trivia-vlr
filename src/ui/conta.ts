@@ -158,11 +158,11 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
   let aba: Aba = abaInicial && (abaInicial !== 'admin' || isOwner()) ? abaInicial : 'perfil';
   const abas = () =>
     [
-      { id: 'perfil', label: 'Perfil' },
-      { id: 'login', label: 'Login', title: 'Formas de entrar, senha, e-mail e chave de acesso' },
-      { id: 'trocar', label: 'Trocar conta', title: 'Entrar em outra conta ou sair deste aparelho' },
-      ...(isOwner() ? [{ id: 'admin', label: 'Admin' }] : []),
-    ] as { id: Aba; label: string; title?: string }[];
+      { id: 'perfil', ico: '👤', label: 'Perfil' },
+      { id: 'login', ico: '🔐', label: 'Login', title: 'Formas de entrar, senha, e-mail e chave de acesso' },
+      { id: 'trocar', ico: '🔁', label: 'Trocar conta', title: 'Entrar em outra conta ou sair deste aparelho' },
+      ...(isOwner() ? [{ id: 'admin', ico: '🛠️', label: 'Admin' }] : []),
+    ] as { id: Aba; ico: string; label: string; title?: string }[];
   /** Mostra só o painel da aba escolhida (os outros continuam montados, só escondidos). */
   const mostrarAba = (a: Aba) => {
     main.querySelectorAll<HTMLElement>('[data-painel]').forEach((el) => (el.hidden = el.dataset.painel !== a));
@@ -243,7 +243,7 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
     main.querySelectorAll<HTMLButtonElement>('[data-oauth]').forEach((b) =>
       b.addEventListener('click', async () => {
         const p = b.dataset.oauth as Provider;
-        const msg = b.closest('.conta-bloco')?.querySelector<HTMLElement>('[data-oauth-msg]');
+        const msg = b.closest('.conta-bloco, [data-conta-foto]')?.querySelector<HTMLElement>('[data-oauth-msg]');
         b.disabled = true;
         if (msg) msg.textContent = `Abrindo o ${PROVIDER_NAME[p]}…`;
         guardarVolta(''); // login começado aqui fica aqui
@@ -453,19 +453,22 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
       <p class="eyebrow">Conta</p>
       ${avisoHtml()}
       <div class="conta-topo">
-        <h1 class="conta-h1"><span data-conta-h1-foto>${avatarHtml(fotoGuardada() ?? null, acc.nickname, 'conta-h1-foto')}</span><span data-rk-me-nick>${esc(acc.nickname)}</span></h1>
+        <div class="conta-foto-cx"><span data-conta-h1-foto>${avatarHtml(fotoGuardada() ?? null, acc.nickname, 'conta-h1-foto')}</span><button type="button" class="conta-lapis" data-foto-editar aria-haspopup="dialog" aria-expanded="false" aria-label="Trocar a foto de perfil" title="Trocar a foto de perfil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg></button></div>
+        <div class="conta-quem">
+          <h1 class="conta-h1"><span data-rk-me-nick>${esc(acc.nickname)}</span></h1>
+          <div class="conta-foto-linha" data-conta-foto></div>
+        </div>
         <div class="rk-me conta-nick">
           <p class="fine"><button class="btn small" type="button" data-rk-rename aria-expanded="false" aria-controls="rk-rename">Trocar apelido</button></p>
           <div id="rk-rename" hidden>${renameForm(acc.nickname)}</div>
         </div>
       </div>
 
-      <nav class="rk-seg-grupo rk-seg-tipo conta-abas" aria-label="Seções da conta"><div class="rk-seg" role="tablist">${abas()
-        .map((a) => `<button type="button" class="rk-seg-op" role="tab" data-conta-aba="${a.id}"${a.title ? ` title="${a.title}"` : ''} aria-selected="${a.id === aba}"${a.id === aba ? ' aria-current="true"' : ''}>${a.label}</button>`)
+      <nav class="conta-abas" aria-label="Seções da conta"><div class="conta-abas-lista" role="tablist">${abas()
+        .map((a) => `<button type="button" class="conta-aba" role="tab" data-conta-aba="${a.id}"${a.title ? ` title="${a.title}"` : ''} aria-selected="${a.id === aba}"${a.id === aba ? ' aria-current="true"' : ''}><span aria-hidden="true">${a.ico}</span>${a.label}</button>`)
         .join('')}</div></nav>
 
       <div class="conta-painel" data-painel="perfil">
-      <div class="conta-bloco" data-conta-foto><p class="muted">Carregando a foto…</p></div>
       <div class="conta-bloco" data-conta-ranked hidden></div>
 
       <div class="conta-bloco">
@@ -523,6 +526,26 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
       ${isOwner() ? '<div class="conta-painel" data-painel="admin"><div class="conta-bloco conta-dono"><h2>🔒 Só para você</h2><p class="hero-actions"><a class="btn small" href="#/numeros">📊 Números do site</a><a class="btn small" href="#/admin">🛠️ Admin de Mapas (detalhes e câmeras)</a></p></div></div>' : ''}
     </section>`;
     mostrarAba(aba);
+    // O lápis na foto abre o mini modal de trocar a foto; fecha com Esc, clique fora ou ao escolher.
+    const lapis = main.querySelector<HTMLButtonElement>('[data-foto-editar]')!;
+    const menuFoto = (abrir: boolean) => {
+      const m = main.querySelector<HTMLElement>('[data-foto-menu]');
+      if (!m) return;
+      m.hidden = !abrir;
+      lapis.setAttribute('aria-expanded', String(abrir));
+      if (abrir) m.querySelector<HTMLElement>('button')?.focus();
+    };
+    lapis.addEventListener('click', () => menuFoto(main.querySelector<HTMLElement>('[data-foto-menu]')?.hidden ?? false));
+    const topo = main.querySelector<HTMLElement>('.conta-topo')!;
+    topo.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || lapis.getAttribute('aria-expanded') !== 'true') return;
+      menuFoto(false);
+      lapis.focus();
+    });
+    main.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      if (lapis.getAttribute('aria-expanded') === 'true' && !t.closest('[data-foto-editar]') && !t.closest('[data-foto-menu]')) menuFoto(false);
+    });
     main.querySelectorAll<HTMLButtonElement>('[data-conta-aba]').forEach((b) =>
       b.addEventListener('click', () => {
         aba = b.dataset.contaAba as Aba;
@@ -606,32 +629,31 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
     const foto = info.avatar ?? { url: null, has: false, hidden: false };
     const vinculados = PROVIDERS.filter((p) => info[p].linked);
     const meu = lerAvatar(foto.custom) ?? lerPessoa(foto.custom);
-    const criarHtml = `<p class="conta-foto-acoes conta-avatar"><button class="btn small primary" type="button" data-av-abrir>🎨 ${
-        lerPessoa(foto.custom) || !foto.url ? 'Editar o meu avatar' : 'Montar um avatar'
-      }</button>${meu ? `<button class="btn small" type="button" data-av-tirar>${foto.has ? 'Voltar para a foto das redes' : 'Tirar o avatar'}</button>` : ''}</p>`;
-    // A foto em si fica no título (ao lado do apelido): aqui só o que dá para fazer com ela.
-    const fotoHtml = `<div class="conta-foto">
-        <div>
-          <h2>📷 Foto de perfil</h2>
-          <p class="muted">${
-            meu
-              ? 'Você está usando um avatar do site. Ele aparece ao lado do seu apelido no competitivo e para os amigos.'
-              : !vinculados.length
-              ? 'Por enquanto você está com um boneco sorteado pelo apelido. Edite do seu jeito, ou vincule o Discord ou o Google (na aba Login) para usar a foto de lá.'
+    const temAvatar = !!lerPessoa(foto.custom) || !foto.url;
+    const redes = `${vinculados
+      .map((p) => `<button class="conta-op" type="button" data-oauth="${p}" data-foto="1"><span aria-hidden="true">${ICONE[p]}</span><span>${vinculados.length > 1 || !foto.has ? 'Usar a foto' : 'Atualizar a foto'} do ${PROVIDER_NAME[p]}</span></button>`)
+      .join('')}${meu ? `<button class="conta-op" type="button" data-av-tirar><span aria-hidden="true">↩</span><span>${foto.has ? 'Voltar para a foto das redes' : 'Tirar o avatar'}</span></button>` : ''}`;
+    // A foto fica ao lado do apelido. Colado nela: o lápis (abre o mini modal de trocar) e os atalhos de avatar, borda e esconder.
+    const fotoHtml = `<p class="conta-foto-acoes"><button class="conta-chip" type="button" data-av-abrir>🎨 ${temAvatar ? 'Editar avatar' : 'Montar avatar'}</button>${
+      foto.url && /^https:/.test(foto.url) && !meu ? `<button class="conta-chip" type="button" data-foto-borda-abrir aria-expanded="false">🖼️ Borda</button>` : ''
+    }${foto.has && !meu ? `<button class="conta-chip" type="button" data-foto-esconder="${foto.hidden ? '0' : '1'}">${foto.hidden ? '👁 Mostrar a foto' : '🙈 Esconder'}</button>` : ''}</p>
+      <div class="conta-foto-menu" data-foto-menu role="dialog" aria-label="Foto de perfil" hidden>
+        <p class="conta-foto-menu-tit">📷 Foto de perfil</p>
+        <p class="fine">${
+          meu
+            ? 'Você está usando um avatar do site. Ele aparece ao lado do seu apelido no competitivo e para os amigos.'
+            : !vinculados.length
+              ? 'Você está com um boneco sorteado pelo apelido. Para usar uma foto, vincule o Discord ou o Google.'
               : foto.hidden
-                ? 'A sua foto está escondida: os outros veem um boneco sorteado pelo apelido (dá para editar).'
+                ? 'A sua foto está escondida: os outros veem um boneco sorteado pelo apelido.'
                 : foto.url
-                  ? 'Aparece no competitivo, ao lado do seu apelido. É a foto do seu Discord ou Google.'
-                  : 'Por enquanto você está com um boneco sorteado pelo apelido. Edite do seu jeito, ou busque a foto do login vinculado:'
-          }</p>
-          <p class="conta-foto-acoes">${vinculados
-            .map((p) => `<button class="btn small" type="button" data-oauth="${p}" data-foto="1">${vinculados.length > 1 || !foto.has ? 'Usar a foto' : 'Atualizar'} do ${PROVIDER_NAME[p]}</button>`)
-            .join('')}${foto.has && !meu ? `<button class="btn small" type="button" data-foto-esconder="${foto.hidden ? '0' : '1'}">${foto.hidden ? 'Mostrar a foto' : 'Esconder a foto'}</button>` : ''}${
-            foto.url && /^https:/.test(foto.url) && !meu ? `<button class="btn small" type="button" data-foto-borda-abrir aria-expanded="false">🖼️ Borda da foto</button>` : ''
-          }</p>
-          <div class="conta-bordas" data-foto-bordas hidden></div>
-        </div>
-      </div>${criarHtml}<p class="feedback" role="status" data-oauth-msg></p>`;
+                  ? 'Aparece ao lado do seu apelido. É a foto do seu Discord ou Google.'
+                  : 'Você está com um boneco sorteado pelo apelido. Dá para buscar a foto do login vinculado.'
+        }</p>
+        ${redes}${vinculados.length ? '' : '<button class="conta-op" type="button" data-foto-ir-login><span aria-hidden="true">🔐</span><span>Vincular Discord ou Google</span></button>'}
+      </div>
+      <div class="conta-bordas" data-foto-bordas hidden></div>
+      <p class="feedback" role="status" data-oauth-msg></p>`;
     guardarFoto(foto.url);
     const h1Foto = main.querySelector<HTMLElement>('[data-conta-h1-foto]');
     if (h1Foto) h1Foto.innerHTML = avatarHtml(foto.url, info.nickname, 'conta-h1-foto');
@@ -681,6 +703,7 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
 
     wireOAuth();
     olhos(el);
+    fotoEl.querySelector<HTMLButtonElement>('[data-foto-ir-login]')?.addEventListener('click', () => main.querySelector<HTMLButtonElement>('[data-conta-aba="login"]')?.click());
     const gravarAvatar = async (b: HTMLButtonElement, code: string | null) => {
       b.disabled = true;
       const r = await setAvatarCustom(code);
