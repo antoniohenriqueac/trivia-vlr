@@ -1,4 +1,3 @@
-import { copiarLinkDeConvite, marcarCopiado } from '../online/convite';
 import { addFriend, getFriends, removeFriend, type Friend, type FriendsList } from '../online/friends';
 import { avatarHtml, hrefPerfil } from '../online/ranked';
 import { confirmar } from './confirmar';
@@ -25,7 +24,7 @@ export function amigosModalHtml(l: FriendsList | null, aviso = ''): string {
       : '<p class="muted">Você ainda não tem amigos aqui. Adicione pelo apelido ou mande o seu link: quem abrir já vira seu amigo.</p>';
   const enviados = l?.outgoing.length ? `<p class="am-sub">Pedidos enviados</p><ul class="am-lista">${l.outgoing.map((f) => linha(f, true)).join('')}</ul>` : '';
   return `<div class="am-topo"><h2>Amigos${l ? ` <small>${amigos.length}</small>` : ''}</h2>
-      <button type="button" class="btn small" data-am-link title="Copia o seu link de convite: quem abrir já vira seu amigo.">Convidar amigo</button></div>
+      <button type="button" class="btn small" data-am-link title="Abre a tela do seu link de convite: quem entrar por ele já vira seu amigo, e as indicações valem bordas.">🎁 Convidar amigo</button></div>
     <form class="am-form" data-am-form><input name="nickname" type="text" minlength="3" maxlength="20" placeholder="Adicionar pelo apelido" aria-label="Apelido do amigo" autocomplete="off" autocapitalize="off" spellcheck="false" required />
       <button class="btn small primary" type="submit">Adicionar</button></form>
     <p class="am-fb" role="status" data-am-fb>${aviso}</p>
@@ -76,12 +75,9 @@ export function abrirAmigosModal(inicial: FriendsList | null, aoMudar: () => voi
     const b = alvo.closest<HTMLButtonElement>('button');
     if (!b) return;
     if ('amLink' in b.dataset) {
-      const r = await copiarLinkDeConvite(esc);
-      if (r) {
-        aviso = r;
-        draw();
-      } else marcarCopiado(b);
-      return;
+      // A tela de indicação tem o link para copiar ou compartilhar e as bordas que ele rende.
+      location.hash = '#/indique';
+      return fechar();
     }
     const nick = b.dataset.amRemover;
     if (!nick) return;

@@ -1,3 +1,4 @@
+import { DONO_KEY, FORA_DOS_RANKINGS } from '../core/nickname';
 import type { Context, Hono } from 'hono';
 import type { D1Database } from '@cloudflare/workers-types';
 import { addDays } from '../../../src/game/daily';
@@ -45,7 +46,7 @@ const err = (c: Context, status: 400 | 401 | 403 | 404 | 409 | 422 | 429, msg: s
 
 async function posicao(db: D1Database, semana: string, raw: number, criado: number) {
   const r = await db
-    .prepare(`SELECT COUNT(*) AS n FROM results WHERE mode = ? AND date = ? AND (raw_score > ? OR (raw_score = ? AND created_at < ?))`)
+    .prepare(`SELECT COUNT(*) AS n FROM results WHERE mode = ? AND date = ? AND player_id ${FORA_DOS_RANKINGS} AND (raw_score > ? OR (raw_score = ? AND created_at < ?))`)
     .bind(MODO_SEMANAL, semana, raw, raw, criado)
     .first<{ n: number }>();
   return Number(r?.n ?? 0) + 1;
@@ -142,7 +143,7 @@ export function semanalRoutes(app: Hono<Env>, deps: SemanalDeps) {
     const rows = await db
       .prepare(
         `SELECT p.nickname, r.raw_score, ${avatarSql('p.id')} AS avatar FROM results r JOIN players p ON p.id = r.player_id
-         WHERE r.mode = ? AND r.date = ? ORDER BY r.raw_score DESC, r.created_at ASC LIMIT 50`,
+         WHERE r.mode = ? AND r.date = ? AND p.nickname_key <> '${DONO_KEY}' ORDER BY r.raw_score DESC, r.created_at ASC LIMIT 50`,
       )
       .bind(MODO_SEMANAL, semana)
       .all<{ nickname: string; raw_score: number; avatar: string | null }>();

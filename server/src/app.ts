@@ -13,7 +13,7 @@ import { MIN_FOTOS_CAMERA_DIARIO } from '../../src/game/mapas';
 import { estadoMapas, normalizarMapas } from '../../src/game/mapas';
 import { lerOpcoesSala } from '../../src/game/duelo';
 import { DICAS_POR_DIA, lerDica } from '../../src/game/dicas';
-import { validateNickname, withSuffix } from './core/nickname';
+import { DONO_KEY, validateNickname, withSuffix } from './core/nickname';
 import { checkJogador, checkTop5 } from './core/puzzles';
 import { leaderboardView } from './core/ranking';
 import { duelBoardView } from './core/duels';
@@ -159,7 +159,7 @@ const BOARD_TTL_MS = 30_000;
 
 /** Cache curto (por isolate) do contador público: no máximo uma consulta a cada 60 s. */
 /** Apelido (chave normalizada) de quem pode ver os números do site. */
-export const STATS_OWNER_KEY = 'opalatv';
+export const STATS_OWNER_KEY = DONO_KEY;
 export const isStatsOwner = (nickname: string) => {
   const v = validateNickname(nickname);
   return v.ok && v.key === STATS_OWNER_KEY;
