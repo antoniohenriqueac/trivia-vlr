@@ -919,8 +919,14 @@ main { flex: 1; width: 100%; max-width: var(--page); margin: 0 auto; padding: 24
 .jd-end .live-cta { margin: 18px auto; }
 
 .live-lobby .modes { margin: 18px 0; }
-.live-code-form { max-width: 420px; margin: 8px 0 0; flex-wrap: wrap; }
-.live-code-rot { flex: 1 1 100%; margin: 0 0 2px 4px; font-size: 0.86rem; font-weight: 700; color: var(--muted); }
+.live-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px 28px; flex-wrap: wrap; }
+.live-topo-txt { flex: 1 1 380px; min-width: 0; }
+.live-entrar { flex: 0 1 320px; padding: 12px 14px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line-strong); }
+.live-entrar .feedback { margin: 6px 0 0; min-height: 0; font-size: 0.86rem; }
+.live-entrar .feedback:empty { display: none; }
+.live-code-form { margin: 8px 0 0; }
+.live-code-rot { display: block; font-size: 0.9rem; font-weight: 700; color: var(--text); }
+@media (max-width: 760px) { .live-topo { display: block; } .live-entrar { margin: 4px 0 14px; } }
 .live-code-form input { min-width: 0; }
 .live-code-form input::placeholder { letter-spacing: 0.04em; font-weight: 500; }
 .live-code-form input { text-transform: uppercase; letter-spacing: 0.12em; font-weight: 700; }
