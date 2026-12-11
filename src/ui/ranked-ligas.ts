@@ -1,7 +1,6 @@
 import { formatPoints } from '../game/scoring';
 import { getAccount, onlineEnabled } from '../online/api';
 import { LIGAS, avatarHtml, classeLiga, emblemaHtml, hrefPerfil, fmtAteVirada, getLeagueBoard, ligaGuardada, nomeLiga, slugLiga, type LeagueBoard } from '../online/ranked';
-import { rankingTipoHtml } from './ranking';
 import { esc } from './html';
 import { TEMPORADA_ATUAL, FIM_TEMPORADA, diaMesBR, faltaTemporada, temporadaEncerrada } from '../game/temporada';
 
@@ -22,10 +21,10 @@ export function mountRankedLigas(main: HTMLElement, slug?: string): () => void {
   const pedida = slug ? LIGAS.findIndex((_, i) => slugLiga(i) === slug) : -1;
 
   const casca = (corpo: string) => `<section class="card ranked rk-ligas-pg">
-      <p class="eyebrow">Ranking do competitivo</p>
-      <h1>🏆 Ranking</h1>
+      <p class="rk-ligas-volta"><a class="btn small" href="#/ranked">← Competitivo</a></p>
+      <p class="eyebrow">Competitivo</p>
+      <h1>🏅 Ranking do competitivo</h1>
       <p class="lead rk-lead">Quem está em cada elo do Competitivo (Duelo de Mapas valendo liga).</p>
-      ${rankingTipoHtml('competitivo')}
       ${corpo}
       <div class="hero-actions"><a class="btn primary" href="#/ranked">Jogar competitivo</a></div>
     </section>`;
