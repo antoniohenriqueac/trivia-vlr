@@ -8,6 +8,7 @@ export { SubathonRoom } from './subathon/room';
 export { VsRoom } from './vs/room';
 export { MatchQueue } from './ranked/queue-do';
 export { MapasLiveRoom } from './mapaslive/room';
+export { GlobalChat } from './papo/room';
 
 const app = createApp();
 const WS_ROUTE = /^\/api\/(live|stream|subathon|vs|mapaslive)\/rooms\/([A-Za-z0-9]{6})\/ws$/;
@@ -25,7 +26,16 @@ const UNAVAILABLE = { live: '1x1 ao vivo indisponível', stream: 'modo streamer 
  * (/api/vs), igual ao subathon.
  */
 export async function routeWebSocket(request: Request, env: Env): Promise<Response | null> {
-  const m = WS_ROUTE.exec(new URL(request.url).pathname);
+  const path = new URL(request.url).pathname;
+  // Chat global: uma sala só, de nome fixo.
+  if (path === '/api/chat/ws') {
+    if (!env.PAPO) return new Response('chat indisponível', { status: 503 });
+    const o = request.headers.get('Origin');
+    if (o && !originAllowed(o, env.EXTRA_ORIGINS)) return new Response('origem não permitida', { status: 403 });
+    if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return new Response('esperado WebSocket', { status: 426 });
+    return env.PAPO.get(env.PAPO.idFromName('global')).fetch(request as never) as unknown as Response;
+  }
+  const m = WS_ROUTE.exec(path);
   if (!m) return null;
   const kind = m[1] as keyof typeof UNAVAILABLE;
   const ns = kind === 'stream' ? env.STREAMS : kind === 'subathon' ? env.SUBATHONS : kind === 'vs' ? env.VSROOMS : kind === 'mapaslive' ? env.MAPASLIVE : env.ROOMS;

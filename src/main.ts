@@ -59,6 +59,7 @@ import { avatarHtml, emblemaHtml, fotoGuardada, fotoVelha, getRankedMe, guardarF
 import { mostrarVirada } from './ui/ranked-fx';
 import { mountRankedLigas } from './ui/ranked-ligas';
 import { iniciarBarraAmigos, setEstadoPresenca } from './ui/amigos-barra';
+import { iniciarChat } from './ui/chat';
 import { mountConvite } from './ui/convite';
 import { resgatarPendente } from './online/convite';
 import { mountRankedPartida } from './ui/ranked-partida';
@@ -1381,6 +1382,7 @@ window.addEventListener('storage', drawMeChip);
 drawMeChip();
 route();
 iniciarBarraAmigos();
+iniciarChat();
 // Convite de amigo aberto antes de ter conta: vira amizade assim que existir uma (criada ou logada).
 window.addEventListener(ACCOUNT_EVENT, () => void resgatarPendente());
 void resgatarPendente();

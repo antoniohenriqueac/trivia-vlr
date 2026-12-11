@@ -1,0 +1,281 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { createApp } from '../src/app';
+import { PapoHost, PAPO_INTERVALO_MS, PAPO_MAX_HISTORICO, PAPO_MAX_JANELA, PAPO_TETO_DIA, type PapoAtt, type PapoState } from '../src/papo/host';
+import { filtrar } from '../src/papo/filtro';
+import { createTestDb } from './d1-sqlite';
+
+/** Chat global: a sala (limites, filtro, teto do dia) e as rotas (conta nova, denúncia, silenciar). */
+
+class Sock {
+  sent: any[] = [];
+  open = true;
+  closeCode: number | null = null;
+  constructor(public att: PapoAtt) {}
+  send(d: string) {
+    this.sent.push(JSON.parse(d));
+  }
+  close(code?: number) {
+    this.open = false;
+    this.closeCode = code ?? 1000;
+  }
+  last(t: string) {
+    return [...this.sent].reverse().find((m) => m.t === t);
+  }
+  all(t: string) {
+    return this.sent.filter((m) => m.t === t);
+  }
+}
+
+let clock = Date.parse('2026-12-10T18:00:00Z');
+
+function sala() {
+  let stored: PapoState | undefined;
+  const socks: Sock[] = [];
+  const host = new PapoHost({
+    load: async () => (stored ? structuredClone(stored) : undefined),
+    save: async (s) => void (stored = structuredClone(s)),
+    sockets: (role) => socks.filter((s) => s.open && (!role || s.att.role === role)).map((s) => ({ ws: s as any, att: s.att })),
+    now: () => clock,
+  });
+  const f = {
+    host,
+    get stored() {
+      return stored!;
+    },
+    set stored(v: PapoState) {
+      stored = v;
+    },
+    async connect(att: PapoAtt) {
+      const r = await host.handle(new Request('https://papo/ticket', { method: 'POST', body: JSON.stringify({ att }) }));
+      const { ticket } = (await r.json()) as { ticket: string };
+      const ok = await host.authorize(ticket);
+      if (!ok) return null;
+      const s = new Sock(ok);
+      socks.push(s);
+      await host.connected(s as any, ok);
+      return s;
+    },
+    say: (s: Sock, text: string) => host.message(s as any, s.att, JSON.stringify({ t: 'msg', text })),
+  };
+  return f;
+}
+const jog = (pid: string, extra: Partial<PapoAtt> = {}): PapoAtt => ({ role: 'jogador', pid, nick: pid.toUpperCase(), avatar: null, liga: null, pode: true, ...extra });
+
+beforeEach(() => {
+  clock = Date.parse('2026-12-10T18:00:00Z');
+});
+
+describe('sala do chat', () => {
+  it('quem lê recebe o histórico e as mensagens novas, sem o id da conta', async () => {
+    const f = sala();
+    const a = (await f.connect(jog('ana')))!;
+    await f.say(a, '  oi   gente  ');
+    const l = (await f.connect({ role: 'leitor' }))!;
+    expect(l.last('oi')).toMatchObject({ pode: false, dono: false, cheio: false });
+    expect(l.last('oi').msgs).toEqual([{ id: 1, nick: 'ANA', avatar: null, liga: null, text: 'oi gente', at: clock }]);
+    await f.say(l, 'posso?');
+    expect(l.last('erro').text).toMatch(/Entre na sua conta/);
+    clock += PAPO_INTERVALO_MS;
+    await f.say(a, 'segunda');
+    expect(l.last('msg').m).toMatchObject({ id: 2, text: 'segunda' });
+    expect(l.last('msg').m.pid).toBeUndefined();
+  });
+
+  it('ingresso falso ou vencido não entra', async () => {
+    const f = sala();
+    expect(await f.host.authorize('abc.999.def')).toBeNull();
+    const r = await f.host.handle(new Request('https://papo/ticket', { method: 'POST', body: JSON.stringify({ att: jog('ana') }) }));
+    const { ticket } = (await r.json()) as { ticket: string };
+    clock += 61_000;
+    expect(await f.host.authorize(ticket)).toBeNull();
+  });
+
+  it('conta que ainda não pode escrever recebe o motivo', async () => {
+    const f = sala();
+    const n = (await f.connect(jog('novo', { pode: false, motivo: 'Contas novas podem escrever no chat depois de 1 dia.' })))!;
+    expect(n.last('oi')).toMatchObject({ pode: false, motivo: 'Contas novas podem escrever no chat depois de 1 dia.' });
+    await f.say(n, 'oi');
+    expect(n.last('erro').text).toMatch(/depois de 1 dia/);
+    expect(f.stored.hist).toEqual([]);
+  });
+
+  it('intervalo, repetida, tamanho e o limite de 20 em 5 minutos', async () => {
+    const f = sala();
+    const a = (await f.connect(jog('ana')))!;
+    await f.say(a, 'um');
+    await f.say(a, 'dois');
+    expect(a.last('erro').text).toMatch(/espere uns segundos/);
+    clock += PAPO_INTERVALO_MS;
+    await f.say(a, 'UM');
+    expect(a.last('erro').text).toMatch(/já mandou/);
+    await f.say(a, 'x'.repeat(201));
+    expect(a.last('erro').text).toMatch(/no máximo 200/);
+    for (let i = 2; i <= PAPO_MAX_JANELA; i++) {
+      await f.say(a, `msg ${i}`);
+      clock += PAPO_INTERVALO_MS;
+    }
+    expect(f.stored.hist.length).toBe(PAPO_MAX_JANELA);
+    await f.say(a, 'mais uma');
+    expect(a.last('erro').text).toMatch(/muitas mensagens/);
+    clock += 5 * 60_000;
+    await f.say(a, 'voltei');
+    expect(f.stored.hist.at(-1)!.text).toBe('voltei');
+  });
+
+  it('palavrão vira asterisco e o histórico guarda só as últimas', async () => {
+    expect(filtrar('que merda de jogo')).toBe('que ***** de jogo');
+    expect(filtrar('P0RR4, vai  tomar no cu!')).toBe('*****, ********!');
+    expect(filtrar('bom jogo, parabéns')).toBe('bom jogo, parabéns');
+    const f = sala();
+    const d = (await f.connect(jog('dono', { dono: true })))!;
+    for (let i = 0; i < PAPO_MAX_HISTORICO + 5; i++) await f.say(d, `m${i}`);
+    expect(f.stored.hist.length).toBe(PAPO_MAX_HISTORICO);
+    expect(f.stored.hist[0].text).toBe('m5');
+  });
+
+  it('no teto do dia o chat vira só leitura e volta no dia seguinte', async () => {
+    const f = sala();
+    const a = (await f.connect(jog('ana')))!;
+    await f.say(a, 'oi');
+    f.stored = { ...f.stored, usadas: PAPO_TETO_DIA - 1 };
+    const f2 = f; // a sala relê o estado guardado só ao acordar; simula com outra sala no mesmo estado
+    const g = sala();
+    g.stored = f2.stored;
+    const b = (await g.connect(jog('bia')))!;
+    await g.say(b, 'última');
+    expect(b.last('cheio')).toBeTruthy();
+    clock += PAPO_INTERVALO_MS;
+    await g.say(b, 'não cabe');
+    expect(b.last('erro').text).toMatch(/limite de mensagens de hoje/);
+    const h = sala();
+    h.stored = g.stored;
+    clock += 24 * 3_600_000;
+    const c = (await h.connect(jog('caio')))!;
+    expect(c.last('oi').cheio).toBe(false);
+    await h.say(c, 'bom dia');
+    expect(c.last('msg').m.text).toBe('bom dia');
+  });
+
+  it('o dono apaga uma mensagem; silenciar tira as mensagens e derruba as abas', async () => {
+    const f = sala();
+    const a = (await f.connect(jog('ana')))!;
+    const d = (await f.connect(jog('dono', { dono: true })))!;
+    await f.say(a, 'uma');
+    clock += PAPO_INTERVALO_MS;
+    await f.say(a, 'duas');
+    await f.host.message(a as any, a.att, JSON.stringify({ t: 'apaga', mid: 1 }));
+    expect(f.stored.hist.length).toBe(2);
+    await f.host.message(d as any, d.att, JSON.stringify({ t: 'apaga', mid: 1 }));
+    expect(a.last('apaga')).toEqual({ t: 'apaga', ids: [1] });
+    const r = await f.host.handle(new Request('https://papo/mudo', { method: 'POST', body: JSON.stringify({ pid: 'ana' }) }));
+    expect(await r.json()).toEqual({ ok: true, apagadas: 1 });
+    expect(a.closeCode).toBe(4403);
+    expect(d.last('apaga')).toEqual({ t: 'apaga', ids: [2] });
+  });
+});
+
+describe('rotas do chat', () => {
+  let db: ReturnType<typeof createTestDb>;
+  let env: any;
+  let f: ReturnType<typeof sala>;
+  let ipSeq = 0;
+  const app = createApp({ now: () => new Date(clock) });
+
+  beforeEach(() => {
+    db = createTestDb();
+    f = sala();
+    const ns = { idFromName: (n: string) => n, get: () => ({ fetch: (url: string, init?: RequestInit) => f.host.handle(new Request(url, init)) }) };
+    env = { DB: db.db, EXTRA_ORIGINS: '', SITE_URL: 'https://triviavlr.com.br', PAPO: ns };
+  });
+
+  async function call(method: string, path: string, opts: { token?: string; body?: unknown } = {}) {
+    const headers: Record<string, string> = { 'CF-Connecting-IP': `10.9.${Math.floor(++ipSeq / 250)}.${ipSeq % 250}` };
+    if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
+    if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
+    const res = await app.request(`https://api.test${path}`, { method, headers, body: opts.body === undefined ? undefined : JSON.stringify(opts.body) }, env);
+    return { status: res.status, json: (await res.json().catch(() => null)) as any };
+  }
+  async function novo(nickname: string) {
+    const r = await call('POST', '/api/players', { body: { nickname } });
+    expect(r.status).toBe(201);
+    return r.json as { playerId: string; token: string; nickname: string };
+  }
+  const jogou = (id: string, dias: number) => {
+    for (let i = 0; i < dias; i++) db.raw.prepare("INSERT INTO results (player_id, mode, date, score, data, created_at) VALUES (?, 'trivia_daily', ?, 500, '{}', 1)").run(id, `2026-12-0${i + 1}`);
+  };
+  /** Entra na sala com o ingresso da rota. */
+  async function entra(token?: string) {
+    const r = await call('POST', '/api/chat/ticket', { token });
+    expect(r.status).toBe(200);
+    const att = (await f.host.authorize(r.json.ticket))!;
+    const s = new Sock(att);
+    await f.host.connected(s as any, att);
+    return s;
+  }
+
+  it('sem conta só lê; conta nova espera 1 dia e 3 diários', async () => {
+    expect((await entra()).att).toEqual({ role: 'leitor' });
+    const a = await novo('Ana Clara');
+    let s = await entra(a.token);
+    expect(s.att).toMatchObject({ role: 'jogador', nick: 'Ana Clara', pode: false });
+    expect(s.att.motivo).toMatch(/depois de 1 dia/);
+    clock += 25 * 3_600_000;
+    s = await entra(a.token);
+    expect(s.att.motivo).toMatch(/Jogue 3 dias.*você tem 0/);
+    jogou(a.playerId, 3);
+    s = await entra(a.token);
+    expect(s.att).toMatchObject({ pode: true, dono: false });
+    expect(s.att.motivo).toBeUndefined();
+  });
+
+  it('o dono escreve desde o começo', async () => {
+    const d = await novo('OpalaTV');
+    expect((await entra(d.token)).att).toMatchObject({ pode: true, dono: true });
+  });
+
+  it('sem a sala configurada responde indisponível', async () => {
+    delete env.PAPO;
+    expect((await call('POST', '/api/chat/ticket')).status).toBe(503);
+  });
+
+  it('denunciar guarda o texto; o dono vê, silencia e desfaz', async () => {
+    const d = await novo('OpalaTV');
+    const a = await novo('Ana Clara');
+    const b = await novo('Beto Vlr');
+    clock += 25 * 3_600_000;
+    jogou(a.playerId, 3);
+    const sa = await entra(a.token);
+    await f.say(sa, 'mensagem feia');
+    expect((await call('POST', '/api/chat/report', { body: { id: 1 } })).status).toBe(401);
+    expect((await call('POST', '/api/chat/report', { token: a.token, body: { id: 1 } })).status).toBe(400);
+    expect((await call('POST', '/api/chat/report', { token: b.token, body: { id: 99 } })).status).toBe(404);
+    expect((await call('POST', '/api/chat/report', { token: b.token, body: { id: 1 } })).json).toEqual({ ok: true });
+    // Denunciar de novo a mesma mensagem não duplica.
+    await call('POST', '/api/chat/report', { token: b.token, body: { id: 1 } });
+    expect((await call('GET', '/api/admin/chat', { token: b.token })).status).toBe(403);
+    let adm = (await call('GET', '/api/admin/chat', { token: d.token })).json;
+    expect(adm.reports).toHaveLength(1);
+    expect(adm.reports[0]).toMatchObject({ text: 'mensagem feia', author: 'Ana Clara', reporter: 'Beto Vlr', total: 1 });
+
+    expect((await call('POST', '/api/chat/mute', { token: b.token, body: { nickname: 'Ana Clara', days: 1 } })).status).toBe(403);
+    expect((await call('POST', '/api/chat/mute', { token: d.token, body: { nickname: 'OpalaTV', days: 1 } })).status).toBe(400);
+    expect((await call('POST', '/api/chat/mute', { token: d.token, body: { nickname: 'ana clara', days: 7 } })).json).toMatchObject({ ok: true, nickname: 'Ana Clara', until: clock + 7 * 86_400_000 });
+    expect(f.stored.hist).toEqual([]);
+    adm = (await call('GET', '/api/admin/chat', { token: d.token })).json;
+    expect(adm.reports).toEqual([]);
+    expect(adm.mutes).toEqual([{ nickname: 'Ana Clara', at: clock, until: clock + 7 * 86_400_000 }]);
+    let s = await entra(a.token);
+    expect(s.att.pode).toBe(false);
+    expect(s.att.motivo).toMatch(/silenciado no chat até/);
+    // O prazo vence sozinho.
+    clock += 8 * 86_400_000;
+    expect((await entra(a.token)).att.pode).toBe(true);
+    // Para sempre, e desfazer.
+    await call('POST', '/api/chat/mute', { token: d.token, body: { nickname: 'Ana Clara', days: 0 } });
+    s = await entra(a.token);
+    expect(s.att.motivo).toBe('Você foi silenciado no chat.');
+    expect((await call('GET', '/api/admin/chat', { token: d.token })).json.mutes[0].until).toBeNull();
+    expect((await call('POST', '/api/chat/unmute', { token: d.token, body: { nickname: 'Ana Clara' } })).json).toEqual({ ok: true });
+    expect((await entra(a.token)).att.pode).toBe(true);
+  });
+});
