@@ -1,4 +1,5 @@
-import { api } from './api';
+import { API_URL, api } from './api';
+import { RoomSocket, type ConnStatus } from './live';
 
 /** Amigos do competitivo: pedidos pelo apelido, lista por liga e pedidos pendentes. */
 
@@ -19,6 +20,8 @@ export interface Friend {
   lastSeen?: number | null;
   /** Sala do Duelo de Mapas em que o amigo está jogando agora: dá para assistir. */
   room?: string;
+  /** Mensagens do chat de amigos que ele mandou e você ainda não abriu. */
+  unread?: number;
 }
 
 export type EstadoPresenca = 'online' | 'fila' | 'partida';
@@ -75,3 +78,40 @@ export const dismissInvite = (nickname: string) => api<{ ok: boolean }>('/api/fr
 export function ordemDaBarra(friends: Friend[]): Friend[] {
   return friends.slice().sort((a, b) => Number(!!b.online) - Number(!!a.online) || (a.online ? a.nickname.localeCompare(b.nickname) : (b.lastSeen ?? 0) - (a.lastSeen ?? 0) || a.nickname.localeCompare(b.nickname)));
 }
+
+// ------------------------------------------------------------------ chat de amigos
+
+/** Conversa só entre dois amigos. As mensagens chegam por WebSocket enquanto a conversa está aberta. */
+export const DM_MAX = 300;
+
+export interface DmMsg {
+  id: number;
+  /** Fui eu que mandei? */
+  eu: boolean;
+  text: string;
+  at: number;
+}
+
+export type DmEvento = { t: 'oi'; msgs: DmMsg[]; pode: boolean; motivo: string | null } | { t: 'msg'; m: DmMsg } | { t: 'erro'; text: string };
+
+/** Abre a conversa com o amigo `nickname` (null se o chat está fora do ar ou vocês não são amigos). */
+export async function conectarConversa(nickname: string, o: { onEvento(e: DmEvento): void; onStatus(s: ConnStatus, detail?: string): void }): Promise<RoomSocket<DmEvento> | null> {
+  // O "ingresso" que o socket guarda já é o pedaço da URL com a sala e o ingresso dela.
+  const ticket = async () => {
+    const r = await api<{ ticket: string; room: string }>('/api/friends/chat/ticket', { method: 'POST', body: { nickname } });
+    return r.ok ? `room=${encodeURIComponent(r.data.room)}&ticket=${encodeURIComponent(r.data.ticket)}` : null;
+  };
+  const t = await ticket();
+  if (!t) return null;
+  return new RoomSocket<DmEvento>(t, {
+    url: (q) => `${API_URL.replace(/^http/, 'ws')}/api/friends/chat/ws?${q}`,
+    pingMs: 25_000,
+    onMessage: o.onEvento,
+    onStatus: o.onStatus,
+    refresh: ticket,
+    endCodes: { 4410: 'Vocês não são mais amigos.' },
+  });
+}
+
+/** Quantas mensagens novas há no total. */
+export const mensagensNovas = (l: FriendsList | null) => (l ? l.friends.reduce((n, f) => n + (f.unread ?? 0), 0) : 0);

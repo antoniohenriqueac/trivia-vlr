@@ -51,6 +51,11 @@ class_name = "GlobalChat"
 name = "MAPASLIVE"
 class_name = "MapasLiveRoom"
 
+# Chat de amigos: um Durable Object por par de amigos (classe FriendChat, nome "<id menor>:<id maior>").
+[[durable_objects.bindings]]
+name = "DMS"
+class_name = "FriendChat"
+
 [[migrations]]
 tag = "v1-salas-1x1"
 new_sqlite_classes = ["LiveRoom"]
@@ -85,6 +90,11 @@ new_sqlite_classes = ["MatchQueue"]
 [[migrations]]
 tag = "v7-chat-global"
 new_sqlite_classes = ["GlobalChat"]
+
+# Chat de amigos.
+[[migrations]]
+tag = "v8-chat-amigos"
+new_sqlite_classes = ["FriendChat"]
 
 [vars]
 # Origens extras no CORS (separadas por vírgula). As de produção e localhost já são liberadas no código.

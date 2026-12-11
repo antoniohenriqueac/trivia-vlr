@@ -4,6 +4,7 @@ import {
   dismissInvite,
   getFriends,
   inviteFriend,
+  mensagensNovas,
   ordemDaBarra,
   pingPresence,
   removeFriend,
@@ -20,6 +21,7 @@ import { avatarHtml, emblemaHtml, fmtQuando, hrefPerfil } from '../online/ranked
 import { confirmar } from './confirmar';
 import { createDuplasRoom } from './duplas';
 import { abrirAmigosModal } from './amigos-modal';
+import { abrirConversa, type Conversa } from './amigos-conversa';
 import { esc } from './html';
 
 /**
@@ -109,10 +111,11 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
                 `<button type="button" class="btn small" data-ab-jogo="${m}" data-ab-para="${esc(f.nickname)}">${LIVE_MODE_EMOJI[m]} ${esc(LIVE_MODE_LABEL[m])}${DICA_JOGO[m] ? ` <small>${esc(DICA_JOGO[m]!)}</small>` : ''}</button>`,
             ).join('')}<button type="button" class="btn small ab-duo" data-ab-fila="${esc(f.nickname)}">👥 Fila Duo (2v2), juntos</button><button type="button" class="btn small" data-ab-jogo="duplas" data-ab-para="${esc(f.nickname)}">👥 Sala Duo, amistoso</button></div>`
         : '';
-    return `<li class="ab-amigo${f.online ? ' ab-online' : ''}">
+    return `<li class="ab-amigo${f.online ? ' ab-online' : ''}${f.unread ? ' ab-com-nova' : ''}">
         <a class="ab-foto" href="${hrefPerfil(f.nickname)}" title="Ver o perfil de ${esc(f.nickname)}">${avatarHtml(f.avatar, f.nickname)}<i class="ab-ponto" aria-hidden="true"></i></a>
         <span class="ab-txt"><b>${esc(f.nickname)}</b><small>${esc(statusAmigo(f))}</small></span>
         ${f.league === null ? '' : emblemaHtml(f.league, 'ab-liga', f.division)}
+        <button type="button" class="ab-x ab-papo${f.unread ? ' ab-papo-nova' : ''}" data-ab-papo="${esc(f.nickname)}" aria-label="Conversar com ${esc(f.nickname)}${f.unread ? ` (${f.unread} mensage${f.unread === 1 ? 'm nova' : 'ns novas'})` : ''}" title="Conversar com ${esc(f.nickname)}"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.500h16v10.500H10.500L6 20v-4H4z"/></svg>${f.unread ? `<i class="ab-pil-aviso">${f.unread}</i>` : ''}</button>
         ${
           f.online && f.state === 'partida' && f.room && /^[A-Z0-9]{6}$/.test(f.room)
             ? `<a class="btn small ab-chamar ab-assistir" href="#/assistir/${f.room}" title="Assistir à partida de ${esc(f.nickname)}">👁 Assistir</a>`
@@ -145,7 +148,7 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
 
 export function pilulaHtml(l: FriendsList | null): string {
   const online = l ? l.friends.filter((f) => f.online).length : 0;
-  const avisos = (l?.invites?.length ?? 0) + (l?.incoming.length ?? 0);
+  const avisos = (l?.invites?.length ?? 0) + (l?.incoming.length ?? 0) + mensagensNovas(l);
   return `<span aria-hidden="true">👥</span> Amigos${online ? ` <b class="ab-pil-on">${online}</b>` : ''}${avisos ? `<i class="ab-pil-aviso" aria-label="${avisos} aviso${avisos === 1 ? '' : 's'}">${avisos}</i>` : ''}`;
 }
 
@@ -163,6 +166,8 @@ export function iniciarBarraAmigos() {
 
   let lista: FriendsList | null = null;
   let chamando: string | null = null;
+  /** A conversa aberta com um amigo (toma o lugar da lista na janela). */
+  let conversa: Conversa | null = null;
   /** No menu de chamar: o jogador clicou em Mapas e está escolhendo fotos/callouts e o nível. */
   let escolhendoMapas = false;
   let escolhendoDuelo = false;
@@ -202,8 +207,28 @@ export function iniciarBarraAmigos() {
     pilula.innerHTML = pilulaHtml(lista);
     pilula.setAttribute('aria-expanded', String(aberta));
     if (!aberta) return;
+    if (conversa) {
+      const nick = conversa.nick;
+      const f = lista?.friends.find((x) => x.nickname === nick);
+      // Deixou de ser amigo: a conversa acabou.
+      if (lista && !f) fecharConversa();
+      else {
+        if (f) conversa.atualizar(f, statusAmigo(f), mensagensNovas(lista) - (f.unread ?? 0));
+        return;
+      }
+    }
     barra.innerHTML = barraHtml(lista, { chamando, mapas: escolhendoMapas, duelo: escolhendoDuelo, aviso, meuNick: getAccount()!.nickname });
   }
+
+  function fecharConversa() {
+    conversa?.fechar();
+    conversa = null;
+    barra.classList.remove('ab-conversando');
+  }
+  /** Com a conversa aberta, as mensagens desse amigo já estão sendo lidas. */
+  const lidas = (nick: string) => {
+    if (lista) lista = { ...lista, friends: lista.friends.map((f) => (f.nickname === nick && f.unread ? { ...f, unread: 0 } : f)) };
+  };
 
   const fb = (html: string) => {
     aviso = html;
@@ -224,6 +249,7 @@ export function iniciarBarraAmigos() {
     for (const i of lista.invites ?? []) vistos.add(`${i.nickname}:${i.code}`);
     if (novos.length && !aberta) aberta = true;
     if (chamando && !lista.friends.some((f) => f.nickname === chamando && f.online)) chamando = null;
+    if (conversa) lidas(conversa.nick);
     draw();
   }
 
@@ -255,7 +281,25 @@ export function iniciarBarraAmigos() {
     if (!b || !barra.contains(b)) return;
     const d = b.dataset;
     if ('abGerir' in d) return abrirAmigosModal(lista, () => void carregar());
+    if (d.abPapo) {
+      const f = lista?.friends.find((x) => x.nickname === d.abPapo);
+      if (!f) return;
+      chamando = null;
+      escolhendoMapas = escolhendoDuelo = false;
+      aviso = '';
+      lidas(f.nickname);
+      barra.classList.add('ab-conversando');
+      conversa = abrirConversa(barra, f, statusAmigo(f), mensagensNovas(lista));
+      return;
+    }
+    if ('abSairPapo' in d) {
+      fecharConversa();
+      draw();
+      // Mostra já o que chegou dos outros amigos enquanto a conversa estava aberta.
+      return void carregar();
+    }
     if ('abFechar' in d) {
+      fecharConversa();
       aberta = false;
       chamando = null;
       escolhendoMapas = escolhendoDuelo = false;
@@ -415,6 +459,7 @@ export function iniciarBarraAmigos() {
     lista = null;
     chamando = null;
     aviso = '';
+    fecharConversa();
     vistos.clear();
     draw();
     ligar();

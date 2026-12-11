@@ -9,6 +9,7 @@ export { VsRoom } from './vs/room';
 export { MatchQueue } from './ranked/queue-do';
 export { MapasLiveRoom } from './mapaslive/room';
 export { GlobalChat } from './papo/room';
+export { FriendChat } from './dm/room';
 
 const app = createApp();
 const WS_ROUTE = /^\/api\/(live|stream|subathon|vs|mapaslive)\/rooms\/([A-Za-z0-9]{6})\/ws$/;
@@ -34,6 +35,20 @@ export async function routeWebSocket(request: Request, env: Env): Promise<Respon
     if (o && !originAllowed(o, env.EXTRA_ORIGINS)) return new Response('origem não permitida', { status: 403 });
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return new Response('esperado WebSocket', { status: 426 });
     return env.PAPO.get(env.PAPO.idFromName('global')).fetch(request as never) as unknown as Response;
+  }
+  // Chat de amigos: uma sala por par; o id da sala vem do pedido de ingresso (só quem é amigo recebe um).
+  if (path === '/api/friends/chat/ws') {
+    if (!env.DMS) return new Response('chat indisponível', { status: 503 });
+    const o = request.headers.get('Origin');
+    if (o && !originAllowed(o, env.EXTRA_ORIGINS)) return new Response('origem não permitida', { status: 403 });
+    if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return new Response('esperado WebSocket', { status: 426 });
+    const room = new URL(request.url).searchParams.get('room') ?? '';
+    if (!/^[0-9a-f]{64}$/.test(room)) return new Response('conversa não encontrada', { status: 404 });
+    try {
+      return env.DMS.get(env.DMS.idFromString(room)).fetch(request as never) as unknown as Response;
+    } catch {
+      return new Response('conversa não encontrada', { status: 404 });
+    }
   }
   const m = WS_ROUTE.exec(path);
   if (!m) return null;
