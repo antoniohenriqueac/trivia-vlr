@@ -23,14 +23,14 @@ import { esc } from './html';
 
 /**
  * Barra de amigos, no site todo: quem está online (e o que está fazendo), pedidos de amizade, convites
- * para um 1x1 e o botão de chamar um amigo para jogar. Em tela larga fica aberta na lateral direita;
- * nas menores, vira um botão no canto que abre a barra por cima. Também é ela que bate a presença
+ * para um 1x1 e o botão de chamar um amigo para jogar. Fica por cima do site, na lateral direita, sem empurrar
+ * o conteúdo: em tela bem larga começa aberta (cabe na margem); nas menores, é um botão no canto que a abre. Também é ela que bate a presença
  * do jogador enquanto o site está aberto.
  */
 
 const CHAVE = 'triviavlr:amigos-barra';
-/** A partir desta largura a barra cabe ao lado do conteúdo e começa aberta. */
-export const LARGURA_ABERTA = 1240;
+/** A partir desta largura a barra cabe na margem, sem cobrir o conteúdo (1160px centralizados), e começa aberta. */
+export const LARGURA_ABERTA = 1720;
 const LISTA_MS = 15_000;
 
 const ROTULO_ESTADO: Record<EstadoPresenca, string> = { online: 'online', fila: 'na fila do competitivo', partida: 'em partida' };

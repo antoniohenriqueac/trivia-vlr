@@ -26,7 +26,7 @@
   --t-miss: #3a4152;
 
   /* Largura máxima da página (topo, barra do jogo e conteúdo alinham por ela). */
-  --page: 1280px;
+  --page: 1160px;
   --r: 16px;
   --r-lg: 22px;
   --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -88,11 +88,8 @@ p { margin: 0 0 0.8rem; }
   border-bottom: 1px solid var(--line);
 }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); }
-.brand-mark {
-  width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px;
-  background: linear-gradient(135deg, var(--accent), #ff8a5c); color: #fff;
-  font: 700 19px var(--display); box-shadow: 0 6px 18px -6px var(--accent-glow);
-}
+/* A marca: selo hexagonal com um V que é também um ✓ (desenho em index.html e public/logo.svg). */
+.brand-mark { flex: none; width: 38px; height: 38px; filter: drop-shadow(0 6px 12px rgba(255, 77, 94, 0.28)); }
 .brand-text { font: 700 17px var(--display); letter-spacing: 0.04em; }
 .brand-text b { color: var(--accent); }
 .nav { display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
@@ -2339,11 +2336,7 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .ab-pilula:hover { border-color: var(--accent-2); }
 .ab-pil-on { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: rgba(93, 219, 148, 0.18); color: var(--t-comum); font-size: 0.74rem; }
 .ab-pil-aviso { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 0.72rem; font-style: normal; font-weight: 800; }
-/* Em tela larga a barra aberta empurra o site para o lado, em vez de cobrir. */
-@media (min-width: 1240px) {
-  body.ab-aberta:not(.overlay) { padding-right: 268px; }
-  .ab { box-shadow: none; }
-}
+/* A barra aberta fica por cima do site (não empurra o conteúdo), em qualquer largura. */
 @media (max-width: 900px) {
   .ab { width: min(300px, 86vw); }
   body.ab-jogando .ab-pilula { display: none !important; }
@@ -2632,12 +2625,15 @@ svg.rk-avatar { display: inline-block; vertical-align: middle; }
 .confirmar-modal.entrar-modal .fine { margin-bottom: 8px; }
 
 /* ---------- topo em tela larga: uma linha só ----------
-   Marca à esquerda, menu no centro (ícone em cima do nome) e conta à direita, os três dentro da largura do conteúdo.
+   Marca no canto esquerdo da janela; menu no centro (ícone em cima do nome) e conta à direita, dentro da largura do conteúdo.
    Em tela estreita o topo continua com o menu em pílula, sem ícones. */
 .nav-ico { display: none; }
 @media (min-width: 1000px) {
   .topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); padding-top: 6px; padding-bottom: 6px; }
-  .topbar .brand { grid-column: 1; justify-self: start; }
+  /* A marca sai da largura do conteúdo: fica no canto esquerdo da janela, maior e com o nome embaixo. */
+  .topbar .brand { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); flex-direction: column; gap: 1px; }
+  .topbar .brand-mark { width: 44px; height: 44px; }
+  .topbar .brand-text { font-size: 0.72rem; letter-spacing: 0.1em; white-space: nowrap; }
   .topbar .me-chip, .topbar .me-entrar { grid-column: 3; justify-self: end; }
   .topbar .nav { grid-column: 2; margin: 0; gap: 2px; padding: 0; border: 0; border-radius: 0; background: none; }
   .topbar .nav a {
@@ -2657,6 +2653,18 @@ svg.rk-avatar { display: inline-block; vertical-align: middle; }
   }
   .topbar .nav a.nav-ranked[aria-current] { color: #f7d774; background: rgba(240, 180, 59, 0.16); }
   .topbar .nav a.nav-ranked[aria-current]::after { background: #f0b43b; }
+  /* Conta no mesmo padrão do menu: a foto em cima, o apelido (e a setinha) embaixo, sem a pílula. */
+  .topbar .me-chip {
+    display: grid; grid-template-columns: fit-content(112px) auto; justify-content: center; justify-items: center; align-items: center; gap: 3px 4px;
+    max-width: none; min-height: 0; padding: 1px 10px 7px; line-height: 1.2; border-radius: 12px; border-color: transparent; background: none;
+    font: 700 0.64rem var(--display); letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .topbar .me-chip:hover, .topbar .me-chip[aria-expanded="true"], .topbar .me-chip[aria-current] { background: var(--surface); border-color: transparent; }
+  .topbar .me-chip-ret { grid-column: 1 / -1; margin: 0; }
+  .topbar .me-chip-nick { max-width: 100%; }
+  .topbar .rk-avatar.me-chip-foto { width: 28px; height: 28px; font-size: 0.78rem; }
+  .topbar .me-chip-emb { width: 16px; height: 16px; right: -7px; bottom: -3px; }
+  .topbar .me-chip::after { margin: 0; color: var(--warn); font-size: 0.6rem; }
 }
 
 /* Skins do avatar: as animações das peças (só com movimento permitido). */
