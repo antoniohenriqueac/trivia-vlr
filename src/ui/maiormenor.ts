@@ -152,7 +152,7 @@ export function mountMaiorMenor(root: HTMLElement, store: Store, opts: MaiorMeno
         ${progresso}
         ${fim ? fimHtml(v) : jogoHtml(v)}
         <p class="fine">Fonte: estatísticas do evento no VLR.gg (jogadores com ${MIN_ROUNDS_MM} rounds ou mais). A sigla é o
-          time do jogador naquele evento. <a href="#/como-jogar">Como funciona →</a></p>
+          time do jogador naquele evento. <a href="#/como-jogar/maior-ou-menor">Como funciona →</a></p>
       </section>`;
 
     if (fim) wireFim(v);
