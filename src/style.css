@@ -2632,11 +2632,12 @@ svg.rk-avatar { display: inline-block; vertical-align: middle; }
 .confirmar-modal.entrar-modal .fine { margin-bottom: 8px; }
 
 /* ---------- topo em duas linhas (tela larga) ----------
-   Linha 1: marca à esquerda, conta à direita. Linha 2: o menu centralizado, com o ícone em cima do nome.
+   Linha 1: marca no canto esquerdo da janela, conta no direito. Linha 2: o menu centralizado, com o ícone em cima do nome.
    Em tela estreita o topo continua numa linha só, sem ícones. */
 .nav-ico { display: none; }
 @media (min-width: 861px) {
-  .topbar { flex-wrap: wrap; gap: 6px 12px; padding-top: 10px; padding-bottom: 8px; }
+  /* A marca fica no canto esquerdo da janela e a conta no direito, fora da largura da página. */
+  .topbar, body.ab-aberta:not(.overlay) .topbar { flex-wrap: wrap; gap: 6px 12px; padding: 10px 20px 8px; }
   .topbar .brand { order: 1; min-height: 36px; }
   .topbar .me-chip, .topbar .me-entrar { order: 2; margin-left: auto; }
   .topbar .nav {
