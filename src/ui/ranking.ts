@@ -349,14 +349,15 @@ const seg = (rot: string, ops: { href: string; label: string; on: boolean }[], c
 
 /** "Ranking de": Diárias | 1x1. O ranking do competitivo mora só no Competitivo; aqui fica o link para lá. */
 export function rankingTipoHtml(atual: 'diarias' | '1x1', href: { diarias?: string; duelo?: string } = {}): string {
-  return `<div class="rk-tipo-linha">${seg(
-    'Ranking de',
-    [
-      { href: href.diarias ?? '#/ranking', label: 'Diárias', on: atual === 'diarias' },
-      { href: href.duelo ?? '#/ranking/1x1', label: '1x1', on: atual === '1x1' },
-    ],
-    'rk-seg-tipo',
-  )}<a class="rk-tipo-comp" href="#/ranked/ligas">🏅 Ranking do competitivo →</a></div>`;
+  const op = (h: string, ico: string, nome: string, sub: string, on: boolean) =>
+    `<a class="rk-tipo-op" href="${h}"${on ? ' aria-current="true"' : ''}><span class="rk-tipo-ico" aria-hidden="true">${ico}</span><span class="rk-tipo-txt"><b>${nome}</b><small>${sub}</small></span></a>`;
+  return `<div class="rk-tipo-linha"><nav class="rk-tipo" aria-label="Ranking de">${op(href.diarias ?? '#/ranking', '📅', 'Diárias', 'pontos dos jogos do dia', atual === 'diarias')}${op(
+    href.duelo ?? '#/ranking/1x1',
+    '⚔️',
+    '1x1',
+    'vitórias nos duelos',
+    atual === '1x1',
+  )}</nav><a class="rk-tipo-comp" href="#/ranked/ligas">🏅 Ranking do competitivo →</a></div>`;
 }
 
 export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug?: string, duelSlug?: string, focoEu = false): () => void {
