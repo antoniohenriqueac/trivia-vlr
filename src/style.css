@@ -2859,8 +2859,8 @@ body.overlay .fogo-pop { display: none !important; }
 .ind-regra { margin-top: 18px; font-size: 0.8rem; }
 @media (max-width: 560px) { .ind-premios { grid-template-columns: 1fr; } .ind-premio { grid-template-columns: auto 1fr; justify-items: start; text-align: left; column-gap: 14px; } .ind-boneco { grid-row: span 5; width: 76px; height: 76px; margin: 0; align-self: center; } }
 
-/* ---- Avatar com borda: o desenho é maior que o círculo (400 para 280) e sai para fora dele ---- */
-.av-com-borda { border-radius: 0 !important; border: 0 !important; background: none !important; overflow: visible; transform: scale(1.4286); }
+/* ---- Avatar com borda: o desenho é maior que o círculo (440 para 280) e sai para fora dele ---- */
+.av-com-borda { border-radius: 0 !important; border: 0 !important; background: none !important; overflow: visible; transform: scale(1.5714); }
 /* Onde a caixa recorta (opções do editor, cartões), a borda encolhe para caber inteira. */
 .av-ed-mini-skin.av-com-borda, .ind-av.av-com-borda, .av-ed-grande.av-com-borda { transform: none; }
 .rk-avatar.av-ed-grande.av-com-borda { width: 160px; height: 160px; }
