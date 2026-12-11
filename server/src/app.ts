@@ -69,6 +69,7 @@ import { authRoutes } from './routes/auth';
 import { hashPassword, iterationsFrom, validateEmail, validatePassword } from './core/password';
 import { avatarSql, closePendingRankedWeeks } from './ranked/store';
 import { semanalRoutes } from './routes/mapas-semanal';
+import { chatRoutes } from './routes/chat';
 
 export interface Env {
   DB: D1Database;
@@ -94,6 +95,8 @@ export interface Env {
   SITE_URL?: string;
   /** Mapas no chat com sobreposição no OBS (só repasse de estado). */
   MAPASLIVE?: DurableObjectNamespace;
+  /** Durable Object único do chat global (classe GlobalChat). */
+  PAPO?: DurableObjectNamespace;
   /** Origens extras permitidas no CORS, separadas por vírgula (opcional, em [vars]). */
   EXTRA_ORIGINS?: string;
 }
@@ -1049,6 +1052,8 @@ export function createApp(opts: AppOptions = {}) {
 
   rankedRoutes(app as never, { now, isOwner: isStatsOwner, writeLimit: (c, route, limit, windowSec) => writeLimit(c as never, route, limit, windowSec) });
   friendsRoutes(app as never, { now, writeLimit: (c, route, limit, windowSec) => writeLimit(c as never, route, limit, windowSec) });
+
+  chatRoutes(app as never, { now, writeLimit: (c, route, limit, windowSec) => writeLimit(c as never, route, limit, windowSec), fotoDe, isOwner: isStatsOwner });
 
   // ---------------------------------------------------------------- jogos (conteúdo só no servidor)
 
