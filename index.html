@@ -19,8 +19,32 @@
       rel="stylesheet"
     />
     <title>Trivia VLR — trivia de respostas raras de Valorant</title>
+    <!-- Abertura: na primeira página da visita, a marca aparece grande e encolhe até o lugar dela no topo
+         (src/ui/intro.ts). Fica aqui no <head> para a página não piscar antes; some sozinha se o script falhar. -->
+    <style>
+      .intro { display: none; }
+      html.intro-on .intro { display: grid; place-items: center; position: fixed; inset: 0; z-index: 9999; animation: intro-fim 0.4s 5s forwards; }
+      html.intro-on .intro-fundo { position: absolute; inset: 0; background: #0b0d12; }
+      @keyframes intro-fim { to { opacity: 0; visibility: hidden; } }
+    </style>
+    <script>
+      (function () {
+        try {
+          if (sessionStorage.getItem('triviavlr:intro') || /overlay/.test(location.hash) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          sessionStorage.setItem('triviavlr:intro', '1');
+          document.documentElement.classList.add('intro-on');
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
+    <div class="intro" aria-hidden="true" data-intro>
+      <div class="intro-fundo" data-intro-fundo></div>
+      <div class="intro-marca">
+        <svg class="intro-mark" viewBox="0 0 64 64" data-intro-mark><defs><linearGradient id="in-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4d5e"/><stop offset="1" stop-color="#ff8a5c"/></linearGradient><linearGradient id="in-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1e29"/><stop offset="1" stop-color="#0b0d12"/></linearGradient></defs><path class="intro-hex" pathLength="100" d="M32 3 57 17.500v29L32 61 7 46.500v-29z" fill="url(#in-b)" stroke="url(#in-a)" stroke-width="3.500" stroke-linejoin="round"/><path class="intro-v1" d="M15 24h10.500L37 47.500H26.500z" fill="#fff"/><path class="intro-v2" d="M26.500 47.500H37L50.500 15H40z" fill="url(#in-a)"/><path class="intro-brilho" d="M51 8.500l2.400 4.600 4.600 2.400-4.600 2.400L51 22.500l-2.400-4.600-4.600-2.400 4.600-2.400z" fill="#ffc857"/></svg>
+        <span class="intro-text" data-intro-text>TRIVIA <b>VLR</b></span>
+      </div>
+    </div>
     <a class="skip" href="#main">Pular para o conteúdo</a>
     <header class="topbar">
       <a class="brand" href="#/" aria-label="Trivia VLR — todos os jogos">

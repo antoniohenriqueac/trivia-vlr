@@ -1,5 +1,6 @@
 import { abrirDica } from './ui/dica';
 import './style.css';
+import { abertura } from './ui/intro';
 import {
   archiveDates,
   dailyNumber,
@@ -84,6 +85,9 @@ import {
   type PublicPrompt,
 } from './online/play';
 import { confirmar } from './ui/confirmar';
+
+// Abertura do site (a marca grande que encolhe até o topo): começa já, antes de montar a página.
+abertura();
 
 const main = document.getElementById('main')!;
 let store: Store = loadStore();
