@@ -5,12 +5,13 @@ import { avatarHtml, emblemaHtml, hrefPerfil } from '../online/ranked';
 import { esc } from './html';
 
 /**
- * Chat geral do site: um botão no canto de baixo, à esquerda, que abre a janela de conversa e
- * acompanha a pessoa por todas as páginas (some nos overlays e durante as partidas). Só conecta
- * com a janela aberta. Sem conta dá para ler; escrever pede conta (e as regras do servidor).
+ * Chat geral do site: uma janela no canto de baixo, à esquerda, que acompanha a pessoa por todas as
+ * páginas (some nos overlays e durante as partidas). Em tela larga começa aberta; minimizada, vira um
+ * botão. Só conecta com a janela aberta. Sem conta dá para ler; escrever pede conta (e as regras do servidor).
  */
 
-const CHAVE_ABERTO = 'triviavlr:chat';
+/** Só guarda a escolha da pessoa (abrir ou minimizar); sem escolha, a janela começa aberta em tela larga. */
+const CHAVE_ABERTO = 'triviavlr:chat-janela';
 const CHAVE_BLOQ = 'triviavlr:chat-bloqueados';
 const MAX_NA_TELA = 150;
 
@@ -192,12 +193,12 @@ export function iniciarChat() {
   }
 
   const aberto = () => !painel.hidden;
-  function abrir(sim: boolean) {
+  function abrir(sim: boolean, guardar = true) {
     painel.hidden = !sim;
     pilula.hidden = sim;
     pilula.setAttribute('aria-expanded', String(sim));
     try {
-      localStorage.setItem(CHAVE_ABERTO, sim ? '1' : '0');
+      if (guardar) localStorage.setItem(CHAVE_ABERTO, sim ? '1' : '0');
     } catch {
       /* sem armazenamento */
     }
@@ -278,12 +279,13 @@ export function iniciarChat() {
     else desenharRodape();
   });
 
-  let guardado = false;
+  // Começa aberta, a não ser que a pessoa tenha minimizado da última vez.
+  let minimizou = false;
   try {
-    guardado = localStorage.getItem(CHAVE_ABERTO) === '1';
+    minimizou = localStorage.getItem(CHAVE_ABERTO) === '0';
   } catch {
     /* sem armazenamento */
   }
   // No celular a janela cobre boa parte da tela: lá ela começa sempre fechada.
-  abrir(guardado && window.innerWidth > 900 && !document.body.classList.contains('overlay'));
+  abrir(!minimizou && window.innerWidth > 900 && !document.body.classList.contains('overlay'), false);
 }
