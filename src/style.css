@@ -3050,10 +3050,14 @@ body.overlay .fogo-pop { display: none !important; }
 .fogo-premio-txt span { font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .fogo-premio-txt b { font-size: 1rem; color: var(--text); }
 .fogo-premio-txt small { font-size: 0.78rem; color: #ffb36b; }
-.fogo-pop .fogo-trilha { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 8px; font-size: 0.74rem; }
-.fogo-trilha span { padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line, rgba(255, 255, 255, 0.12)); color: var(--muted); }
-.fogo-trilha span.ok { border-color: rgba(255, 138, 31, 0.6); color: #ffb36b; }
-.fogo-trilha i { font-style: normal; opacity: 0.7; }
+/* Todas as bordas de fogo, com a cara de cada uma; as que a pessoa já tem ficam acesas. */
+.fogo-pop .fogo-trilha { list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; margin: 10px 0 0; padding: 0; }
+.fogo-trilha li { display: grid; justify-items: center; gap: 1px; min-width: 0; text-align: center; }
+.fogo-trilha-foto { width: 48px; height: 48px; display: grid; place-items: center; }
+.rk-avatar.fogo-trilha-av { width: 28px; height: 28px; font-size: 0.7rem; }
+.fogo-trilha b { font-size: 0.62rem; color: var(--muted); font-weight: 700; }
+.fogo-trilha li.ok b { color: #ffb36b; }
+.fogo-trilha i { font-style: normal; font-size: 0.64rem; color: var(--muted); }
 
 /* Competitivo, aba Ranking: o botão do ranking completo fica no topo, à direita do título. */
 .rk-aba-topo.rk-ligas-topo { margin: 0 0 12px; }
