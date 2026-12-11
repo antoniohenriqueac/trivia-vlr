@@ -64,6 +64,7 @@ import { iniciarChat } from './ui/chat';
 import { iniciarFogo } from './ui/fogo';
 import { iniciarAvisoDeSkins } from './ui/skin-nova';
 import { mountConvite } from './ui/convite';
+import { mountIndique } from './ui/indique';
 import { resgatarPendente } from './online/convite';
 import { mountRankedPartida } from './ui/ranked-partida';
 import { mountAssistir } from './ui/assistir';
@@ -111,7 +112,6 @@ function viewHub() {
   const t = today();
   main.innerHTML = `
     <section class="hero hub">
-      <p class="pill"><span class="pill-dot" aria-hidden="true"></span>${formatDateBR(t)} · jogos de hoje</p>
       <h1>Escolha o seu <em>jogo</em>.</h1>
       <p class="lead">Jogos diários de Valorant e VCT, em português. Cada um tem um desafio novo por dia —
         igual para todo mundo — e modos para jogar à vontade.</p>
@@ -1244,6 +1244,9 @@ function route() {
   } else if (a === 'ranked' && b === 'partida' && c && (!d || d === 'replay') && !parts[4]) {
     setTitle('Partida do competitivo');
     cleanup = mountRankedPartida(main, c, d === 'replay');
+  } else if (a === 'indique' && !b) {
+    setTitle('Indique um amigo');
+    cleanup = mountIndique(main);
   } else if (a === 'convite' && b && !c) {
     setTitle('Convite de amigo');
     cleanup = mountConvite(main, b.toLowerCase());

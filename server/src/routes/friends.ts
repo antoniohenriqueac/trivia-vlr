@@ -1,9 +1,11 @@
 import type { Context, Hono } from 'hono';
-import type { D1Database } from '@cloudflare/workers-types';
+import type { D1Database, DurableObjectNamespace } from '@cloudflare/workers-types';
 import { LIGA_RATING_VISIVEL, degrau, semanaDe } from '../core/leagues';
 import { nicknameKey } from '../core/nickname';
 import { isLiveMode } from '../live/engine';
 import { isRoomCode } from '../live/host';
+import { avatarSql } from '../ranked/store';
+import { DIAS_INDICADO } from '../../../src/game/skins';
 import type { PlayerRow } from '../db';
 import {
   ESTADOS_PRESENCA,
@@ -40,13 +42,18 @@ import {
  *   GET    /api/friends/link       { code }: o código do meu link de convite (#/convite/<código>)
  *   GET    /api/friends/link/:code (público) quem convidou: { nickname, avatar }
  *   POST   /api/friends/link/:code vira amigo de quem convidou na hora, sem pedido
+ *   POST   /api/friends/chat/ticket  { nickname }: ingresso do WebSocket da conversa com esse amigo ({ ticket, room })
  *   POST   /api/presence           { state }: "estou com o site aberto" (online | fila | partida | off); só os amigos veem
  */
 
 interface FriendsEnv {
   DB: D1Database;
+  DMS?: DurableObjectNamespace;
 }
 type C = Context<{ Bindings: FriendsEnv; Variables: { player: PlayerRow | null } }>;
+
+/** Só conta como indicada a conta criada há no máximo 7 dias quando abre o link. */
+export const JANELA_INDICACAO_MS = 7 * 86_400_000;
 
 export interface FriendsDeps {
   now: () => Date;
@@ -66,7 +73,7 @@ const publico = (r: AmigoRow) => ({
 });
 
 export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { player: PlayerRow | null } }>, deps: FriendsDeps) {
-  const err = (c: C, status: 400 | 401 | 404 | 409 | 429, error: string) => c.json({ error }, status);
+  const err = (c: C, status: 400 | 401 | 403 | 404 | 409 | 429 | 503, error: string) => c.json({ error }, status);
 
   /** O jogador do apelido no corpo do pedido (null se não existe). */
   async function alvo(c: C, corpo?: { nickname?: unknown } | null): Promise<{ id: string; nickname: string; fechado: number } | null> {
@@ -76,6 +83,11 @@ export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { pla
     if (!key || key.startsWith('~')) return null;
     return c.env.DB.prepare('SELECT id, nickname, friend_requests_off AS fechado FROM players WHERE nickname_key = ?').bind(key).first<{ id: string; nickname: string; fechado: number }>();
   }
+
+  /** A sala da conversa de dois amigos: a mesma para os dois lados. */
+  const nomeDaSala = (a: string, b: string) => (a < b ? `${a}:${b}` : `${b}:${a}`);
+  const salaId = (c: C, a: string, b: string) => c.env.DMS!.idFromName(nomeDaSala(a, b)).toString();
+  const conversa = (c: C, a: string, b: string) => c.env.DMS!.get(c.env.DMS!.idFromName(nomeDaSala(a, b)));
 
   app.get('/api/friends', async (c) => {
     const player = c.get('player');
@@ -101,7 +113,7 @@ export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { pla
       acceptRequests: !pref?.fechado,
       /** Convites para um 1x1 que ainda valem. */
       invites: convites.map((i) => ({ nickname: i.nickname, avatar: i.avatar ?? null, code: i.code, mode: i.mode, at: i.at, expiresAt: i.expiresAt })),
-      friends: amigos.map((r) => ({ ...publico(r), ...presenca(r) })),
+      friends: amigos.map((r) => ({ ...publico(r), ...presenca(r), ...(r.unread > 0 ? { unread: Math.min(99, Number(r.unread)) } : {}) })),
       incoming: rows.filter((r) => r.status === 'pending' && r.requestedBy !== player.id).map(publico),
       outgoing: rows.filter((r) => r.status === 'pending' && r.requestedBy === player.id).map(publico),
     });
@@ -170,8 +182,32 @@ export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { pla
       if ((await contarAmizades(c.env.DB, player.id)) >= MAX_AMIGOS) return err(c, 409, `você já tem ${MAX_AMIGOS} amigos e pedidos; remova algum antes`);
       if ((await contarAmizades(c.env.DB, dono.id)) >= MAX_AMIGOS) return err(c, 409, `${dono.nickname} já está com a lista de amigos cheia`);
     }
-    await amizadeDireta(c.env.DB, player.id, dono.id, deps.now().getTime());
+    const agora = deps.now().getTime();
+    await amizadeDireta(c.env.DB, player.id, dono.id, agora);
+    // Indique um amigo: só conta quem acabou de criar a conta (e cada conta é indicada por uma pessoa só).
+    const eu = await c.env.DB.prepare('SELECT created_at AS criada FROM players WHERE id = ?').bind(player.id).first<{ criada: number }>();
+    if (eu && agora - eu.criada <= JANELA_INDICACAO_MS)
+      await c.env.DB.prepare('INSERT OR IGNORE INTO referrals (invited_id, inviter_id, created_at) VALUES (?, ?, ?)').bind(player.id, dono.id, agora).run();
     return c.json({ nickname: dono.nickname, status: 'accepted' });
+  });
+
+  /** Indique um amigo: o meu código, quem eu indiquei e quantos dias cada um já jogou. */
+  app.get('/api/me/referrals', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'token ausente ou inválido');
+    const [code, r] = await Promise.all([
+      codigoDeConvite(c.env.DB, player.id),
+      c.env.DB.prepare(
+        `SELECT p.nickname AS nickname, ${avatarSql('p.id')} AS avatar, f.created_at AS at,
+                (SELECT COUNT(DISTINCT date) FROM results WHERE player_id = f.invited_id) AS dias
+         FROM referrals f JOIN players p ON p.id = f.invited_id WHERE f.inviter_id = ? ORDER BY f.created_at DESC LIMIT 100`,
+      )
+        .bind(player.id)
+        .all<{ nickname: string; avatar: string | null; at: number; dias: number }>(),
+    ]);
+    const list = (r.results ?? []).map((x) => ({ nickname: x.nickname, avatar: x.avatar ?? null, at: x.at, days: Math.min(Number(x.dias), DIAS_INDICADO), valid: Number(x.dias) >= DIAS_INDICADO }));
+    c.header('Cache-Control', 'no-store');
+    return c.json({ code, list, valid: list.filter((x) => x.valid).length, needDays: DIAS_INDICADO });
   });
 
   /** Chama um amigo para a sala 1x1 que o jogador acabou de criar. Só entre amigos aceitos. */
@@ -198,6 +234,29 @@ export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { pla
     return c.json({ ok: true });
   });
 
+  /** Ingresso da conversa com um amigo: só entre amigos aceitos. Quem foi silenciado no chat do site só lê. */
+  app.post('/api/friends/chat/ticket', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'token ausente ou inválido');
+    if (!c.env.DMS) return err(c, 503, 'o chat de amigos está indisponível agora');
+    if (!(await deps.writeLimit(c, 'dm-ticket', 240, 3600))) return err(c, 429, 'muitas tentativas, espere um pouco');
+    const outro = await alvo(c);
+    if (!outro || outro.id === player.id) return err(c, 404, 'não achamos nenhum jogador com esse apelido');
+    if ((await amizade(c.env.DB, player.id, outro.id))?.status !== 'accepted') return err(c, 403, 'vocês não são amigos');
+    const mudo = await c.env.DB.prepare('SELECT until FROM chat_mutes WHERE player_id = ?').bind(player.id).first<{ until: number }>();
+    const calado = !!mudo && mudo.until > deps.now().getTime();
+    const sala = conversa(c, player.id, outro.id);
+    const r = await sala.fetch('https://dm/ticket', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ att: { pid: player.id, outro: outro.id, pode: !calado, ...(calado ? { motivo: 'Você foi silenciado no chat.' } : {}) } }),
+    });
+    const j = (await r.json().catch(() => null)) as { ticket?: unknown } | null;
+    if (r.status !== 200 || typeof j?.ticket !== 'string') return err(c, 503, 'o chat de amigos está indisponível agora');
+    c.header('Cache-Control', 'no-store');
+    return c.json({ ticket: j.ticket, room: salaId(c, player.id, outro.id) });
+  });
+
   /** Batida de presença. Devolve de quanto em quanto tempo bater e quantos pedidos de amizade esperam resposta. */
   app.post('/api/presence', async (c) => {
     const player = c.get('player');
@@ -218,7 +277,11 @@ export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { pla
     const player = c.get('player');
     if (!player) return err(c, 401, 'token ausente ou inválido');
     const outro = await alvo(c);
-    if (outro) await removerAmizade(c.env.DB, player.id, outro.id);
+    if (outro && (await removerAmizade(c.env.DB, player.id, outro.id))) {
+      // A conversa dos dois some junto (pedido recusado ou cancelado nunca teve conversa: não custa nada).
+      await c.env.DB.prepare('DELETE FROM dm_unread WHERE (player_id = ?1 AND from_id = ?2) OR (player_id = ?2 AND from_id = ?1)').bind(player.id, outro.id).run();
+      if (c.env.DMS) await conversa(c, player.id, outro.id).fetch('https://dm/fim', { method: 'POST', body: '{}' }).catch(() => null);
+    }
     return c.json({ ok: true });
   });
 }

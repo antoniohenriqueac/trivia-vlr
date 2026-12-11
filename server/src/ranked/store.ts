@@ -42,11 +42,11 @@ export async function linkOf(db: D1Database, playerId: string, provider: Provide
 /**
  * Subconsulta com a foto de um jogador (`id` = expressão SQL com o id dele): a do login vinculado
  * que foi atualizada por último (com os dois, o jogador escolhe clicando em "Atualizar" no que quiser);
- * NULL sem foto ou se ele escondeu. Quem montou um avatar do site (`avatar_custom`, código "av:…") aparece com ele.
+ * NULL sem foto ou se ele escondeu. A foto com borda vem com "#borda=<n>" no fim do endereço (o site desenha a borda em volta). Quem montou um avatar do site (`avatar_custom`, código "av:…") aparece com ele.
  */
 export const avatarSql = (id: string) =>
   `COALESCE((SELECT pc.avatar_custom FROM players pc WHERE pc.id = ${id}),
-    (SELECT a.url FROM player_links k JOIN link_avatars a ON a.provider = k.provider AND a.external_id = k.external_id
+    (SELECT a.url || CASE WHEN pa.photo_border > 0 THEN '#borda=' || pa.photo_border ELSE '' END FROM player_links k JOIN link_avatars a ON a.provider = k.provider AND a.external_id = k.external_id
      JOIN players pa ON pa.id = k.player_id
     WHERE k.player_id = ${id} AND pa.avatar_hidden = 0 ORDER BY a.updated_at DESC, k.provider LIMIT 1))`;
 
@@ -66,21 +66,26 @@ export async function setLinkAvatar(db: D1Database, provider: string, externalId
 }
 
 /** A foto do jogador como os outros veem, e se ele a escondeu (`has`: há foto guardada, escondida ou não). */
-export async function avatarOf(db: D1Database, playerId: string): Promise<{ url: string | null; hidden: boolean; has: boolean; custom: string | null }> {
+export async function avatarOf(db: D1Database, playerId: string): Promise<{ url: string | null; hidden: boolean; has: boolean; custom: string | null; photoBorder?: number }> {
   const r = await db
     .prepare(
-      `SELECT ${avatarSql('p.id')} AS url, p.avatar_hidden AS hidden, p.avatar_custom AS custom,
+      `SELECT ${avatarSql('p.id')} AS url, p.avatar_hidden AS hidden, p.avatar_custom AS custom, p.photo_border AS photoBorder,
               EXISTS (SELECT 1 FROM player_links k JOIN link_avatars a ON a.provider = k.provider AND a.external_id = k.external_id WHERE k.player_id = p.id) AS has
        FROM players p WHERE p.id = ?`,
     )
     .bind(playerId)
-    .first<{ url: string | null; hidden: number; has: number; custom: string | null }>();
-  return { url: r?.url ?? null, hidden: !!r?.hidden, has: !!r?.has, custom: r?.custom ?? null };
+    .first<{ url: string | null; hidden: number; has: number; custom: string | null; photoBorder: number }>();
+  return { url: r?.url ?? null, hidden: !!r?.hidden, has: !!r?.has, custom: r?.custom ?? null, ...(Number(r?.photoBorder ?? 0) > 0 ? { photoBorder: Number(r!.photoBorder) } : {}) };
 }
 
 /** Guarda o avatar do site (código "av:…") ou, com null, volta para a foto do login vinculado. */
 export async function setAvatarCustom(db: D1Database, playerId: string, code: string | null): Promise<void> {
   await db.prepare('UPDATE players SET avatar_custom = ? WHERE id = ?').bind(code, playerId).run();
+}
+
+/** A borda em volta da foto do login vinculado (posição na lista de bordas; 0 = sem). */
+export async function setPhotoBorder(db: D1Database, playerId: string, borda: number): Promise<void> {
+  await db.prepare('UPDATE players SET photo_border = ? WHERE id = ?').bind(borda, playerId).run();
 }
 
 export async function setAvatarHidden(db: D1Database, playerId: string, hidden: boolean): Promise<void> {
@@ -221,6 +226,7 @@ export async function mergePlayers(db: D1Database, from: string, to: string, now
     db.prepare('DELETE FROM friendships WHERE player_lo = ?1 OR player_hi = ?1').bind(from),
     db.prepare('DELETE FROM presence WHERE player_id = ?').bind(from),
     db.prepare('DELETE FROM friend_invites WHERE from_id = ?1 OR to_id = ?1').bind(from),
+    db.prepare('DELETE FROM dm_unread WHERE player_id = ?1 OR from_id = ?1').bind(from),
     db.prepare('UPDATE live_results SET player_id = ?2 WHERE player_id = ?1').bind(from, to),
     db.prepare('UPDATE live_results SET opponent_id = ?2 WHERE opponent_id = ?1').bind(from, to),
     db.prepare('UPDATE stream_sessions SET host_id = ?2 WHERE host_id = ?1').bind(from, to),

@@ -34,6 +34,7 @@ import { withAccount } from './live';
 import { confirmar } from './confirmar';
 import { mostrarVirada } from './ranked-fx';
 import { graficoRating } from './ranked-perfil';
+import { bordasHtml, proximaBordaHtml } from './ranked-bordas';
 import { setEstadoPresenca } from './amigos-barra';
 import { FIM_TEMPORADA, FUNDADOR_ATE, TEMPORADA_ATUAL, diaMesBR } from '../game/temporada';
 
@@ -49,12 +50,13 @@ import { FIM_TEMPORADA, FUNDADOR_ATE, TEMPORADA_ATUAL, diaMesBR } from '../game/
 const chips = (atual: number | null = null) =>
   `<ul class="ranked-ligas" aria-label="Ligas">${LIGAS.map((l, i) => `<li class="${classeLiga(i)}${i === atual ? ' liga-atual' : ''}">${emblemaHtml(i)}${l}</li>`).join('')}</ul>`;
 
-type Aba = 'grupo' | 'melhores' | 'historico' | 'numeros';
+type Aba = 'grupo' | 'bordas' | 'melhores' | 'historico' | 'numeros';
 const ABAS: [Aba, string][] = [
   ['grupo', 'Grupo'],
   ['melhores', 'Ranking'],
   ['historico', 'Histórico'],
   ['numeros', 'Números'],
+  ['bordas', 'Bordas'],
 ];
 /** Quantos aparecem na aba Melhores (o ranking completo fica em #/ranked/ligas). */
 const TOP_MELHORES = 10;
@@ -175,6 +177,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
           <p class="rk-perfil-liga">Colocação <small>${m.placement.played} de ${m.placement.total}</small></p>
           <p class="rk-pips" aria-hidden="true">${pips}</p>
           <p class="rk-perfil-sub">${falta === 1 ? 'Falta 1 partida' : `Faltam ${falta} partidas`} para descobrir a sua liga.</p>
+          ${proximaBordaHtml(m, nick)}
         </div>`;
     }
     const eu = m.group?.rows.find((r) => r.me);
@@ -187,6 +190,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
             ? `<p class="rk-perfil-sub">Esta semana: <b>${formatPoints(m.entry.points)} pts</b>${eu && m.group ? ` · <b>${eu.rank}º</b> de ${m.group.rows.length}` : ''}</p>`
             : '<p class="rk-perfil-sub">Jogue uma partida para entrar num grupo desta semana.</p>'
         }
+        ${proximaBordaHtml(m, nick)}
       </div>`;
   }
 
@@ -200,7 +204,8 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
         m.league === null
           ? 'Os grupos da semana começam depois das partidas de colocação.'
           : 'Você ainda não está num grupo nesta semana. Jogue uma partida competitiva para entrar.'
-      }</p>`;
+      }</p>
+      <p class="fine rk-vazia-oque">O grupo é a sua disputa da semana: você e até 19 jogadores da mesma liga somam pontos de segunda a domingo. No fim da semana, os primeiros sobem de divisão e os últimos caem.</p>`;
     const g = m.group;
     const ultimoSobe = g.rows.reduce((acc, r, i) => (r.zone === 'sobe' ? i : acc), -1);
     const ultimoDupla = g.rows.reduce((acc, r, i) => (r.zone === 'sobe2' ? i : acc), -1);
@@ -225,7 +230,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       <p class="fine">Para subir é preciso ter ${m.week.minGamesToPromote} partidas na semana. Da divisão 3, quem sobe vai para a liga de cima.</p>`;
   }
 
-  function melhoresHtml(m: RankedMe): string {
+  function melhoresHtml(_m: RankedMe): string {
     if (board === null && top === null) return '<p class="muted">Carregando o ranking…</p>';
     if (board === 'erro') return `<p class="muted">Não deu para carregar o ranking agora.</p><button class="btn" data-act="rk-aba-retry">Tentar de novo</button>`;
     const eu = getAccount()?.nickname;
@@ -240,8 +245,8 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
           <td class="rk-num"><b>${formatPoints(r.rating)}</b></td></tr>`,
         )
         .join('');
-      return `<div class="rk-aba-topo"><h2>Melhores do competitivo</h2><span>por rating, de ${esc(nomeLiga(top.visibleFrom))} para cima</span></div>
-        <p class="rk-ligas-link rk-ligas-topo"><a class="btn small" href="#/ranked/ligas">🏅 Ranking completo, liga por liga →</a></p>
+      return `<div class="rk-aba-topo rk-ligas-topo"><h2>Melhores do competitivo</h2><a class="btn small" href="#/ranked/ligas">🏅 Ranking completo, liga por liga →</a></div>
+        <p class="muted rk-aba-sub">Por rating, de ${esc(nomeLiga(top.visibleFrom))} para cima.</p>
         <div class="rk-tabela-wrap rk-rolagem"><table class="rk-tabela"><thead><tr><th>#</th><th>Jogador</th><th class="rk-num">Liga</th><th class="rk-num">Rating</th></tr></thead>
           <tbody>${linhas}</tbody></table></div>`;
     }
@@ -257,9 +262,8 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
           <td class="rk-num"><b>${formatPoints(r.points)}</b></td></tr>`,
       )
       .join('');
-    return `<div class="rk-aba-topo"><h2>${emblemaHtml(b.league)} Melhores do ${esc(nomeLiga(b.league))}</h2>
-        <span>${b.league === m.league ? 'a sua liga, todos os grupos' : 'a liga mais alta com jogadores'}</span></div>
-      <p class="rk-ligas-link rk-ligas-topo"><a class="btn small" href="#/ranked/ligas/${slugLiga(b.league)}">🏅 Ranking completo, liga por liga →</a></p>
+    return `<div class="rk-aba-topo rk-ligas-topo"><h2>${emblemaHtml(b.league)} Melhores do ${esc(nomeLiga(b.league))}</h2>
+        <a class="btn small" href="#/ranked/ligas/${slugLiga(b.league)}">🏅 Ranking completo, liga por liga →</a></div>
       ${
         b.rows.length
           ? `<div class="rk-tabela-wrap"><table class="rk-tabela"><thead><tr><th>#</th><th>Jogador</th><th class="rk-num" title="Vitórias / partidas na semana">V/P</th><th class="rk-num">Pontos</th></tr></thead>
@@ -337,6 +341,8 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   const abaHtml = (m: RankedMe) =>
     aba === 'grupo'
       ? grupoHtml(m)
+      : aba === 'bordas'
+        ? bordasHtml(m, getAccount()?.nickname ?? '')
       : aba === 'melhores'
         ? melhoresHtml(m)
         : aba === 'historico'

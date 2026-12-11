@@ -114,6 +114,8 @@ export interface AmigoRow {
   state: string | null;
   /** Sala do Duelo de Mapas em que ele está jogando agora (para os amigos assistirem). */
   room: string | null;
+  /** Mensagens do chat de amigos que ele mandou e o jogador ainda não abriu. */
+  unread: number;
 }
 
 /** Todas as amizades do jogador (aceitas e pendentes), com a situação de cada amigo no competitivo. */
@@ -122,7 +124,8 @@ export async function amizadesDe(db: D1Database, id: string, week: string): Prom
     .prepare(
       `SELECT p.id AS playerId, p.nickname AS nickname, ${avatarSql('p.id')} AS avatar, r.league AS league, COALESCE(r.division, 1) AS division,
               COALESCE(r.rating, 1000) AS rating, COALESCE(r.games, 0) AS games, COALESCE(r.wins, 0) AS wins, COALESCE(e.points, 0) AS weekPoints,
-              f.status AS status, f.requested_by AS requestedBy, pr.seen_at AS seenAt, pr.state AS state, pr.room AS room
+              f.status AS status, f.requested_by AS requestedBy, pr.seen_at AS seenAt, pr.state AS state, pr.room AS room,
+              COALESCE((SELECT u.count FROM dm_unread u WHERE u.player_id = ?1 AND u.from_id = p.id), 0) AS unread
        FROM friendships f
        JOIN players p ON p.id = CASE WHEN f.player_lo = ?1 THEN f.player_hi ELSE f.player_lo END
        LEFT JOIN ranked_players r ON r.player_id = p.id

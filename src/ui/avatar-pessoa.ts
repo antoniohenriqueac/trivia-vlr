@@ -6,7 +6,9 @@ import { createAvatar } from '@dicebear/core';
 import * as adventurer from '@dicebear/adventurer';
 import { FUNDOS_AVATAR, PECAS_PESSOA, type Pessoa } from '../game/avatar';
 import { ORDEM_SKIN, type Skin } from '../game/skins';
+import { SKINS } from '../game/skins';
 import { camadasDaSkin } from './avatar-skins';
+import { QUADRO_BORDA, bordaSvg } from './avatar-bordas';
 
 const cache = new Map<string, string>();
 /** O quadro do avatar (as skins são desenhadas nele); o boneco do Adventurer vem em 762 e é encaixado aqui. */
@@ -52,7 +54,13 @@ export function svgPessoa(p: Pessoa, semFundo = false, skin?: Skin): string {
     ? ''
     : camadas.fundo ||
       `<defs><linearGradient id="av-f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="${QUADRO}" height="${QUADRO}" fill="url(#av-f)"/>`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${QUADRO} ${QUADRO}" fill="none">${fundo}<g transform="translate(${dx.toFixed(2)} ${dy.toFixed(2)}) scale(${e.toFixed(4)})">${boneco}</g>${camadas.frente}</svg>`;
+  const dentro = `${fundo}<g transform="translate(${dx.toFixed(2)} ${dy.toFixed(2)}) scale(${e.toFixed(4)})">${boneco}</g>${camadas.frente}`;
+  // Com borda, o quadro cresce: o avatar fica recortado em círculo no meio e a borda vai em volta.
+  const borda = skin?.borda ? bordaSvg(SKINS.borda[skin.borda]?.id ?? '') : '';
+  const m = (QUADRO_BORDA - QUADRO) / 2;
+  const svg = borda
+    ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${QUADRO_BORDA} ${QUADRO_BORDA}" fill="none" data-borda="1"><defs><clipPath id="av-bc"><circle cx="${QUADRO_BORDA / 2}" cy="${QUADRO_BORDA / 2}" r="${QUADRO / 2}"/></clipPath></defs><g clip-path="url(#av-bc)"><g transform="translate(${m} ${m})">${dentro}</g></g>${borda}</svg>`
+    : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${QUADRO} ${QUADRO}" fill="none">${dentro}</svg>`;
   cache.set(chave, svg);
   return svg;
 }
@@ -68,5 +76,19 @@ export function pessoaHtml(p: Pessoa, cls: string, semFundo = false, skin?: Skin
     .replace(/id="([^"]+)"/g, `id="$1-${n}"`)
     .replace(/url\(#([^)]+)\)/g, `url(#$1-${n})`)
     .replace(/(xlink:)?href="#([^"]+)"/g, (_m, x, id) => `${x ?? ''}href="#${id}-${n}"`)
-    .replace('<svg ', `<svg class="${cls}" aria-hidden="true" `);
+    .replace(/^<svg ([^>]*?) data-borda="1"/, '<svg $1 data-borda="1" data-cls=" av-com-borda"')
+    .replace(/^<svg ([^>]*?)(?: data-cls="([^"]*)")?>/, (_m, resto: string, extra?: string) => `<svg class="${cls}${extra ?? ''}" aria-hidden="true" ${resto}>`);
+}
+
+/**
+ * Uma FOTO (do Discord ou do Google) com uma borda em volta: o mesmo quadro das bordas do avatar desenhado,
+ * com a foto recortada em círculo no meio. `cls` vai no <svg>, como em pessoaHtml. '' se a borda não existe.
+ */
+export function fotoComBordaHtml(url: string, borda: number, cls: string): string {
+  const desenho = bordaSvg(SKINS.borda[borda]?.id ?? '');
+  if (!desenho || !/^https:\/\/[^"'<>\s]+$/.test(url)) return '';
+  const m = (QUADRO_BORDA - QUADRO) / 2;
+  const c = QUADRO_BORDA / 2;
+  // A foto vai num <img> de HTML (dentro de foreignObject), para pedir a imagem sem mandar o endereço do site.
+  return `<svg class="${cls} av-com-borda" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${QUADRO_BORDA} ${QUADRO_BORDA}" fill="none" data-borda="1"><circle cx="${c}" cy="${c}" r="${QUADRO / 2}" fill="#1a1e29"/><foreignObject x="${m}" y="${m}" width="${QUADRO}" height="${QUADRO}"><img xmlns="http://www.w3.org/1999/xhtml" src="${url.replace(/&/g, '&amp;')}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" style="display:block;width:100%;height:100%;border-radius:50%;object-fit:cover" onerror="this.remove()" /></foreignObject>${desenho}</svg>`;
 }

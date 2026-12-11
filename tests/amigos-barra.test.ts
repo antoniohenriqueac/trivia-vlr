@@ -25,7 +25,13 @@ describe('barra de amigos', () => {
     expect(fechado).not.toContain('data-ab-chamar="Off"');
     expect(fechado).not.toContain('data-ab-jogo=');
     // Online e offline em seções separadas, cada uma com o seu contador.
-    expect(fechado).toMatch(/ab-tem">Online <span>1<\/span>[\s\S]*Offline <span>1<\/span>/);
+    expect(fechado).toMatch(/ab-tem"[^>]*>.*?Online <span>1<\/span>[\s\S]*Offline <span>1<\/span>/);
+    // Cada seção recolhe sozinha; recolhida, mostra só o título (e as mensagens novas escondidas ali).
+    const rec = barraHtml(lista({ friends: [f('On', { online: true, state: 'online', unread: 2 }), f('Off')] }), { meuNick: 'Eu', fechadas: ['online'] });
+    expect(rec).not.toContain('data-ab-chamar="On"');
+    expect(rec).toContain('data-ab-papo="Off"');
+    expect(rec).toMatch(/data-ab-sec="online" aria-expanded="false"[^]*?ab-pil-aviso[^>]*>2</);
+    expect(rec).toMatch(/data-ab-sec="offline" aria-expanded="true"/);
     expect(fechado.indexOf('data-ab-chamar="On"')).toBeLessThan(fechado.indexOf('Offline <span>'));
     expect(fechado).toContain('data-ab-gerir');
     const aberto = barraHtml(l, { meuNick: 'Eu', chamando: 'On' });

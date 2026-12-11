@@ -1,6 +1,9 @@
 import { ACCOUNT_EVENT, RESULT_EVENT, api, getAccount, onlineEnabled } from '../online/api';
 import { dateKeyInSaoPaulo } from '../game/daily';
 import { fogoDe, type Sequencia } from '../game/streak';
+import { BORDAS_DE_FOGO, SEM_SKIN } from '../game/skins';
+import { codigoPessoa, lerPessoa, pessoaDoNick } from '../game/avatar';
+import { avatarHtml, fotoGuardada } from '../online/ranked';
 
 /**
  * O foguinho do topo: quantos dias seguidos a conta terminou pelo menos um jogo diário. Aceso se já
@@ -25,6 +28,31 @@ export function fogoHtml(n: number): string {
 
 const dias = (n: number) => `${n} dia${n === 1 ? '' : 's'}`;
 
+/** A próxima borda de fogo (o recorde é que libera) e quantos dias faltam; null = já tem todas. */
+export function proximaBordaDeFogo(recorde: number): { i: number; nome: string; dias: number; faltam: number } | null {
+  const b = BORDAS_DE_FOGO.find((x) => x.dias > recorde);
+  return b ? { ...b, faltam: b.dias - recorde } : null;
+}
+
+/** O prêmio da sequência: o avatar da pessoa com a próxima borda de fogo. */
+function premioHtml(s: Sequencia | null): string {
+  const acc = getAccount();
+  if (!acc) return '';
+  const prox = proximaBordaDeFogo(s?.best ?? 0);
+  const mostra = prox ?? BORDAS_DE_FOGO[BORDAS_DE_FOGO.length - 1];
+  // Quem usa foto vê a própria foto com a borda; quem não usa, o seu bonequinho.
+  const guardada = fotoGuardada();
+  const foto = guardada?.startsWith('https://') ? guardada.split('#')[0] : null;
+  const pessoa = lerPessoa(guardada) ?? pessoaDoNick(acc.nickname);
+  const com = (borda: number, cls: string) => avatarHtml(foto ? `${foto}#borda=${borda}` : codigoPessoa(pessoa, { ...SEM_SKIN, borda }), acc.nickname, cls);
+  const av = com(mostra.i, 'fogo-premio-av');
+  const txt = prox
+    ? `<span>Próxima borda</span><b>${prox.nome}</b><small>aos ${dias(prox.dias)} seguidos · falta${prox.faltam === 1 ? '' : 'm'} ${prox.faltam}</small>`
+    : `<span>Bordas de fogo</span><b>Você tem todas</b><small>até a ${mostra.nome}</small>`;
+  return `<div class="fogo-premio"><span class="fogo-premio-foto">${av}</span><span class="fogo-premio-txt">${txt}</span></div>
+    <ul class="fogo-trilha" aria-label="As bordas de fogo">${BORDAS_DE_FOGO.map((b) => `<li class="${(s?.best ?? 0) >= b.dias ? 'ok' : ''}"><span class="fogo-trilha-foto">${com(b.i, 'fogo-trilha-av')}</span><b>${b.nome}</b><i>${dias(b.dias)}</i></li>`).join('')}</ul>`;
+}
+
 /** O texto da caixinha que abre ao clicar no foguinho. */
 export function fogoPopHtml(s: Sequencia | null, hoje: string): string {
   const f = fogoDe(s, hoje);
@@ -35,7 +63,7 @@ export function fogoPopHtml(s: Sequencia | null, hoje: string): string {
       ? '<p class="fogo-alerta">Jogue um diário hoje para não perder a sequência.</p>'
       : '<p>Termine um jogo diário hoje e volte amanhã: cada dia seguido aumenta o foguinho.</p>';
   const recorde = s && s.best > 0 ? `<p>Seu recorde: <b>${dias(s.best)}</b>.</p>` : '';
-  return `<h3>${titulo}</h3>${estado}${recorde}<p>Vale qualquer jogo diário: Trivia, Jogador do dia, Top 5 ou Mapas.</p>${f.aceso ? '' : '<a class="btn primary small" href="#/" data-fogo-jogar>Ver os jogos de hoje</a>'}`;
+  return `<h3>${titulo}</h3>${estado}${recorde}<p>Vale qualquer jogo diário: Trivia, Jogador do dia, Top 5 ou Mapas.</p>${premioHtml(s)}${f.aceso ? '' : '<a class="btn primary small" href="#/" data-fogo-jogar>Ver os jogos de hoje</a>'}`;
 }
 
 export function iniciarFogo() {

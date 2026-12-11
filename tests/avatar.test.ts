@@ -70,23 +70,27 @@ import { TODAS_SKINS, skinsBatidas, skinsFaltando, textoMeta, textoProgresso } f
 describe('skins do avatar', () => {
   const p = doNick('Ana');
   it('o código guarda a skin no fim e continua valendo sem ela', () => {
-    const c = cod(p, { fundo: 3, acessorio: 0, moldura: 1, mascote: 0 });
-    expect(c).toMatch(/~3\.0\.1\.0$/);
+    const c = cod(p, { fundo: 3, acessorio: 0, moldura: 1, mascote: 0, borda: 0 });
+    expect(c).toMatch(/~3\.0\.1\.0\.0$/);
     expect(ler(c)).toEqual(p);
-    expect(lerSkin(c)).toEqual({ fundo: 3, acessorio: 0, moldura: 1, mascote: 0 });
-    expect(cod(p, { fundo: 0, acessorio: 0, moldura: 0, mascote: 0 })).toBe(cod(p));
+    expect(lerSkin(c)).toEqual({ fundo: 3, acessorio: 0, moldura: 1, mascote: 0, borda: 0 });
+    // Código de antes das bordas (quatro peças) continua valendo.
+    expect(lerSkin(`${cod(p)}~3.0.1.0`)).toEqual({ fundo: 3, acessorio: 0, moldura: 1, mascote: 0, borda: 0 });
+    expect(lerSkin(`${cod(p)}~0.0.0.0.2`)?.borda).toBe(2);
+    expect(ler(`${cod(p)}~0.0.0.0.34`)).toBeNull();
+    expect(cod(p, { fundo: 0, acessorio: 0, moldura: 0, mascote: 0, borda: 0 })).toBe(cod(p));
     expect(lerSkin(cod(p))).toBeNull();
     expect(ler(`${cod(p)}~99.0.0.0`)).toBeNull();
     expect(ler(`${cod(p)}~1.0.0`)).toBeNull();
   });
   it('toda skin tem meta e raridade', () => {
-    expect(TODAS_SKINS).toHaveLength(32);
+    expect(TODAS_SKINS).toHaveLength(65);
     for (const x of TODAS_SKINS) expect(x.item.meta && x.item.raridade, x.item.nome).toBeTruthy();
   });
   it('metas: o que já bateu, o que falta e os textos', () => {
-    const prog = { dias: 7, seguidos: 2, v1x1: 0, jrank: 0, vrank: 0, liga: -1, amigos: 1 };
+    const prog = { dias: 7, seguidos: 2, v1x1: 0, jrank: 0, vrank: 0, liga: -1, degrau: -1, amigos: 1, indicados: 0 };
     expect(skinsBatidas(prog).sort()).toEqual(['acessorio:gato', 'fundo:confete', 'fundo:neon', 'mascote:pintinho']);
-    expect(skinsFaltando({ fundo: 1, acessorio: 7, moldura: 0, mascote: 0 }, new Set(['fundo:neon']))).toEqual(['acessorio:coroa']);
+    expect(skinsFaltando({ fundo: 1, acessorio: 7, moldura: 0, mascote: 0, borda: 0 }, new Set(['fundo:neon']))).toEqual(['acessorio:coroa']);
     expect(textoMeta({ tipo: 'liga', n: 7 })).toBe('Chegue à liga Imortal no competitivo');
     expect(textoProgresso({ tipo: 'dias', n: 30 }, prog)).toBe('você tem 7 de 30');
     expect(textoProgresso({ tipo: 'liga', n: 3 }, prog)).toBe('você ainda não tem liga');

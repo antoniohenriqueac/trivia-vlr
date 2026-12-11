@@ -1,6 +1,6 @@
 import type { Context, Hono } from 'hono';
 import type { D1Database, DurableObjectNamespace } from '@cloudflare/workers-types';
-import { LIGAS, LIGA_RATING_VISIVEL, MIN_PARTIDAS_SUBIR, fimDaSemana, ordenarGrupo, semanaDe, zonas } from '../core/leagues';
+import { LIGAS, LIGA_MAX, LIGA_RATING_VISIVEL, MIN_PARTIDAS_SUBIR, fimDaSemana, ordenarGrupo, semanaDe, zonas } from '../core/leagues';
 import { PARTIDAS_COLOCACAO, RATING_INICIAL } from '../core/rating';
 import { nicknameKey } from '../core/nickname';
 import { FIM_TEMPORADA, FUNDADOR_ATE, PRIMEIRA_LIGA_COM_SELO, TEMPORADA_ATUAL } from '../../../src/game/temporada';
@@ -405,19 +405,24 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
     ]);
     const resultados = log.map((r) => r.outcome);
     const serie = ratingVisivel(rp.league) ? serieRating(log.map((r) => r.delta), RATING_INICIAL) : null;
+    // Vitrine do dono do site: o perfil dele aparece como Radiante e com todos os selos, só aqui.
+    // Nada muda no banco: ele não entra no ranking nem nos grupos, e os selos de "1º a chegar" continuam livres.
+    const vitrine = deps.isOwner?.(p.nickname) === true;
+    const liga = vitrine ? LIGA_MAX : rp.league;
+    const selosMostrados = vitrine ? { ...selos, fundador: true, primeiros: Array.from({ length: LIGA_MAX - PRIMEIRA_LIGA_COM_SELO + 1 }, (_, i) => PRIMEIRA_LIGA_COM_SELO + i) } : selos;
     c.header('Cache-Control', 'public, max-age=60');
     return c.json({
       nickname: p.nickname,
       avatar: foto.url,
-      league: rp.league,
-      division: rp.league === null ? null : rp.division,
-      placement: { played: Math.min(rp.games, PARTIDAS_COLOCACAO), total: PARTIDAS_COLOCACAO, done: rp.league !== null },
+      league: liga,
+      division: liga === null ? null : vitrine ? 1 : rp.division,
+      placement: { played: Math.min(rp.games, PARTIDAS_COLOCACAO), total: PARTIDAS_COLOCACAO, done: liga !== null },
       rating: serie ? { value: rp.rating, peak: Math.max(serie.peak, rp.rating), series: serie.series } : null,
       record: { games: rp.games, wins: rp.wins, losses: rp.losses, draws: rp.draws },
       form: formaRecente(resultados),
       streak: sequencias(resultados),
       matches: partidas.map((m) => ({ at: m.at, opponent: m.opponent, opponentAvatar: m.opponentAvatar ?? null, outcome: m.outcome })),
-      badges: selos,
+      badges: selosMostrados,
     });
   });
 

@@ -1,3 +1,4 @@
+import { DONO_KEY } from './core/nickname';
 import type { D1Database } from '@cloudflare/workers-types';
 import { serverPromptById } from './catalog';
 import { isClosed } from './core/dates';
@@ -307,12 +308,12 @@ export async function standings(db: D1Database, mode: GameMode | 'all', from: st
   const binds: unknown[] = mode === 'all' ? [from, to] : [from, to, mode];
   const rows = await db
     .prepare(
-      `SELECT r.player_id, p.nickname, r.mode, r.date, r.score, r.final
+      `SELECT r.player_id, p.nickname, p.nickname_key AS nkey, r.mode, r.date, r.score, r.final
        FROM results r JOIN players p ON p.id = r.player_id
        WHERE r.date BETWEEN ? AND ?${modeSql}`,
     )
     .bind(...binds)
-    .all<{ player_id: string; nickname: string; mode: GameMode; date: string; score: number; final: number }>();
+    .all<{ player_id: string; nickname: string; nkey: string; mode: GameMode; date: string; score: number; final: number }>();
 
   const openTriviaDates = [...new Set(rows.results.filter((r) => r.mode === 'trivia_daily' && !r.final).map((r) => r.date))];
   const live = new Map<string, Map<string, { score: number }>>();
@@ -322,6 +323,8 @@ export async function standings(db: D1Database, mode: GameMode | 'all', from: st
 
   const acc = new Map<string, { nickname: string; score: number; dates: Set<string> }>();
   for (const r of rows.results) {
+    // O dono do site joga, mas não aparece nos rankings.
+    if (r.nkey === DONO_KEY) continue;
     const score = r.mode === 'trivia_daily' && !r.final ? live.get(r.date)?.get(r.player_id)?.score ?? r.score : r.score;
     const a = acc.get(r.player_id) ?? { nickname: r.nickname, score: 0, dates: new Set<string>() };
     a.score += score;
@@ -398,7 +401,7 @@ export async function duelStandings(db: D1Database, modes: string[], from: strin
               SUM(CASE WHEN l.outcome = 'draw' THEN 1 ELSE 0 END) AS draws,
               COUNT(*) AS played
        FROM live_results l JOIN players p ON p.id = l.player_id
-       WHERE l.date BETWEEN ? AND ?${modeSql}
+       WHERE l.date BETWEEN ? AND ?${modeSql} AND p.nickname_key <> '${DONO_KEY}'
        GROUP BY l.player_id, p.nickname`,
     )
     .bind(from, to, ...modes)

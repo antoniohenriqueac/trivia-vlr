@@ -1,6 +1,7 @@
 import type { Context, Hono } from 'hono';
 import type { D1Database, DurableObjectNamespace } from '@cloudflare/workers-types';
 import type { PlayerRow } from '../db';
+import { LIGA_MAX } from '../core/leagues';
 import { nicknameKey } from '../core/nickname';
 import type { PapoAtt, PapoMsg } from '../papo/host';
 
@@ -70,7 +71,7 @@ export function chatRoutes(app: Hono<{ Bindings: ChatEnv; Variables: { player: P
     else if (r.mudo !== null && r.mudo > agora) motivo = r.mudo >= CHAT_SEMPRE ? 'Você foi silenciado no chat.' : `Você foi silenciado no chat até ${new Date(r.mudo).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' })}.`;
     else if (!ehDono && agora - r.criada < CHAT_IDADE_MS) motivo = 'Contas novas podem escrever no chat depois de 1 dia.';
     else if (!ehDono && r.dias < CHAT_DIARIOS) motivo = `Jogue ${CHAT_DIARIOS} dias de jogos diários para escrever no chat (você tem ${r.dias}).`;
-    return { role: 'jogador', pid: player.id, nick: player.nickname, avatar: await deps.fotoDe(c.env.DB, player.id), liga: r?.liga ?? null, pode: !motivo, motivo, dono: ehDono };
+    return { role: 'jogador', pid: player.id, nick: player.nickname, avatar: await deps.fotoDe(c.env.DB, player.id), liga: ehDono ? LIGA_MAX : (r?.liga ?? null), pode: !motivo, motivo, dono: ehDono };
   }
 
   app.post('/api/chat/ticket', async (c) => {
