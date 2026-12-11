@@ -289,11 +289,13 @@ describe('detalhes no Duelo de Mapas', () => {
   it('foto com detalhe: recorte de 3,5× em volta dele e o lugar certo passa a ser o do detalhe', () => {
     zerarCacheDetalhes(dadosJogo.fotos.map((f) => linha(f.id, ontem)));
     const itens = Array.from({ length: 8 }, (_, i) => dueloItens(`s${i}`, dia, null)).flat();
-    const recortes = itens.filter((it) => it.tipo === 'foto' && it.zoom > 1);
-    expect(recortes.length).toBeGreaterThan(0);
-    for (const it of recortes) {
-      expect(it.zoom).toBe(ZOOM_ALVO);
-      expect(it.oculto).toBe(false);
+    // Competitivo: toda rodada é foto com zoom de 3,5×; da rodada 10 em diante, com o mapa escondido.
+    expect(itens.every((it) => it.tipo === 'foto' && it.zoom === ZOOM_ALVO)).toBe(true);
+    dueloItens('s0', dia, null).forEach((it, i) => expect(it.oculto).toBe(i >= 9));
+    const comMapa = itens.find((it) => it.oculto)!;
+    expect(publicaDoItem(comMapa, 'sal')).toMatchObject({ foco: focoDoItem(comMapa, 'sal') });
+    expect(publicaDoItem(comMapa, 'sal')).toMatchObject({ mapa: '' });
+    for (const it of itens) {
       expect(it.det).toEqual({ fx: 0.9, fy: 0.1, x: 0.25, y: 0.75 });
       expect(localDoItem(it)).toMatchObject({ x: 0.25, y: 0.75 });
       const foco = focoDoItem(it, 'sal')!;
@@ -307,8 +309,6 @@ describe('detalhes no Duelo de Mapas', () => {
       expect(pub).not.toHaveProperty('det');
       expect(detDoItem(it)).toEqual({ det: [0.9, 0.1] });
     }
-    // Foto inteira e mapa escondido continuam valendo a câmera.
-    for (const it of itens.filter((x) => x.tipo === 'foto' && x.zoom === 1)) expect(it.det).toBeUndefined();
   });
 
   it('com publicação, o duelo só usa o que foi marcado antes dela (mesmo marcado hoje)', () => {

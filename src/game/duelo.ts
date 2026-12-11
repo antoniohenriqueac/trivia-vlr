@@ -35,7 +35,7 @@ export const TETO_SEQUENCIA = 3;
  */
 export const ZOOM_ALVO = 3.5;
 /** A partir desta rodada (0-based) as fotos vêm com o mapa escondido. */
-export const RODADA_MAPA_OCULTO = 5;
+export const RODADA_MAPA_OCULTO = 9;
 
 /** Multiplicador pela sequência: `vitorias` = rodadas seguidas que o jogador JÁ tinha vencido antes desta. */
 export const multSequencia = (vitorias: number) => Math.min(TETO_SEQUENCIA, 1 + PASSO_SEQUENCIA * Math.max(0, vitorias));
@@ -136,7 +136,7 @@ export type PalpiteDuelo = PalpiteRede;
 
 /**
  * Opção da sala de Duelo (só entre amigos; a fila do competitivo é sempre misturada):
- * só fotos inteiras, só detalhes (zoom 3,5×) ou só nomes de callout. Sem opção, tudo misturado.
+ * só fotos com zoom 3,5× (sem mapa escondido), só fotos inteiras ou só nomes de callout. Sem opção, igual ao competitivo.
  */
 export interface OpcoesDuelo {
   tipo: 'foto' | 'detalhe' | 'nome';
@@ -150,7 +150,7 @@ export function lerOpcoesDuelo(raw: unknown): OpcoesDuelo | null | 'erro' {
 }
 
 export const ESCOLHAS_DUELO: { tipo: 'misto' | OpcoesDuelo['tipo']; nome: string; desc: string }[] = [
-  { tipo: 'misto', nome: '🔀 Misturado', desc: 'fotos inteiras, com zoom e callouts, como no competitivo' },
+  { tipo: 'misto', nome: '🏆 Como no competitivo', desc: 'fotos com zoom 3,5×; da rodada 10 em diante, mapa escondido' },
   { tipo: 'detalhe', nome: '🔍 Só fotos com zoom 3,5×', desc: 'um pedaço ampliado da foto: onde fica o que aparece nele?' },
   { tipo: 'foto', nome: '📷 Só fotos inteiras', desc: 'a foto sem zoom: de onde ela foi tirada?' },
   { tipo: 'nome', nome: '🏷️ Só callouts', desc: 'onde fica o lugar com esse nome?' },

@@ -58,7 +58,7 @@ export function statusAmigo(f: Friend, now = Date.now()): string {
 }
 
 /** O que diferencia os dois jogos de mapa no menu de chamar. */
-const DICA_JOGO: Partial<Record<LiveMode, string>> = { mapas: 'pontos · você escolhe fotos ou callouts e o nível', duelo: 'vida e dano · misturado, só zoom 3,5×, só fotos inteiras ou só callouts' };
+const DICA_JOGO: Partial<Record<LiveMode, string>> = { mapas: 'pontos · você escolhe fotos ou callouts e o nível', duelo: 'vida e dano · como no competitivo, só zoom 3,5×, só fotos inteiras ou só callouts' };
 
 /** Mapas: fotos ou callouts, e o nível (um clique já cria a sala). */
 function escolhaMapasHtml(para: string): string {

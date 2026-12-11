@@ -54,7 +54,7 @@ describe('multiplicadores', () => {
 });
 
 describe('Duelo de Mapas', () => {
-  it('sorteia 15 itens, fotos e callouts, igual para a mesma semente e diferente para outra', () => {
+  it('sorteia os itens, só fotos, igual para a mesma semente e diferente para outra', () => {
     const g = novo();
     expect(g.itens).toHaveLength(MAX_RODADAS);
     expect(new Set(g.itens.map((i) => i.id)).size).toBe(MAX_RODADAS);
@@ -62,8 +62,8 @@ describe('Duelo de Mapas', () => {
     expect(novo('sala-2').itens.map((i) => i.id)).not.toEqual(g.itens.map((i) => i.id));
     const tipos = new Set<string>();
     for (let s = 0; s < 20; s++) for (const it of novo(`s${s}`).itens) tipos.add(temFoto(localDoItem(it)) ? (it.oculto ? 'oculto' : it.zoom > 1 ? 'detalhe' : 'foto') : 'nome');
-    // Sem detalhe publicado não há recorte: foto inteira, callout ou mapa escondido.
-    expect([...tipos].sort()).toEqual(['foto', 'nome', 'oculto']);
+    // Sem detalhe publicado não há recorte nem callout: foto inteira, com ou sem o mapa escondido.
+    expect([...tipos].sort()).toEqual(['foto', 'oculto']);
     // Mapa escondido só nas rodadas finais e só em foto.
     g.itens.forEach((it, i) => it.oculto && expect(i >= RODADA_MAPA_OCULTO && it.tipo === 'foto' && temFoto(localDoItem(it))).toBe(true));
     // O item é do tipo que diz ser (fotos e callouts dividem ids).
