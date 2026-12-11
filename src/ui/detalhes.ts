@@ -55,9 +55,9 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
   let mira: Ponto = { x: 0.5, y: 0.5 };
   let lugar: Ponto | null = null;
   let sugerido = false;
-  /** true = o lugar veio do botão "Sugerir lugar (beta)": só os botões de confirmar gravam (Enter e W não). */
-  let beta = false;
-  /** Área jogável de cada minimapa (canal alfa), para a sugestão beta não atravessar parede. */
+  /** A mira do detalhe aberto foi escolhida com um clique na foto (o S só salva assim, para não criar detalhe no centro por engano). */
+  let miraClicada = false;
+  /** Área jogável de cada minimapa (canal alfa), para a sugestão de lugar não atravessar parede. */
   const chaos = new Map<string, Promise<((x: number, y: number) => boolean) | undefined>>();
   let salvarDepois: number | undefined;
   /** Fotos mexidas nesta visita: continuam na lista mesmo com "só pendentes", para dar para voltar nelas. */
@@ -154,6 +154,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
     abrir(true);
     if (em) {
       mira = em;
+      miraClicada = true;
       desenharFoto();
     }
   }
@@ -170,14 +171,12 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       '[data-det-dica]',
       alvo === 'camera'
         ? 'Clique no mapa <b>onde a câmera estava</b>.'
-        : beta
-          ? 'Sugestão pelo cálculo da câmera: <b>nada foi salvo</b>. Se o ponto está certo, clique em um dos botões <b>Confirmar</b>; se não, clique no lugar certo no mapa.'
-          : sugerido
+        : sugerido
           ? 'O ponto amarelo é a <b>sugestão</b> (o callout da wiki). Se é ali que a mira aponta, aperte <kbd>Enter</kbd>. Se não, clique no lugar certo.'
           : lugar && editando
             ? 'Corrigindo este detalhe: clique na foto para mover a mira ou no mapa para mudar o lugar. <kbd>N</kbd> começa um detalhe novo.'
             : lugar
-              ? 'Detalhe salvo. <b>Clique em outro ponto da foto para marcar mais um</b>, clique no mapa para corrigir o lugar, ou <kbd>Enter</kbd> para a próxima foto.'
+              ? 'Detalhe salvo. <b>Clique em outro ponto da foto e aperte <kbd>S</kbd> para marcar mais um</b>, clique no mapa para corrigir o lugar, ou <kbd>D</kbd> para a próxima foto.'
               : f && oks(f).length
                 ? 'Detalhe novo: clique na foto no ponto que quer marcar e depois no mapa onde ele fica.'
                 : 'Clique no mapa <b>onde fica o que a mira está apontando</b>.',
@@ -210,7 +209,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       editando = false;
       alvo = 'detalhe';
     }
-    beta = false;
+    miraClicada = false;
     const d = f ? det(f) : undefined;
     if (d?.estado === 'ok') {
       mira = { x: d.fx!, y: d.fy! };
@@ -285,7 +284,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
             </div>
             <div class="det-acoes-linha det-acoes-nav">
               <button class="btn small" data-det-ant${i === 0 ? ' disabled' : ''}>← Anterior <kbd>A</kbd></button>
-              <button type="button" class="btn small det-acoes-sugerir" data-det-sugerir title="Calcula o lugar pela câmera e pelo ponto clicado na foto. Não salva nada. (S)">🧭 Sugerir lugar <kbd>S</kbd></button>
+              <button type="button" class="btn small det-acoes-sugerir" data-det-sugerir title="Calcula o lugar pela câmera e pelo ponto clicado na foto e já salva o detalhe. (S)">🧭 Sugerir lugar <kbd>S</kbd></button>
               <button class="btn small" data-det-pular>Próxima → <kbd>D</kbd></button>
             </div>
             <div class="det-acoes-linha det-acoes-tirar">
@@ -294,7 +293,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
               <button class="btn small" data-det-apagar hidden>Apagar este detalhe <kbd>Del</kbd></button>
             </div>
           </div>
-          <p class="fine muted"><b>Atalhos:</b> <kbd>W</kbd> salva e fica nesta foto para mais um detalhe · <kbd>S</kbd> sugere o lugar (não salva) · <kbd>A</kbd> foto anterior · <kbd>D</kbd> próxima foto.
+          <p class="fine muted"><b>Atalhos:</b> <kbd>W</kbd> salva e fica nesta foto para mais um detalhe · <kbd>S</kbd> sugere o lugar do ponto clicado na foto e já salva · <kbd>A</kbd> foto anterior · <kbd>D</kbd> próxima foto.
             O clique no mapa já salva na hora. <kbd>Enter</kbd> confirma e vai para a próxima · <kbd>N</kbd> detalhe novo · <kbd>Delete</kbd> apaga o detalhe aberto.
             No mapa: <kbd>+</kbd>/<kbd>−</kbd> ou roda do mouse dão zoom, e com zoom dá para arrastar.</p>
         </div>
@@ -322,7 +321,6 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
     else {
       lugar = p;
       sugerido = false;
-      beta = false;
     }
     atualizarTextos();
     clearTimeout(salvarDepois);
@@ -333,16 +331,6 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
     }, 350);
   }
 
-  function limparBeta() {
-    beta = false;
-    sugerido = false;
-    const f = visiveis[i];
-    const d = f ? det(f) : undefined;
-    // Volta ao que estava salvo neste detalhe (ou a nada).
-    lugar = d?.estado === 'ok' ? { x: d.x!, y: d.y! } : null;
-    mm?.setPalpite(lugar);
-    atualizarTextos();
-  }
   /** Área jogável do minimapa (pixels opacos). Se a imagem não puder ser lida, a sugestão sai sem o limite da parede. */
   function chaoDe(mapa: string) {
     let c = chaos.get(mapa);
@@ -369,7 +357,10 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
     }
     return c;
   }
-  /** Botão "Sugerir lugar (beta)": põe o ponto calculado no mapa. NÃO salva: quem grava são os botões de confirmar. */
+  /**
+   * Botão "Sugerir lugar" / tecla S: calcula o lugar pela câmera e pelo ponto clicado na foto e JÁ SALVA o detalhe.
+   * Fluxo rápido: clica na foto, S, clica em outro ponto, S… Se o ponto ficou errado, um clique no mapa corrige.
+   */
   async function sugerirBeta() {
     const f = visiveis[i];
     if (!f || alvo !== 'detalhe') {
@@ -380,9 +371,15 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       msg = 'Sem sugestão: esta foto ainda não tem a câmera marcada.';
       return atualizarTextos();
     }
+    // Detalhe já salvo e aberto (sem estar corrigindo): o S não mexe nele; falta escolher o ponto do próximo na foto.
+    if (!editando && (det(f)?.estado === 'ok' || !miraClicada)) {
+      msg = 'Clique primeiro na foto, no ponto do próximo detalhe, e aí aperte S.';
+      return atualizarTextos();
+    }
     const miraAgora = mira;
+    const slotAgora = slot;
     const chao = await chaoDe(f.mapa);
-    if (!alive || visiveis[i] !== f || mira !== miraAgora) return;
+    if (!alive || visiveis[i] !== f || mira !== miraAgora || slot !== slotAgora) return;
     const marcas = oks(f)
       .filter((d) => d.slot !== slot)
       .map((d) => ({ fx: d.fx!, fy: d.fy!, x: d.x!, y: d.y! }));
@@ -392,17 +389,13 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       msg = 'Sem sugestão ainda: marque o primeiro detalhe desta foto à mão. A sugestão usa os detalhes já marcados para saber para onde a câmera olha.';
       return atualizarTextos();
     }
-    // Um clique seu no mapa que ainda ia ser gravado é gravado agora, com o lugar que VOCÊ clicou; a sugestão fica só na tela.
-    if (salvarDepois !== undefined) {
-      clearTimeout(salvarDepois);
-      salvarDepois = undefined;
-      void salvarDetalhe(f);
-    }
+    clearTimeout(salvarDepois);
+    salvarDepois = undefined;
     lugar = s.p;
-    sugerido = true;
-    beta = true;
-    msg = `Sugestão (por ${marcas.length} detalhe${marcas.length === 1 ? '' : 's'} já marcado${marcas.length === 1 ? '' : 's'} nesta foto${chao ? '' : ', sem o limite das paredes'}): a direção costuma acertar, a distância nem sempre. Nada foi salvo.`;
+    sugerido = false;
     mm?.setPalpite(lugar);
+    void salvarDetalhe(f);
+    msg = `Detalhe ${numero(f, slot)} salvo pela sugestão${chao ? '' : ' (sem o limite das paredes)'}. Se o ponto ficou errado, clique no lugar certo no mapa.`;
     atualizarTextos();
   }
 
@@ -455,15 +448,9 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
     abrir();
   }
   /** Enter / "Confirmar e próxima": aceita a sugestão (se ainda for só sugestão), salva e segue. */
-  function confirmar(ficar = false, porBotao = false) {
+  function confirmar(ficar = false) {
     const f = visiveis[i];
     if (!f) return;
-    // Sugestão beta: só grava com um clique num botão de confirmar.
-    if (beta && !porBotao) {
-      msg = 'Sugestão: confirme clicando em um dos botões "Confirmar" (Enter e W não gravam sugestão).';
-      atualizarTextos();
-      return;
-    }
     if (alvo === 'detalhe') {
       if (!lugar && !oks(f).length) {
         msg = 'Clique no mapa primeiro: esta foto não tem sugestão de lugar.';
@@ -474,7 +461,6 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       salvarDepois = undefined;
       if (lugar) {
         sugerido = false;
-        beta = false;
         void salvarDetalhe(f);
       }
     } else flush();
@@ -518,17 +504,16 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       // Com o detalhe aberto já salvo (e sem estar corrigindo), o clique começa OUTRO detalhe ali.
       if (f && alvo === 'detalhe' && det(f)?.estado === 'ok' && !editando) return novoDetalhe(p);
       mira = p;
+      miraClicada = true;
       desenharFoto();
-      // A sugestão beta valia para a mira antiga.
-      if (beta) limparBeta();
     });
     on<HTMLInputElement>('[data-det-camera]', 'change', (el) => {
       flush();
       alvo = el.checked ? 'camera' : 'detalhe';
       render();
     });
-    on('[data-det-ok]', 'click', () => confirmar(false, true));
-    on('[data-det-ficar]', 'click', () => confirmar(true, true));
+    on('[data-det-ok]', 'click', () => confirmar(false));
+    on('[data-det-ficar]', 'click', () => confirmar(true));
     on('[data-det-sugerir]', 'click', () => void sugerirBeta());
     on('[data-det-ant]', 'click', () => ir(i - 1));
     on('[data-det-pular]', 'click', () => ir(i + 1));
