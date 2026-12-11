@@ -62,22 +62,18 @@ describe('Duelo de Mapas', () => {
     expect(novo('sala-2').itens.map((i) => i.id)).not.toEqual(g.itens.map((i) => i.id));
     const tipos = new Set<string>();
     for (let s = 0; s < 20; s++) for (const it of novo(`s${s}`).itens) tipos.add(temFoto(localDoItem(it)) ? (it.oculto ? 'oculto' : it.zoom > 1 ? 'detalhe' : 'foto') : 'nome');
-    expect([...tipos].sort()).toEqual(['detalhe', 'foto', 'nome', 'oculto']);
+    // Sem detalhe publicado não há recorte: foto inteira, callout ou mapa escondido.
+    expect([...tipos].sort()).toEqual(['foto', 'nome', 'oculto']);
     // Mapa escondido só nas rodadas finais e só em foto.
     g.itens.forEach((it, i) => it.oculto && expect(i >= RODADA_MAPA_OCULTO && it.tipo === 'foto' && temFoto(localDoItem(it))).toBe(true));
     // O item é do tipo que diz ser (fotos e callouts dividem ids).
     g.itens.forEach((it) => expect(temFoto(localDoItem(it))).toBe(it.tipo === 'foto'));
   });
 
-  it('a sala pode pedir só fotos ou só callouts; sem opção, misturado', () => {
+  it('a sala entre amigos sorteia igual ao competitivo: opções antigas são ignoradas', () => {
     const com = (opts: unknown) => dueloRules.create({ seed: 'sala-1', startsAt: T0, seats: 2, cal: null, opts }).itens;
-    const fotos = com({ tipo: 'foto' });
-    const nomes = com({ tipo: 'nome' });
-    expect(fotos).toHaveLength(MAX_RODADAS);
-    expect(nomes).toHaveLength(MAX_RODADAS);
-    expect(fotos.every((i) => i.tipo === 'foto')).toBe(true);
-    expect(nomes.every((i) => i.tipo === 'nome' && !i.oculto)).toBe(true);
-    expect(com(undefined)).toEqual(novo().itens);
+    expect(com({ tipo: 'foto' })).toEqual(novo().itens);
+    expect(com({ tipo: 'nome' })).toEqual(novo().itens);
   });
 
   it('respeita `evitar` no sorteio', () => {

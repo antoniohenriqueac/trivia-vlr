@@ -7,10 +7,8 @@ import {
   RODADA_MAPA_OCULTO,
   VIDA_INICIAL,
   ZOOM_ALVO,
-  ZOOM_DETALHE,
   baseDuelo,
   danoDuelo,
-  lerOpcoesDuelo,
   vencedorDuelo,
   multDuelo,
   type DueloRodada,
@@ -113,18 +111,17 @@ export function publicaDoItem(it: DueloItem, sal: string) {
 export const detDoItem = (it: Pick<DueloItem, 'det'>): { det?: [number, number] } => (it.det ? { det: [it.det.fx, it.det.fy] } : {});
 
 /**
- * Sorteio da partida: fotos e callouts misturados (ou só um dos dois, se a sala pediu), mapas diferentes enquanto houver, fora das
+ * Sorteio da partida: fotos e callouts misturados (igual na sala entre amigos e na fila), mapas diferentes enquanto houver, fora das
  * diárias de mapas e de `evitar` (chaves de `chaveItem`: o que os dois viram em partidas recentes).
  * O mesmo lugar não aparece duas vezes (como foto e como callout) na mesma partida.
  */
-export function dueloItens(seed: string, now: number, cal: Parameters<typeof fotosDasDiarias>[1], evitar: string[] = [], horizonDays = 1, so?: 'foto' | 'nome'): DueloItem[] {
+export function dueloItens(seed: string, now: number, cal: Parameters<typeof fotosDasDiarias>[1], evitar: string[] = [], horizonDays = 1): DueloItem[] {
   const fora = [...fotosDasDiarias(todayBRT(new Date(now)), cal, horizonDays).map((id) => `f:${id}`), ...evitar];
   const rand = prng(hashString(`duelo|${seed}`));
   // Valem os detalhes que o dono publicou (sem publicação conhecida: os marcados antes de o dia começar).
   const detalhes = detalhesAte(corteDetalhes(inicioDoDiaBRT(todayBRT(new Date(now)))));
   // O sorteio trabalha com ids únicos ("f:"/"c:"); o id de verdade volta no item.
-  // `so`: a sala pediu só fotos ou só callouts.
-  const pool: Local[] = [...(so === 'nome' ? [] : dadosMapas.fotos.map((l) => ({ ...l, id: `f:${l.id}` }))), ...(so === 'foto' ? [] : dadosMapas.callouts.map((l) => ({ ...l, id: `c:${l.id}` })))];
+  const pool: Local[] = [...dadosMapas.fotos.map((l) => ({ ...l, id: `f:${l.id}` })), ...dadosMapas.callouts.map((l) => ({ ...l, id: `c:${l.id}` }))];
   const vistos = new Set<string>();
   const locais = rodadasAleatorias(pool, MAX_RODADAS * 2, fora, rand)
     .filter((l) => {
@@ -140,12 +137,12 @@ export function dueloItens(seed: string, now: number, cal: Parameters<typeof fot
     const oculto = i >= RODADA_MAPA_OCULTO;
     // Metade das fotos vem como detalhe (recorte); com o mapa escondido, sempre a foto inteira.
     const detalhe = rand() < 0.5;
-    if (oculto || !detalhe) return { id, tipo: 'foto', zoom: 1, oculto };
-    // Foto com detalhe marcado: recorte de 3,5× em volta dele, e vale o lugar do DETALHE.
-    // Sem detalhe marcado ainda: o recorte sorteado de antes, valendo a câmera.
+    // Recorte só existe de 3,5×, em volta de um detalhe publicado, e aí vale o lugar do DETALHE.
+    // Foto sem detalhe publicado vem inteira, valendo a câmera.
     const ds = detalhes.get(id);
     const sorteio = rand();
-    return ds?.length ? { id, tipo: 'foto', zoom: ZOOM_ALVO, oculto, det: ds[Math.floor(sorteio * ds.length) % ds.length] } : { id, tipo: 'foto', zoom: ZOOM_DETALHE, oculto };
+    if (oculto || !detalhe || !ds?.length) return { id, tipo: 'foto', zoom: 1, oculto };
+    return { id, tipo: 'foto', zoom: ZOOM_ALVO, oculto, det: ds[Math.floor(sorteio * ds.length) % ds.length] };
   });
 }
 
@@ -182,11 +179,10 @@ export const dueloRules: LiveRules<DueloGame> = {
   mode: 'duelo',
   maxMs: MAX_RODADAS * (RODADA_DUELO_MS + LATE_GRACE_MS + REVELA_DUELO_MS) + 10_000,
 
-  create({ seed, startsAt, seats, cal, pickAt, horizonDays, evitar, opts }) {
-    const o = lerOpcoesDuelo(opts);
+  create({ seed, startsAt, seats, cal, pickAt, horizonDays, evitar }) {
     return {
       sal: hashString(`duelo-sal|${seed}`).toString(36),
-      itens: dueloItens(seed, pickAt ?? startsAt, cal, evitar, horizonDays, o && o !== 'erro' ? o.tipo : undefined),
+      itens: dueloItens(seed, pickAt ?? startsAt, cal, evitar, horizonDays),
       startsAt,
       round: 0,
       roundStart: startsAt,

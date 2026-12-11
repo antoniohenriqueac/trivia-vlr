@@ -108,7 +108,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       <b>${total}</b> marcado${total === 1 ? '' : 's'} ao todo ·
       Fotos do jogo: <b>${ok(jogo)}</b> de ${jogo.length} com detalhe · Fotos novas: <b>${ok(novas)}</b> de ${novas.length} com detalhe,
       ${novas.filter(descartada).length} descartadas${jogo.some(descartada) ? ` · Fotos do jogo descartadas: <b>${jogo.filter(descartada).length}</b>` : ''}.
-      <b>Em todo modo com zoom de 3,5×, a foto com detalhe publicado vira recorte em volta dele, valendo o lugar do detalhe. O que você marca só vai para os jogadores quando você clica em Publicar.</b> No Duelo (competitivo e Duo) e no 1x1 ao vivo vale nas partidas seguintes; na diária, no modo livre e no chat, a partir do dia seguinte; no semanal, da semana seguinte. Foto nova com câmera marcada entra no jogo no dia seguinte, valendo a câmera.`;
+      <b>Em todo modo com zoom de 3,5×, a foto com detalhe publicado vira recorte em volta dele, valendo o lugar do detalhe. O que você marca só vai para os jogadores quando você clica em Publicar.</b> Vale na hora: na diária e no semanal já em andamento, e nas próximas partidas do Duelo, do 1x1 ao vivo, do modo livre e do chat. Foto nova com câmera marcada entra no jogo no dia seguinte, valendo a câmera.`;
   };
 
   /** Recorte que o jogador veria (zoom do Difícil), centrado na mira e preso dentro da foto. */
@@ -426,7 +426,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
   async function publicar() {
     const n = nPublicar();
     if (!n) return;
-    if (!(await confirmarCaixa(`Publicar os detalhes de ${n} foto${n === 1 ? '' : 's'}? Eles passam a valer para os jogadores: em poucos minutos no Duelo e no 1x1 ao vivo, e a partir de amanhã na diária e no modo livre.`, { ok: 'Publicar' }))) return;
+    if (!(await confirmarCaixa(`Publicar os detalhes de ${n} foto${n === 1 ? '' : 's'}? Eles passam a valer para os jogadores na hora, inclusive na diária e no semanal de hoje.`, { ok: 'Publicar' }))) return;
     // Um clique no mapa que ainda ia ser gravado entra na publicação.
     flush();
     await new Promise((r) => setTimeout(r, 400));
