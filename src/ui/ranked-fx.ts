@@ -25,14 +25,27 @@ const TROCA_MS = 900;
  * estava antes da partida e mostra o jogador indo para o lugar novo, com os pontos contando.
  * Devolve a função que cancela a animação (a tela foi trocada).
  */
+/**
+ * As barrinhas das partidas de colocação: cada partida jogada na cor do resultado
+ * (verde vitória, vermelho derrota, cinza empate).
+ */
+export function pipsColocacaoHtml(m: RankedMe): string {
+  const jogadas = m.form.slice(-m.placement.played);
+  const nome = { win: 'vitória', loss: 'derrota', draw: 'empate' } as const;
+  const pips = Array.from({ length: m.placement.total }, (_, i) => {
+    const r = i < m.placement.played ? jogadas[i - (m.placement.played - jogadas.length)] : undefined;
+    return `<i class="rk-pip${i < m.placement.played ? ` rk-pip-ok${r ? ` rk-pip-${r}` : ''}` : ''}"${r ? ` title="Partida ${i + 1}: ${nome[r]}"` : ''}></i>`;
+  }).join('');
+  return `<p class="rk-pips" aria-hidden="true">${pips}</p>`;
+}
+
 export function montarSubida(el: HTMLElement, m: RankedMe, animar: boolean): () => void {
   const lm = m.lastMatch;
   if (m.league === null) {
     const falta = m.placement.total - m.placement.played;
-    const pips = Array.from({ length: m.placement.total }, (_, i) => `<i class="rk-pip${i < m.placement.played ? ' rk-pip-ok' : ''}"></i>`).join('');
     el.innerHTML = `<div class="rkf rkf-colocacao">
         <p class="rkf-tit">${emblemaHtml(null)} Partidas de colocação <span>${m.placement.played} de ${m.placement.total}</span></p>
-        <p class="rk-pips" aria-hidden="true">${pips}</p>
+        ${pipsColocacaoHtml(m)}
         <p class="muted">${falta > 0 ? `Faltam ${falta} para descobrir a sua liga.` : 'Colocação concluída!'}</p>
       </div>`;
     return () => {};

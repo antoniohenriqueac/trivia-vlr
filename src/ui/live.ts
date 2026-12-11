@@ -317,6 +317,9 @@ export function mountLiveCreate(main: HTMLElement, mode: string, kind: RoomKind 
   };
 }
 
+/** Quanto tempo o golpe final do Duelo fica na tela antes do resultado. */
+const GOLPE_FINAL_MS = 7000;
+
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // ------------------------------------------------------------------ sala
@@ -355,6 +358,15 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
   let mpMapa: string | null = null;
   let jdFb = '';
   let confirmForfeit = false;
+  // Duelo: quando a vida de alguém zera, a última rodada (o golpe final) fica na tela antes do resultado.
+  let golpeFinalAte = 0;
+  let golpeFinalTimer: ReturnType<typeof setTimeout> | undefined;
+  const noGolpeFinal = () => !!v && v.phase === 'finished' && v.mode === 'duelo' && !!v.game && Date.now() < golpeFinalAte;
+  const verResultado = () => {
+    golpeFinalAte = 0;
+    clearTimeout(golpeFinalTimer);
+    draw(true);
+  };
   /** Duelo de Mapas: a tela mora em ./duelo (criada depois de `mainEl`). */
   let duelo: ReturnType<typeof criarDuelo>;
   let lastSync = 0;
@@ -482,6 +494,13 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
   }
 
   function onState(next: RoomView) {
+    // Partida de Duelo que acabou diante do jogador com a vida de alguém zerada: mostra o golpe final.
+    const g = next.mode === 'duelo' ? (next.game as DueloView | undefined) : undefined;
+    if (v?.phase === 'playing' && next.phase === 'finished' && g?.rodadas.length && (g.vida.me <= 0 || g.vida.opp <= 0) && next.result?.reason === 'vida') {
+      golpeFinalAte = Date.now() + GOLPE_FINAL_MS;
+      clearTimeout(golpeFinalTimer);
+      golpeFinalTimer = setTimeout(verResultado, GOLPE_FINAL_MS);
+    }
     v = next;
     // Para os amigos: "em partida" só com a partida ao vivo rolando (não na espera nem no resultado).
     // No Duelo de Mapas vai também a sala, para o botão de assistir.
@@ -587,7 +606,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     const s = v!;
     const base = `${s.phase}|${s.matchNo}|${s.players.length}${s.link ? `|${s.link.me.status}|${s.link.opp?.status}` : ''}`;
     if (s.phase === 'waiting') return `${base}|${s.players.map((p) => `${p.ready}${p.connected}`).join()}`;
-    if (s.phase === 'finished') return `${base}|${s.rematch.join()}|${s.players.map((p) => p.connected).join()}`;
+    if (s.phase === 'finished') return `${base}|${noGolpeFinal()}|${s.rematch.join()}|${s.players.map((p) => p.connected).join()}`;
     if (s.phase !== 'playing' || !s.game) return base;
     if (s.mode === 'trivia') {
       const g = s.game as TriviaView;
@@ -755,7 +774,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       case 'playing':
         return `${s.mode === 'trivia' ? triviaHtml() : s.mode === 'jogador' ? jogadorHtml() : s.mode === 'mapas' ? mapasLiveHtml() : s.mode === 'duelo' ? duelo.html(s.game as DueloView) : top5Html()}${forfeitHtml()}`;
       case 'finished':
-        return finishedHtml();
+        return noGolpeFinal() ? duelo.html(s.game as DueloView) : finishedHtml();
     }
   }
 
@@ -1313,6 +1332,18 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
 
   // ---------------------------------------------------------- resultado
 
+  /** Duelo decidido por vida zerada: diz quem zerou quem, em qual rodada e com quanto de dano. */
+  function motivoDuelo(): string | null {
+    const s = v!;
+    const g = s.mode === 'duelo' ? (s.game as DueloView | undefined) : undefined;
+    const r = g?.rodadas[g.rodadas.length - 1];
+    if (!g || !r || s.result?.reason !== 'vida' || !r.alvo || (g.vida.me > 0 && g.vida.opp > 0)) return null;
+    const n = g.rodadas.length;
+    return r.alvo === 'opp'
+      ? `Você zerou a vida de ${oppName()} na rodada ${n}, com um golpe de ${formatPoints(r.dano)}.`
+      : `${oppName()} zerou a sua vida na rodada ${n}, com um golpe de ${formatPoints(r.dano)}.`;
+  }
+
   function finishedHtml(): string {
     const s = v!;
     const res = s.result!;
@@ -1352,7 +1383,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     return `<div class="live-result">
       <h1 class="lv-fim lv-fim-${tom}">${headline}</h1>
       ${confrontoHtml()}
-      <p class="lv-motivo">${esc(reasonText(res.reason, s.mode, winnerName, loserName))}</p>
+      <p class="lv-motivo">${esc(motivoDuelo() ?? reasonText(res.reason, s.mode, winnerName, loserName))}</p>
       ${s.ranked ? '<div data-rk-fim></div>' : ''}
       <div class="live-rematch">${rematch}</div>
       <div class="lv-acoes" data-share-box>
@@ -1501,6 +1532,10 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       confirmForfeit = false;
       send({ t: 'forfeit' });
     });
+    if (noGolpeFinal()) {
+      duelo.wire(s.game as DueloView);
+      mainEl.querySelector('[data-du-resultado]')?.addEventListener('click', verResultado);
+    }
     if (s.phase === 'playing' && s.game) {
       if (s.mode === 'trivia') wireTrivia();
       else if (s.mode === 'jogador') wireJogador();
@@ -1626,6 +1661,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     window.clearInterval(timer);
     pararSubida();
     duelo.destroy();
+    clearTimeout(golpeFinalTimer);
     largada.destroy();
     conn?.close();
     setEstadoPresenca('online');

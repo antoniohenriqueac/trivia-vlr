@@ -33,7 +33,7 @@ import { buscaJogadorHtml, wireBuscaJogador } from './busca-jogador';
 import { esc } from './html';
 import { withAccount } from './live';
 import { confirmar } from './confirmar';
-import { mostrarVirada } from './ranked-fx';
+import { mostrarVirada, pipsColocacaoHtml } from './ranked-fx';
 import { graficoRating } from './ranked-perfil';
 import { bordasHtml, proximaBordaHtml } from './ranked-bordas';
 import { setEstadoPresenca } from './amigos-barra';
@@ -173,12 +173,11 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   function perfilHtml(m: RankedMe, nick: string): string {
     if (m.league === null) {
       const falta = m.placement.total - m.placement.played;
-      const pips = Array.from({ length: m.placement.total }, (_, i) => `<i class="rk-pip${i < m.placement.played ? ' rk-pip-ok' : ''}"></i>`).join('');
       return `<div class="rk-perfil rk-colocacao">
           ${retratoHtml(m, nick)}
           <p class="rk-perfil-nick"><a href="${hrefPerfil(nick)}">${esc(nick)}</a></p>
           <p class="rk-perfil-liga">Colocação <small>${m.placement.played} de ${m.placement.total}</small></p>
-          <p class="rk-pips" aria-hidden="true">${pips}</p>
+          ${pipsColocacaoHtml(m)}
           <p class="rk-perfil-sub">${falta === 1 ? 'Falta 1 partida' : `Faltam ${falta} partidas`} para descobrir a sua liga.</p>
           ${proximaBordaHtml(m, nick)}
         </div>`;
