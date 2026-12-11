@@ -226,11 +226,20 @@ function resumeHref(mode: string, key: string): string {
 
 // ---------------------------------------------------------------- Partidas
 
+/**
+ * Onde a partida da Trivia é desenhada: abaixo de um link de volta para a tela inicial dela
+ * (não há mais barra do jogo no topo; sem isso, o caminho seria Jogos → Trivia).
+ */
+function palcoTrivia(): HTMLElement {
+  main.innerHTML = `<p class="voltar-jogo"><a class="btn small" href="#/trivia">← Início da Trivia</a></p><div data-palco></div>`;
+  return main.querySelector<HTMLElement>('[data-palco]')!;
+}
+
 function startDaily() {
   const t = today();
   if (store.dailies[t]) return viewResult(store.dailies[t]);
   setTitle(`Diária #${dailyNumber(t)}`);
-  cleanup = mountGame(main, store, {
+  cleanup = mountGame(palcoTrivia(), store, {
     mode: 'diaria',
     key: t,
     title: `Diária #${dailyNumber(t)}`,
@@ -247,7 +256,7 @@ function startArchive(key: string) {
   const played = store.archive[key] ?? store.dailies[key];
   if (played) return viewResult(played);
   setTitle(`Arquivo #${dailyNumber(key)}`);
-  cleanup = mountGame(main, store, {
+  cleanup = mountGame(palcoTrivia(), store, {
     mode: 'arquivo',
     key,
     title: `Diária #${dailyNumber(key)} (arquivo)`,
@@ -265,7 +274,7 @@ function startExtra(mode: 'ilimitado' | 'categoria', cat: CategoryInfo | null) {
   const ip = store.inProgress;
   const resuming = ip?.mode === mode && (mode === 'ilimitado' || ip.key === cat?.id);
   const mount = (key: string, ids: string[]) => {
-    cleanup = mountGame(main, store, {
+    cleanup = mountGame(palcoTrivia(), store, {
       mode,
       key,
       title: cat ? `${cat.emoji} ${cat.name}` : 'Modo ilimitado',
@@ -393,7 +402,7 @@ function viewResult(rec: GameRecord) {
       ${ranked ? '<div data-rk-panel></div>' : ''}
       ${liveInviteBox('trivia')}
       ${challengeBox(onlineEnabled() ? 'Ou desafie com estas mesmas perguntas' : undefined)}
-      <div class="hero-actions">${again}<a class="btn" href="#/arquivo">Arquivo</a><a class="btn" href="#/estatisticas">Estatísticas</a></div>
+      <div class="hero-actions">${again}<a class="btn" href="#/arquivo">Arquivo</a><a class="btn" href="#/estatisticas">Estatísticas</a><a class="btn" href="#/trivia">Início da Trivia</a></div>
     </section>
     <section class="card">
       <h2>Suas respostas</h2>
