@@ -3122,3 +3122,15 @@ body.overlay .fogo-pop { display: none !important; }
 /* Competitivo, aba Ranking: o botão do ranking completo fica no topo, à direita do título. */
 .rk-aba-topo.rk-ligas-topo { margin: 0 0 12px; }
 .rk-aba-sub { margin: -4px 0 10px; font-size: 0.86rem; }
+
+/* Foto com borda no botão da conta (topo, telas estreitas): a moldura é maior que a pílula, então a
+   pílula some e sobra só a foto, centrada e alinhada com o resto do topo. */
+@media (max-width: 999px) {
+  .me-chip:has(.av-com-borda) { min-height: 40px; padding: 0 8px; gap: 12px; background: none; border-color: transparent; }
+  .me-chip:has(.av-com-borda):hover, .me-chip:has(.av-com-borda)[aria-current] { background: none; border-color: transparent; }
+  .me-chip:has(.av-com-borda) .me-chip-ret { margin: 0; }
+}
+@media (max-width: 560px) {
+  .me-chip:has(.av-com-borda) { width: 44px; padding: 0; justify-content: center; }
+  .me-chip:has(.av-com-borda)::after { display: none; }
+}
