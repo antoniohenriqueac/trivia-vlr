@@ -147,9 +147,25 @@ export function mountLiveLobby(main: HTMLElement): () => void {
     </div></div>`,
   ).join('');
   main.innerHTML = `<section class="card live-lobby">
-    <p class="eyebrow">1x1</p>
-    <h1>⚔️ Desafie alguém no 1x1</h1>
-    <p class="lead">O mesmo desafio para os dois, conferido pelo servidor. Escolha o jogo e como jogar:</p>
+    <div class="live-topo">
+      <div class="live-topo-txt">
+        <p class="eyebrow">1x1</p>
+        <h1>⚔️ Desafie alguém no 1x1</h1>
+        <p class="lead">O mesmo desafio para os dois, conferido pelo servidor. Escolha o jogo e como jogar:</p>
+      </div>
+      <details class="live-entrar">
+        <summary class="btn small">🔑 Tenho um código</summary>
+        <div class="live-entrar-cx">
+        <label class="live-code-rot" for="live-code">Código da sala que te mandaram</label>
+        <form class="guess live-code-form" autocomplete="off">
+          <input id="live-code" type="text" placeholder="Ex.: K7M2QX" maxlength="8" autocapitalize="characters"
+            autocomplete="off" spellcheck="false" enterkeyhint="go" />
+          <button class="btn primary" type="submit">Entrar</button>
+        </form>
+        <p class="feedback" role="status" data-fb></p>
+        </div>
+      </details>
+    </div>
     <ul class="live-kinds">
       <li><b>⚔️ Ao vivo</b> — vocês entram na mesma sala, largam juntos e veem o progresso um do outro na hora.</li>
       <li><b>⏳ Por link</b> — mande o link e <b>cada um joga quando puder</b> (até ${LINK_DAYS} dias). O resultado aparece
@@ -157,19 +173,16 @@ export function mountLiveLobby(main: HTMLElement): () => void {
     </ul>
     <nav class="modes live-modes" aria-label="Escolha o jogo do 1x1">${cards}</nav>
     <div data-mine></div>
-    <form class="guess live-code-form" autocomplete="off">
-      <label class="live-code-rot" for="live-code">Tem um código de sala?</label>
-      <input id="live-code" type="text" placeholder="Ex.: K7M2QX" maxlength="8" autocapitalize="characters"
-        autocomplete="off" spellcheck="false" enterkeyhint="go" />
-      <button class="btn" type="submit">Entrar</button>
-    </form>
-    <p class="feedback" role="status" data-fb></p>
     <p class="fine">${acc ? `Você joga como <b>${esc(acc.nickname)}</b>. ` : 'Precisa só de um apelido (sem cadastro nem e-mail). '}
       Ao vivo, ficar mais de 45 s fora (2 min no Duelo de Mapas) ou desistir conta como derrota. As partidas dos dois tipos entram no
       <a href="#/ranking/1x1">ranking do 1x1</a> (vitórias e taxa de vitória), separado do ranking das diárias.</p>
     <p class="fine stream-entry">🎥 Faz live? Experimente o <a href="#/stream">modo streamer</a>: você joga a Trivia e o chat vota nas respostas.</p>
   </section>`;
   const form = main.querySelector<HTMLFormElement>('.live-code-form')!;
+  // Abriu a caixinha do código: o cursor já vai para o campo.
+  main.querySelector<HTMLDetailsElement>('.live-entrar')!.addEventListener('toggle', (e) => {
+    if ((e.currentTarget as HTMLDetailsElement).open) main.querySelector<HTMLInputElement>('#live-code')?.focus();
+  });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const code = normalizeCode(form.querySelector('input')!.value);
