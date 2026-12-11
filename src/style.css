@@ -2663,11 +2663,38 @@ p.rk-eu > b { color: var(--text); font: 700 1rem var(--display); }
 .rk-info > p { margin: 8px 0 0; }
 
 /* Conta em abas: Perfil | Login e segurança | Trocar de conta | Admin. */
-.conta-abas { margin: 18px 0 4px; }
-.conta-abas .rk-seg-op { background: none; border-top: 0; border-left: 0; border-right: 0; cursor: pointer; font-family: inherit; }
+.conta-abas { margin: 18px 0 6px; }
+.conta-abas-lista { display: flex; flex-wrap: wrap; gap: 8px; }
+.conta-aba { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 16px 8px 12px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--muted); font: 700 0.98rem var(--display); cursor: pointer; }
+.conta-aba span { filter: grayscale(0.7); opacity: 0.8; }
+.conta-aba:hover { background: var(--surface-2); color: var(--text); }
+.conta-aba[aria-current] { border-color: var(--accent); background: rgba(255, 77, 94, 0.12); color: var(--text); box-shadow: inset 0 -3px 0 var(--accent); }
+.conta-aba[aria-current] span { filter: none; opacity: 1; }
+.conta-aba:focus-visible, .conta-chip:focus-visible, .conta-lapis:focus-visible, .conta-op:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+/* Foto da conta: lápis colado nela (mini modal de trocar) e atalhos pequenos embaixo do apelido. */
+.conta-topo { position: relative; justify-content: flex-start; }
+.conta-foto-cx { position: relative; flex: none; line-height: 0; }
+.conta-lapis { position: absolute; right: -4px; bottom: -4px; z-index: 2; width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 2px solid var(--bg, #0d1016); background: var(--accent); color: #fff; cursor: pointer; }
+.conta-lapis:hover, .conta-lapis[aria-expanded="true"] { filter: brightness(1.15); }
+.conta-lapis svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.conta-quem { flex: 1 1 220px; min-width: 0; display: grid; gap: 6px; }
+.conta-foto-linha .conta-foto-acoes { margin: 0 !important; gap: 6px; }
+.conta-chip { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.conta-chip:hover, .conta-chip[aria-expanded="true"] { border-color: var(--line-strong); background: var(--surface-2); color: var(--text); }
+.conta-chip:disabled, .conta-op:disabled { opacity: 0.5; cursor: default; }
+.conta-foto-menu { position: absolute; left: 0; top: calc(100% + 8px); z-index: 20; width: min(300px, 100%); padding: 10px; border: 1px solid var(--line-strong); border-radius: 14px; background: #141925; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6); display: grid; gap: 2px; }
+.conta-foto-menu[hidden] { display: none; }
+.conta-foto-menu-tit { margin: 0; padding: 2px 6px; font: 700 0.95rem var(--display); }
+.conta-foto-menu .fine { margin: 0 0 6px; padding: 0 6px; }
+.conta-op { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 7px 8px; border: 0; border-radius: 9px; background: none; color: var(--text); font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer; }
+.conta-op:hover { background: var(--surface-2); }
+.conta-op > :first-child { flex: none; width: 20px; height: 20px; display: grid; place-items: center; }
+.conta-foto-linha .conta-bordas { margin-top: 8px; }
+.conta-nick { flex: 0 1 auto; min-width: 0; margin-left: auto; }
+.conta-nick:has(#rk-rename:not([hidden])) { flex: 1 1 100%; align-items: flex-start; }
 .conta-painel[hidden] { display: none; }
 .conta-painel > .conta-bloco:first-child { margin-top: 4px; border-top: 0; }
-@media (max-width: 560px) { .conta-abas .rk-seg { gap: 16px; } }
+@media (max-width: 560px) { .conta-aba { flex: 1 1 calc(50% - 4px); justify-content: center; padding: 8px 10px; } }
 
 /* 1x1: os cards num grid de 6 colunas (cada card ocupa 2). A última linha incompleta estica para fechar a largura:
    [1][2][3] / [ 4 ][ 5 ] em vez de deixar um buraco à direita. */
@@ -2834,7 +2861,11 @@ p.rk-eu > b { color: var(--text); font: 700 1rem var(--display); }
 .papo-topo { display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 14px; border-bottom: 1px solid var(--line); }
 .papo-topo b { font: 700 0.98rem var(--display); }
 .papo-topo small { font-size: 0.74rem; color: var(--faint); }
-.papo-topo .ab-x { margin-left: auto; }
+.papo-topo-btns { margin-left: auto; display: flex; align-items: center; gap: 2px; }
+.papo-letra { width: auto; min-width: 30px; padding: 0 5px; font: 700 0.8rem var(--display); }
+.papo-letra[data-papo-letra="1"] { font-size: 0.98rem; }
+.papo-letra:disabled { opacity: 0.3; cursor: default; background: none; color: var(--muted); }
+.papo-topo-btns [data-papo-fechar] { margin-left: 4px; }
 .papo-lista { flex: 1; min-height: 0; list-style: none; margin: 0; padding: 8px 6px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 2px; }
 .papo-vazio { margin: auto; padding: 20px; text-align: center; font-size: 0.86rem; color: var(--muted); }
 .papo-msg { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; padding: 5px 6px; border-radius: 10px; }
@@ -2849,12 +2880,26 @@ p.rk-eu > b { color: var(--text); font: 700 1rem var(--display); }
 .papo-selo { flex: none; padding: 1px 6px; border-radius: 99px; background: rgba(255, 204, 77, 0.16); color: #ffcc4d; font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
 .papo-liga { flex: none; width: 18px; height: 18px; }
 .papo-quem time { flex: none; font-size: 0.68rem; color: var(--faint); }
-.papo-mais { flex: none; margin-left: auto; width: 26px; height: 22px; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; color: var(--faint); font-size: 1rem; line-height: 1; cursor: pointer; }
-.papo-mais:hover, .papo-mais[aria-expanded="true"] { background: var(--surface-2); color: var(--text); }
-.papo-texto { margin: 2px 0 0; font-size: 0.9rem; line-height: 1.35; overflow-wrap: anywhere; white-space: pre-wrap; }
-.papo-acoes { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-.papo-acoes .btn { min-height: 28px; padding: 3px 9px; font-size: 0.74rem; }
-.papo-mudo { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 0.74rem; color: var(--muted); }
+.papo-btns { flex: none; margin-left: auto; display: flex; gap: 2px; opacity: 0.45; transition: opacity 0.12s; }
+.papo-msg:hover .papo-btns, .papo-msg:focus-within .papo-btns, .papo-btns:has([aria-expanded="true"]) { opacity: 1; }
+.papo-mais { flex: none; width: 26px; height: 24px; display: grid; place-items: center; border: 1px solid transparent; border-radius: 7px; background: none; color: var(--muted); font-size: 0.95rem; line-height: 1; cursor: pointer; }
+.papo-mais:hover, .papo-mais[aria-expanded="true"] { background: var(--surface-2); border-color: var(--line); color: var(--text); }
+.papo-mais:focus-visible, .papo-op:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 1px; }
+.papo-quem { font-size: calc(var(--papo-fs, 0.9rem) * 0.89); }
+.papo-texto { margin: 2px 0 0; font-size: var(--papo-fs, 0.9rem); line-height: 1.35; overflow-wrap: anywhere; white-space: pre-wrap; }
+.papo-arroba { padding: 0 4px; border-radius: 5px; background: rgba(120, 170, 255, 0.16); color: #9cc0ff; font-weight: 700; }
+.papo-para-mim { background: rgba(255, 204, 77, 0.1); box-shadow: inset 3px 0 0 #ffcc4d; }
+.papo-para-mim .papo-arroba { background: rgba(255, 204, 77, 0.2); color: #ffcc4d; }
+.papo-menu { position: absolute; right: 8px; z-index: 3; width: min(230px, calc(100% - 16px)); padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: #141925; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55); display: grid; gap: 1px; }
+.papo-menu[hidden] { display: none; }
+.papo-menu-tit { margin: 0; padding: 4px 8px 6px; font-size: 0.7rem; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.papo-menu-tit b { color: var(--muted); }
+.papo-menu hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--line); }
+.papo-op { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 34px; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 0.86rem; text-align: left; text-decoration: none; cursor: pointer; }
+.papo-op span { flex: none; width: 18px; text-align: center; }
+.papo-op:hover { background: var(--surface-2); }
+.papo-op-perigo { color: #ff8d8d; }
+.papo-op-perigo:hover { background: rgba(255, 90, 90, 0.12); }
 .papo-bloq, .papo-fb { margin: 0; padding: 4px 12px; font-size: 0.76rem; color: var(--muted); }
 .papo-fb { color: var(--warn, #ffcc4d); }
 .papo-fb:empty { display: none; }
