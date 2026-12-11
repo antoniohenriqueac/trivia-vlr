@@ -42,7 +42,7 @@ import {
   type TriviaSide,
   type TriviaView,
 } from '../online/live';
-import { ESCOLHAS_DUELO, lerOpcoesDuelo, opcoesDuelo, opcoesMapas, type DueloView, type OpcoesSala } from '../game/duelo';
+import { opcoesMapas, type DueloView, type OpcoesSala } from '../game/duelo';
 import { criarContagem } from './contagem';
 import { pararMusica } from './som';
 import { criarDuelo } from './duelo';
@@ -78,8 +78,6 @@ const RULE: Record<LiveMode, string> = {
 };
 /** A regra da sala: no Mapas com opções, o texto fala do que foi escolhido. */
 function regraDe(mode: LiveMode, sala?: OpcoesSala | null): string {
-  const d = mode === 'duelo' ? opcoesDuelo(sala) : null;
-  if (d) return `${RULE.duelo} Nesta sala: ${d.tipo === 'nome' ? 'só nomes de callout' : 'só fotos'}.`;
   const opts = mode === 'mapas' ? opcoesMapas(sala) : null;
   if (!opts) return RULE[mode];
   const r = regras1x1(opts);
@@ -273,7 +271,6 @@ export function mountLiveCreate(main: HTMLElement, mode: string, kind: RoomKind 
   </section>`;
   const box = main.querySelector<HTMLElement>('[data-box]')!;
   let opts: OpcoesSala | null = null;
-  let escolheu = false;
   const create = async () => {
     box.innerHTML = `<p class="muted">Criando ${what}…</p>`;
     const r = await createRoom(m, kind, opts);
@@ -295,19 +292,6 @@ export function mountLiveCreate(main: HTMLElement, mode: string, kind: RoomKind 
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-mp-var]');
       const o = b && lerOpcoesMapas1x1({ variante: b.dataset.mpVar, dificuldade: b.dataset.mpDif });
       if (!o || o === 'erro' || opts) return;
-      opts = o;
-      seguir();
-    });
-  } else if (m === 'duelo') {
-    // Duelo: misturado (como no competitivo), só fotos ou só callouts.
-    box.innerHTML = `<p class="rk-title">O que aparece nas rodadas?</p><div class="live-mp-escolha"><div class="live-mp-botoes">${ESCOLHAS_DUELO.map(
-      (e) => `<button type="button" class="btn live-mp-btn" data-du-tipo="${e.tipo}"><b>${esc(e.nome)}</b><small>${esc(e.desc)}</small></button>`,
-    ).join('')}</div></div>`;
-    box.addEventListener('click', (e) => {
-      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-du-tipo]');
-      const o = b && lerOpcoesDuelo(b.dataset.duTipo === 'misto' ? undefined : { tipo: b.dataset.duTipo });
-      if (!b || o === 'erro' || escolheu) return;
-      escolheu = true;
       opts = o;
       seguir();
     });

@@ -255,7 +255,7 @@ describe('publicação dos detalhes', () => {
 import { corteDetalhes, detalhesAte, zerarCacheDetalhes, type Linha } from '../src/core/detalhes';
 import { FOLGA_FOCO, dueloItens, dueloRules, focoDoItem, localDoItem, publicaDoItem, detDoItem } from '../src/live/modes/duelo';
 import { dadosMapas as dadosJogo } from '../src/core/mapas';
-import { ZOOM_ALVO, ZOOM_DETALHE } from '../../src/game/duelo';
+import { ZOOM_ALVO } from '../../src/game/duelo';
 import { afterEach as depois } from 'vitest';
 
 describe('detalhes no Duelo de Mapas', () => {
@@ -271,10 +271,9 @@ describe('detalhes no Duelo de Mapas', () => {
     expect(m.get('a')).toEqual([{ fx: 0.9, fy: 0.1, x: 0.25, y: 0.75 }]);
   });
 
-  it('sem detalhes marcados o duelo fica como era: recorte sorteado, valendo a câmera', () => {
+  it('sem detalhes publicados o duelo não tem recorte: toda foto vem inteira, valendo a câmera', () => {
     const itens = Array.from({ length: 8 }, (_, i) => dueloItens(`s${i}`, dia, null)).flat();
-    expect(itens.some((it) => it.zoom === ZOOM_DETALHE)).toBe(true);
-    expect(itens.every((it) => !it.det && it.zoom !== ZOOM_ALVO)).toBe(true);
+    expect(itens.every((it) => !it.det && it.zoom === 1)).toBe(true);
   });
 
   it('foto com detalhe: recorte de 3,5× em volta dele e o lugar certo passa a ser o do detalhe', () => {
