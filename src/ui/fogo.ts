@@ -40,13 +40,17 @@ function premioHtml(s: Sequencia | null): string {
   if (!acc) return '';
   const prox = proximaBordaDeFogo(s?.best ?? 0);
   const mostra = prox ?? BORDAS_DE_FOGO[BORDAS_DE_FOGO.length - 1];
-  const pessoa = lerPessoa(fotoGuardada()) ?? pessoaDoNick(acc.nickname);
-  const av = avatarHtml(codigoPessoa(pessoa, { ...SEM_SKIN, borda: mostra.i }), acc.nickname, 'fogo-premio-av');
+  // Quem usa foto vê a própria foto com a borda; quem não usa, o seu bonequinho.
+  const guardada = fotoGuardada();
+  const foto = guardada?.startsWith('https://') ? guardada.split('#')[0] : null;
+  const pessoa = lerPessoa(guardada) ?? pessoaDoNick(acc.nickname);
+  const com = (borda: number, cls: string) => avatarHtml(foto ? `${foto}#borda=${borda}` : codigoPessoa(pessoa, { ...SEM_SKIN, borda }), acc.nickname, cls);
+  const av = com(mostra.i, 'fogo-premio-av');
   const txt = prox
     ? `<span>Próxima borda</span><b>${prox.nome}</b><small>aos ${dias(prox.dias)} seguidos · falta${prox.faltam === 1 ? '' : 'm'} ${prox.faltam}</small>`
     : `<span>Bordas de fogo</span><b>Você tem todas</b><small>até a ${mostra.nome}</small>`;
   return `<div class="fogo-premio"><span class="fogo-premio-foto">${av}</span><span class="fogo-premio-txt">${txt}</span></div>
-    <p class="fogo-trilha">${BORDAS_DE_FOGO.map((b) => `<span class="${(s?.best ?? 0) >= b.dias ? 'ok' : ''}">${b.nome} <i>${b.dias}</i></span>`).join('')}</p>`;
+    <ul class="fogo-trilha" aria-label="As bordas de fogo">${BORDAS_DE_FOGO.map((b) => `<li class="${(s?.best ?? 0) >= b.dias ? 'ok' : ''}"><span class="fogo-trilha-foto">${com(b.i, 'fogo-trilha-av')}</span><b>${b.nome}</b><i>${dias(b.dias)}</i></li>`).join('')}</ul>`;
 }
 
 /** O texto da caixinha que abre ao clicar no foguinho. */
