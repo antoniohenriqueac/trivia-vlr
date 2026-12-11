@@ -34,15 +34,13 @@ import { withAccount } from './live';
 import { confirmar } from './confirmar';
 import { mostrarVirada } from './ranked-fx';
 import { graficoRating } from './ranked-perfil';
-import { amigosHtml, wireAmigos } from './ranked-amigos';
 import { setEstadoPresenca } from './amigos-barra';
 import { FIM_TEMPORADA, FUNDADOR_ATE, TEMPORADA_ATUAL, diaMesBR } from '../game/temporada';
-import { getFriends, type FriendsList } from '../online/friends';
 
 /**
  * Telas do ranked:
  *   #/ranked                    painel do jogador (liga, pontos, forma recente), a fila e as abas
- *                               Grupo, Ranking, Amigos, Histórico e Números
+ *                               Grupo, Ranking, Histórico e Números
  *   #/ranked/discord/<motivo>   volta do login com Discord (mostra o resultado e vai para #/ranked)
  *
  * A partida em si é uma sala 1x1 (#/1x1/<código>) criada pela fila.
@@ -51,11 +49,10 @@ import { getFriends, type FriendsList } from '../online/friends';
 const chips = (atual: number | null = null) =>
   `<ul class="ranked-ligas" aria-label="Ligas">${LIGAS.map((l, i) => `<li class="${classeLiga(i)}${i === atual ? ' liga-atual' : ''}">${emblemaHtml(i)}${l}</li>`).join('')}</ul>`;
 
-type Aba = 'grupo' | 'melhores' | 'amigos' | 'historico' | 'numeros';
+type Aba = 'grupo' | 'melhores' | 'historico' | 'numeros';
 const ABAS: [Aba, string][] = [
   ['grupo', 'Grupo'],
   ['melhores', 'Ranking'],
-  ['amigos', 'Amigos'],
   ['historico', 'Histórico'],
   ['numeros', 'Números'],
 ];
@@ -124,8 +121,6 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   let board: LeagueBoard | 'erro' | null = null;
   /** Ranking global por rating (aba Melhores); vazio = ninguém com rating visível ainda (a aba mostra a liga). */
   let top: RankedTop | null = null;
-  let amigos: FriendsList | 'erro' | null = null;
-  let avisoAmigos = '';
   /** O Discord já era de outra conta: código para entrar nela (e, se quiser, juntar o histórico). */
   let entrar = codigoDeLogin(motivoDiscord);
   let pendente: LoginPendente | null = null;
@@ -344,11 +339,9 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       ? grupoHtml(m)
       : aba === 'melhores'
         ? melhoresHtml(m)
-        : aba === 'amigos'
-          ? amigosHtml(amigos, m, getAccount()?.nickname ?? '', avisoAmigos)
-          : aba === 'historico'
-            ? historicoHtml()
-            : numerosHtml(m);
+        : aba === 'historico'
+          ? historicoHtml()
+          : numerosHtml(m);
 
   /** Redesenha só o corpo da aba (a fila, acima, continua como está). */
   function drawAba() {
@@ -361,7 +354,6 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
     el.innerHTML = abaHtml(me);
     el.querySelector('[data-act="rk-aba-retry"]')?.addEventListener('click', () => {
       if (aba === 'historico') historico = null;
-      else if (aba === 'amigos') amigos = null;
       else {
         board = null;
         top = null;
@@ -369,17 +361,6 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       drawAba();
       void carregarAba();
     });
-    if (aba === 'amigos')
-      wireAmigos(
-        el,
-        () => alive && aba === 'amigos',
-        (l, aviso = '') => {
-          amigos = l ?? 'erro';
-          avisoAmigos = aviso;
-          drawAba();
-          avisoAmigos = '';
-        },
-      );
   }
 
   /** Busca o que a aba aberta precisa e ainda não tem. */
@@ -390,11 +371,6 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       if (!alive) return;
       historico = r.ok ? r.data.matches : 'erro';
       if (aba === 'historico') drawAba();
-    } else if (aba === 'amigos' && amigos === null) {
-      const r = await getFriends();
-      if (!alive) return;
-      amigos = r.ok ? r.data : 'erro';
-      if (aba === 'amigos') drawAba();
     } else if (aba === 'melhores' && board === null) {
       const t = await getRankedTop();
       if (!alive) return;
