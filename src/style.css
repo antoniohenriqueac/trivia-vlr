@@ -2291,7 +2291,12 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .ab-topo .ab-add { margin-left: auto; }
 .ab-add { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--text); cursor: pointer; }
 .ab-add:hover { border-color: var(--accent-2); color: var(--accent-2); }
-.ab-sec { margin: 10px 2px 2px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+.ab-sec { display: flex; align-items: center; gap: 2px; width: 100%; margin: 8px 0 0; padding: 4px 2px; border: 0; border-radius: 8px; background: none; text-align: left; font: inherit; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); cursor: pointer; }
+.ab-sec:hover { background: var(--surface); color: var(--muted); }
+.ab-sec:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 1px; }
+.ab-seta { width: 14px; font-style: normal; font-size: 0.8rem; letter-spacing: 0; transition: transform 0.15s; }
+.ab-sec[aria-expanded='false'] .ab-seta { transform: rotate(-90deg); }
+.ab-sec .ab-pil-aviso { margin-left: auto; min-width: 18px; height: 18px; letter-spacing: 0; }
 .ab-sec span { display: inline-grid; place-items: center; min-width: 20px; height: 18px; margin-left: 4px; padding: 0 6px; border-radius: 99px; background: var(--surface-2); letter-spacing: 0; color: var(--muted); }
 .ab-sec.ab-tem span { background: rgba(93, 219, 148, 0.18); color: var(--t-comum); }
 .dc { text-align: center; }

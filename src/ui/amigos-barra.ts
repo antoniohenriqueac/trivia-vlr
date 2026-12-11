@@ -80,7 +80,9 @@ function escolhaDueloHtml(para: string): string {
       <button type="button" class="btn small ghost" data-ab-voltar>← Outros jogos</button></div>`;
 }
 
-export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; mapas?: boolean; duelo?: boolean; aviso?: string; meuNick: string }): string {
+export type SecaoAmigos = 'online' | 'offline';
+
+export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; mapas?: boolean; duelo?: boolean; aviso?: string; meuNick: string; fechadas?: SecaoAmigos[] }): string {
   const amigos = l ? ordemDaBarra(l.friends) : [];
   const online = amigos.filter((f) => f.online).length;
   const convites = (l?.invites ?? [])
@@ -127,12 +129,18 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
         ${menu}</li>`;
   };
   // Online e offline em seções separadas, cada uma com o seu contador.
-  const secao = (titulo: string, fs: Friend[], vazio: string, cls = '') =>
-    `<p class="ab-sec${cls}">${titulo} <span>${fs.length}</span></p>${fs.length ? `<ul class="ab-lista">${fs.map(linha).join('')}</ul>` : `<p class="ab-vazio">${vazio}</p>`}`;
+  // O título de cada seção é um botão: clicar recolhe ou mostra a lista dela. Recolhida, avisa se há mensagem nova lá dentro.
+  const secao = (id: SecaoAmigos, titulo: string, fs: Friend[], vazio: string, cls = '') => {
+    const fechada = !!o.fechadas?.includes(id);
+    const novas = fs.reduce((n, f) => n + (f.unread ?? 0), 0);
+    return `<button type="button" class="ab-sec${cls}" data-ab-sec="${id}" aria-expanded="${!fechada}" title="${fechada ? 'Mostrar' : 'Recolher'} os amigos ${id}"><i class="ab-seta" aria-hidden="true">▾</i>${titulo} <span>${fs.length}</span>${fechada && novas ? `<i class="ab-pil-aviso" aria-label="${novas} mensage${novas === 1 ? 'm nova' : 'ns novas'}">${novas}</i>` : ''}</button>${
+      fechada ? '' : fs.length ? `<ul class="ab-lista">${fs.map(linha).join('')}</ul>` : `<p class="ab-vazio">${vazio}</p>`
+    }`;
+  };
   const lista = !l
     ? '<p class="ab-vazio">Carregando…</p>'
     : amigos.length
-      ? `${secao('Online', amigos.filter((f) => f.online), 'Nenhum amigo online', online ? ' ab-tem' : '')}${secao('Offline', amigos.filter((f) => !f.online), 'Ninguém offline')}`
+      ? `${secao('online', 'Online', amigos.filter((f) => f.online), 'Nenhum amigo online', online ? ' ab-tem' : '')}${secao('offline', 'Offline', amigos.filter((f) => !f.online), 'Ninguém offline')}`
       : '<p class="ab-vazio">Você ainda não tem amigos aqui. Adicione pelo apelido (no botão ali em cima) ou convide a galera pelo link: quem abrir já vira seu amigo.</p>';
   return `<div class="ab-topo"><b>Amigos</b>
       <button type="button" class="ab-add" data-ab-gerir aria-haspopup="dialog" aria-label="Adicionar e gerenciar amigos" title="Adicionar e gerenciar amigos"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c.6-3.6 3.2-5.6 6.5-5.6s5.900 2 6.500 5.600M18.500 7v6M15.500 10h6"/></svg></button>
@@ -172,6 +180,14 @@ export function iniciarBarraAmigos() {
   let escolhendoMapas = false;
   let escolhendoDuelo = false;
   let aviso = '';
+  /** Seções (online, offline) que o jogador recolheu: fica guardado no navegador. */
+  const CHAVE_SECOES = 'triviavlr:amigos-secoes';
+  let fechadas: SecaoAmigos[] = [];
+  try {
+    fechadas = (localStorage.getItem(CHAVE_SECOES) ?? '').split(',').filter((x): x is SecaoAmigos => x === 'online' || x === 'offline');
+  } catch {
+    /* modo privado */
+  }
   let batidaMs = 60_000;
   let tBatida: number | undefined;
   let tLista: number | undefined;
@@ -217,7 +233,7 @@ export function iniciarBarraAmigos() {
         return;
       }
     }
-    barra.innerHTML = barraHtml(lista, { chamando, mapas: escolhendoMapas, duelo: escolhendoDuelo, aviso, meuNick: getAccount()!.nickname });
+    barra.innerHTML = barraHtml(lista, { chamando, mapas: escolhendoMapas, duelo: escolhendoDuelo, aviso, meuNick: getAccount()!.nickname, fechadas });
   }
 
   function fecharConversa() {
@@ -281,6 +297,20 @@ export function iniciarBarraAmigos() {
     if (!b || !barra.contains(b)) return;
     const d = b.dataset;
     if ('abGerir' in d) return abrirAmigosModal(lista, () => void carregar());
+    if (d.abSec === 'online' || d.abSec === 'offline') {
+      const id = d.abSec;
+      fechadas = fechadas.includes(id) ? fechadas.filter((x) => x !== id) : [...fechadas, id];
+      if (id === 'online') {
+        chamando = null;
+        escolhendoMapas = escolhendoDuelo = false;
+      }
+      try {
+        localStorage.setItem(CHAVE_SECOES, fechadas.join(','));
+      } catch {
+        /* modo privado */
+      }
+      return draw();
+    }
     if (d.abPapo) {
       const f = lista?.friends.find((x) => x.nickname === d.abPapo);
       if (!f) return;
