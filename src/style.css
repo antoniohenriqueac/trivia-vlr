@@ -2632,14 +2632,15 @@ svg.rk-avatar { display: inline-block; vertical-align: middle; }
 .confirmar-modal.entrar-modal .fine { margin-bottom: 8px; }
 
 /* ---------- topo em duas linhas (tela larga) ----------
-   Linha 1: marca no canto esquerdo da janela, conta no direito. Linha 2: o menu centralizado, com o ícone em cima do nome.
+   Linha 1: marca no canto esquerdo da janela, conta alinhada à direita do conteúdo. Linha 2: o menu centralizado, com o ícone em cima do nome.
    Em tela estreita o topo continua numa linha só, sem ícones. */
 .nav-ico { display: none; }
 @media (min-width: 861px) {
-  /* A marca fica no canto esquerdo da janela e a conta no direito, fora da largura da página. */
+  /* A marca fica no canto esquerdo da janela; a conta alinha com a borda direita do conteúdo (a lista de amigos fica à direita dela). */
   .topbar, body.ab-aberta:not(.overlay) .topbar { flex-wrap: wrap; gap: 6px 12px; padding: 10px 20px 8px; }
   .topbar .brand { order: 1; min-height: 36px; }
-  .topbar .me-chip, .topbar .me-entrar { order: 2; margin-left: auto; }
+  .topbar .me-chip, .topbar .me-entrar { order: 2; margin-left: auto; margin-right: max(0px, calc((100vw - var(--page)) / 2 - 4px)); }
+  body.ab-aberta:not(.overlay) .topbar :is(.me-chip, .me-entrar) { margin-right: max(0px, calc((100vw - 268px - var(--page)) / 2 - 4px)); }
   .topbar .nav {
     order: 3; flex: 1 0 100%; margin: 0; justify-content: center; gap: 6px;
     padding: 0; border: 0; border-radius: 0; background: none;
