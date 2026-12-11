@@ -3,7 +3,7 @@ import { esc } from './html';
 /**
  * Navegação em dois níveis, para o topo não mudar conforme a página:
  *
- * 1. Menu do topo (`navItems`): SEMPRE os mesmos itens — Jogos, Ranked, Ranking, 1x1, Streamer, Stats e ajuda —
+ * 1. Menu do topo (`navItems`): SEMPRE os mesmos itens (em tela larga, com o ícone em cima do nome) — Jogos, Ranked, Ranking, 1x1, Streamer, Stats e ajuda —
  *    e só um marcado (a seção em que a pessoa está; dentro de qualquer jogo, "Jogos").
  * 2. Barra do jogo (`subnavItems`): só aparece dentro de um jogo, logo abaixo do topo, com o nome do
  *    jogo e as páginas dele (ex.: Trivia → Início, Diária, Ilimitado, Arquivo). O Ranked também tem a sua
@@ -19,6 +19,10 @@ export interface NavItem {
   current?: boolean;
   /** Classe extra. */
   cls?: string;
+  /** Ícone (emoji) do menu do topo: em tela larga fica em cima do nome. */
+  icon?: string;
+  /** Nome por extenso para a tela larga, quando o rótulo é só um símbolo (ex.: "?" → "Ajuda"). */
+  largo?: string;
 }
 
 /** A qual jogo pertence a rota (primeiro segmento do hash)? `null` = área geral do site. */
@@ -71,15 +75,15 @@ export function navItems(a: string | undefined, _b?: string): NavItem[] {
   const game = gameOfRoute(a);
   const umX1 = a === '1x1' || a === 'desafio';
   return [
-    { href: '#/', label: 'Jogos', aria: 'Todos os jogos', current: !umX1 && (!a || game !== null) },
+    { href: '#/', label: 'Jogos', icon: '🎮', aria: 'Todos os jogos', current: !umX1 && (!a || game !== null) },
     // Ranked (elo, Ferro a Radiante) ≠ Ranking (pontos das diárias): itens separados e com cara diferente.
-    { href: '#/ranked', label: 'Competitivo', aria: 'Competitivo: partidas valendo elo', current: a === 'ranked', cls: 'nav-ranked' },
-    { href: '#/ranking', label: 'Ranking', aria: 'Ranking das diárias', current: a === 'ranking' },
+    { href: '#/ranked', label: 'Competitivo', icon: '🏅', aria: 'Competitivo: partidas valendo elo', current: a === 'ranked', cls: 'nav-ranked' },
+    { href: '#/ranking', label: 'Ranking', icon: '🏆', aria: 'Ranking das diárias', current: a === 'ranking' },
     // 1x1: o ao vivo (#/1x1) e o desafio por link da Trivia (#/desafio).
-    { href: '#/1x1', label: '1x1', aria: 'Desafio 1x1', current: umX1 },
-    { href: '#/stream', label: 'Streamer', aria: 'Modo streamer', current: a === 'stream' || a === 'subathon' || a === 'streamer-vs-chat' },
-    { href: '#/estatisticas', label: 'Stats', current: a === 'estatisticas' },
-    { href: '#/como-jogar', label: '?', aria: 'Como jogar', current: a === 'como-jogar' },
+    { href: '#/1x1', label: '1x1', icon: '⚔️', aria: 'Desafio 1x1', current: umX1 },
+    { href: '#/stream', label: 'Streamer', icon: '🎥', aria: 'Modo streamer', current: a === 'stream' || a === 'subathon' || a === 'streamer-vs-chat' },
+    { href: '#/estatisticas', label: 'Stats', icon: '📊', current: a === 'estatisticas' },
+    { href: '#/como-jogar', label: '?', icon: '❓', largo: 'Ajuda', aria: 'Como jogar', current: a === 'como-jogar' },
   ];
 }
 
@@ -131,10 +135,14 @@ export function subnavItems(a: string | undefined, b?: string): Subnav | null {
   return { game, nome: GAME_NAME[game], emoji: GAME_EMOJI[game], home: GAME_HOME[game], items };
 }
 
-const linkHtml = (i: NavItem) =>
-  `<a href="${esc(i.href)}"${i.cls ? ` class="${i.cls}"` : ''}${i.aria ? ` aria-label="${esc(i.aria)}"` : ''}${
+const linkHtml = (i: NavItem) => {
+  const txt = i.icon
+    ? `<span class="nav-ico" aria-hidden="true">${i.icon}</span><span class="nav-txt"${i.largo ? ` data-largo="${esc(i.largo)}"` : ''}>${esc(i.label)}</span>`
+    : esc(i.label);
+  return `<a href="${esc(i.href)}"${i.cls ? ` class="${i.cls}"` : ''}${i.aria ? ` aria-label="${esc(i.aria)}"` : ''}${
     i.current ? ' aria-current="page"' : ''
-  }>${esc(i.label)}</a>`;
+  }>${txt}</a>`;
+};
 
 export function navHtml(a: string | undefined, b?: string): string {
   return navItems(a, b).map(linkHtml).join('');

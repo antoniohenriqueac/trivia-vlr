@@ -25,6 +25,8 @@
   --t-comum: #5ddb94;
   --t-miss: #3a4152;
 
+  /* Largura máxima da página (topo, barra do jogo e conteúdo alinham por ela). */
+  --page: 1280px;
   --r: 16px;
   --r-lg: 22px;
   --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -78,7 +80,8 @@ p { margin: 0 0 0.8rem; }
 .topbar {
   position: sticky; top: 0; z-index: 10;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 12px max(16px, calc((100vw - 960px) / 2));
+  /* Alinha com a borda dos cards do conteúdo. % = largura livre (já sem a barra de amigos aberta). */
+  padding: 12px calc(max(0px, (100% - var(--page)) / 2) + 16px);
   background: rgba(11, 13, 18, 0.94);
   backdrop-filter: saturate(160%) blur(14px);
   -webkit-backdrop-filter: saturate(160%) blur(14px);
@@ -100,7 +103,7 @@ p { margin: 0 0 0.8rem; }
 .nav a:hover { color: var(--text); }
 .nav a[aria-current] { color: var(--text); background: var(--surface-3); }
 
-main { flex: 1; width: 100%; max-width: 960px; margin: 0 auto; padding: 24px 16px 40px; outline: none; }
+main { flex: 1; width: 100%; max-width: var(--page); margin: 0 auto; padding: 24px 16px 40px; outline: none; }
 
 /* ---------- superfícies ---------- */
 .card {
@@ -691,7 +694,7 @@ main { flex: 1; width: 100%; max-width: 960px; margin: 0 auto; padding: 24px 16p
 .subnav { width: 100%; border-bottom: 1px solid var(--line); background: rgba(11, 13, 18, 0.5); }
 .subnav[hidden] { display: none; }
 .subnav-in {
-  display: flex; align-items: center; gap: 6px 14px; padding: 8px max(16px, calc((100vw - 960px) / 2));
+  display: flex; align-items: center; gap: 6px 14px; padding: 8px calc(max(0px, (100% - var(--page)) / 2) + 16px);
   overflow-x: auto; scrollbar-width: none;
 }
 .subnav-in::-webkit-scrollbar { display: none; }
@@ -2339,7 +2342,6 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 /* Em tela larga a barra aberta empurra o site para o lado, em vez de cobrir. */
 @media (min-width: 1240px) {
   body.ab-aberta:not(.overlay) { padding-right: 268px; }
-  body.ab-aberta:not(.overlay) .topbar { padding-left: max(16px, calc((100vw - 268px - 960px) / 2)); padding-right: max(16px, calc((100vw - 268px - 960px) / 2)); }
   .ab { box-shadow: none; }
 }
 @media (max-width: 900px) {
@@ -2629,6 +2631,34 @@ svg.rk-avatar { display: inline-block; vertical-align: middle; }
 .confirmar-modal.entrar-modal { width: min(460px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); overflow-y: auto; }
 .confirmar-modal.entrar-modal .fine { margin-bottom: 8px; }
 
+/* ---------- topo em tela larga: uma linha só ----------
+   Marca à esquerda, menu no centro (ícone em cima do nome) e conta à direita, os três dentro da largura do conteúdo.
+   Em tela estreita o topo continua com o menu em pílula, sem ícones. */
+.nav-ico { display: none; }
+@media (min-width: 1000px) {
+  .topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); padding-top: 6px; padding-bottom: 6px; }
+  .topbar .brand { grid-column: 1; justify-self: start; }
+  .topbar .me-chip, .topbar .me-entrar { grid-column: 3; justify-self: end; }
+  .topbar .nav { grid-column: 2; margin: 0; gap: 2px; padding: 0; border: 0; border-radius: 0; background: none; }
+  .topbar .nav a {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    min-width: 74px; padding: 6px 8px 9px; border-radius: 12px;
+    font: 700 0.64rem var(--display); letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .topbar .nav a:hover { background: var(--surface); }
+  .nav-ico { display: block; font-size: 1.3rem; line-height: 1; opacity: 0.8; transition: opacity 0.15s, transform 0.15s; }
+  .topbar .nav a:hover .nav-ico, .topbar .nav a[aria-current] .nav-ico { opacity: 1; transform: translateY(-1px); }
+  .nav-txt[data-largo] { font-size: 0; }
+  .nav-txt[data-largo]::after { content: attr(data-largo); font-size: 0.64rem; }
+  /* Marca da página atual: um losango embaixo do item. */
+  .topbar .nav a[aria-current]::after {
+    content: ''; position: absolute; left: 50%; bottom: 2px; width: 5px; height: 5px;
+    background: var(--accent); transform: translateX(-50%) rotate(45deg);
+  }
+  .topbar .nav a.nav-ranked[aria-current] { color: #f7d774; background: rgba(240, 180, 59, 0.16); }
+  .topbar .nav a.nav-ranked[aria-current]::after { background: #f0b43b; }
+}
+
 /* Skins do avatar: as animações das peças (só com movimento permitido). */
 .avx-gira, .avx-gira-lento, .avx-pulsa, .avx-pisca, .avx-flutua, .avx-chama, .avx-raio, .avx-cai, .avx-hue { transform-box: view-box; transform-origin: 140px 140px; }
 @media (prefers-reduced-motion: no-preference) {
@@ -2708,3 +2738,24 @@ svg.rk-avatar { display: inline-block; vertical-align: middle; }
 .adm-papo-item p { margin: 0 0 6px; }
 .adm-papo-item blockquote { margin: 0 0 8px; padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: 0 8px 8px 0; overflow-wrap: anywhere; }
 .adm-papo-acoes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+/* ---------- menu da conta (abre ao clicar no apelido, no topo) ---------- */
+.mc {
+  position: fixed; z-index: 30; width: min(300px, calc(100vw - 16px)); max-height: calc(100dvh - 90px); overflow-y: auto;
+  display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: var(--r);
+  background: #12151d; border: 1px solid var(--line-strong); box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.9);
+}
+.mc[hidden] { display: none; }
+.mc-item {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 12px; border-radius: 11px; text-align: left;
+  font: inherit; color: var(--text); text-decoration: none; cursor: pointer;
+  background: var(--surface); border: 1px solid transparent; transition: background 0.15s, border-color 0.15s;
+}
+.mc-item:hover, .mc-item:focus-visible { color: var(--text); background: var(--surface-3); border-color: var(--line-strong); }
+.mc-item[aria-current] { border-color: var(--accent); }
+.mc-ico { flex: none; width: 28px; font-size: 1.25rem; line-height: 1; text-align: center; }
+.mc-txt { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.mc-txt b { font: 700 0.8rem var(--display); letter-spacing: 0.06em; text-transform: uppercase; }
+.mc-txt small { color: var(--muted); font-size: 0.78rem; line-height: 1.3; }
+.me-chip::after { content: '▾'; font-size: 0.7rem; color: var(--muted); margin-left: -2px; }
+.me-chip[aria-expanded="true"]::after { content: '▴'; }
+body.overlay .mc { display: none !important; }
