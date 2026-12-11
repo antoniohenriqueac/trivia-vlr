@@ -1,4 +1,4 @@
-import { lerAvatar, lerPessoa, pessoaDoNick } from '../game/avatar';
+import { lerAvatar, lerPessoa, lerSkin, pessoaDoNick } from '../game/avatar';
 import { formatPoints } from '../game/scoring';
 import {
   ACCOUNT_EVENT,
@@ -20,6 +20,7 @@ import {
   getLoginInfo,
   setAvatarCustom,
   setAvatarHidden,
+  getMinhasSkins,
   getProviders,
   loginWithPassword,
   mensagemOAuth,
@@ -686,9 +687,9 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
       const b = e.currentTarget as HTMLButtonElement;
       b.disabled = true;
       try {
-        const m = await import('./avatar-editor');
+        const [m, sk] = await Promise.all([import('./avatar-editor'), getMinhasSkins()]);
         b.disabled = false;
-        const code = await m.abrirEditorAvatar(lerPessoa(foto.custom) ?? pessoaDoNick(info.nickname));
+        const code = await m.abrirEditorAvatar(lerPessoa(foto.custom) ?? pessoaDoNick(info.nickname), { skin: lerSkin(foto.custom), skins: sk.ok ? sk.data : null });
         if (code && alive) await gravarAvatar(b, code);
       } catch {
         b.disabled = false;

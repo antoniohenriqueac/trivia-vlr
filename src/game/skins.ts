@@ -7,51 +7,62 @@
 export type Raridade = 'raro' | 'epico' | 'lendario';
 export const NOME_RARIDADE: Record<Raridade, string> = { raro: 'Raro', epico: 'Épico', lendario: 'Lendário' };
 
+/** O que a meta de uma skin conta. */
+export type TipoMeta = 'dias' | 'v1x1' | 'jrank' | 'vrank' | 'liga' | 'amigos';
+export interface MetaSkin {
+  tipo: TipoMeta;
+  n: number;
+}
+/** Os números do jogador que as metas olham (o servidor calcula). */
+export type ProgressoSkins = Record<TipoMeta, number>;
+
 export interface ItemSkin {
   id: string;
   nome: string;
   raridade?: Raridade;
+  /** Como se ganha (as peças "sem" não têm). */
+  meta?: MetaSkin;
 }
 
 export const SKINS = {
   fundo: [
     { id: 'sem', nome: 'Normal' },
-    { id: 'neon', nome: 'Grade neon', raridade: 'raro' },
-    { id: 'confete', nome: 'Confete', raridade: 'raro' },
-    { id: 'galaxia', nome: 'Galáxia', raridade: 'epico' },
-    { id: 'chamas', nome: 'Chamas', raridade: 'epico' },
-    { id: 'tempestade', nome: 'Tempestade', raridade: 'epico' },
-    { id: 'radiante', nome: 'Radiante', raridade: 'lendario' },
-    { id: 'holo', nome: 'Holográfico', raridade: 'lendario' },
+    { id: 'neon', nome: 'Grade neon', raridade: 'raro', meta: { tipo: 'dias', n: 3 } },
+    { id: 'confete', nome: 'Confete', raridade: 'raro', meta: { tipo: 'amigos', n: 1 } },
+    { id: 'galaxia', nome: 'Galáxia', raridade: 'epico', meta: { tipo: 'dias', n: 30 } },
+    { id: 'chamas', nome: 'Chamas', raridade: 'epico', meta: { tipo: 'v1x1', n: 10 } },
+    { id: 'tempestade', nome: 'Tempestade', raridade: 'epico', meta: { tipo: 'vrank', n: 25 } },
+    { id: 'radiante', nome: 'Radiante', raridade: 'lendario', meta: { tipo: 'liga', n: 8 } },
+    { id: 'holo', nome: 'Holográfico', raridade: 'lendario', meta: { tipo: 'dias', n: 200 } },
   ],
   acessorio: [
     { id: 'sem', nome: 'Sem' },
-    { id: 'gato', nome: 'Orelhas de gato', raridade: 'raro' },
-    { id: 'festa', nome: 'Chapéu de festa', raridade: 'raro' },
-    { id: 'headset', nome: 'Headset gamer', raridade: 'raro' },
-    { id: 'chifres', nome: 'Chifres', raridade: 'epico' },
-    { id: 'aureola', nome: 'Auréola', raridade: 'epico' },
-    { id: 'antenas', nome: 'Antenas alien', raridade: 'epico' },
-    { id: 'coroa', nome: 'Coroa', raridade: 'lendario' },
-    { id: 'chama', nome: 'Cabeça em chamas', raridade: 'lendario' },
+    { id: 'gato', nome: 'Orelhas de gato', raridade: 'raro', meta: { tipo: 'dias', n: 7 } },
+    { id: 'festa', nome: 'Chapéu de festa', raridade: 'raro', meta: { tipo: 'v1x1', n: 1 } },
+    { id: 'headset', nome: 'Headset gamer', raridade: 'raro', meta: { tipo: 'jrank', n: 5 } },
+    { id: 'chifres', nome: 'Chifres', raridade: 'epico', meta: { tipo: 'v1x1', n: 30 } },
+    { id: 'aureola', nome: 'Auréola', raridade: 'epico', meta: { tipo: 'dias', n: 60 } },
+    { id: 'antenas', nome: 'Antenas alien', raridade: 'epico', meta: { tipo: 'amigos', n: 10 } },
+    { id: 'coroa', nome: 'Coroa', raridade: 'lendario', meta: { tipo: 'liga', n: 7 } },
+    { id: 'chama', nome: 'Cabeça em chamas', raridade: 'lendario', meta: { tipo: 'vrank', n: 150 } },
   ],
   moldura: [
     { id: 'sem', nome: 'Sem' },
-    { id: 'ouro', nome: 'Ouro', raridade: 'raro' },
-    { id: 'gelo', nome: 'Gelo', raridade: 'raro' },
-    { id: 'neon', nome: 'Neon pulsante', raridade: 'epico' },
-    { id: 'louros', nome: 'Louros', raridade: 'epico' },
-    { id: 'arcoiris', nome: 'Arco-íris girando', raridade: 'lendario' },
-    { id: 'fogo', nome: 'Anel de fogo', raridade: 'lendario' },
+    { id: 'ouro', nome: 'Ouro', raridade: 'raro', meta: { tipo: 'liga', n: 3 } },
+    { id: 'gelo', nome: 'Gelo', raridade: 'raro', meta: { tipo: 'dias', n: 14 } },
+    { id: 'neon', nome: 'Neon pulsante', raridade: 'epico', meta: { tipo: 'liga', n: 4 } },
+    { id: 'louros', nome: 'Louros', raridade: 'epico', meta: { tipo: 'vrank', n: 50 } },
+    { id: 'arcoiris', nome: 'Arco-íris girando', raridade: 'lendario', meta: { tipo: 'dias', n: 100 } },
+    { id: 'fogo', nome: 'Anel de fogo', raridade: 'lendario', meta: { tipo: 'liga', n: 6 } },
   ],
   mascote: [
     { id: 'sem', nome: 'Sem' },
-    { id: 'pintinho', nome: 'Pintinho', raridade: 'raro' },
-    { id: 'gato', nome: 'Gatinho', raridade: 'raro' },
-    { id: 'raposa', nome: 'Raposa', raridade: 'epico' },
-    { id: 'fantasma', nome: 'Fantasma', raridade: 'epico' },
-    { id: 'robo', nome: 'Robô', raridade: 'epico' },
-    { id: 'dragao', nome: 'Dragão', raridade: 'lendario' },
+    { id: 'pintinho', nome: 'Pintinho', raridade: 'raro', meta: { tipo: 'dias', n: 5 } },
+    { id: 'gato', nome: 'Gatinho', raridade: 'raro', meta: { tipo: 'amigos', n: 3 } },
+    { id: 'raposa', nome: 'Raposa', raridade: 'epico', meta: { tipo: 'dias', n: 45 } },
+    { id: 'fantasma', nome: 'Fantasma', raridade: 'epico', meta: { tipo: 'v1x1', n: 50 } },
+    { id: 'robo', nome: 'Robô', raridade: 'epico', meta: { tipo: 'liga', n: 5 } },
+    { id: 'dragao', nome: 'Dragão', raridade: 'lendario', meta: { tipo: 'dias', n: 365 } },
   ],
 } as const satisfies Record<string, readonly ItemSkin[]>;
 
@@ -71,3 +82,46 @@ export function raridadeDaSkin(s: Skin): Raridade | null {
   }
   return melhor < 0 ? null : ordem[melhor];
 }
+
+/** O nome de uma skin para guardar quem tem ("fundo:neon"). */
+export const idSkin = (peca: PecaSkin, i: number) => `${peca}:${SKINS[peca][i].id}`;
+
+/** Todas as skins que se ganham, com a peça e a posição na lista. */
+export const TODAS_SKINS: { peca: PecaSkin; i: number; item: ItemSkin }[] = ORDEM_SKIN.flatMap((peca) =>
+  (SKINS[peca] as readonly ItemSkin[]).map((item, i) => ({ peca, i, item })).filter((x) => x.i > 0),
+);
+
+const NOMES_LIGA = ['Ferro', 'Bronze', 'Prata', 'Ouro', 'Platina', 'Diamante', 'Ascendente', 'Imortal', 'Radiante'];
+
+/** A meta em palavras ("Jogue 30 dias de jogos diários"). */
+export function textoMeta(m: MetaSkin): string {
+  const s = m.n === 1 ? '' : 's';
+  switch (m.tipo) {
+    case 'dias':
+      return `Jogue ${m.n} dias de jogos diários`;
+    case 'v1x1':
+      return `Vença ${m.n} partida${s} de 1x1 ao vivo`;
+    case 'jrank':
+      return `Jogue ${m.n} partida${s} no competitivo`;
+    case 'vrank':
+      return `Vença ${m.n} partida${s} no competitivo`;
+    case 'liga':
+      return `Chegue à liga ${NOMES_LIGA[m.n] ?? m.n} no competitivo`;
+    case 'amigos':
+      return m.n === 1 ? 'Adicione 1 amigo' : `Tenha ${m.n} amigos`;
+  }
+}
+
+/** Quanto falta, em palavras (vazio para a liga, que não é uma contagem). */
+export function textoProgresso(m: MetaSkin, p: ProgressoSkins): string {
+  if (m.tipo === 'liga') return p.liga < 0 ? 'você ainda não tem liga' : `você está na liga ${NOMES_LIGA[p.liga] ?? p.liga}`;
+  return `você tem ${Math.min(p[m.tipo], m.n)} de ${m.n}`;
+}
+
+export const metaBatida = (m: MetaSkin, p: ProgressoSkins) => p[m.tipo] >= m.n;
+
+/** As skins (ids) cuja meta o progresso já bate. */
+export const skinsBatidas = (p: ProgressoSkins): string[] => TODAS_SKINS.filter((x) => x.item.meta && metaBatida(x.item.meta, p)).map((x) => idSkin(x.peca, x.i));
+
+/** As peças de uma skin que a pessoa NÃO tem (ids); vazio = pode usar. */
+export const skinsFaltando = (s: Skin, tenho: ReadonlySet<string>): string[] => ORDEM_SKIN.filter((k) => s[k] > 0 && !tenho.has(idSkin(k, s[k]))).map((k) => idSkin(k, s[k]));

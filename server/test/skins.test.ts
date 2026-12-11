@@ -1,0 +1,83 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { createApp } from '../src/app';
+import { createTestDb } from './d1-sqlite';
+
+/** Skins do avatar: ganhar pelas metas, guardar o que ganhou e só usar o que tem. */
+
+const clock = Date.parse('2026-12-10T18:00:00Z');
+let db: ReturnType<typeof createTestDb>;
+let env: any;
+let ipSeq = 0;
+const app = createApp({ now: () => new Date(clock) });
+const BONECO = 'av:a:0.0.1.0.0.0.0.0.0.0';
+
+beforeEach(() => {
+  db = createTestDb();
+  env = { DB: db.db, EXTRA_ORIGINS: '', SITE_URL: 'https://triviavlr.com.br' };
+});
+
+async function call(method: string, path: string, opts: { token?: string; body?: unknown } = {}) {
+  const headers: Record<string, string> = { 'CF-Connecting-IP': `10.8.0.${++ipSeq % 250}` };
+  if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
+  if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
+  const res = await app.request(`https://api.test${path}`, { method, headers, body: opts.body === undefined ? undefined : JSON.stringify(opts.body) }, env);
+  return { status: res.status, json: (await res.json().catch(() => null)) as any };
+}
+async function novo(nickname: string) {
+  const r = await call('POST', '/api/players', { body: { nickname } });
+  expect(r.status).toBe(201);
+  return r.json as { playerId: string; token: string };
+}
+const jogou = (id: string, dias: number) => {
+  for (let i = 0; i < dias; i++) db.raw.prepare("INSERT INTO results (player_id, mode, date, score, data, created_at) VALUES (?, 'trivia_daily', ?, 500, '{}', 1)").run(id, `2026-11-${String(i + 1).padStart(2, '0')}`);
+};
+
+describe('skins do avatar', () => {
+  it('conta nova não tem skin e não consegue usar uma', async () => {
+    const a = await novo('Ana Clara');
+    expect((await call('GET', '/api/me/skins')).status).toBe(401);
+    const s = (await call('GET', '/api/me/skins', { token: a.token })).json;
+    expect(s.owned).toEqual([]);
+    expect(s.progress).toEqual({ dias: 0, v1x1: 0, jrank: 0, vrank: 0, liga: -1, amigos: 0 });
+    // Sem skin, o boneco salva normalmente.
+    expect((await call('POST', '/api/me/avatar', { token: a.token, body: { custom: BONECO } })).status).toBe(200);
+    expect((await call('POST', '/api/me/avatar', { token: a.token, body: { custom: `${BONECO}~1.0.0.0` } })).status).toBe(403);
+    // Peça que não existe nem chega a ser conferida.
+    expect((await call('POST', '/api/me/avatar', { token: a.token, body: { custom: `${BONECO}~99.0.0.0` } })).status).toBe(400);
+  });
+
+  it('bater a meta libera a skin, e ela fica', async () => {
+    const a = await novo('Ana Clara');
+    jogou(a.playerId, 7);
+    const s = (await call('GET', '/api/me/skins', { token: a.token })).json;
+    expect(s.progress.dias).toBe(7);
+    expect(s.owned.sort()).toEqual(['acessorio:gato', 'fundo:neon', 'mascote:pintinho']);
+    expect(s.novas.sort()).toEqual(s.owned);
+    expect((await call('GET', '/api/me/skins', { token: a.token })).json.novas).toEqual([]);
+    const r = await call('POST', '/api/me/avatar', { token: a.token, body: { custom: `${BONECO}~1.1.0.1` } });
+    expect(r.json.avatar.custom).toBe(`${BONECO}~1.1.0.1`);
+    // Galáxia pede 30 dias.
+    expect((await call('POST', '/api/me/avatar', { token: a.token, body: { custom: `${BONECO}~3.1.0.1` } })).status).toBe(403);
+  });
+
+  it('a liga libera a moldura e ela continua depois de cair', async () => {
+    const a = await novo('Ana Clara');
+    db.raw.prepare('INSERT INTO ranked_players (player_id, rating, games, wins, league, division, placed_at, updated_at) VALUES (?, 1500, 10, 6, 3, 1, 1, 1)').run(a.playerId);
+    const s = (await call('GET', '/api/me/skins', { token: a.token })).json;
+    expect(s.owned.sort()).toEqual(['acessorio:headset', 'moldura:ouro']);
+    db.raw.prepare('UPDATE ranked_players SET league = 1 WHERE player_id = ?').run(a.playerId);
+    expect((await call('POST', '/api/me/avatar', { token: a.token, body: { custom: `${BONECO}~0.3.1.0` } })).status).toBe(200);
+  });
+
+  it('salvar o avatar já conta a meta batida, sem precisar abrir a lista antes', async () => {
+    const a = await novo('Ana Clara');
+    jogou(a.playerId, 3);
+    expect((await call('POST', '/api/me/avatar', { token: a.token, body: { custom: `${BONECO}~1.0.0.0` } })).status).toBe(200);
+  });
+
+  it('o dono tem todas', async () => {
+    const d = await novo('OpalaTV');
+    expect((await call('GET', '/api/me/skins', { token: d.token })).json.owned).toHaveLength(27);
+    expect((await call('POST', '/api/me/avatar', { token: d.token, body: { custom: `${BONECO}~7.7.6.6` } })).status).toBe(200);
+  });
+});

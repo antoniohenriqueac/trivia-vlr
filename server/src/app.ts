@@ -1048,6 +1048,7 @@ export function createApp(opts: AppOptions = {}) {
     originAllowed,
     writeLimit: (c, route, limit, windowSec) => writeLimit(c as never, route, limit, windowSec),
     onAccountsChanged: () => boardCache.clear(),
+    isOwner: isStatsOwner,
   });
 
   rankedRoutes(app as never, { now, isOwner: isStatsOwner, writeLimit: (c, route, limit, windowSec) => writeLimit(c as never, route, limit, windowSec) });

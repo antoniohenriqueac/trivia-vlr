@@ -1,0 +1,35 @@
+import type { D1Database } from '@cloudflare/workers-types';
+import { TODAS_SKINS, idSkin, skinsBatidas, type ProgressoSkins } from '../../src/game/skins';
+
+/**
+ * Skins do avatar no servidor: os números do jogador que as metas olham e o que ele já ganhou
+ * (tabela player_skins). As metas em si ficam em src/game/skins.ts, que o site também usa.
+ */
+
+export async function progressoDe(db: D1Database, playerId: string): Promise<ProgressoSkins> {
+  const r = await db
+    .prepare(
+      `SELECT (SELECT COUNT(DISTINCT date) FROM results WHERE player_id = ?1) AS dias,
+              (SELECT COUNT(*) FROM live_results WHERE player_id = ?1 AND outcome = 'win') AS v1x1,
+              (SELECT games FROM ranked_players WHERE player_id = ?1) AS jrank,
+              (SELECT wins FROM ranked_players WHERE player_id = ?1) AS vrank,
+              (SELECT league FROM ranked_players WHERE player_id = ?1) AS liga,
+              (SELECT COUNT(*) FROM friendships WHERE (player_lo = ?1 OR player_hi = ?1) AND status = 'accepted') AS amigos`,
+    )
+    .bind(playerId)
+    .first<Record<keyof ProgressoSkins, number | null>>();
+  return { dias: r?.dias ?? 0, v1x1: r?.v1x1 ?? 0, jrank: r?.jrank ?? 0, vrank: r?.vrank ?? 0, liga: r?.liga ?? -1, amigos: r?.amigos ?? 0 };
+}
+
+/**
+ * O progresso e as skins do jogador, já guardando as que ele acabou de ganhar (`novas`).
+ * `tudo`: o dono do site tem todas (para testar e mostrar).
+ */
+export async function skinsDe(db: D1Database, playerId: string, agora: number, tudo = false): Promise<{ progress: ProgressoSkins; owned: string[]; novas: string[] }> {
+  const [progress, r] = await Promise.all([progressoDe(db, playerId), db.prepare('SELECT skin FROM player_skins WHERE player_id = ?').bind(playerId).all<{ skin: string }>()]);
+  const tinha = new Set((r.results ?? []).map((x) => x.skin));
+  const novas = skinsBatidas(progress).filter((s) => !tinha.has(s));
+  if (novas.length) await db.batch(novas.map((s) => db.prepare("INSERT OR IGNORE INTO player_skins (player_id, skin, origem, created_at) VALUES (?, ?, 'meta', ?)").bind(playerId, s, agora)));
+  const owned = tudo ? TODAS_SKINS.map((x) => idSkin(x.peca, x.i)) : [...tinha, ...novas];
+  return { progress, owned, novas };
+}
