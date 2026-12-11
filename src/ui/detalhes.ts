@@ -381,9 +381,10 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
     const marcas = oks(f)
       .filter((d) => d.slot !== slot)
       .map((d) => ({ fx: d.fx!, fy: d.fy!, x: d.x!, y: d.y! }));
-    const s = sugerirLugar({ camera: f.camera, callout: f.callout, marcas, mira, chao });
+    // Sem nenhum detalhe marcado, a direção da câmera teria de vir do callout, e esse chute erra demais: não sugere.
+    const s = sugerirLugar({ camera: f.camera, callout: null, marcas, mira, chao });
     if (!s) {
-      msg = 'Sem sugestão: falta uma referência nesta foto (um detalhe já marcado ou o callout).';
+      msg = 'Sem sugestão ainda: marque o primeiro detalhe desta foto à mão. A sugestão usa os detalhes já marcados para saber para onde a câmera olha.';
       return atualizarTextos();
     }
     // Um clique seu no mapa que ainda ia ser gravado é gravado agora, com o lugar que VOCÊ clicou; a sugestão fica só na tela.
@@ -395,7 +396,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
     lugar = s.p;
     sugerido = true;
     beta = true;
-    msg = `Sugestão beta (${s.base === 'marcas' ? 'pelos detalhes já marcados nesta foto' : 'pela direção câmera → callout'}${chao ? '' : ', sem o limite das paredes'}). Nada foi salvo.`;
+    msg = `Sugestão beta (por ${marcas.length} detalhe${marcas.length === 1 ? '' : 's'} já marcado${marcas.length === 1 ? '' : 's'} nesta foto${chao ? '' : ', sem o limite das paredes'}): a direção costuma acertar, a distância nem sempre. Nada foi salvo.`;
     mm?.setPalpite(lugar);
     atualizarTextos();
   }
