@@ -51,11 +51,10 @@ describe('dono do site', () => {
     await novo('OpalaTV');
     await novo('Ana Clara');
     const p = (await call('GET', '/api/ranked/profile/OpalaTV')).json;
-    expect(p).toMatchObject({ frame: 'radiante', league: 8, division: 1, placement: { done: true }, badges: { fundador: true, primeiros: [4, 5, 6, 7, 8] } });
+    expect(p).toMatchObject({ league: 8, division: 1, placement: { done: true }, badges: { fundador: true, primeiros: [4, 5, 6, 7, 8] } });
     expect(db.raw.prepare('SELECT COUNT(*) AS n FROM ranked_firsts').get()).toEqual({ n: 0 });
     expect(db.raw.prepare('SELECT COUNT(*) AS n FROM ranked_players WHERE league IS NOT NULL').get()).toEqual({ n: 0 });
     // Os outros perfis continuam de verdade.
     expect((await call('GET', '/api/ranked/profile/Ana%20Clara')).json).toMatchObject({ league: null, badges: { fundador: false, primeiros: [] } });
-    expect((await call('GET', '/api/ranked/profile/Ana%20Clara')).json.frame).toBeUndefined();
   });
 });

@@ -104,12 +104,21 @@ const escAttr = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').
  */
 /** O desenho das pessoas, depois de baixado (é um pedaço à parte do site). */
 let desenhoPessoa: ((p: Pessoa, cls: string, semFundo?: boolean, skin?: Skin) => string) | null = null;
+let desenhoFoto: ((url: string, borda: number, cls: string) => string) | null = null;
+/** Foto com borda: o endereço da foto termina em "#borda=<posição da borda>". */
+const RE_FOTO_BORDA = /^(https:\/\/[^#]+)#borda=(\d{1,2})$/;
 let baixandoPessoa: Promise<void> | null = null;
 /** Baixa o desenho das pessoas (uma vez) e troca os marcadores que ficaram esperando na página. */
 export function carregarPessoas(): Promise<void> {
   baixandoPessoa ??= import('../ui/avatar-pessoa').then((m) => {
     desenhoPessoa = m.pessoaHtml;
+    desenhoFoto = m.fotoComBordaHtml;
     if (typeof document === 'undefined') return;
+    // Fotos com borda que foram desenhadas antes de o desenho das bordas chegar.
+    document.querySelectorAll<HTMLImageElement>('img[data-av-borda]').forEach((el) => {
+      const html = m.fotoComBordaHtml(el.dataset.avFoto ?? '', Number(el.dataset.avBorda), el.dataset.avCls ?? 'rk-avatar');
+      if (html) el.outerHTML = html;
+    });
     document.querySelectorAll<HTMLElement>('[data-av-pessoa]').forEach((el) => {
       const p = lerPessoa(el.dataset.avPessoa);
       if (p) el.outerHTML = m.pessoaHtml(p, el.dataset.avCls ?? 'rk-avatar', false, lerSkin(el.dataset.avPessoa) ?? undefined);
@@ -133,8 +142,20 @@ export function avatarHtml(url: string | null | undefined, nick: string, cls = '
   // Avatar montado no site (código "av:…"): desenhado aqui, sem imagem de fora.
   const feito = lerAvatar(url);
   if (feito) return avatarSvg(feito, `${c} rk-avatar-feito`);
+  // Foto com borda: a borda é desenhada em volta (antes de o desenho chegar, aparece só a foto).
+  const comBorda = url ? RE_FOTO_BORDA.exec(url) : null;
+  let espera = '';
+  if (comBorda) {
+    url = comBorda[1];
+    const feita = desenhoFoto?.(url, Number(comBorda[2]), c);
+    if (feita) return feita;
+    if (!desenhoFoto) {
+      void carregarPessoas();
+      espera = ` data-av-borda="${comBorda[2]}" data-av-foto="${escAttr(url)}" data-av-cls="${escAttr(c)}"`;
+    }
+  }
   if (url && /^https:\/\//.test(url))
-    return `<img class="${c}" src="${escAttr(url)}" alt="" width="128" height="128" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'${c} rk-avatar-vazio',textContent:this.dataset.l||'?'}))" data-l="${escAttr((nick.trim()[0] ?? '?').toUpperCase())}" />`;
+    return `<img class="${c}"${espera} src="${escAttr(url)}" alt="" width="128" height="128" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'${c} rk-avatar-vazio',textContent:this.dataset.l||'?'}))" data-l="${escAttr((nick.trim()[0] ?? '?').toUpperCase())}" />`;
   return `<span class="${c} rk-avatar-vazio" aria-hidden="true">${escAttr((nick.trim()[0] ?? '?').toUpperCase())}</span>`;
 }
 export const hrefPerfil = (nick: string) => `#/perfil/${encodeURIComponent(nick)}`;
@@ -323,8 +344,6 @@ export interface RankedProfile {
   matches: { at: number; opponent: string; opponentAvatar?: string | null; outcome: RankedOutcome }[];
   /** Ausente em servidor antigo. */
   badges?: RankedBadges;
-  /** Borda desenhada em volta do retrato, mesmo quando o avatar é uma foto (id da peça, ex.: "radiante"). */
-  frame?: string;
 }
 /** Perfil público de um jogador no competitivo. */
 export const getRankedProfile = (nick: string) => api<RankedProfile>(`/api/ranked/profile/${encodeURIComponent(nick)}`, { auth: false });

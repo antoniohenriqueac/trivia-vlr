@@ -423,8 +423,6 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       streak: sequencias(resultados),
       matches: partidas.map((m) => ({ at: m.at, opponent: m.opponent, opponentAvatar: m.opponentAvatar ?? null, outcome: m.outcome })),
       badges: selosMostrados,
-      // A borda do elo em volta do retrato, mesmo com foto (só na vitrine do dono).
-      ...(vitrine ? { frame: 'radiante' } : {}),
     });
   });
 

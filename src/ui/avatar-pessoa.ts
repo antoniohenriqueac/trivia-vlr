@@ -79,3 +79,16 @@ export function pessoaHtml(p: Pessoa, cls: string, semFundo = false, skin?: Skin
     .replace(/^<svg ([^>]*?) data-borda="1"/, '<svg $1 data-borda="1" data-cls=" av-com-borda"')
     .replace(/^<svg ([^>]*?)(?: data-cls="([^"]*)")?>/, (_m, resto: string, extra?: string) => `<svg class="${cls}${extra ?? ''}" aria-hidden="true" ${resto}>`);
 }
+
+/**
+ * Uma FOTO (do Discord ou do Google) com uma borda em volta: o mesmo quadro das bordas do avatar desenhado,
+ * com a foto recortada em círculo no meio. `cls` vai no <svg>, como em pessoaHtml. '' se a borda não existe.
+ */
+export function fotoComBordaHtml(url: string, borda: number, cls: string): string {
+  const desenho = bordaSvg(SKINS.borda[borda]?.id ?? '');
+  if (!desenho || !/^https:\/\/[^"'<>\s]+$/.test(url)) return '';
+  const m = (QUADRO_BORDA - QUADRO) / 2;
+  const c = QUADRO_BORDA / 2;
+  // A foto vai num <img> de HTML (dentro de foreignObject), para pedir a imagem sem mandar o endereço do site.
+  return `<svg class="${cls} av-com-borda" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${QUADRO_BORDA} ${QUADRO_BORDA}" fill="none" data-borda="1"><circle cx="${c}" cy="${c}" r="${QUADRO / 2}" fill="#1a1e29"/><foreignObject x="${m}" y="${m}" width="${QUADRO}" height="${QUADRO}"><img xmlns="http://www.w3.org/1999/xhtml" src="${url.replace(/&/g, '&amp;')}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" style="display:block;width:100%;height:100%;border-radius:50%;object-fit:cover" onerror="this.remove()" /></foreignObject>${desenho}</svg>`;
+}
