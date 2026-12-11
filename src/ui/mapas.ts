@@ -1,3 +1,4 @@
+import { fimDoDiaHtml } from './fim-dia';
 import dadosJson from '../data/mapas.json';
 import { archiveDates, dailyNumber, formatDateBR, msUntilNextDaily } from '../game/daily';
 import {
@@ -596,6 +597,7 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
         <p class="lead">${veredito(score, maximo)}${diario ? '' : ` Recorde em ${esc(nomeJogo(variante, difSolo))}: <b>${formatPoints(st.recordes?.[chave] ?? score)}</b>.`}</p>
         ${seqDias && seqDias.atual ? `<p class="mp-seq">🔥 <b>${seqDias.atual}</b> ${seqDias.atual === 1 ? 'dia' : 'dias seguidos'} no diário${seqDias.melhor > seqDias.atual ? ` · recorde: ${seqDias.melhor}` : ''}</p>` : ''}
         ${arquivo ? `<p class="muted">Arquivo · ${formatDateBR(dia)} · não vale para o ranking nem para a sequência.</p>` : ''}
+        ${hoje ? fimDoDiaHtml({ feito: 'Diário de mapas de hoje concluído', proximo: 'Próximo diário' }) : ''}
         ${
           hoje
             ? `<div class="share">
@@ -603,8 +605,7 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
                 <button class="btn primary" data-act="share">Compartilhar resultado</button>
                 <p class="fine" role="status" data-share-status>O card não mostra os lugares — sem spoiler.</p>
               </div>
-              <div data-rk-panel></div>
-              <p class="muted">Próximo diário em <b data-countdown>--:--:--</b> (meia-noite de Brasília).</p>`
+              <div data-rk-panel></div>`
             : ''
         }
         <div class="hero-actions">

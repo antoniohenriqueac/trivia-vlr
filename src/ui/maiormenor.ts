@@ -1,3 +1,4 @@
+import { fimDoDiaHtml } from './fim-dia';
 import { MIN_ROUNDS_MM } from '../data/maiormenor';
 import { dailyNumber, formatDateBR, msUntilNextDaily } from '../game/daily';
 import { RODADAS_DIARIA, computeMMStats, gradeMM, type MMAndamento, type Palpite } from '../game/maiormenor';
@@ -141,7 +142,7 @@ export function mountMaiorMenor(root: HTMLElement, store: Store, opts: MaiorMeno
             <a href="#/maior-ou-menor"${mode === 'diaria' ? ' aria-current="page"' : ''}>Diário</a>
             <a href="#/maior-ou-menor/livre"${mode === 'livre' ? ' aria-current="page"' : ''}>Modo livre</a></nav>
         </div>
-        <p class="t5-evento">${esc(v.evento)}</p>
+        <p class="mm-evento" title="Os números são só deste campeonato"><span aria-hidden="true">📍</span><span class="sr-only">Campeonato: </span>${esc(v.evento)}</p>
         <h1 class="jd-title">${esc(v.rotulo)}: maior ou menor?</h1>
         <p class="lead">${
           mode === 'diaria'
@@ -171,7 +172,7 @@ export function mountMaiorMenor(root: HTMLElement, store: Store, opts: MaiorMeno
         <div data-alvo>${cartao(alvo, v, { rotulo: 'E este?' })}</div>
       </div>
       <p class="mm-pergunta">${esc(alvo.nome)} teve ${esc(v.rotulo)} <b>maior</b> ou <b>menor</b> que
-        ${esc(ref.nome)} (${esc(ref.texto)})?</p>
+        ${esc(ref.nome)} (${esc(ref.texto)}) no <b class="mm-onde">${esc(v.evento)}</b>?</p>
       <div class="mm-botoes">
         <button class="btn big mm-btn mm-maior" data-palpite="maior"><span aria-hidden="true">▲</span> Maior</button>
         <button class="btn big mm-btn mm-menor" data-palpite="menor"><span aria-hidden="true">▼</span> Menor</button>
@@ -279,6 +280,7 @@ export function mountMaiorMenor(root: HTMLElement, store: Store, opts: MaiorMeno
         <p class="reveal-label">${mode === 'diaria' ? 'Resultado de hoje' : 'Fim da partida'}</p>
         <p class="reveal-answer">${esc(titulo)}</p>
         <ol class="mm-lista" aria-label="Sequência com os valores">${lista}</ol>
+        ${mode === 'diaria' ? fimDoDiaHtml({ feito: 'Sequência de hoje concluída', proximo: 'Próxima sequência' }) : ''}
         ${stats}
         <div class="share">
           <pre class="share-text" aria-label="Texto para compartilhar">${esc(textoShare(certos, errou))}</pre>
@@ -287,7 +289,7 @@ export function mountMaiorMenor(root: HTMLElement, store: Store, opts: MaiorMeno
         </div>
         <div class="hero-actions">
           <button class="btn" data-act="again">${mode === 'livre' ? 'Jogar de novo' : 'Jogar de novo (modo livre)'}</button>
-          ${mode === 'diaria' ? '<span class="jd-next">Próxima sequência em <b data-countdown>--:--:--</b></span>' : '<a class="btn" href="#/maior-ou-menor">Sequência do dia</a>'}
+          ${mode === 'diaria' ? '' : '<a class="btn" href="#/maior-ou-menor">Sequência do dia</a>'}
         </div>
       </div>`;
   }

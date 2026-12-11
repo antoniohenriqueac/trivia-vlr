@@ -23,6 +23,11 @@ export interface GameMode {
   hue: number;
   /** Modo do 1x1 deste jogo (botões "Ao vivo" e "Por link" no card). */
   live?: 'trivia' | 'jogador' | 'top5' | 'mapas';
+  /**
+   * Para onde o card leva, quando não é a tela inicial do jogo (`href`): a Trivia abre direto a diária,
+   * sem passar pela tela inicial dela.
+   */
+  direto?: string;
   /** Situação de hoje, ex.: "Hoje: 4/8" ou "Diária #5 disponível". */
   status: (store: Store, today: string) => string;
 }
@@ -31,9 +36,10 @@ export const MODES: GameMode[] = [
   {
     id: 'trivia',
     href: '#/trivia',
+    direto: '#/diaria',
     emoji: '🎯',
     name: 'Trivia',
-    desc: 'Respostas raras valem mais. Diária, modo ilimitado, categorias e desafio 1x1.',
+    desc: 'Respostas raras valem mais. Diária, modo livre e categorias.',
     hue: 352,
     live: 'trivia',
     status: (store, today) => {
@@ -136,6 +142,7 @@ interface Card {
   badge?: string;
   hue: number;
   live?: GameMode['live'];
+  direto?: string;
   status: string;
   /** Texto do botão do card; sem ele, sai da situação de hoje (Jogar / Continuar / Ver resultado). */
   cta?: string;
@@ -151,7 +158,7 @@ export function ctaLabel(m: Pick<Card, 'status' | 'cta'>): string {
 
 /** Card de um jogo no hub; com a API ativa e 1x1 no jogo, ganha a barra "Desafiar 1x1". */
 function cardHtml(m: Card, live: boolean): string {
-  return `<div class="mode-wrap" style="--hue:${m.hue}"><a class="mode" href="${esc(m.href)}" data-mode="${m.id}">
+  return `<div class="mode-wrap" style="--hue:${m.hue}"><a class="mode" href="${esc(m.direto ?? m.href)}" data-mode="${m.id}">
       <span class="mode-emoji" aria-hidden="true">${m.emoji}</span>
       <span class="mode-body">
         <span class="mode-name">${esc(m.name)}${m.badge ? ` <span class="mode-badge">${esc(m.badge)}</span>` : ''}</span>

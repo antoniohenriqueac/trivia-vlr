@@ -334,8 +334,8 @@ export function rankingVsRankedHtml(): string {
     </div>
     <div class="rk-vs-lado rk-vs-ranked">
       <p class="rk-vs-tit">${emblemaHtml(8)} Competitivo</p>
-      <p>Duelo de Mapas <b>valendo elo</b>, de Ferro a Radiante, com liga semanal e ranking próprio. Precisa vincular o Discord.</p>
-      <p class="rk-vs-acoes"><a class="btn primary small" href="#/ranked">Jogar competitivo</a><a class="btn small" href="#/ranked/ligas">Ranking das ligas</a></p>
+      <p>Duelo de Mapas <b>valendo elo</b>, de Ferro a Radiante, com liga semanal e ranking próprio, que fica só no Competitivo. Precisa vincular o Discord.</p>
+      <p class="rk-vs-acoes"><a class="btn primary small" href="#/ranked">Jogar competitivo</a><a class="btn small" href="#/ranked/ligas">Ranking do competitivo</a></p>
     </div>
   </aside>`;
 }
@@ -347,23 +347,22 @@ const seg = (rot: string, ops: { href: string; label: string; on: boolean }[], c
     .map((o) => `<a class="rk-seg-op" href="${o.href}"${o.on ? ' aria-current="true"' : ''}>${esc(o.label)}</a>`)
     .join('')}</nav></div>`;
 
-/** "Ranking de": Diárias | 1x1 | Competitivo. Também no topo do ranking das ligas (#/ranked/ligas). */
-export function rankingTipoHtml(atual: 'diarias' | '1x1' | 'competitivo', href: { diarias?: string; duelo?: string } = {}): string {
-  return seg(
+/** "Ranking de": Diárias | 1x1. O ranking do competitivo mora só no Competitivo; aqui fica o link para lá. */
+export function rankingTipoHtml(atual: 'diarias' | '1x1', href: { diarias?: string; duelo?: string } = {}): string {
+  return `<div class="rk-tipo-linha">${seg(
     'Ranking de',
     [
       { href: href.diarias ?? '#/ranking', label: 'Diárias', on: atual === 'diarias' },
       { href: href.duelo ?? '#/ranking/1x1', label: '1x1', on: atual === '1x1' },
-      { href: '#/ranked/ligas', label: 'Competitivo', on: atual === 'competitivo' },
     ],
     'rk-seg-tipo',
-  );
+  )}<a class="rk-tipo-comp" href="#/ranked/ligas">🏅 Ranking do competitivo →</a></div>`;
 }
 
 export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug?: string, duelSlug?: string, focoEu = false): () => void {
   const { tab, per, duel } = rankingTabs(tabSlug, periodSlug, duelSlug);
   let alive = true;
-  // Três escolhas, cada uma num controle segmentado com rótulo: tipo (Diárias | 1x1 | Competitivo), jogo e período.
+  // Três escolhas, cada uma num controle segmentado com rótulo: tipo (Diárias | 1x1), jogo e período.
   const tipoHtml = rankingTipoHtml(tab.duel ? '1x1' : 'diarias', {
     diarias: `#/ranking/${tab.duel ? 'geral' : tab.slug}/${per.slug}`,
     duelo: `#/ranking/1x1/${per.slug}/${duel.slug}`,

@@ -38,6 +38,7 @@ import { modesMenu } from './ui/modes';
 import { isOwner, mountNumbersPage } from './ui/numeros';
 import { isAbaAdmin, mountAdminPage, type AbaAdmin } from './ui/admin';
 import { iniciarMenuConta } from './ui/menu-conta';
+import { fimDoDiaHtml, ligarContagem } from './ui/fim-dia';
 import { navHtml } from './ui/nav';
 import { annotateTriviaRounds, annotateTriviaStats, mountRankingPage, mountRankingPanel } from './ui/ranking';
 import { mountApoie } from './ui/apoie';
@@ -232,8 +233,16 @@ function resumeHref(mode: string, key: string): string {
  * Onde a partida da Trivia é desenhada: abaixo de um link de volta para a tela inicial dela
  * (não há mais barra do jogo no topo; sem isso, o caminho seria Jogos → Trivia).
  */
-function palcoTrivia(): HTMLElement {
-  main.innerHTML = `<p class="voltar-jogo"><a class="btn small" href="#/trivia">← Início da Trivia</a></p><div data-palco></div>`;
+function topoTriviaHtml(aba: 'diaria' | 'livre' | null): string {
+  return `<div class="voltar-jogo"><a class="btn small" href="#/trivia">← Início da Trivia</a>
+      <nav class="jd-tabs" aria-label="Modo">
+        <a href="#/diaria"${aba === 'diaria' ? ' aria-current="page"' : ''}>Diário</a>
+        <a href="#/ilimitado"${aba === 'livre' ? ' aria-current="page"' : ''}>Modo livre</a></nav>
+    </div>`;
+}
+
+function palcoTrivia(aba: 'diaria' | 'livre' | null): HTMLElement {
+  main.innerHTML = `${topoTriviaHtml(aba)}<div data-palco></div>`;
   return main.querySelector<HTMLElement>('[data-palco]')!;
 }
 
@@ -241,7 +250,7 @@ function startDaily() {
   const t = today();
   if (store.dailies[t]) return viewResult(store.dailies[t]);
   setTitle(`Diária #${dailyNumber(t)}`);
-  cleanup = mountGame(palcoTrivia(), store, {
+  cleanup = mountGame(palcoTrivia('diaria'), store, {
     mode: 'diaria',
     key: t,
     title: `Diária #${dailyNumber(t)}`,
@@ -258,7 +267,7 @@ function startArchive(key: string) {
   const played = store.archive[key] ?? store.dailies[key];
   if (played) return viewResult(played);
   setTitle(`Arquivo #${dailyNumber(key)}`);
-  cleanup = mountGame(palcoTrivia(), store, {
+  cleanup = mountGame(palcoTrivia(null), store, {
     mode: 'arquivo',
     key,
     title: `Diária #${dailyNumber(key)} (arquivo)`,
@@ -276,7 +285,7 @@ function startExtra(mode: 'ilimitado' | 'categoria', cat: CategoryInfo | null) {
   const ip = store.inProgress;
   const resuming = ip?.mode === mode && (mode === 'ilimitado' || ip.key === cat?.id);
   const mount = (key: string, ids: string[]) => {
-    cleanup = mountGame(palcoTrivia(), store, {
+    cleanup = mountGame(palcoTrivia(mode === 'ilimitado' ? 'livre' : null), store, {
       mode,
       key,
       title: cat ? `${cat.emoji} ${cat.name}` : 'Modo ilimitado',
@@ -391,11 +400,13 @@ function viewResult(rec: GameRecord) {
       : `<a class="btn" href="#/ilimitado" data-new>${rec.mode === 'ilimitado' ? 'Jogar de novo' : 'Modo ilimitado'}</a>`;
 
   main.innerHTML = `
+    ${topoTriviaHtml(rec.mode === 'diaria' && rec.key === today() ? 'diaria' : rec.mode === 'ilimitado' ? 'livre' : null)}
     <section class="card result">
       <p class="eyebrow">${esc(modeLabel(rec))}</p>
       <p class="big-score"><b>${formatPoints(rec.score)}</b> <span>/ ${formatPoints(MAX_POINTS_PER_GAME)}</span></p>
       <p class="squares" aria-label="${hits} de ${rec.results.length} acertos">${squares(rec)}</p>
       <p class="lead">${verdict(rec.score)} ${hits}/${rec.results.length} acertos.</p>
+      ${rec.mode === 'diaria' && rec.key === today() ? fimDoDiaHtml({ feito: 'Diária de hoje concluída', proximo: 'Próxima diária' }) : ''}
       <div class="share">
         <pre class="share-text" aria-label="Texto para compartilhar">${esc(text)}</pre>
         <button class="btn primary" data-act="share">Compartilhar resultado</button>
@@ -411,6 +422,7 @@ function viewResult(rec: GameRecord) {
       <ol class="res-list" data-res-list>${rowsHtml(null)}</ol>
     </section>`;
 
+  ligarContagem(main);
   wireShare(main.querySelector<HTMLElement>('.share')!, text);
   wireChallengeBox(rec);
   // Enunciados e gabaritos vêm do servidor (ou do que já ficou guardado ao terminar a partida).
