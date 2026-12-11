@@ -2818,3 +2818,31 @@ body.overlay .fogo-pop { display: none !important; }
   .me-chip .me-chip-ret { margin-left: 0; }
   .rk-avatar.me-chip-foto { width: 26px; height: 26px; }
 }
+
+/* ---- Aviso de skin nova ---- */
+.sn { position: fixed; right: 14px; bottom: 64px; z-index: 45; width: min(300px, calc(100vw - 28px)); }
+.sn[hidden], body.overlay .sn { display: none !important; }
+.sn-cartao { position: relative; padding: 14px 16px; border-radius: 14px; border: 2px solid #4da3ff; background: #12151c; box-shadow: 0 20px 50px -16px rgba(0, 0, 0, 0.95), 0 0 26px -8px #4da3ff; }
+.sn-cartao.sn-epico { border-color: #c56bff; box-shadow: 0 20px 50px -16px rgba(0, 0, 0, 0.95), 0 0 26px -8px #c56bff; }
+.sn-cartao.sn-lendario { border-color: #ffcc4d; box-shadow: 0 20px 50px -16px rgba(0, 0, 0, 0.95), 0 0 30px -6px #ffcc4d; }
+.sn-tit { margin: 0 26px 8px 0; font: 700 1rem var(--display); }
+.sn-lista { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; font-size: 0.88rem; }
+.sn-lista li { padding-left: 10px; border-left: 3px solid #4da3ff; }
+.sn-lista li.sn-epico { border-color: #c56bff; }
+.sn-lista li.sn-lendario { border-color: #ffcc4d; }
+.sn-lista small { color: var(--muted); }
+.sn-lista .sn-mais { border-color: var(--line-strong); color: var(--muted); }
+.sn .btn { width: 100%; }
+.sn-x { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.sn-x:hover { background: var(--surface-2); color: var(--text); }
+@media (prefers-reduced-motion: no-preference) { .sn-cartao { animation: sn-entra 0.35s ease-out; } }
+@keyframes sn-entra { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Skins de sequência */
+.avx-sobe, .avx-onda { transform-box: view-box; transform-origin: 140px 140px; }
+@media (prefers-reduced-motion: no-preference) {
+  .avx-sobe { animation: avx-sobe 4s linear infinite; }
+  .avx-onda { animation: avx-onda 5s ease-in-out infinite alternate; }
+}
+@keyframes avx-sobe { from { transform: translateY(18px); opacity: 0.4; } 50% { opacity: 1; } to { transform: translateY(-18px); opacity: 0.4; } }
+@keyframes avx-onda { from { transform: translateX(-8px) skewX(-3deg); } to { transform: translateX(8px) skewX(3deg); } }

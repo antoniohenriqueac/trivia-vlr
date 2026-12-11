@@ -1,12 +1,15 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import { TODAS_SKINS, idSkin, skinsBatidas, type ProgressoSkins } from '../../src/game/skins';
+import { sequenciaDe } from '../../src/game/streak';
+import { todayBRT } from './core/dates';
 
 /**
  * Skins do avatar no servidor: os números do jogador que as metas olham e o que ele já ganhou
  * (tabela player_skins). As metas em si ficam em src/game/skins.ts, que o site também usa.
  */
 
-export async function progressoDe(db: D1Database, playerId: string): Promise<ProgressoSkins> {
+export async function progressoDe(db: D1Database, playerId: string, agora: number): Promise<ProgressoSkins> {
+  const datas = db.prepare('SELECT DISTINCT date FROM results WHERE player_id = ?').bind(playerId).all<{ date: string }>();
   const r = await db
     .prepare(
       `SELECT (SELECT COUNT(DISTINCT date) FROM results WHERE player_id = ?1) AS dias,
@@ -17,8 +20,10 @@ export async function progressoDe(db: D1Database, playerId: string): Promise<Pro
               (SELECT COUNT(*) FROM friendships WHERE (player_lo = ?1 OR player_hi = ?1) AND status = 'accepted') AS amigos`,
     )
     .bind(playerId)
-    .first<Record<keyof ProgressoSkins, number | null>>();
-  return { dias: r?.dias ?? 0, v1x1: r?.v1x1 ?? 0, jrank: r?.jrank ?? 0, vrank: r?.vrank ?? 0, liga: r?.liga ?? -1, amigos: r?.amigos ?? 0 };
+    .first<Record<Exclude<keyof ProgressoSkins, 'seguidos'>, number | null>>();
+  // O recorde de dias seguidos (o foguinho): uma vez batido, não se perde.
+  const seguidos = sequenciaDe(((await datas).results ?? []).map((x) => x.date), todayBRT(new Date(agora))).best;
+  return { dias: r?.dias ?? 0, seguidos, v1x1: r?.v1x1 ?? 0, jrank: r?.jrank ?? 0, vrank: r?.vrank ?? 0, liga: r?.liga ?? -1, amigos: r?.amigos ?? 0 };
 }
 
 /**
@@ -26,7 +31,7 @@ export async function progressoDe(db: D1Database, playerId: string): Promise<Pro
  * `tudo`: o dono do site tem todas (para testar e mostrar).
  */
 export async function skinsDe(db: D1Database, playerId: string, agora: number, tudo = false): Promise<{ progress: ProgressoSkins; owned: string[]; novas: string[] }> {
-  const [progress, r] = await Promise.all([progressoDe(db, playerId), db.prepare('SELECT skin FROM player_skins WHERE player_id = ?').bind(playerId).all<{ skin: string }>()]);
+  const [progress, r] = await Promise.all([progressoDe(db, playerId, agora), db.prepare('SELECT skin FROM player_skins WHERE player_id = ?').bind(playerId).all<{ skin: string }>()]);
   const tinha = new Set((r.results ?? []).map((x) => x.skin));
   const novas = skinsBatidas(progress).filter((s) => !tinha.has(s));
   if (novas.length) await db.batch(novas.map((s) => db.prepare("INSERT OR IGNORE INTO player_skins (player_id, skin, origem, created_at) VALUES (?, ?, 'meta', ?)").bind(playerId, s, agora)));
