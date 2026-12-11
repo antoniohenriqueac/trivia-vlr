@@ -2816,3 +2816,10 @@ body.overlay .mc { display: none !important; }
 .fogo-pop .btn { margin-top: 10px; width: 100%; }
 @media (max-width: 560px) { .me-fogo { min-height: 32px; padding: 3px 8px 3px 6px; font-size: 0.8rem; } .me-lado { gap: 5px; } }
 body.overlay .fogo-pop { display: none !important; }
+/* No celular a conta do topo é só a foto (o apelido continua no rótulo do botão, para leitores de tela). */
+@media (max-width: 560px) {
+  .me-chip { padding: 4px 8px 4px 4px; gap: 3px; }
+  .me-chip .me-chip-nick { display: none; }
+  .me-chip .me-chip-ret { margin-left: 0; }
+  .rk-avatar.me-chip-foto { width: 26px; height: 26px; }
+}
