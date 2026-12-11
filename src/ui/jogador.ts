@@ -1,3 +1,4 @@
+import { fimDoDiaHtml } from './fim-dia';
 import { AGENTES, FUNCOES, PAISES, REGIOES, TIMES, type PlayerCard, type PlayerOption } from '../data/players';
 import { dailyNumber, formatDateBR, msUntilNextDaily } from '../game/daily';
 import {
@@ -287,6 +288,7 @@ export function mountJogador(root: HTMLElement, store: Store, opts: JogadorOptio
         <p class="reveal-label">${venceu ? (n === 1 ? 'De primeira!' : `Acertou em ${n} palpites!`) : 'Não foi dessa vez — era'}</p>
         <p class="reveal-answer"><span aria-hidden="true">${bandeira(secreto.pais)}</span> ${esc(secreto.nome)}</p>
         <p class="reveal-why">${esc(resumoJogador(secreto))}</p>
+        ${mode === 'diaria' ? fimDoDiaHtml({ feito: 'Jogador de hoje concluído', proximo: 'Próximo jogador' }) : ''}
         ${stats}
         <div class="share">
           <pre class="share-text" aria-label="Texto para compartilhar">${esc(texto)}</pre>
@@ -297,7 +299,7 @@ export function mountJogador(root: HTMLElement, store: Store, opts: JogadorOptio
         ${liveInviteBox('jogador')}
         <div class="hero-actions">
           <button class="btn" data-act="again">${mode === 'livre' ? 'Jogar de novo' : 'Jogar de novo (modo livre)'}</button>
-          ${mode === 'diaria' ? '<span class="jd-next">Próximo jogador em <b data-countdown>--:--:--</b></span>' : '<a class="btn" href="#/jogador">Jogador do dia</a>'}
+          ${mode === 'diaria' ? '' : '<a class="btn" href="#/jogador">Jogador do dia</a>'}
         </div>
       </div>`;
   }

@@ -1,3 +1,4 @@
+import { fimDoDiaHtml } from './fim-dia';
 import { MIN_ROUNDS } from '../data/top5';
 import { dailyNumber, formatDateBR, msUntilNextDaily } from '../game/daily';
 import { EMOJI_COR, type Cor } from '../game/jogador';
@@ -414,6 +415,7 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
           venceu ? (n === 1 ? 'De primeira!' : `Acertou na ${n}ª tentativa!`) : 'Não foi dessa vez — a ordem certa era'
         }</p>
         <ol class="t5-list t5-resposta" aria-label="Ordem certa, com os valores">${resposta}</ol>
+        ${mode === 'diaria' ? fimDoDiaHtml({ feito: 'Top 5 de hoje concluído', proximo: 'Próximo Top 5' }) : ''}
         ${stats}
         <div class="share">
           <pre class="share-text" aria-label="Texto para compartilhar">${esc(textoShare(v))}</pre>
@@ -424,7 +426,7 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
         ${liveInviteBox('top5')}
         <div class="hero-actions">
           <button class="btn" data-act="again">${mode === 'livre' ? 'Jogar de novo' : 'Jogar de novo (modo livre)'}</button>
-          ${mode === 'diaria' ? '<span class="jd-next">Próximo Top 5 em <b data-countdown>--:--:--</b></span>' : '<a class="btn" href="#/top5">Top 5 do dia</a>'}
+          ${mode === 'diaria' ? '' : '<a class="btn" href="#/top5">Top 5 do dia</a>'}
         </div>
       </div>`;
   }

@@ -54,11 +54,9 @@ describe('hub: os 6 jogos iguais', () => {
 });
 
 describe('hub: card da Trivia', () => {
-  it('abre direto a diária e guarda um atalho para os outros modos', async () => {
+  it('abre direto a diária', async () => {
     for (const api of ['https://api.exemplo.dev', '']) {
-      const html = await menu(api);
-      expect(html).toContain('<a class="mode" href="#/diaria" data-mode="trivia">');
-      expect(html).toContain('<a class="mode-duel" href="#/trivia"');
+      expect(await menu(api)).toContain('<a class="mode" href="#/diaria" data-mode="trivia">');
     }
   });
 });

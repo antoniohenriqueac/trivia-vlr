@@ -28,8 +28,6 @@ export interface GameMode {
    * sem passar pela tela inicial dela.
    */
   direto?: string;
-  /** Atalho extra na barra de baixo do card, para o que o card não abre mais direto (ex.: os outros modos da Trivia). */
-  mais?: { href: string; label: string; aria: string };
   /** Situação de hoje, ex.: "Hoje: 4/8" ou "Diária #5 disponível". */
   status: (store: Store, today: string) => string;
 }
@@ -39,10 +37,9 @@ export const MODES: GameMode[] = [
     id: 'trivia',
     href: '#/trivia',
     direto: '#/diaria',
-    mais: { href: '#/trivia', label: '🎲 Mais modos', aria: 'Trivia: modo ilimitado, categorias e arquivo' },
     emoji: '🎯',
     name: 'Trivia',
-    desc: 'Respostas raras valem mais. Diária, modo ilimitado, categorias e desafio 1x1.',
+    desc: 'Respostas raras valem mais. Diária, modo livre e categorias.',
     hue: 352,
     live: 'trivia',
     status: (store, today) => {
@@ -146,7 +143,6 @@ interface Card {
   hue: number;
   live?: GameMode['live'];
   direto?: string;
-  mais?: GameMode['mais'];
   status: string;
   /** Texto do botão do card; sem ele, sai da situação de hoje (Jogar / Continuar / Ver resultado). */
   cta?: string;
@@ -162,8 +158,6 @@ export function ctaLabel(m: Pick<Card, 'status' | 'cta'>): string {
 
 /** Card de um jogo no hub; com a API ativa e 1x1 no jogo, ganha a barra "Desafiar 1x1". */
 function cardHtml(m: Card, live: boolean): string {
-  const duelos = live && m.live;
-  const mais = m.mais ? `<a class="mode-duel" href="${esc(m.mais.href)}" aria-label="${esc(m.mais.aria)}">${esc(m.mais.label)}</a>` : '';
   return `<div class="mode-wrap" style="--hue:${m.hue}"><a class="mode" href="${esc(m.direto ?? m.href)}" data-mode="${m.id}">
       <span class="mode-emoji" aria-hidden="true">${m.emoji}</span>
       <span class="mode-body">
@@ -173,14 +167,10 @@ function cardHtml(m: Card, live: boolean): string {
       </span>
       <span class="mode-cta" aria-hidden="true">${esc(ctaLabel(m))} <span class="mode-cta-seta">▶</span></span>
     </a>${
-      duelos || mais
-        ? `<div class="mode-duels">${
-            duelos
-              ? `<span class="mode-duels-label">Desafiar 1x1</span>
+      live && m.live
+        ? `<div class="mode-duels"><span class="mode-duels-label">Desafiar 1x1</span>
             <a class="mode-duel" href="#/1x1/novo/${m.live}" aria-label="Desafiar alguém no 1x1 ao vivo de ${esc(m.name)}">⚔️ Ao vivo</a>
-            <a class="mode-duel" href="#/1x1/novo/${m.live}/link" aria-label="Desafiar alguém por link no ${esc(m.name)} (cada um joga quando puder)">⏳ Por link</a>`
-              : ''
-          }${mais}</div>`
+            <a class="mode-duel" href="#/1x1/novo/${m.live}/link" aria-label="Desafiar alguém por link no ${esc(m.name)} (cada um joga quando puder)">⏳ Por link</a></div>`
         : ''
     }</div>`;
 }

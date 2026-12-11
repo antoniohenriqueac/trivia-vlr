@@ -1,3 +1,4 @@
+import { fimDoDiaHtml } from './fim-dia';
 import { MIN_ROUNDS_MM } from '../data/maiormenor';
 import { dailyNumber, formatDateBR, msUntilNextDaily } from '../game/daily';
 import { RODADAS_DIARIA, computeMMStats, gradeMM, type MMAndamento, type Palpite } from '../game/maiormenor';
@@ -279,6 +280,7 @@ export function mountMaiorMenor(root: HTMLElement, store: Store, opts: MaiorMeno
         <p class="reveal-label">${mode === 'diaria' ? 'Resultado de hoje' : 'Fim da partida'}</p>
         <p class="reveal-answer">${esc(titulo)}</p>
         <ol class="mm-lista" aria-label="Sequência com os valores">${lista}</ol>
+        ${mode === 'diaria' ? fimDoDiaHtml({ feito: 'Sequência de hoje concluída', proximo: 'Próxima sequência' }) : ''}
         ${stats}
         <div class="share">
           <pre class="share-text" aria-label="Texto para compartilhar">${esc(textoShare(certos, errou))}</pre>
@@ -287,7 +289,7 @@ export function mountMaiorMenor(root: HTMLElement, store: Store, opts: MaiorMeno
         </div>
         <div class="hero-actions">
           <button class="btn" data-act="again">${mode === 'livre' ? 'Jogar de novo' : 'Jogar de novo (modo livre)'}</button>
-          ${mode === 'diaria' ? '<span class="jd-next">Próxima sequência em <b data-countdown>--:--:--</b></span>' : '<a class="btn" href="#/maior-ou-menor">Sequência do dia</a>'}
+          ${mode === 'diaria' ? '' : '<a class="btn" href="#/maior-ou-menor">Sequência do dia</a>'}
         </div>
       </div>`;
   }

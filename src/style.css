@@ -230,7 +230,18 @@ main { flex: 1; width: 100%; max-width: var(--page); margin: 0 auto; padding: 24
 /* ---------- partida ---------- */
 .game { max-width: 760px; margin-left: auto; margin-right: auto; }
 /* Link de volta para a tela inicial do jogo, acima da partida (mesma largura dela). */
-.voltar-jogo { max-width: 760px; margin: 0 auto 10px; }
+.voltar-jogo { max-width: 760px; margin: 0 auto 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+/* "Acabou por hoje": fim do desafio do dia e a contagem para o próximo, em todos os jogos diários. */
+.fim-dia {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; text-align: left;
+  max-width: 560px; margin: 16px auto; padding: 14px 18px; border-radius: var(--r);
+  background: rgba(93, 219, 148, 0.08); border: 1px solid rgba(93, 219, 148, 0.4);
+}
+.fim-dia p { margin: 0; }
+.fim-dia-ok { font: 700 1.05rem var(--display); color: var(--t-comum); }
+.fim-dia-prox { display: grid; grid-template-columns: auto auto; align-items: baseline; gap: 0 8px; color: var(--muted); font-size: 0.9rem; font-weight: 600; }
+.fim-dia-prox b { color: var(--text); font: 700 1.6rem var(--display); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.fim-dia-prox small { grid-column: 1 / -1; color: var(--faint); font-size: 0.74rem; font-weight: 500; }
 .game-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.9rem; color: var(--muted); }
 .game-step { font-weight: 600; }
 .game-step b { color: var(--text); font-family: var(--display); font-size: 1.05rem; }
@@ -558,8 +569,6 @@ main { flex: 1; width: 100%; max-width: var(--page); margin: 0 auto; padding: 24
 .jd-hist { max-width: 420px; margin: 0 auto 6px; }
 .jd-hist li { grid-template-columns: 18px 1fr 26px; }
 .jd-hist li.jd-meu .h-bar span { background: var(--jd-certo); }
-.jd-next { color: var(--muted); font-size: 0.92rem; }
-.jd-next b { color: var(--text); font: 700 1rem var(--display); font-variant-numeric: tabular-nums; }
 
 @media (min-width: 721px) {
   .jd-head, .jd-row { grid-template-columns: minmax(110px, 1.5fr) repeat(7, minmax(0, 1fr)); gap: 6px; }
