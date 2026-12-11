@@ -2529,8 +2529,8 @@ svg.rk-avatar { display: inline-block; vertical-align: middle; }
 .rk-topo .rk-info { margin: 0 0 0 auto; }
 .rk-topo .rk-info[open] { flex-basis: 100%; text-align: right; }
 .rk-topo .rk-info[open] p { text-align: left; }
-.rk-eu { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 12px 0 0; padding: 9px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; }
-.rk-eu > b { color: var(--text); font: 700 1rem var(--display); }
+p.rk-eu { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 12px 0 0; padding: 9px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; }
+p.rk-eu > b { color: var(--text); font: 700 1rem var(--display); }
 .rk-eu-pos b { color: var(--text); }
 .rk-eu-pos:empty { display: none; }
 .rk-eu-acoes { margin-left: auto; font-size: 0.8rem; color: var(--faint); }
