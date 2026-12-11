@@ -2226,10 +2226,11 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 
 /* ---- Barra de amigos (site todo) ---- */
 .ab {
-  position: fixed; top: 0; right: 0; bottom: 0; z-index: 15; width: 268px;
-  display: flex; flex-direction: column; gap: 10px; padding: 14px 12px 12px;
-  background: rgba(13, 16, 22, 0.97); border-left: 1px solid var(--line);
-  box-shadow: -24px 0 48px -32px rgba(0, 0, 0, 0.9); overflow-y: auto; overscroll-behavior: contain;
+  /* Janela pequena no canto de baixo, à direita (o chat fica no da esquerda): cresce com a lista, até um limite. */
+  position: fixed; right: 14px; bottom: 14px; z-index: 15; width: 300px; max-height: min(460px, calc(100vh - 90px));
+  display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 10px;
+  background: #0d1016; border: 1px solid var(--line-strong); border-radius: 16px;
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.95); overflow-y: auto; overscroll-behavior: contain;
 }
 .ab[hidden], .ab-pilula[hidden], body.overlay .ab, body.overlay .ab-pilula { display: none !important; }
 .ab-topo { display: flex; align-items: center; gap: 8px; }
@@ -2329,17 +2330,18 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .ab-fb:empty { display: none; }
 .ab-link { width: 100%; }
 .ab-pilula {
-  position: fixed; right: 14px; bottom: 14px; z-index: 14; display: inline-flex; align-items: center; gap: 6px;
-  padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: rgba(17, 20, 27, 0.96);
-  color: var(--text); font: 700 0.86rem var(--font); cursor: pointer; box-shadow: 0 12px 28px -14px rgba(0, 0, 0, 0.9);
+  position: fixed; right: 14px; bottom: 14px; z-index: 14; display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 20px; border-radius: 999px; border: 1px solid rgba(255, 122, 134, 0.55); background: #171b25;
+  color: var(--text); font: 700 1rem var(--font); cursor: pointer; box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.95), 0 0 0 4px rgba(255, 77, 94, 0.08);
 }
-.ab-pilula:hover { border-color: var(--accent-2); }
+.ab-pilula:hover { border-color: var(--accent-2); background: #1d2230; }
 .ab-pil-on { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: rgba(93, 219, 148, 0.18); color: var(--t-comum); font-size: 0.74rem; }
 .ab-pil-aviso { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 0.72rem; font-style: normal; font-weight: 800; }
-/* A barra aberta fica por cima do site (não empurra o conteúdo), em qualquer largura. */
 @media (max-width: 900px) {
-  .ab { width: min(300px, 86vw); }
   body.ab-jogando .ab-pilula { display: none !important; }
+}
+@media (max-width: 560px) {
+  .ab { left: 0; right: 0; bottom: 0; width: auto; max-height: min(72vh, 560px); border-radius: 16px 16px 0 0; border-width: 1px 0 0; }
 }
 .ab-chave { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); cursor: pointer; padding: 2px 2px 0; }
 .ab-chave input { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 34px; height: 20px; margin: 0; border-radius: 99px; background: var(--surface-3); border: 1px solid var(--line-strong); cursor: pointer; transition: background 0.15s; }
@@ -2625,15 +2627,14 @@ svg.rk-avatar { display: inline-block; vertical-align: middle; }
 .confirmar-modal.entrar-modal .fine { margin-bottom: 8px; }
 
 /* ---------- topo em tela larga: uma linha só ----------
-   Marca no canto esquerdo da janela; menu no centro (ícone em cima do nome) e conta à direita, dentro da largura do conteúdo.
+   Marca à esquerda, menu no centro (ícone em cima do nome) e conta à direita, os três dentro da largura do conteúdo.
    Em tela estreita o topo continua com o menu em pílula, sem ícones. */
 .nav-ico { display: none; }
 @media (min-width: 1000px) {
   .topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); padding-top: 6px; padding-bottom: 6px; }
-  /* A marca sai da largura do conteúdo: fica no canto esquerdo da janela, maior e com o nome embaixo. */
-  .topbar .brand { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); flex-direction: column; gap: 1px; }
-  .topbar .brand-mark { width: 44px; height: 44px; }
-  .topbar .brand-text { font-size: 0.72rem; letter-spacing: 0.1em; white-space: nowrap; }
+  .topbar .brand { grid-column: 1; justify-self: start; gap: 12px; }
+  .topbar .brand-mark { width: 48px; height: 48px; }
+  .topbar .brand-text { font-size: 1.3rem; white-space: nowrap; }
   .topbar .me-chip, .topbar .me-entrar { grid-column: 3; justify-self: end; }
   .topbar .nav { grid-column: 2; margin: 0; gap: 2px; padding: 0; border: 0; border-radius: 0; background: none; }
   .topbar .nav a {
@@ -2690,11 +2691,11 @@ svg.rk-avatar { display: inline-block; vertical-align: middle; }
 
 /* ---- Chat geral (site todo) ---- */
 .papo-pilula {
-  position: fixed; left: 14px; bottom: 14px; z-index: 14; display: inline-flex; align-items: center; gap: 6px;
-  padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: rgba(17, 20, 27, 0.96);
-  color: var(--text); font: 700 0.86rem var(--font); cursor: pointer; box-shadow: 0 12px 28px -14px rgba(0, 0, 0, 0.9);
+  position: fixed; left: 14px; bottom: 14px; z-index: 14; display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 20px; border-radius: 999px; border: 1px solid rgba(255, 122, 134, 0.55); background: #171b25;
+  color: var(--text); font: 700 1rem var(--font); cursor: pointer; box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.95), 0 0 0 4px rgba(255, 77, 94, 0.08);
 }
-.papo-pilula:hover { border-color: var(--accent-2); }
+.papo-pilula:hover { border-color: var(--accent-2); background: #1d2230; }
 .papo {
   position: fixed; left: 14px; bottom: 14px; z-index: 16; width: 340px; height: min(520px, calc(100vh - 90px));
   display: flex; flex-direction: column; border: 1px solid var(--line-strong); border-radius: 16px; overflow: hidden;
