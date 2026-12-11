@@ -13,6 +13,7 @@ import {
 } from '../../../../src/game/mapas';
 import { calloutById, dadosMapas, fotoById, fotosDasDiarias, idsMapas } from '../../core/mapas';
 import { todayBRT } from '../../core/dates';
+import { ZOOM_COM_DETALHE, comDetalhe } from '../../core/detalhes';
 import type { LiveRules } from '../engine';
 
 /**
@@ -55,7 +56,13 @@ const opcoes = (g: MapasGame) => g.opts ?? null;
 const rodadaMs = (g: MapasGame) => regras1x1(opcoes(g)).tempo * 1000;
 const oculto = (g: MapasGame) => !!regras1x1(opcoes(g)).mapaOculto;
 /** O lugar da rodada: fotos e callouts têm ids próprios. */
-const local = (g: MapasGame, id: string): Local => (g.opts?.variante === 'nome' ? calloutById(id) : fotoById(id))!;
+const local = (g: MapasGame, id: string): Local => {
+  if (g.opts?.variante === 'nome') return calloutById(id)!;
+  const f = fotoById(id)!;
+  // Zoom 3,5× (Difícil e Extrema): a foto com detalhe publicado vale pelo detalhe. Vale o que estava
+  // no ar quando a partida começou, então nada muda no meio dela.
+  return regras1x1(opcoes(g)).zoom >= ZOOM_COM_DETALHE ? comDetalhe(f, g.sal ?? '', g.startsAt) : f;
+};
 
 /** Os callouts de uma sala de callouts (não passam pelas diárias, que são de fotos). */
 export function liveCalloutIds(seed: string): string[] {

@@ -20,7 +20,7 @@ import {
 } from '../../../src/game/mapas';
 import { saltFor, type Calendar } from './calendar';
 import { camerasAte, historicoCameras, inicioDoDiaBRT, sincronizarCameras } from './cameras';
-import { descartadasAte, historicoDescartes, sincronizarDescartes, sincronizarDetalhes } from './detalhes';
+import { comDetalhe, descartadasAte, historicoDescartes, sincronizarDescartes, sincronizarDetalhes } from './detalhes';
 import { todayBRT } from './dates';
 
 /**
@@ -153,6 +153,13 @@ export function mapasDoDiaServer(date: string, cal: Calendar | null | undefined)
   return rodadasDoDia(salt ? `${date}|${salt}` : date, fotosDoDiario(fotosNoDia(date)));
 }
 
+/**
+ * A diária como ela é JOGADA (zoom 3,5×): foto com detalhe publicado antes de o dia começar vale
+ * pelo detalhe. O corte no começo do dia deixa a diária igual para todo mundo, o dia inteiro e depois.
+ */
+export const mapasDoDiaJogo = (date: string, cal: Calendar | null | undefined): LocalFoto[] =>
+  mapasDoDiaServer(date, cal).map((l) => comDetalhe(l, `diario|${date}`, inicioDoDiaBRT(date)));
+
 /** Ids das fotos das diárias de ontem e hoje (os modos livres e o 1x1 não devem estragá-las). */
 export function fotosDasDiarias(today: string, cal: Calendar | null | undefined, ate = 0): string[] {
   const out: string[] = [];
@@ -218,3 +225,7 @@ export function mapasDaSemana(semana: string, cal: Calendar | null | undefined):
   // Posições do começo da semana: marcar uma câmera no meio da semana não muda o desafio em andamento.
   return rodadasDoDia(`semanal|${semana}${salt ? `|${salt}` : ''}`, fotosNoDia(semana));
 }
+
+/** O desafio semanal como ele é JOGADO (regras da Extrema, zoom 3,5×): vale o detalhe publicado antes de a semana começar. */
+export const mapasDaSemanaJogo = (semana: string, cal: Calendar | null | undefined): LocalFoto[] =>
+  mapasDaSemana(semana, cal).map((l) => comDetalhe(l, `semanal|${semana}`, inicioDoDiaBRT(semana)));

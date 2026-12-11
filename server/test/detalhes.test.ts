@@ -331,3 +331,76 @@ describe('detalhes no Duelo de Mapas', () => {
     expect(v.rodadas[0].opp.pontos).toBeLessThan(1000);
   });
 });
+
+// ---------------------------------------------------------------- detalhes nos outros modos de zoom 3,5×
+import { comDetalhe, detalhesNoArEm, publicacaoAntesDe, FOLGA_FOCO_DETALHE } from '../src/core/detalhes';
+import { mapasDoDiaJogo, mapasDoDiaServer, mapasDaSemanaJogo, mapasDaSemana } from '../src/core/mapas';
+import { mapasRules } from '../src/live/modes/mapas';
+import { revelar as revelarRodada, rodadaPublica as publicaRodada } from '../../src/game/mapas';
+
+describe('detalhes nos modos de zoom 3,5×', () => {
+  const t0 = Date.parse('2026-12-08T15:00:00Z');
+  const pub = t0 + 60_000;
+  const linhaDe = (foto_id: string, at: number, slot = 0, x = 0.25): Linha => ({ foto_id, slot, estado: 'ok', fx: 0.9, fy: 0.1, x, y: 0.75, at });
+  const todas = (at: number) => dadosJogo.fotos.map((f) => linhaDe(f.id, at));
+  depois(() => zerarCacheDetalhes());
+
+  it('só entra o que foi publicado antes do momento da partida', () => {
+    zerarCacheDetalhes(todas(t0), pub);
+    expect(publicacaoAntesDe(pub)).toBe(0);
+    expect(publicacaoAntesDe(pub + 1)).toBe(pub);
+    const f = dadosJogo.fotos[0];
+    expect(comDetalhe(f, 's', pub)).toBe(f);
+    const d = comDetalhe(f, 's', pub + 1);
+    expect(d).toMatchObject({ id: f.id, x: 0.25, y: 0.75, det: [0.9, 0.1] });
+    expect(Math.abs(d.foco![0] - 0.9)).toBeLessThanOrEqual(FOLGA_FOCO_DETALHE + 1e-9);
+    expect(comDetalhe(f, 's', pub + 1)).toEqual(d);
+    // O que foi marcado depois da publicação não vale.
+    zerarCacheDetalhes(todas(pub + 5), pub);
+    expect(detalhesNoArEm(pub + 10).size).toBe(0);
+  });
+
+  it('a rodada aberta leva só o centro do recorte; a fechada, o lugar e o ponto do detalhe', () => {
+    zerarCacheDetalhes(todas(t0), pub);
+    const d = comDetalhe(dadosJogo.fotos[0], 's', pub + 1);
+    const aberta = publicaRodada(d, true) as unknown as Record<string, unknown>;
+    expect(aberta.foco).toEqual(d.foco);
+    expect(aberta).not.toHaveProperty('x');
+    expect(aberta).not.toHaveProperty('det');
+    expect(revelarRodada(d, [0.25, 0.75])).toMatchObject({ x: 0.25, y: 0.75, pontos: 1000, det: [0.9, 0.1] });
+    expect(revelarRodada(dadosJogo.fotos[0], null)).not.toHaveProperty('det');
+  });
+
+  it('diária e semanal: vale o publicado antes de o dia (ou a semana) começar, e não muda depois', () => {
+    zerarCacheDetalhes(todas(t0), pub);
+    // No dia da publicação a diária fica como era; no dia seguinte, com os detalhes.
+    expect(mapasDoDiaJogo('2026-12-08', null)).toEqual(mapasDoDiaServer('2026-12-08', null));
+    const amanha = mapasDoDiaJogo('2026-12-09', null);
+    expect(amanha.map((l) => l.id)).toEqual(mapasDoDiaServer('2026-12-09', null).map((l) => l.id));
+    expect(amanha.every((l) => l.det && l.x === 0.25)).toBe(true);
+    expect(mapasDoDiaJogo('2026-12-09', null)).toEqual(amanha);
+    // Semana que já tinha começado antes da publicação não muda; a seguinte usa.
+    expect(mapasDaSemanaJogo('2026-12-07', null)).toEqual(mapasDaSemana('2026-12-07', null));
+    expect(mapasDaSemanaJogo('2026-12-14', null).every((l) => l.det)).toBe(true);
+  });
+
+  it('1x1 ao vivo de Mapas: Difícil e Extrema valem o detalhe; Fácil e Médio, a câmera', () => {
+    zerarCacheDetalhes(todas(t0), pub);
+    const criar = (dificuldade: string, startsAt = pub + 1000) => mapasRules.create({ seed: 'x', startsAt, seats: 2, cal: null, opts: { variante: 'foto', dificuldade } as never });
+    for (const dif of ['dificil', 'extrema']) {
+      const g = criar(dif);
+      const v = mapasRules.view(g, 0, false, g.startsAt + 500) as any;
+      expect(v.me.atual.foco).toHaveLength(2);
+      const palpite = dif === 'extrema' ? [0.25, 0.75, dadosJogo.fotos.find((f) => f.id === g.ids[0])!.mapa] : [0.25, 0.75];
+      mapasRules.move(g, 0, { t: 'pin', round: 0, p: palpite } as never, g.startsAt + 1000);
+      const r = (mapasRules.view(g, 0, false, g.startsAt + 1500) as any).me.rodadas[0];
+      expect(r).toMatchObject({ x: 0.25, y: 0.75, pontos: 1000, det: [0.9, 0.1] });
+    }
+    for (const dif of ['facil', 'medio']) {
+      const g = criar(dif);
+      expect((mapasRules.view(g, 0, false, g.startsAt + 500) as any).me.atual.foco).toBeUndefined();
+    }
+    // Partida que começou antes da publicação segue valendo a câmera.
+    expect((mapasRules.view(criar('dificil', pub - 1000), 0, false, pub) as any).me.atual.foco).toBeUndefined();
+  });
+});

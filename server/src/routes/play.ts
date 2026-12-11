@@ -21,8 +21,10 @@ import { learnedById, promptTallies, recordTally } from '../db';
 import { RODADAS_DIARIA, sequencia } from '../../../src/game/maiormenor';
 import { PROMPTS_PER_GAME } from '../../../src/game/scoring';
 import { ordemInicial } from '../../../src/game/top5';
-import { PONTOS_MAX_PARTIDA, RODADAS_MAPAS, estadoMapas, isVariante, lerPalpites, revelar, rodadaPublica, distancia, pontosPorDistancia, type Local } from '../../../src/game/mapas';
-import { dadosMapas, idsMapas, lerMapasFiltro, lerVistas, mapasDoDiaServer, mapasLivre } from '../core/mapas';
+import { DIFICULDADES, PONTOS_MAX_PARTIDA, RODADAS_MAPAS, estadoMapas, isDificuldade, isVariante, lerPalpites, revelar, rodadaPublica, distancia, pontosPorDistancia, temFoto, type Local } from '../../../src/game/mapas';
+import { dadosMapas, idsMapas, lerMapasFiltro, lerVistas, mapasDoDiaJogo, mapasLivre } from '../core/mapas';
+import { ZOOM_COM_DETALHE, comDetalhe } from '../core/detalhes';
+import { inicioDoDiaBRT } from '../core/cameras';
 
 /**
  * Rotas dos jogos (`/api/play/*`): o conteúdo e o gabarito ficam aqui no Worker e o site
@@ -75,6 +77,8 @@ export function playableDate(date: string, now: Date, archive: boolean): DateRul
   return { ok: false, status: 404, error: 'essa diária já passou (este jogo não tem arquivo)' };
 }
 
+/** Zoom da dificuldade que o cliente diz estar jogando (desconhecida = foto inteira). */
+const zoomDaDificuldade = (dif: unknown) => (isDificuldade(dif) ? DIFICULDADES[dif].zoom : 1);
 const readBody = async (c: Context) => ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
 
 export function playRoutes(app: AnyApp, deps: PlayDeps) {
@@ -296,7 +300,10 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
     const variante = r.daily ? 'foto' : isVariante(body.variante) ? body.variante : 'foto';
     // Extrema (só no solo de fotos): o mapa não é enviado e o palpite traz o mapa escolhido.
     const oculto = !r.daily && variante === 'foto' && body.oculto === true;
-    const locais: Local[] = r.daily ? mapasDoDiaServer(r.daily, r.cal) : mapasLivre(r.seed!, r.cal, r.issued, variante, RODADAS_MAPAS, oculto, variante === 'foto' ? lerVistas(body.vistas) : []);
+    const sorteadas: Local[] = r.daily ? mapasDoDiaJogo(r.daily, r.cal) : mapasLivre(r.seed!, r.cal, r.issued, variante, RODADAS_MAPAS, oculto, variante === 'foto' ? lerVistas(body.vistas) : []);
+    // Solo de fotos com zoom 3,5× (Difícil e Extrema): a foto com detalhe publicado vale pelo detalhe.
+    // Vale o que estava no ar no começo do dia da partida, para ela não mudar no meio.
+    const locais = !r.daily && variante === 'foto' && zoomDaDificuldade(oculto ? 'extrema' : body.dif) >= ZOOM_COM_DETALHE ? sorteadas.map((l) => (temFoto(l) ? comDetalhe(l, r.seed!, inicioDoDiaBRT(r.issued)) : l)) : sorteadas;
     const v = estadoMapas(locais, variante, body.palpites, oculto ? idsMapas : undefined);
     if (!v.ok) return error(c, 422, v.error);
     return c.json({ ...v.view, ...(r.daily ? { date: r.daily, number: dailyNumber(r.daily) } : {}) });
@@ -329,7 +336,7 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
     const fechado = date < today;
     let rodadas: unknown = null;
     if (fechado) {
-      const locais = mapasDoDiaServer(date, await cal(c));
+      const locais = mapasDoDiaJogo(date, await cal(c));
       const linhas = await db.prepare(`SELECT data FROM results WHERE ${where} ORDER BY id DESC LIMIT 300`).bind(date).all<{ data: string }>();
       const pal: [number, number][][] = locais.map(() => []);
       for (const l of linhas.results ?? []) {
@@ -377,7 +384,8 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
     if (!issued) return error(c, 400, 'partida inválida, comece outra');
     const mapas = lerMapasFiltro(body.mapas);
     if (!mapas) return error(c, 400, 'lista de mapas inválida');
-    const locais = mapasLivre(body.seed as string, k, issued, 'foto', CHAT_RODADAS, false, [], mapas);
+    const comZoom = zoomDaDificuldade(body.dif) >= ZOOM_COM_DETALHE;
+    const locais = mapasLivre(body.seed as string, k, issued, 'foto', CHAT_RODADAS, false, [], mapas).map((l) => (comZoom && temFoto(l) ? comDetalhe(l, body.seed as string, inicioDoDiaBRT(issued)) : l));
     const i = typeof body.rodada === 'number' && Number.isInteger(body.rodada) ? body.rodada : -1;
     if (i < 0 || i >= locais.length) return error(c, 404, 'rodada inexistente');
     const loc = locais[i];

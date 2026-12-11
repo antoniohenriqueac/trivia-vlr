@@ -6,7 +6,7 @@ import { serverPromptById } from './catalog';
 import type { PromptWithCategory } from '../../src/data/catalog';
 import { acceptsSubmissions, isClosed, isDateKey, periodRange, todayBRT, type Period } from './core/dates';
 import { MODES, MODE_NAMES, isMode, type GameMode } from './core/modes';
-import { candidataById, candidatasMapas, dadosMapas, fotoBaseById, fotoById, fotosNoDia, mapasDoDiaServer, prepararCameras } from './core/mapas';
+import { candidataById, candidatasMapas, dadosMapas, fotoBaseById, fotoById, fotosNoDia, mapasDoDiaJogo, prepararCameras } from './core/mapas';
 import { SLOTS_DETALHE, detalhesAte, ultimosDetalhes, isEstadoDetalhe, lerDetalhes, lerLinhasDetalhes, lerPublicacao, marcarDetalhe, publicarDetalhes } from './core/detalhes';
 import { camerasAte, historicoCameras, inicioDoDiaBRT, marcarCamera, sincronizarCameras } from './core/cameras';
 import { MIN_FOTOS_CAMERA_DIARIO } from '../../src/game/mapas';
@@ -571,7 +571,7 @@ export function createApp(opts: AppOptions = {}) {
         );
       } else if (mode === 'mapas_daily') {
         // Mapas: o envio são só os 5 palpites; o servidor recalcula distâncias e pontos com o gabarito.
-        const locais = mapasDoDiaServer(date, cal);
+        const locais = mapasDoDiaJogo(date, cal);
         const raw = (body as { palpites?: unknown }).palpites;
         const v = estadoMapas(locais, 'foto', raw);
         if (!v.ok) return err(c, 422, v.error);

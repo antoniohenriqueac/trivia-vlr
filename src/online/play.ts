@@ -1,4 +1,4 @@
-import type { MapasView, PalpiteRede, RodadaPublica, RodadaRevelada, Variante } from '../game/mapas';
+import type { Dificuldade, MapasView, PalpiteRede, RodadaPublica, RodadaRevelada, Variante } from '../game/mapas';
 import type { Cor } from '../game/jogador';
 import type { Celula } from '../game/jogador';
 import type { MetricaId } from '../data/top5';
@@ -244,8 +244,11 @@ export const mmState = (ref: GameRef, palpites: string[]) => call<MMState>('/api
 
 // ------------------------------------------------------------------ Mapas
 
-/** Solo: `vistas` = códigos das fotos já vistas (a mesma lista em toda a partida; o servidor evita repeti-las). */
-export type MapasRef = { date: string } | { seed: string; variante: Variante; oculto?: boolean; vistas?: string[] };
+/**
+ * Solo: `vistas` = códigos das fotos já vistas (a mesma lista em toda a partida; o servidor evita repeti-las).
+ * `dif` = a dificuldade jogada: no zoom 3,5× o servidor manda o recorte em volta do detalhe marcado da foto.
+ */
+export type MapasRef = { date: string } | { seed: string; variante: Variante; oculto?: boolean; vistas?: string[]; dif?: Dificuldade };
 export type MapasPlay = MapasView & { date?: string; number?: number };
 export const mapasState = (ref: MapasRef, palpites: PalpiteRede[]) => call<MapasPlay>('/api/play/mapas', { ...ref, palpites });
 
@@ -333,10 +336,10 @@ export interface ChatRevelacao {
   streamer?: { pontos: number; dist: number | null };
 }
 /** `mapas`: só estes mapas (a MESMA lista em toda chamada da partida); vazio = todos. */
-export const mapasChatRodada = (seed: string, rodada: number, mapas: string[] = []) =>
-  call<ChatRodada>('/api/play/mapas/chat', { seed, rodada, ...(mapas.length ? { mapas } : {}) });
-export const mapasChatRevelar = (seed: string, rodada: number, nomes: string[], palpite?: [number, number] | null, mapas: string[] = []) =>
-  call<ChatRevelacao>('/api/play/mapas/chat', { seed, rodada, nomes, ...(palpite ? { palpite } : {}), ...(mapas.length ? { mapas } : {}) });
+export const mapasChatRodada = (seed: string, rodada: number, mapas: string[] = [], dif?: Dificuldade) =>
+  call<ChatRodada>('/api/play/mapas/chat', { seed, rodada, ...(mapas.length ? { mapas } : {}), ...(dif ? { dif } : {}) });
+export const mapasChatRevelar = (seed: string, rodada: number, nomes: string[], palpite?: [number, number] | null, mapas: string[] = [], dif?: Dificuldade) =>
+  call<ChatRevelacao>('/api/play/mapas/chat', { seed, rodada, nomes, ...(palpite ? { palpite } : {}), ...(mapas.length ? { mapas } : {}), ...(dif ? { dif } : {}) });
 
 /** Semente do modo livre emitida pelo servidor (formato "modo.AAAAMMDD.…"); chaves antigas (Date.now) não valem mais. */
 export const isSeed = (key: string | undefined, mode: string) => typeof key === 'string' && key.startsWith(`${mode}.`);

@@ -1224,7 +1224,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     if (!g.me.atual) {
       const r = g.me.rodadas[n - 1];
       const mapa = mapaDe(r.mapa);
-      const pista = r.foto ? { mapa: r.mapa, foto: r.foto } : { mapa: r.mapa, nome: r.nome, ...(r.nomePt ? { nomePt: r.nomePt } : {}) };
+      const pista = r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det } : { mapa: r.mapa, nome: r.nome, ...(r.nomePt ? { nomePt: r.nomePt } : {}) };
       return `<div class="mapas live-mapas">${placar}
         <div class="mp-jogo"><div class="mp-pista">${pistaHtml(pista, regras, sal)}</div>
           <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}

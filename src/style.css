@@ -1375,6 +1375,10 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 }
 .mp-foto-dica b { color: var(--warn); }
 .mp-pista:has(.mp-inteira) .mp-foto-dica { display: none; }
+/* Rodada de detalhe com zoom: o ponto e o aviso só aparecem quando a foto abre inteira. */
+.mp-foto-det-zoom, .mp-foto-dica.mp-foto-nota-det { display: none; }
+.mp-inteira .mp-foto-det-zoom { display: block; }
+.mp-pista:has(.mp-inteira) .mp-foto-dica.mp-foto-nota-det { display: flex; }
 .mp-dif-res { margin: -4px 0 8px; color: var(--muted); }
 .mp-dif-res b { color: var(--text); }
 .mp-nome-card {
