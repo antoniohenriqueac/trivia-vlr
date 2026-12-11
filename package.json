@@ -19,7 +19,7 @@
     "vitest": "^5.0.0"
   },
   "dependencies": {
-    "@dicebear/avataaars": "^9.4.3",
+    "@dicebear/adventurer": "^9.4.3",
     "@dicebear/core": "^9.4.3",
     "qrcode": "^1.5.4"
   }
