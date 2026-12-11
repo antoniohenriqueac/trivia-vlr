@@ -2657,6 +2657,18 @@ svg.rk-avatar { display: inline-block; vertical-align: middle; }
   }
   .topbar .nav a.nav-ranked[aria-current] { color: #f7d774; background: rgba(240, 180, 59, 0.16); }
   .topbar .nav a.nav-ranked[aria-current]::after { background: #f0b43b; }
+  /* Conta no mesmo padrão do menu: a foto em cima, o apelido (e a setinha) embaixo, sem a pílula. */
+  .topbar .me-chip {
+    display: grid; grid-template-columns: fit-content(112px) auto; justify-content: center; justify-items: center; align-items: center; gap: 3px 4px;
+    max-width: none; min-height: 0; padding: 1px 10px 7px; line-height: 1.2; border-radius: 12px; border-color: transparent; background: none;
+    font: 700 0.64rem var(--display); letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .topbar .me-chip:hover, .topbar .me-chip[aria-expanded="true"], .topbar .me-chip[aria-current] { background: var(--surface); border-color: transparent; }
+  .topbar .me-chip-ret { grid-column: 1 / -1; margin: 0; }
+  .topbar .me-chip-nick { max-width: 100%; }
+  .topbar .rk-avatar.me-chip-foto { width: 28px; height: 28px; font-size: 0.78rem; }
+  .topbar .me-chip-emb { width: 16px; height: 16px; right: -7px; bottom: -3px; }
+  .topbar .me-chip::after { margin: 0; color: var(--warn); font-size: 0.6rem; }
 }
 
 /* Skins do avatar: as animações das peças (só com movimento permitido). */
