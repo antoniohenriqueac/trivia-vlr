@@ -79,7 +79,7 @@ describe('skins do avatar', () => {
 
   it('o dono tem todas', async () => {
     const d = await novo('OpalaTV');
-    expect((await call('GET', '/api/me/skins', { token: d.token })).json.owned).toHaveLength(60);
+    expect((await call('GET', '/api/me/skins', { token: d.token })).json.owned).toHaveLength(65);
     expect((await call('POST', '/api/me/avatar', { token: d.token, body: { custom: `${BONECO}~9.9.7.7.3` } })).status).toBe(200);
   });
 });

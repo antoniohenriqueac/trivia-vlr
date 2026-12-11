@@ -2953,3 +2953,20 @@ body.overlay .fogo-pop { display: none !important; }
 /* Retrato grande do competitivo: a borda precisa de espaço em volta para não cobrir o apelido. */
 .rk-retrato:has(.av-com-borda) { margin: 44px auto 52px; }
 .papo-msg .av-com-borda { margin: 0 6px 0 4px; }
+
+/* ---- Foguinho: o prêmio da sequência (a próxima borda de fogo) ---- */
+.fogo-premio { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 8px 12px; border: 1px solid rgba(255, 138, 31, 0.4); border-radius: 12px; background: linear-gradient(135deg, rgba(255, 138, 31, 0.14), rgba(255, 138, 31, 0.03)); }
+.fogo-premio-foto { flex: none; width: 60px; height: 60px; display: grid; place-items: center; }
+.rk-avatar.fogo-premio-av { width: 38px; height: 38px; }
+.fogo-premio-txt { display: grid; gap: 1px; min-width: 0; }
+.fogo-premio-txt span { font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.fogo-premio-txt b { font-size: 1rem; color: var(--text); }
+.fogo-premio-txt small { font-size: 0.78rem; color: #ffb36b; }
+.fogo-pop .fogo-trilha { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 8px; font-size: 0.74rem; }
+.fogo-trilha span { padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line, rgba(255, 255, 255, 0.12)); color: var(--muted); }
+.fogo-trilha span.ok { border-color: rgba(255, 138, 31, 0.6); color: #ffb36b; }
+.fogo-trilha i { font-style: normal; opacity: 0.7; }
+
+/* Competitivo, aba Ranking: o botão do ranking completo fica no topo, à direita do título. */
+.rk-aba-topo.rk-ligas-topo { margin: 0 0 12px; }
+.rk-aba-sub { margin: -4px 0 10px; font-size: 0.86rem; }

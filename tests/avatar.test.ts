@@ -77,14 +77,14 @@ describe('skins do avatar', () => {
     // Código de antes das bordas (quatro peças) continua valendo.
     expect(lerSkin(`${cod(p)}~3.0.1.0`)).toEqual({ fundo: 3, acessorio: 0, moldura: 1, mascote: 0, borda: 0 });
     expect(lerSkin(`${cod(p)}~0.0.0.0.2`)?.borda).toBe(2);
-    expect(ler(`${cod(p)}~0.0.0.0.29`)).toBeNull();
+    expect(ler(`${cod(p)}~0.0.0.0.34`)).toBeNull();
     expect(cod(p, { fundo: 0, acessorio: 0, moldura: 0, mascote: 0, borda: 0 })).toBe(cod(p));
     expect(lerSkin(cod(p))).toBeNull();
     expect(ler(`${cod(p)}~99.0.0.0`)).toBeNull();
     expect(ler(`${cod(p)}~1.0.0`)).toBeNull();
   });
   it('toda skin tem meta e raridade', () => {
-    expect(TODAS_SKINS).toHaveLength(60);
+    expect(TODAS_SKINS).toHaveLength(65);
     for (const x of TODAS_SKINS) expect(x.item.meta && x.item.raridade, x.item.nome).toBeTruthy();
   });
   it('metas: o que já bateu, o que falta e os textos', () => {

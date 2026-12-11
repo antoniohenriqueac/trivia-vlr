@@ -101,6 +101,12 @@ export const SKINS = {
     { id: 'imortal2', nome: 'Imortal 2', raridade: 'lendario', meta: { tipo: 'degrau', n: 22 } },
     { id: 'imortal3', nome: 'Imortal 3', raridade: 'lendario', meta: { tipo: 'degrau', n: 23 } },
     { id: 'radiante', nome: 'Radiante', raridade: 'lendario', meta: { tipo: 'degrau', n: 24 } },
+    // A sequência de dias (o foguinho). Entram no fim da lista: a posição de cada borda fica no código do avatar.
+    { id: 'faisca', nome: 'Faísca', raridade: 'raro', meta: { tipo: 'seguidos', n: 3 } },
+    { id: 'chama', nome: 'Chama', raridade: 'raro', meta: { tipo: 'seguidos', n: 7 } },
+    { id: 'fogueira', nome: 'Fogueira', raridade: 'epico', meta: { tipo: 'seguidos', n: 30 } },
+    { id: 'incendio', nome: 'Incêndio', raridade: 'lendario', meta: { tipo: 'seguidos', n: 100 } },
+    { id: 'fenix', nome: 'Fênix', raridade: 'lendario', meta: { tipo: 'seguidos', n: 365 } },
   ],
 } as const satisfies Record<string, readonly ItemSkin[]>;
 
@@ -189,3 +195,9 @@ export const BORDAS_DE_LIGA: { i: number; nome: string; degrau: number }[] = (SK
   .map((item, i) => ({ i, nome: item.nome, degrau: item.meta?.tipo === 'degrau' ? item.meta.n : -1 }))
   .filter((x) => x.degrau >= 0)
   .sort((a, b) => a.degrau - b.degrau);
+
+/** As bordas da sequência de dias (o foguinho), da mais fácil à mais difícil. */
+export const BORDAS_DE_FOGO: { i: number; nome: string; dias: number }[] = (SKINS.borda as readonly ItemSkin[])
+  .map((item, i) => ({ i, nome: item.nome, dias: item.meta?.tipo === 'seguidos' ? item.meta.n : 0 }))
+  .filter((x) => x.dias > 0)
+  .sort((a, b) => a.dias - b.dias);
