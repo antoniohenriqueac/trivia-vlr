@@ -53,10 +53,10 @@ const chips = (atual: number | null = null) =>
 type Aba = 'grupo' | 'bordas' | 'melhores' | 'historico' | 'numeros';
 const ABAS: [Aba, string][] = [
   ['grupo', 'Grupo'],
-  ['bordas', 'Bordas'],
   ['melhores', 'Ranking'],
   ['historico', 'Histórico'],
   ['numeros', 'Números'],
+  ['bordas', 'Bordas'],
 ];
 /** Quantos aparecem na aba Melhores (o ranking completo fica em #/ranked/ligas). */
 const TOP_MELHORES = 10;
@@ -204,7 +204,8 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
         m.league === null
           ? 'Os grupos da semana começam depois das partidas de colocação.'
           : 'Você ainda não está num grupo nesta semana. Jogue uma partida competitiva para entrar.'
-      }</p>`;
+      }</p>
+      <p class="fine rk-vazia-oque">O grupo é a sua disputa da semana: você e até 19 jogadores da mesma liga somam pontos de segunda a domingo. No fim da semana, os primeiros sobem de divisão e os últimos caem.</p>`;
     const g = m.group;
     const ultimoSobe = g.rows.reduce((acc, r, i) => (r.zone === 'sobe' ? i : acc), -1);
     const ultimoDupla = g.rows.reduce((acc, r, i) => (r.zone === 'sobe2' ? i : acc), -1);

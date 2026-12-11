@@ -2252,7 +2252,7 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 /* ---- Barra de amigos (site todo) ---- */
 .ab {
   /* Janela pequena no canto de baixo, à direita (o chat fica no da esquerda): cresce com a lista, até um limite. */
-  position: fixed; right: 14px; bottom: 14px; z-index: 15; width: 300px; max-height: min(460px, calc(100vh - 90px));
+  position: fixed; right: 14px; bottom: 14px; z-index: 15; width: 336px; max-height: min(460px, calc(100vh - 90px));
   display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 10px;
   background: #0d1016; border: 1px solid var(--line-strong); border-radius: 16px;
   box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.95); overflow-y: auto; overscroll-behavior: contain;
@@ -2328,13 +2328,43 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .ab-txt { min-width: 0; display: grid; line-height: 1.25; }
 .ab-txt b { font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ab-txt small { font-size: 0.74rem; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ab-amigo { display: grid; grid-template-columns: auto 1fr auto auto auto; align-items: center; gap: 4px 8px; padding: 6px; border-radius: 10px; }
+.ab-amigo { display: grid; grid-template-columns: auto 1fr auto auto auto auto; align-items: center; gap: 4px 6px; padding: 6px; border-radius: 10px; }
 .ab-amigo:hover { background: var(--surface); }
 .ab-desfazer { width: 22px; height: 22px; font-size: 1rem; opacity: 0; }
 .ab-amigo:hover .ab-desfazer, .ab-desfazer:focus-visible { opacity: 1; }
 .ab-desfazer:hover { color: var(--accent-2); }
 @media (hover: none) { .ab-desfazer { opacity: 0.7; } }
-.ab-amigo:not(.ab-online) { opacity: 0.55; }
+.ab-amigo:not(.ab-online):not(.ab-com-nova) { opacity: 0.55; }
+/* Chat de amigos: o botão de conversa em cada amigo e a conversa, que toma o lugar da lista. */
+.ab-papo { position: relative; color: var(--muted); }
+.ab-papo:hover { color: var(--accent-2); }
+.ab-papo-nova { color: var(--text); }
+.ab-papo .ab-pil-aviso, .abc-voltar .ab-pil-aviso { position: absolute; top: -5px; right: -6px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 0.64rem; box-shadow: 0 0 0 2px #0d1016; }
+.ab.ab-conversando { height: min(460px, calc(100vh - 90px)); overflow: hidden; gap: 8px; }
+.abc-topo { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.abc-topo .ab-txt { flex: 1; }
+.abc-topo .ab-txt.ab-online small { color: var(--t-comum); }
+.abc-voltar { position: relative; font-size: 1.05rem; }
+.abc-log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 4px; padding: 2px 2px 4px; scrollbar-width: thin; }
+.abc-log > :first-child { margin-top: auto; }
+.abc-vazio { margin: auto; text-align: center; font-size: 0.86rem; color: var(--muted); line-height: 1.5; }
+.abc-dia { margin: 6px 0 2px; text-align: center; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
+.abc-dia span { padding: 2px 8px; border-radius: 99px; background: var(--surface); }
+.abc-msg { margin: 0; max-width: 84%; align-self: flex-start; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: flex-end; gap: 0 8px; padding: 6px 10px; border-radius: 14px 14px 14px 4px; background: var(--surface-2); font-size: 0.88rem; line-height: 1.35; }
+.abc-msg.abc-eu { align-self: flex-end; border-radius: 14px 14px 4px 14px; background: rgba(255, 77, 94, 0.22); }
+.abc-txt { min-width: 0; margin-right: auto; overflow-wrap: anywhere; }
+.abc-msg time { font-size: 0.64rem; color: var(--faint); line-height: 1.6; }
+.abc-msg.abc-eu time { color: rgba(255, 255, 255, 0.55); }
+.abc-aviso { margin: 0; font-size: 0.76rem; color: var(--muted); }
+.abc-aviso:empty { display: none; }
+.abc-form { display: flex; gap: 6px; }
+.abc-form input { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 0.9rem; }
+.abc-form input:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 1px; }
+.abc-form input:disabled { opacity: 0.6; }
+@media (max-width: 560px) {
+  .ab.ab-conversando { height: min(72vh, 560px); }
+  .abc-form input { font-size: 16px; }
+}
 .ab-amigo.ab-online .ab-txt small { color: var(--t-comum); }
 .ab-foto { position: relative; display: block; line-height: 0; }
 .ab .rk-avatar { width: 32px; height: 32px; }
@@ -2660,10 +2690,15 @@ p.rk-eu > b { color: var(--text); font: 700 1rem var(--display); }
    Em tela estreita o topo continua com o menu em pílula, sem ícones. */
 .nav-ico { display: none; }
 @media (min-width: 1000px) {
-  .topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); padding-top: 6px; padding-bottom: 6px; }
-  .topbar .brand { grid-column: 1; justify-self: start; gap: 12px; }
+  .topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); min-height: 73px; padding-top: 6px; padding-bottom: 6px; }
+  /* A marca fica colada na esquerda da janela (fora da largura do conteúdo) e solta do fluxo: pode ser grande sem engordar o topo. */
+  .topbar .brand { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); gap: 12px; }
   .topbar .brand-mark { width: 60px; height: 60px; }
   .topbar .brand-text { font-size: 1.5rem; white-space: nowrap; }
+  @media (min-width: 1280px) {
+    .topbar .brand-mark { width: 68px; height: 68px; }
+    .topbar .brand-text { font-size: 1.8rem; }
+  }
   .topbar .me-lado { grid-column: 3; justify-self: end; }
   .topbar .nav { grid-column: 2; margin: 0; gap: 2px; padding: 0; border: 0; border-radius: 0; background: none; }
   .topbar .nav a {

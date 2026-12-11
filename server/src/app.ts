@@ -98,6 +98,8 @@ export interface Env {
   MAPASLIVE?: DurableObjectNamespace;
   /** Durable Object único do chat global (classe GlobalChat). */
   PAPO?: DurableObjectNamespace;
+  /** Durable Objects do chat de amigos (classe FriendChat, um por par de amigos). */
+  DMS?: DurableObjectNamespace;
   /** Origens extras permitidas no CORS, separadas por vírgula (opcional, em [vars]). */
   EXTRA_ORIGINS?: string;
 }
