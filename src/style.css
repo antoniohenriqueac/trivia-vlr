@@ -88,11 +88,8 @@ p { margin: 0 0 0.8rem; }
   border-bottom: 1px solid var(--line);
 }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); }
-.brand-mark {
-  width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px;
-  background: linear-gradient(135deg, var(--accent), #ff8a5c); color: #fff;
-  font: 700 19px var(--display); box-shadow: 0 6px 18px -6px var(--accent-glow);
-}
+/* A marca: selo hexagonal com um V que é também um ✓ (desenho em index.html e public/logo.svg). */
+.brand-mark { flex: none; width: 38px; height: 38px; filter: drop-shadow(0 6px 12px rgba(255, 77, 94, 0.28)); }
 .brand-text { font: 700 17px var(--display); letter-spacing: 0.04em; }
 .brand-text b { color: var(--accent); }
 .nav { display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
