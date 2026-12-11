@@ -2197,6 +2197,10 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .det-lista { display: flex; flex-wrap: wrap; gap: 6px; }
 .det-sit { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .det-sit b { opacity: 0.75; font-weight: 600; margin-left: 2px; }
+.det-publicar { margin-left: auto; border-color: rgba(255, 200, 87, 0.6); background: rgba(255, 200, 87, 0.12); color: var(--warn); font-weight: 700; }
+.det-publicar:hover:not(:disabled) { background: rgba(255, 200, 87, 0.22); }
+.det-publicar:disabled { opacity: 0.45; }
+.det-espera { color: var(--warn); }
 .det-slots-baixo { margin: 10px 0 4px; max-height: 120px; overflow-y: auto; }
 .det-acoes { display: grid; gap: 8px; margin-top: 10px; }
 .det-acoes-linha { display: flex; flex-wrap: wrap; gap: 8px; }

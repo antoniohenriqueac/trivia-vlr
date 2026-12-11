@@ -188,8 +188,71 @@ describe('detalhes das fotos do modo Mapas', () => {
   });
 });
 
+describe('publicação dos detalhes', () => {
+  /** Banco sem a publicação inicial da migração, para o teste mandar no relógio. */
+  const semPublicacao = () => {
+    const t = createTestDb();
+    t.raw.exec('DELETE FROM map_details_publish');
+    env = { DB: t.db, EXTRA_ORIGINS: '' };
+  };
+  const ok = { estado: 'ok', fx: 0.5, fy: 0.5, x: 0.2, y: 0.3 };
+
+  it('a migração já começa com uma publicação (o que estava marcado continua valendo)', async () => {
+    const dono = await newPlayer('OPALATV');
+    expect((await call('GET', '/api/admin/detalhes', { token: dono })).json.publicadoEm).toBeGreaterThan(0);
+  });
+
+  it('só o dono publica', async () => {
+    const outro = await newPlayer('Fulano');
+    expect((await call('POST', '/api/admin/detalhes/publicar')).status).toBe(401);
+    expect((await call('POST', '/api/admin/detalhes/publicar', { token: outro, body: {} })).status).toBe(403);
+  });
+
+  it('marcado fica esperando; publicar põe no ar; mexer depois volta a esperar', async () => {
+    semPublicacao();
+    const dono = await newPlayer('OPALATV');
+    const [a, b] = dadosMapas.fotos;
+    const ler = async () => {
+      const r = (await call('GET', '/api/admin/detalhes', { token: dono })).json;
+      const f = (id: string) => r.fotos.find((x: any) => x.id === id);
+      return { pub: r.publicadoEm as number | null, a: f(a.id), b: f(b.id) };
+    };
+    await marcar(dono, { id: a.id, ...ok });
+    tick();
+    let v = await ler();
+    expect(v.pub).toBeNull();
+    expect(v.a).toMatchObject({ noAr: 0, aPublicar: true });
+    expect(v.b).toMatchObject({ noAr: 0, aPublicar: false });
+
+    const p = await call('POST', '/api/admin/detalhes/publicar', { token: dono, body: {} });
+    expect(p.status).toBe(200);
+    tick();
+    v = await ler();
+    expect(v.pub).toBe(p.json.publicadoEm);
+    expect(v.a).toMatchObject({ noAr: 1, aPublicar: false });
+
+    // Um detalhe novo e um apagado depois da publicação: o jogo segue com o que estava no ar.
+    await marcar(dono, { id: a.id, slot: 1, ...ok, x: 0.9 });
+    tick();
+    await marcar(dono, { id: b.id, ...ok });
+    tick();
+    v = await ler();
+    expect(v.a).toMatchObject({ noAr: 1, aPublicar: true });
+    expect(v.b).toMatchObject({ noAr: 0, aPublicar: true });
+    await marcar(dono, { id: a.id, slot: 1, estado: 'apagada' });
+    tick();
+    expect((await ler()).a).toMatchObject({ noAr: 1, aPublicar: false });
+
+    await call('POST', '/api/admin/detalhes/publicar', { token: dono, body: {} });
+    tick();
+    v = await ler();
+    expect(v.a).toMatchObject({ noAr: 1, aPublicar: false });
+    expect(v.b).toMatchObject({ noAr: 1, aPublicar: false });
+  });
+});
+
 // ---------------------------------------------------------------- detalhes no Duelo de Mapas
-import { detalhesAte, zerarCacheDetalhes, type Linha } from '../src/core/detalhes';
+import { corteDetalhes, detalhesAte, zerarCacheDetalhes, type Linha } from '../src/core/detalhes';
 import { FOLGA_FOCO, dueloItens, dueloRules, focoDoItem, localDoItem, publicaDoItem, detDoItem } from '../src/live/modes/duelo';
 import { dadosMapas as dadosJogo } from '../src/core/mapas';
 import { ZOOM_ALVO, ZOOM_DETALHE } from '../../src/game/duelo';
@@ -237,6 +300,19 @@ describe('detalhes no Duelo de Mapas', () => {
     }
     // Foto inteira e mapa escondido continuam valendo a câmera.
     for (const it of itens.filter((x) => x.tipo === 'foto' && x.zoom === 1)) expect(it.det).toBeUndefined();
+  });
+
+  it('com publicação, o duelo só usa o que foi marcado antes dela (mesmo marcado hoje)', () => {
+    const hoje = dia - 60_000;
+    // Publicado antes da marcação: nada vale ainda.
+    zerarCacheDetalhes(dadosJogo.fotos.map((f) => linha(f.id, hoje)), hoje - 1000);
+    expect(corteDetalhes(0)).toBe(hoje - 1000);
+    let itens = Array.from({ length: 8 }, (_, i) => dueloItens(`s${i}`, dia, null)).flat();
+    expect(itens.every((it) => !it.det)).toBe(true);
+    // Publicado depois: vale na hora, sem esperar o dia seguinte.
+    zerarCacheDetalhes(dadosJogo.fotos.map((f) => linha(f.id, hoje)), hoje + 1000);
+    itens = Array.from({ length: 8 }, (_, i) => dueloItens(`s${i}`, dia, null)).flat();
+    expect(itens.some((it) => it.det)).toBe(true);
   });
 
   it('a partida pontua contra o detalhe e mostra o ponto dele quando a rodada fecha', () => {

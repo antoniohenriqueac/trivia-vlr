@@ -4,7 +4,8 @@ import type { D1Database } from '@cloudflare/workers-types';
  * Detalhes das fotos do modo Mapas (#/detalhes, só o dono do site): um ponto na foto e o lugar
  * dele no minimapa. A ideia é o recorte com zoom ficar em volta do detalhe e o jogo pontuar o
  * lugar do DETALHE (o que o jogador vê), não o da câmera. O Duelo de Mapas (e as Duplas) usa os
- * detalhes nas rodadas de recorte: ver `detalhesAte`.
+ * detalhes nas rodadas de recorte: ver `detalhesAte`. Só vale no jogo o que o dono PUBLICOU
+ * (map_details_publish): ver `corteDetalhes`.
  *
  * Fica no D1 como histórico (map_details_log); vale a última linha de cada foto + slot.
  */
@@ -54,16 +55,16 @@ export function ultimosDetalhes(linhas: Linha[]): Map<string, Detalhe[]> {
   return out;
 }
 
-/** Lê o histórico inteiro (só o dono usa: sem cache). Sem a tabela (migração pendente) = vazio. */
-export async function lerDetalhes(db: D1Database | null | undefined): Promise<Map<string, Detalhe[]>> {
-  if (!db) return new Map();
+/** Lê o histórico inteiro, linha a linha (só o dono usa: sem cache). Sem a tabela (migração pendente) = vazio. */
+export async function lerLinhasDetalhes(db: D1Database | null | undefined): Promise<Linha[]> {
+  if (!db) return [];
   try {
-    const rows = await db.prepare('SELECT foto_id, slot, estado, fx, fy, x, y, at FROM map_details_log ORDER BY at').all<Linha>();
-    return ultimosDetalhes(rows.results);
+    return (await db.prepare('SELECT foto_id, slot, estado, fx, fy, x, y, at FROM map_details_log ORDER BY at').all<Linha>()).results;
   } catch {
-    return new Map();
+    return [];
   }
 }
+export const lerDetalhes = async (db: D1Database | null | undefined): Promise<Map<string, Detalhe[]>> => ultimosDetalhes(await lerLinhasDetalhes(db));
 
 export interface MarcacaoDetalhe {
   estado: EstadoDetalhe;
@@ -139,13 +140,43 @@ export interface DetalheJogo {
 }
 let historico: Linha[] = [];
 let historicoEm = -Infinity;
+/** Instante da última publicação (ms); null = não se sabe (sem a tabela): vale a regra antiga, do começo do dia. */
+let publicado: number | null = null;
+
+/** A última publicação gravada (null se nunca houve ou se a tabela ainda não existe). */
+export async function lerPublicacao(db: D1Database | null | undefined): Promise<number | null> {
+  if (!db) return null;
+  try {
+    const r = await db.prepare('SELECT MAX(at) AS at FROM map_details_publish').first<{ at: number | null }>();
+    return r?.at ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Publica: tudo o que está marcado até `agora` passa a valer no jogo. */
+export async function publicarDetalhes(db: D1Database, agora: number): Promise<number> {
+  await db.prepare('INSERT OR IGNORE INTO map_details_publish (at) VALUES (?)').bind(agora).run();
+  // Este isolate já passa a usar; os outros releem no próximo vencimento do cache.
+  historicoEm = -Infinity;
+  await sincronizarDetalhes(db, agora, true);
+  return agora;
+}
+
+/**
+ * Até quando valem os detalhes no jogo: a última publicação. Sem saber dela (tabela ausente),
+ * fica a regra antiga: o começo do dia.
+ */
+export const corteDetalhes = (inicioDoDia: number): number => publicado ?? inicioDoDia;
 
 /** Relê o histórico inteiro se o cache venceu (o mesmo prazo dos descartes). Falha no D1 = segue com o que tinha. */
 export async function sincronizarDetalhes(db: D1Database | null | undefined, agora: number, forcar = false): Promise<void> {
   if (!db || (!forcar && agora - historicoEm < DESCARTES_TTL_MS)) return;
   try {
     const rows = await db.prepare('SELECT foto_id, slot, estado, fx, fy, x, y, at FROM map_details_log ORDER BY at').all<Linha>();
+    const pub = await lerPublicacao(db);
     historico = rows.results;
+    publicado = pub;
     historicoEm = agora;
   } catch {
     /* sem a tabela (migração pendente) ou D1 fora */
@@ -153,8 +184,8 @@ export async function sincronizarDetalhes(db: D1Database | null | undefined, ago
 }
 
 /**
- * Os detalhes que valem no jogo: os marcados ('ok') ANTES de `corte` (o começo do dia, como as
- * câmeras, para uma partida não mudar de regra no meio do dia). Por foto.
+ * Os detalhes marcados ('ok') ANTES de `corte`, por foto. No jogo o corte é a última publicação
+ * (`corteDetalhes`); a partida guarda o detalhe no item, então não muda no meio.
  */
 export function detalhesAte(corte: number, linhas: Linha[] = historico): Map<string, DetalheJogo[]> {
   const out = new Map<string, DetalheJogo[]>();
@@ -166,7 +197,8 @@ export function detalhesAte(corte: number, linhas: Linha[] = historico): Map<str
 }
 
 /** Para testes: esquece o cache dos detalhes do jogo (ou põe um histórico no lugar). */
-export function zerarCacheDetalhes(linhas: Linha[] = []) {
+export function zerarCacheDetalhes(linhas: Linha[] = [], pub: number | null = null) {
   historico = linhas;
+  publicado = pub;
   historicoEm = linhas.length ? Infinity : -Infinity;
 }
