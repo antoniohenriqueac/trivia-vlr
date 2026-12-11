@@ -276,6 +276,16 @@ describe('detalhes no Duelo de Mapas', () => {
     expect(itens.every((it) => !it.det && it.zoom === 1)).toBe(true);
   });
 
+  it('sala só de detalhes: toda rodada é foto com detalhe publicado, em 3,5×, sem mapa escondido', () => {
+    const com = dadosJogo.fotos.filter((_, i) => i % 2 === 0);
+    zerarCacheDetalhes(com.map((f) => linha(f.id, ontem)));
+    const ids = new Set(com.map((f) => f.id));
+    const itens = dueloItens('s1', dia, null, [], 1, 'detalhe');
+    expect(itens.length).toBeGreaterThan(10);
+    expect(itens.every((it) => it.tipo === 'foto' && ids.has(it.id) && it.zoom === ZOOM_ALVO && it.det && !it.oculto)).toBe(true);
+    expect(dueloItens('s1', dia, null, [], 1, 'foto').every((it) => it.tipo === 'foto' && it.zoom === 1 && !it.det)).toBe(true);
+  });
+
   it('foto com detalhe: recorte de 3,5× em volta dele e o lugar certo passa a ser o do detalhe', () => {
     zerarCacheDetalhes(dadosJogo.fotos.map((f) => linha(f.id, ontem)));
     const itens = Array.from({ length: 8 }, (_, i) => dueloItens(`s${i}`, dia, null)).flat();
@@ -400,5 +410,51 @@ describe('detalhes nos modos de zoom 3,5×', () => {
     }
     // Partida que começou antes da publicação segue valendo a câmera.
     expect((mapasRules.view(criar('dificil', pub - 1000), 0, false, pub) as any).me.atual.foco).toBeUndefined();
+  });
+});
+
+// ---------------------------------------------------------------- sorteio só de fotos com detalhe
+import { soComDetalhe } from '../src/core/detalhes';
+import { liveMapasIds } from '../src/live/modes/mapas';
+
+describe('modos de zoom 3,5×: o sorteio só usa fotos com detalhe publicado', () => {
+  const marcado = Date.parse('2026-12-20T15:00:00Z');
+  const pub = marcado + 60_000;
+  const metade = dadosJogo.fotos.filter((_, i) => i % 2 === 0);
+  const ids = new Set(metade.map((f) => f.id));
+  const linhas = metade.map((f): Linha => ({ foto_id: f.id, slot: 0, estado: 'ok', fx: 0.5, fy: 0.5, x: 0.3, y: 0.3, at: marcado }));
+  depois(() => zerarCacheDetalhes());
+
+  it('vale o publicado antes de o dia começar; com poucas fotos assim, ficam todas', () => {
+    zerarCacheDetalhes(linhas, pub);
+    expect(soComDetalhe(dadosJogo.fotos, '2026-12-20', 30)).toHaveLength(dadosJogo.fotos.length);
+    expect(soComDetalhe(dadosJogo.fotos, '2026-12-21', 30).every((f) => ids.has(f.id))).toBe(true);
+    expect(soComDetalhe(dadosJogo.fotos, '2026-12-21', dadosJogo.fotos.length)).toHaveLength(dadosJogo.fotos.length);
+  });
+
+  it('diária: no dia da publicação fica como era; do dia seguinte em diante, só fotos com detalhe', () => {
+    zerarCacheDetalhes([], null);
+    const antes = mapasDoDiaServer('2026-12-20', null).map((l) => l.id);
+    zerarCacheDetalhes(linhas, pub);
+    expect(mapasDoDiaServer('2026-12-20', null).map((l) => l.id)).toEqual(antes);
+    for (const d of ['2026-12-21', '2026-12-22', '2026-12-23']) expect(mapasDoDiaJogo(d, null).every((l) => ids.has(l.id) && l.det)).toBe(true);
+  });
+
+  it('semanal: a semana seguinte à publicação só tem fotos com detalhe', () => {
+    zerarCacheDetalhes(linhas, pub);
+    expect(mapasDaSemanaJogo('2026-12-21', null).every((l) => ids.has(l.id) && l.det)).toBe(true);
+  });
+
+  it('solo e 1x1 ao vivo: só quando a partida é de zoom 3,5×', async () => {
+    zerarCacheDetalhes(linhas, pub);
+    const cal = { salt: 's', since: '2026-01-01' } as never;
+    const amanha = Date.parse('2026-12-21T15:00:00Z');
+    let fora = 0;
+    for (let i = 0; i < 10; i++) {
+      expect(mapasLivre(`s${i}`, cal, '2026-12-21', 'foto', 5, false, [], [], true).every((l) => ids.has(l.id))).toBe(true);
+      expect(liveMapasIds(`s${i}`, amanha, null, 1, true).every((id) => ids.has(id))).toBe(true);
+      fora += mapasLivre(`s${i}`, cal, '2026-12-21', 'foto').filter((l) => !ids.has(l.id)).length + liveMapasIds(`s${i}`, amanha, null).filter((id) => !ids.has(id)).length;
+    }
+    expect(fora).toBeGreaterThan(0);
   });
 });

@@ -263,3 +263,23 @@ export function comDetalhe(l: LocalFoto, sal: string, t: number): LocalFoto {
   const perto = (c: number) => Math.round(Math.min(1, Math.max(0, c + (rand() * 2 - 1) * FOLGA_FOCO_DETALHE)) * 1e4) / 1e4;
   return { ...l, x: d.x, y: d.y, det: [d.fx, d.fy], foco: [perto(d.fx), perto(d.fy)] };
 }
+
+// ---------------------------------------------------------------- sorteio só de fotos com detalhe
+
+/**
+ * Dia em que o sorteio dos modos de zoom 3,5× passou a ser só de fotos com detalhe. Nesse dia o
+ * dono pediu para trocar a diária já em andamento: vale o publicado até `PRIMEIRO_CORTE`.
+ */
+const PRIMEIRO_DIA_SO_DETALHE = '2026-12-11';
+const PRIMEIRO_CORTE = Date.parse('2026-12-11T15:40:00Z');
+
+/**
+ * De `fotos`, só as que tinham detalhe publicado antes de o dia `date` começar (o que o dono
+ * publica hoje entra no sorteio de amanhã, e o sorteio do dia não muda no meio). Com menos de
+ * `min` fotos assim, o sorteio fica com todas.
+ */
+export function soComDetalhe<T extends { id: string }>(fotos: T[], date: string, min: number): T[] {
+  const m = detalhesNoArEm(date === PRIMEIRO_DIA_SO_DETALHE ? PRIMEIRO_CORTE : Date.parse(`${date}T03:00:00Z`));
+  const com = fotos.filter((f) => m.has(f.id));
+  return com.length >= min ? com : fotos;
+}
