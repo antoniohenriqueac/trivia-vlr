@@ -1,3 +1,4 @@
+import { fimDoDiaHtml } from './fim-dia';
 import { AGENTES, FUNCOES, PAISES, REGIOES, TIMES, type PlayerCard, type PlayerOption } from '../data/players';
 import { dailyNumber, formatDateBR, msUntilNextDaily } from '../game/daily';
 import {
@@ -245,7 +246,7 @@ export function mountJogador(root: HTMLElement, store: Store, opts: JogadorOptio
         <p class="fine">Time, função e agente consideram a temporada VCT 2026 (elenco e agente mais jogado até o fim do
           Stage 2) — quem mudou de função ao longo da carreira aparece com a de 2026. “Liga desde” é o primeiro ano do
           jogador nas ligas de franquia do VCT (criadas em 2023; China em 2024), não o começo da carreira.
-          <a href="#/como-jogar">Como funciona →</a></p>
+          <a href="#/como-jogar/jogador">Como funciona →</a></p>
       </section>`;
 
     if (fim) wireFim(linhas, venceu);
@@ -287,6 +288,7 @@ export function mountJogador(root: HTMLElement, store: Store, opts: JogadorOptio
         <p class="reveal-label">${venceu ? (n === 1 ? 'De primeira!' : `Acertou em ${n} palpites!`) : 'Não foi dessa vez — era'}</p>
         <p class="reveal-answer"><span aria-hidden="true">${bandeira(secreto.pais)}</span> ${esc(secreto.nome)}</p>
         <p class="reveal-why">${esc(resumoJogador(secreto))}</p>
+        ${mode === 'diaria' ? fimDoDiaHtml({ feito: 'Jogador de hoje concluído', proximo: 'Próximo jogador' }) : ''}
         ${stats}
         <div class="share">
           <pre class="share-text" aria-label="Texto para compartilhar">${esc(texto)}</pre>
@@ -297,7 +299,7 @@ export function mountJogador(root: HTMLElement, store: Store, opts: JogadorOptio
         ${liveInviteBox('jogador')}
         <div class="hero-actions">
           <button class="btn" data-act="again">${mode === 'livre' ? 'Jogar de novo' : 'Jogar de novo (modo livre)'}</button>
-          ${mode === 'diaria' ? '<span class="jd-next">Próximo jogador em <b data-countdown>--:--:--</b></span>' : '<a class="btn" href="#/jogador">Jogador do dia</a>'}
+          ${mode === 'diaria' ? '' : '<a class="btn" href="#/jogador">Jogador do dia</a>'}
         </div>
       </div>`;
   }

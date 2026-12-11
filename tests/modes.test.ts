@@ -53,6 +53,14 @@ describe('hub: os 6 jogos iguais', () => {
   });
 });
 
+describe('hub: card da Trivia', () => {
+  it('abre direto a diária', async () => {
+    for (const api of ['https://api.exemplo.dev', '']) {
+      expect(await menu(api)).toContain('<a class="mode" href="#/diaria" data-mode="trivia">');
+    }
+  });
+});
+
 describe('botão do card do hub', () => {
   it('diz o que acontece ao clicar, conforme a situação de hoje', async () => {
     const { ctaLabel } = await import('../src/ui/modes');

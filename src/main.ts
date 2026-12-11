@@ -38,6 +38,7 @@ import { modesMenu } from './ui/modes';
 import { isOwner, mountNumbersPage } from './ui/numeros';
 import { isAbaAdmin, mountAdminPage, type AbaAdmin } from './ui/admin';
 import { iniciarMenuConta } from './ui/menu-conta';
+import { fimDoDiaHtml, ligarContagem } from './ui/fim-dia';
 import { navHtml } from './ui/nav';
 import { annotateTriviaRounds, annotateTriviaStats, mountRankingPage, mountRankingPanel } from './ui/ranking';
 import { mountApoie } from './ui/apoie';
@@ -233,8 +234,16 @@ function resumeHref(mode: string, key: string): string {
  * Onde a partida da Trivia é desenhada: abaixo de um link de volta para a tela inicial dela
  * (não há mais barra do jogo no topo; sem isso, o caminho seria Jogos → Trivia).
  */
-function palcoTrivia(): HTMLElement {
-  main.innerHTML = `<p class="voltar-jogo"><a class="btn small" href="#/trivia">← Início da Trivia</a></p><div data-palco></div>`;
+function topoTriviaHtml(aba: 'diaria' | 'livre' | null): string {
+  return `<div class="voltar-jogo"><a class="btn small" href="#/trivia">← Início da Trivia</a>
+      <nav class="jd-tabs" aria-label="Modo">
+        <a href="#/diaria"${aba === 'diaria' ? ' aria-current="page"' : ''}>Diário</a>
+        <a href="#/ilimitado"${aba === 'livre' ? ' aria-current="page"' : ''}>Modo livre</a></nav>
+    </div>`;
+}
+
+function palcoTrivia(aba: 'diaria' | 'livre' | null): HTMLElement {
+  main.innerHTML = `${topoTriviaHtml(aba)}<div data-palco></div>`;
   return main.querySelector<HTMLElement>('[data-palco]')!;
 }
 
@@ -242,7 +251,7 @@ function startDaily() {
   const t = today();
   if (store.dailies[t]) return viewResult(store.dailies[t]);
   setTitle(`Diária #${dailyNumber(t)}`);
-  cleanup = mountGame(palcoTrivia(), store, {
+  cleanup = mountGame(palcoTrivia('diaria'), store, {
     mode: 'diaria',
     key: t,
     title: `Diária #${dailyNumber(t)}`,
@@ -259,7 +268,7 @@ function startArchive(key: string) {
   const played = store.archive[key] ?? store.dailies[key];
   if (played) return viewResult(played);
   setTitle(`Arquivo #${dailyNumber(key)}`);
-  cleanup = mountGame(palcoTrivia(), store, {
+  cleanup = mountGame(palcoTrivia(null), store, {
     mode: 'arquivo',
     key,
     title: `Diária #${dailyNumber(key)} (arquivo)`,
@@ -277,7 +286,7 @@ function startExtra(mode: 'ilimitado' | 'categoria', cat: CategoryInfo | null) {
   const ip = store.inProgress;
   const resuming = ip?.mode === mode && (mode === 'ilimitado' || ip.key === cat?.id);
   const mount = (key: string, ids: string[]) => {
-    cleanup = mountGame(palcoTrivia(), store, {
+    cleanup = mountGame(palcoTrivia(mode === 'ilimitado' ? 'livre' : null), store, {
       mode,
       key,
       title: cat ? `${cat.emoji} ${cat.name}` : 'Modo ilimitado',
@@ -392,11 +401,13 @@ function viewResult(rec: GameRecord) {
       : `<a class="btn" href="#/ilimitado" data-new>${rec.mode === 'ilimitado' ? 'Jogar de novo' : 'Modo ilimitado'}</a>`;
 
   main.innerHTML = `
+    ${topoTriviaHtml(rec.mode === 'diaria' && rec.key === today() ? 'diaria' : rec.mode === 'ilimitado' ? 'livre' : null)}
     <section class="card result">
       <p class="eyebrow">${esc(modeLabel(rec))}</p>
       <p class="big-score"><b>${formatPoints(rec.score)}</b> <span>/ ${formatPoints(MAX_POINTS_PER_GAME)}</span></p>
       <p class="squares" aria-label="${hits} de ${rec.results.length} acertos">${squares(rec)}</p>
       <p class="lead">${verdict(rec.score)} ${hits}/${rec.results.length} acertos.</p>
+      ${rec.mode === 'diaria' && rec.key === today() ? fimDoDiaHtml({ feito: 'Diária de hoje concluída', proximo: 'Próxima diária' }) : ''}
       <div class="share">
         <pre class="share-text" aria-label="Texto para compartilhar">${esc(text)}</pre>
         <button class="btn primary" data-act="share">Compartilhar resultado</button>
@@ -412,6 +423,7 @@ function viewResult(rec: GameRecord) {
       <ol class="res-list" data-res-list>${rowsHtml(null)}</ol>
     </section>`;
 
+  ligarContagem(main);
   wireShare(main.querySelector<HTMLElement>('.share')!, text);
   wireChallengeBox(rec);
   // Enunciados e gabaritos vêm do servidor (ou do que já ficou guardado ao terminar a partida).
@@ -1003,10 +1015,19 @@ function viewStats() {
 
 // ---------------------------------------------------------------- Como jogar
 
-function viewHelp() {
+function viewHelp(secao?: string) {
   setTitle('Como jogar');
-  main.innerHTML = `<section class="card prose">
-    <h1>Como jogar</h1>
+  const IDS = ['trivia', 'jogador', 'top5', 'maior-ou-menor', 'mapas', '1x1', 'ranking', 'internet'];
+  const aberta = secao && IDS.includes(secao) ? secao : 'trivia';
+  const sec = (id: string, ico: string, nome: string, resumo: string, corpo: string) =>
+    `<details class="card ajuda-sec" name="ajuda" data-ajuda="${id}"${id === aberta ? ' open' : ''}>
+      <summary><span class="ajuda-ico" aria-hidden="true">${ico}</span><span class="ajuda-tit"><b>${nome}</b><small>${resumo}</small></span></summary>
+      <div class="prose ajuda-corpo">${corpo}</div>
+    </details>`;
+  main.innerHTML = `<section class="ajuda">
+    <header class="ajuda-topo"><h1>Como jogar</h1>
+      <p class="lead">Toque num jogo para ver as regras dele. O <a href="#/ranked">Competitivo</a> explica as suas na própria página.</p></header>
+    ${sec('trivia', '🎯', 'Trivia', `${PROMPTS_PER_GAME} rounds: quanto mais rara a resposta, mais pontos`, `
     <ol>
       <li>Cada partida tem <b>${PROMPTS_PER_GAME} rounds</b>, com <b>${SECONDS_PER_PROMPT} segundos</b> cada.</li>
       <li>Digite uma resposta válida. Errou? <b>Tente de novo</b> — o turno só acaba quando você acerta,
@@ -1017,14 +1038,14 @@ function viewHelp() {
         Apelidos e abreviações da comunidade também valem (KJ, Op, Sherif…).</li>
       <li>Travou? Use a <b>💡 Dica</b> — ela custa 20% dos pontos daquele round.</li>
     </ol>
-    <h2>Zonas de pontuação</h2>
+    <h3>Zonas de pontuação</h3>
     <p>A raridade é a porcentagem de jogadores que deram aquela resposta. Dentro de cada zona, os
       pontos caem linearmente conforme a % sobe.</p>
     ${zonesLegend()}
     <p class="fine">O % vem das respostas da galera: toda vez que alguém termina uma pergunta (diária, ilimitado,
       categoria ou desafio por link), a resposta entra na conta — cada pessoa conta uma vez por pergunta. Pergunta
       nova começa com uma estimativa nossa, que vai perdendo peso conforme mais gente joga.</p>
-    <h2>Modos</h2>
+    <h3>Modos</h3>
     <ul>
       <li><b>Diária:</b> a mesma partida para todo mundo, definida pela data no horário de Brasília
         (America/Sao_Paulo). Vira à meia-noite. Jogar todo dia aumenta sua 🔥 sequência.</li>
@@ -1032,7 +1053,13 @@ function viewHelp() {
       <li><b>Por categoria:</b> 7 rounds de uma categoria só.</li>
       <li><b>Arquivo:</b> jogue diárias anteriores (não contam para a sequência).</li>
     </ul>
-    <h2>Jogador do dia</h2>
+    <h3>Compartilhar</h3>
+    <p>No fim, o card de compartilhamento mostra pontuação, acertos e quadradinhos de raridade
+      (🟨 lendária, 🟪 rara, 🟦 incomum, 🟩 comum, ⬛ sem acerto) — nunca as respostas.</p>
+    <a class="btn primary" href="#/diaria">Jogar a diária</a>
+  
+    `)}
+    ${sec('jogador', '🕵️', 'Jogador do dia', `Descubra o pro player secreto em até ${MAX_PALPITES} palpites`, `
     <p>Um segundo modo, no estilo Wordle: descubra o <b>pro player secreto</b> do VCT em até
       <b>${MAX_PALPITES} palpites</b>. Digite um nick, escolha na lista e veja as pistas de cada atributo:</p>
     <ul>
@@ -1047,7 +1074,8 @@ function viewHelp() {
         aleatório e não conta para a sequência.</li>
     </ul>
     <a class="btn" href="#/jogador">Jogar o Jogador do dia</a>
-    <h2>Top 5</h2>
+    `)}
+    ${sec('top5', '🏅', 'Top 5', `Coloque os 5 primeiros de uma estatística na ordem certa`, `
     <p>Todo dia, os <b>5 primeiros</b> de uma estatística em um evento do VCT (ACS, K/D, abates, first kills…)
       aparecem embaralhados. Coloque na ordem certa: você tem <b>${MAX_TENTATIVAS} tentativas</b>. A cada tentativa, as cores mostram o que
       já está certo; a ${MAX_TENTATIVAS}ª é a última chance.</p>
@@ -1059,7 +1087,8 @@ function viewHelp() {
       <li>O Top 5 do dia é o mesmo para todo mundo; o <b>modo livre</b> sorteia outra lista e não conta para a sequência.</li>
     </ul>
     <a class="btn" href="#/top5">Jogar o Top 5</a>
-    <h2>Maior ou menor</h2>
+    `)}
+    ${sec('maior-ou-menor', '📈', 'Maior ou menor', `Diga se o próximo jogador teve o número maior ou menor`, `
     <p>Aparece um jogador com o valor de uma estatística em um evento do VCT (ACS, K/D, abates…) e outro com o
       valor escondido. Diga se o segundo teve o número <b>maior</b> ou <b>menor</b>. Acertou, ele vira a
       referência e vem o próximo.</p>
@@ -1070,7 +1099,8 @@ function viewHelp() {
       <li>No <b>modo livre</b> a lista continua até você errar — tente bater o seu recorde.</li>
     </ul>
     <a class="btn" href="#/maior-ou-menor">Jogar o Maior ou menor</a>
-    <h2>Mapas (beta)</h2>
+    `)}
+    ${sec('mapas', '🗺️', 'Mapas', `Estilo GeoGuessr: marque no minimapa onde fica o lugar`, `
     <p>Estilo GeoGuessr, em <b>dois jogos</b>: em <b>Fotos</b> aparece a foto de um lugar de um mapa competitivo (o nome do
       mapa é mostrado); em <b>Callouts</b> aparece só o nome oficial do spot, em português. Clique no minimapa onde fica,
       confirme e veja a posição certa, a distância e os pontos. Escolha o jogo e depois a dificuldade.</p>
@@ -1078,13 +1108,18 @@ function viewHelp() {
       <li>Cada partida tem <b>${RODADAS_MAPAS} rodadas</b>, de mapas diferentes. Até <b>15 px</b> do lugar certo (no
         minimapa de 1024 px) vale <b>1.000</b>; depois os pontos caem até 0 a <b>350 px</b>.</li>
       <li><b>Callouts:</b> em vez da foto, aparece o nome oficial do spot em pt-BR (ex.: “A Principal”, “Meio Topo”).</li>
-      <li><b>Dificuldades</b> (escolhidas antes de entrar; o padrão é o Difícil, e cada uma tem o seu recorde):
-        <b>Difícil</b> = zoom de 3,5× num detalhe sorteado da foto, que começa desfocado, 30 s, pontos ×1,5;
-        <b>Médio</b> = zoom de 2× num recorte, 60 s, pontos ×1,25; <b>Fácil</b> = foto inteira, sem tempo, ×1. Em
-        Callouts vale o tempo e o multiplicador. Só em Fotos há a <b>Extrema</b>: o nome do mapa fica escondido, você
-        escolhe o mapa e depois marca o lugar (mapa errado vale 0); zoom de 3,5× (sem desfoque), 45 s, pontos ×2.
-        O solo evita repetir as fotos que você já viu (as últimas 240, guardadas neste navegador). A foto não pode ser ampliada nem arrastada; no minimapa dá para dar
-        zoom (+/−, roda do mouse ou pinça) e arrastar.</li>
+      <li><b>Dificuldades</b> (escolhidas antes de entrar; o padrão é o Difícil, e cada uma tem o seu recorde). Em Callouts
+        valem o tempo e o multiplicador.
+        <div class="ajuda-tab-wrap"><table class="ajuda-tab">
+          <thead><tr><th>Nível</th><th>O que aparece</th><th>Tempo</th><th>Pontos</th></tr></thead>
+          <tbody>
+            <tr><td><b>Fácil</b></td><td>Foto inteira</td><td>sem tempo</td><td>×1</td></tr>
+            <tr><td><b>Médio</b></td><td>Zoom de 2× num recorte</td><td>60 s</td><td>×1,25</td></tr>
+            <tr><td><b>Difícil</b></td><td>Zoom de 3,5× num detalhe, que começa desfocado</td><td>30 s</td><td>×1,5</td></tr>
+            <tr><td><b>Extrema</b> <small>(só Fotos)</small></td><td>Zoom de 3,5× e o nome do mapa escondido: você escolhe o mapa e marca o lugar (mapa errado vale 0)</td><td>45 s</td><td>×2</td></tr>
+          </tbody></table></div></li>
+      <li>O solo evita repetir as fotos que você já viu (as últimas 240, guardadas neste navegador). A foto não pode ser
+        ampliada nem arrastada; no minimapa dá para dar zoom (+/−, roda do mouse ou pinça) e arrastar.</li>
       <li><b>Diário de mapas:</b> as mesmas ${RODADAS_MAPAS} fotos para todo mundo (no modo Difícil: zoom 3,5× num detalhe, desfocado nos primeiros 5 s, 30 s por rodada, sem multiplicador), viram à
         meia-noite de Brasília junto com as outras diárias. Uma tentativa por dia; com apelido, entra no
         <b>ranking</b> (aba Mapas e Geral). Jogar todo dia monta a sua <b>🔥 sequência</b>. No fim aparece em quantos
@@ -1101,7 +1136,30 @@ function viewHelp() {
         Extrema. Uma tentativa por apelido e ranking próprio (fora do Geral); as respostas e o mapa de calor saem quando a semana vira.</li>
     </ul>
     <a class="btn" href="#/mapas">Jogar Mapas</a>
-    <h2>Ranking global</h2>
+    `)}
+    ${sec('1x1', '⚔️', '1x1', `Desafie alguém ao vivo ou por link`, `
+    <h3>Ao vivo</h3>
+    <p>Desafie alguém em tempo real na <b>Trivia</b>, no <b>Jogador do dia</b> ou no <b>Top 5</b>: crie uma sala, mande o
+      link, os dois confirmam que estão prontos e a largada é no mesmo instante. O servidor confere cada jogada.</p>
+    <ul>
+      <li><b>Trivia:</b> as mesmas perguntas e o mesmo relógio para os dois; você vê ao vivo se o oponente já respondeu e
+        quantos pontos ele tem. Mais pontos vence; empate, quem respondeu mais rápido.</li>
+      <li><b>Jogador do dia:</b> o servidor sorteia um pro player secreto (nunca o da diária). Ganha quem acertar com menos
+        palpites; empate, o mais rápido. Você vê quantos palpites o oponente já usou.</li>
+      <li><b>Top 5:</b> a mesma lista para os dois. Menos tentativas vence; empate, o mais rápido.</li>
+      <li>Caiu a conexão? Abra o link de novo e você volta para a mesma partida. Ficar mais de 45 s fora (2 min no Duelo de Mapas), desistir ou
+        estourar o tempo conta como derrota. No fim, dá para pedir <b>revanche</b> na mesma sala.</li>
+      <li>As partidas entram no <b>ranking do 1x1</b> (vitórias e taxa de vitória), separado do ranking das diárias.</li>
+    </ul>
+    <h3>Por link</h3>
+    <p>Sem combinar horário: crie o desafio, mande o link e <b>cada um joga quando puder</b> (o desafio vale por
+      ${LINK_DAYS} dias). É o mesmo desafio para os dois, com as mesmas regras e o mesmo relógio do ao vivo — só que cada
+      um tem o seu. Quem recebe vê se você já jogou e como foi (sem spoiler); quando o segundo terminar, o resultado
+      aparece para os dois, com o jogo de cada um. Também entra no ranking do 1x1. Começou e fechou a aba? O relógio
+      continua — o que você fez até o tempo acabar é o que vale.</p>
+    <a class="btn" href="#/1x1">Abrir o 1x1</a>
+    `)}
+    ${sec('ranking', '🏆', 'Ranking', `Como as diárias viram pontos no ranking`, `
     <p>Escolha um apelido (sem cadastro nem e-mail) e suas <b>diárias</b> de Trivia, Jogador do dia, Top 5 e Mapas entram no
       ranking. O servidor confere cada partida — só vale o que ele recalcula. Modo livre, ilimitado, arquivo e categoria
       não contam.</p>
@@ -1115,36 +1173,15 @@ function viewHelp() {
         diário ÷ 5. O ranking <b>Geral</b> soma os quatro.</li>
       <li>Se o envio para o ranking falhar no fim da partida, ele fica guardado e é enviado depois.</li>
     </ul>
-    <h2>Precisa de internet</h2>
+    <a class="btn" href="#/ranking">Ver o ranking</a>
+    `)}
+    ${sec('internet', '📡', 'Precisa de internet', `Por que os jogos não funcionam sem conexão`, `
     <p>As perguntas e respostas ficam no servidor, não no site: cada round é buscado na hora e cada palpite é conferido
       lá — assim ninguém descobre as respostas (nem as diárias dos próximos dias) olhando o código da página. Por isso
       todos os jogos precisam de internet. Sem conexão, o site avisa e você pode tentar de novo quando ela voltar.</p>
-    <a class="btn" href="#/ranking">Ver o ranking</a>
-    <h2>1x1 ao vivo</h2>
-    <p>Desafie alguém em tempo real na <b>Trivia</b>, no <b>Jogador do dia</b> ou no <b>Top 5</b>: crie uma sala, mande o
-      link, os dois confirmam que estão prontos e a largada é no mesmo instante. O servidor confere cada jogada.</p>
-    <ul>
-      <li><b>Trivia:</b> as mesmas perguntas e o mesmo relógio para os dois; você vê ao vivo se o oponente já respondeu e
-        quantos pontos ele tem. Mais pontos vence; empate, quem respondeu mais rápido.</li>
-      <li><b>Jogador do dia:</b> o servidor sorteia um pro player secreto (nunca o da diária). Ganha quem acertar com menos
-        palpites; empate, o mais rápido. Você vê quantos palpites o oponente já usou.</li>
-      <li><b>Top 5:</b> a mesma lista para os dois. Menos tentativas vence; empate, o mais rápido.</li>
-      <li>Caiu a conexão? Abra o link de novo e você volta para a mesma partida. Ficar mais de 45 s fora (2 min no Duelo de Mapas), desistir ou
-        estourar o tempo conta como derrota. No fim, dá para pedir <b>revanche</b> na mesma sala.</li>
-      <li>As partidas entram no <b>ranking do 1x1</b> (vitórias e taxa de vitória), separado do ranking das diárias.</li>
-    </ul>
-    <h2>1x1 por link</h2>
-    <p>Sem combinar horário: crie o desafio, mande o link e <b>cada um joga quando puder</b> (o desafio vale por
-      ${LINK_DAYS} dias). É o mesmo desafio para os dois, com as mesmas regras e o mesmo relógio do ao vivo — só que cada
-      um tem o seu. Quem recebe vê se você já jogou e como foi (sem spoiler); quando o segundo terminar, o resultado
-      aparece para os dois, com o jogo de cada um. Também entra no ranking do 1x1. Começou e fechou a aba? O relógio
-      continua — o que você fez até o tempo acabar é o que vale.</p>
-    <a class="btn" href="#/1x1">Abrir o 1x1</a>
-    <h2>Compartilhar</h2>
-    <p>No fim, o card de compartilhamento mostra pontuação, acertos e quadradinhos de raridade
-      (🟨 lendária, 🟪 rara, 🟦 incomum, 🟩 comum, ⬛ sem acerto) — nunca as respostas.</p>
-    <a class="btn primary" href="#/diaria">Jogar a diária</a>
+    `)}
   </section>`;
+  if (secao && IDS.includes(secao)) main.querySelector(`[data-ajuda="${secao}"]`)?.scrollIntoView({ block: 'start' });
 }
 
 function viewNotFound() {
@@ -1295,7 +1332,7 @@ function route() {
     setTitle(aba === 'cameras' ? 'Admin · câmeras' : aba === 'denuncias' ? 'Admin · denúncias' : 'Admin · detalhes');
     cleanup = mountAdminPage(main, aba);
   } else if (a === 'estatisticas') viewStats();
-  else if (a === 'como-jogar') viewHelp();
+  else if (a === 'como-jogar') viewHelp(b);
   else if (a === 'apoie' && !b) {
     setTitle('Apoie o projeto');
     cleanup = mountApoie(main);
@@ -1371,8 +1408,6 @@ const fecharMenuConta = iniciarMenuConta(document.querySelector<HTMLAnchorElemen
   nick: () => (onlineEnabled() ? (getAccount()?.nickname ?? null) : null),
   owner: isOwner,
   acoes: {
-    // A lista de amigos fica na barra lateral: recolhida, é a pílula que abre.
-    amigos: () => document.querySelector<HTMLElement>('.ab-pilula:not([hidden])')?.click(),
     dica: abrirDica,
   },
 });

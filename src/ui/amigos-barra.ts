@@ -17,6 +17,7 @@ import { ESCOLHAS_DUELO, lerOpcoesDuelo, type OpcoesSala } from '../game/duelo';
 import { LIVE_MODES, LIVE_MODE_EMOJI, LIVE_MODE_LABEL, createRoom, isLiveMode, rotuloModo, type LiveMode } from '../online/live';
 import { CONVITE_EVENT, copiarLinkDeConvite, linkDeConvite, marcarCopiado } from '../online/convite';
 import { avatarHtml, emblemaHtml, fmtQuando, hrefPerfil } from '../online/ranked';
+import { confirmar } from './confirmar';
 import { createDuplasRoom } from './duplas';
 import { abrirAmigosModal } from './amigos-modal';
 import { esc } from './html';
@@ -119,6 +120,7 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
               ? `<button type="button" class="btn small ab-chamar" data-ab-chamar="${esc(f.nickname)}" aria-expanded="${o.chamando === f.nickname}">Chamar</button>`
               : ''
         }
+        <button type="button" class="ab-x ab-desfazer" data-ab-desfazer="${esc(f.nickname)}" aria-label="Desfazer a amizade com ${esc(f.nickname)}" title="Desfazer a amizade">×</button>
         ${menu}</li>`;
   };
   // Online e offline em seções separadas, cada uma com o seu contador.
@@ -337,6 +339,14 @@ export function iniciarBarraAmigos() {
       const r = await acceptFriend(d.abAceitar);
       if (!r.ok) erro(r);
       else aviso = `Você e ${esc(r.data.nickname)} agora são amigos.`;
+      return void carregar();
+    }
+    if (d.abDesfazer) {
+      if (!(await confirmar(`Desfazer a amizade com “${d.abDesfazer}”?`, { ok: 'Desfazer', perigo: true }))) return;
+      b.disabled = true;
+      const r = await removeFriend(d.abDesfazer);
+      if (!r.ok) return erro(r);
+      aviso = `Você e ${esc(d.abDesfazer)} não são mais amigos.`;
       return void carregar();
     }
     if (d.abRecusar) {

@@ -34,16 +34,14 @@ import { withAccount } from './live';
 import { confirmar } from './confirmar';
 import { mostrarVirada } from './ranked-fx';
 import { graficoRating } from './ranked-perfil';
-import { amigosHtml, wireAmigos } from './ranked-amigos';
 import { bordasHtml, proximaBordaHtml } from './ranked-bordas';
 import { setEstadoPresenca } from './amigos-barra';
 import { FIM_TEMPORADA, FUNDADOR_ATE, TEMPORADA_ATUAL, diaMesBR } from '../game/temporada';
-import { getFriends, type FriendsList } from '../online/friends';
 
 /**
  * Telas do ranked:
  *   #/ranked                    painel do jogador (liga, pontos, forma recente), a fila e as abas
- *                               Grupo, Melhores, Histórico e Números
+ *                               Grupo, Ranking, Histórico e Números
  *   #/ranked/discord/<motivo>   volta do login com Discord (mostra o resultado e vai para #/ranked)
  *
  * A partida em si é uma sala 1x1 (#/1x1/<código>) criada pela fila.
@@ -52,12 +50,11 @@ import { getFriends, type FriendsList } from '../online/friends';
 const chips = (atual: number | null = null) =>
   `<ul class="ranked-ligas" aria-label="Ligas">${LIGAS.map((l, i) => `<li class="${classeLiga(i)}${i === atual ? ' liga-atual' : ''}">${emblemaHtml(i)}${l}</li>`).join('')}</ul>`;
 
-type Aba = 'grupo' | 'bordas' | 'melhores' | 'amigos' | 'historico' | 'numeros';
+type Aba = 'grupo' | 'bordas' | 'melhores' | 'historico' | 'numeros';
 const ABAS: [Aba, string][] = [
   ['grupo', 'Grupo'],
   ['bordas', 'Bordas'],
-  ['melhores', 'Melhores'],
-  ['amigos', 'Amigos'],
+  ['melhores', 'Ranking'],
   ['historico', 'Histórico'],
   ['numeros', 'Números'],
 ];
@@ -107,7 +104,7 @@ const regrasLista = () => `
     <li><b>Divisões:</b> cada liga tem os níveis I, II e III (Ouro I, Ouro II, Ouro III). Depois do III vem o I da liga de cima. O Radiante é um nível só.</li>
     <li><b>Virada (domingo para segunda, 00h00 de Brasília):</b> em cada grupo, os 2 primeiros sobem <b>duas divisões</b>, o 3º, o 4º e o 5º sobem uma
       (com pelo menos 5 partidas na semana) e os 2 últimos caem uma. Grupos pequenos têm menos vagas. Quem não joga nenhuma partida competitiva na semana cai uma divisão.</li>
-    <li><b>Rating:</b> a partir do Ouro você vê o seu rating (a medida do seu nível, que sobe e desce a cada partida) e entra no ranking global dos Melhores.</li>
+    <li><b>Rating:</b> a partir do Ouro você vê o seu rating (a medida do seu nível, que sobe e desce a cada partida) e entra no ranking global do competitivo.</li>
     <li><b>Temporada ${TEMPORADA_ATUAL}:</b> termina em ${diaMesBR(FIM_TEMPORADA)}/2027. O elo que você tiver nessa hora fica gravado no perfil.</li>
     <li><b>Selos:</b> quem terminar a colocação até ${diaMesBR(FUNDADOR_ATE)}/2027 ganha o selo <b>Fundador</b>. O primeiro jogador a chegar a cada liga, da Platina ao Radiante, ganha o selo “1º da liga” para sempre.</li>
     <li>Sair da partida (mais de 2 min fora) ou desistir conta como derrota. Enquanto estiver fora, cada rodada sem palpite tira vida.</li>
@@ -126,8 +123,6 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   let board: LeagueBoard | 'erro' | null = null;
   /** Ranking global por rating (aba Melhores); vazio = ninguém com rating visível ainda (a aba mostra a liga). */
   let top: RankedTop | null = null;
-  let amigos: FriendsList | 'erro' | null = null;
-  let avisoAmigos = '';
   /** O Discord já era de outra conta: código para entrar nela (e, se quiser, juntar o histórico). */
   let entrar = codigoDeLogin(motivoDiscord);
   let pendente: LoginPendente | null = null;
@@ -250,9 +245,9 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
         )
         .join('');
       return `<div class="rk-aba-topo"><h2>Melhores do competitivo</h2><span>por rating, de ${esc(nomeLiga(top.visibleFrom))} para cima</span></div>
+        <p class="rk-ligas-link rk-ligas-topo"><a class="btn small" href="#/ranked/ligas">🏅 Ranking completo, liga por liga →</a></p>
         <div class="rk-tabela-wrap rk-rolagem"><table class="rk-tabela"><thead><tr><th>#</th><th>Jogador</th><th class="rk-num">Liga</th><th class="rk-num">Rating</th></tr></thead>
-          <tbody>${linhas}</tbody></table></div>
-        <p class="rk-ligas-link"><a href="#/ranked/ligas">Ver o ranking de cada liga →</a></p>`;
+          <tbody>${linhas}</tbody></table></div>`;
     }
     if (board === null) return '<p class="muted">Carregando o ranking…</p>';
     const b = board;
@@ -268,14 +263,14 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       .join('');
     return `<div class="rk-aba-topo"><h2>${emblemaHtml(b.league)} Melhores do ${esc(nomeLiga(b.league))}</h2>
         <span>${b.league === m.league ? 'a sua liga, todos os grupos' : 'a liga mais alta com jogadores'}</span></div>
+      <p class="rk-ligas-link rk-ligas-topo"><a class="btn small" href="#/ranked/ligas/${slugLiga(b.league)}">🏅 Ranking completo, liga por liga →</a></p>
       ${
         b.rows.length
           ? `<div class="rk-tabela-wrap"><table class="rk-tabela"><thead><tr><th>#</th><th>Jogador</th><th class="rk-num" title="Vitórias / partidas na semana">V/P</th><th class="rk-num">Pontos</th></tr></thead>
               <tbody>${linhas}</tbody></table></div>`
           : '<p class="muted rk-vazia">Ninguém nesta liga ainda.</p>'
       }
-      <p class="fine">O ranking global por rating aparece quando houver jogadores de ${esc(nomeLiga(top?.visibleFrom ?? 3))} para cima.</p>
-      <p class="rk-ligas-link"><a href="#/ranked/ligas/${slugLiga(b.league)}">Ver o ranking completo de cada liga →</a></p>`;
+      <p class="fine">O ranking global por rating aparece quando houver jogadores de ${esc(nomeLiga(top?.visibleFrom ?? 3))} para cima.</p>`;
   }
 
   function partidaHtml(p: RankedHistoryMatch): string {
@@ -350,11 +345,9 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
         ? bordasHtml(m, getAccount()?.nickname ?? '')
       : aba === 'melhores'
         ? melhoresHtml(m)
-        : aba === 'amigos'
-          ? amigosHtml(amigos, m, getAccount()?.nickname ?? '', avisoAmigos)
-          : aba === 'historico'
-            ? historicoHtml()
-            : numerosHtml(m);
+        : aba === 'historico'
+          ? historicoHtml()
+          : numerosHtml(m);
 
   /** Redesenha só o corpo da aba (a fila, acima, continua como está). */
   function drawAba() {
@@ -367,7 +360,6 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
     el.innerHTML = abaHtml(me);
     el.querySelector('[data-act="rk-aba-retry"]')?.addEventListener('click', () => {
       if (aba === 'historico') historico = null;
-      else if (aba === 'amigos') amigos = null;
       else {
         board = null;
         top = null;
@@ -375,17 +367,6 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       drawAba();
       void carregarAba();
     });
-    if (aba === 'amigos')
-      wireAmigos(
-        el,
-        () => alive && aba === 'amigos',
-        (l, aviso = '') => {
-          amigos = l ?? 'erro';
-          avisoAmigos = aviso;
-          drawAba();
-          avisoAmigos = '';
-        },
-      );
   }
 
   /** Busca o que a aba aberta precisa e ainda não tem. */
@@ -396,11 +377,6 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       if (!alive) return;
       historico = r.ok ? r.data.matches : 'erro';
       if (aba === 'historico') drawAba();
-    } else if (aba === 'amigos' && amigos === null) {
-      const r = await getFriends();
-      if (!alive) return;
-      amigos = r.ok ? r.data : 'erro';
-      if (aba === 'amigos') drawAba();
     } else if (aba === 'melhores' && board === null) {
       const t = await getRankedTop();
       if (!alive) return;

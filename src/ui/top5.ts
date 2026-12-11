@@ -1,3 +1,4 @@
+import { fimDoDiaHtml } from './fim-dia';
 import { MIN_ROUNDS } from '../data/top5';
 import { dailyNumber, formatDateBR, msUntilNextDaily } from '../game/daily';
 import { EMOJI_COR, type Cor } from '../game/jogador';
@@ -170,7 +171,7 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
             <a href="#/top5"${mode === 'diaria' ? ' aria-current="page"' : ''}>Diário</a>
             <a href="#/top5/livre"${mode === 'livre' ? ' aria-current="page"' : ''}>Modo livre</a></nav>
         </div>
-        <p class="t5-evento">${esc(v.evento)}</p>
+        <p class="mm-evento" title="Os números são só deste campeonato"><span aria-hidden="true">📍</span><span class="sr-only">Campeonato: </span>${esc(v.evento)}</p>
         <h1 class="jd-title">${esc(v.titulo)}</h1>
         <p class="lead">Estes são os 5 primeiros em <b>${esc(v.explica)}</b>. Coloque na ordem certa, do
           <b>1º</b> ao <b>5º</b>.</p>
@@ -183,7 +184,7 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
         </ul>
         <p class="fine">Fonte: estatísticas do evento no VLR.gg${
           v.media ? ` (só quem jogou ${MIN_ROUNDS} rounds ou mais)` : ''
-        }. A sigla é o time do jogador naquele evento. <a href="#/como-jogar">Como funciona →</a></p>
+        }. A sigla é o time do jogador naquele evento. <a href="#/como-jogar/top5">Como funciona →</a></p>
       </section>`;
 
     if (fim) wireFim(v);
@@ -414,6 +415,7 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
           venceu ? (n === 1 ? 'De primeira!' : `Acertou na ${n}ª tentativa!`) : 'Não foi dessa vez — a ordem certa era'
         }</p>
         <ol class="t5-list t5-resposta" aria-label="Ordem certa, com os valores">${resposta}</ol>
+        ${mode === 'diaria' ? fimDoDiaHtml({ feito: 'Top 5 de hoje concluído', proximo: 'Próximo Top 5' }) : ''}
         ${stats}
         <div class="share">
           <pre class="share-text" aria-label="Texto para compartilhar">${esc(textoShare(v))}</pre>
@@ -424,7 +426,7 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
         ${liveInviteBox('top5')}
         <div class="hero-actions">
           <button class="btn" data-act="again">${mode === 'livre' ? 'Jogar de novo' : 'Jogar de novo (modo livre)'}</button>
-          ${mode === 'diaria' ? '<span class="jd-next">Próximo Top 5 em <b data-countdown>--:--:--</b></span>' : '<a class="btn" href="#/top5">Top 5 do dia</a>'}
+          ${mode === 'diaria' ? '' : '<a class="btn" href="#/top5">Top 5 do dia</a>'}
         </div>
       </div>`;
   }

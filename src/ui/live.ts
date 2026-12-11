@@ -1107,7 +1107,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
           .map((a, i) => `<li><span class="t5-hist-n">Tentativa ${i + 1}</span><span class="t5-hist-sq">${a.colors.map((c) => EMOJI_COR[c]).join('')}</span></li>`)
           .join('')}</ol>`
       : '';
-    const head = `<p class="t5-evento">${esc(g.evento)}</p><h1 class="jd-title">${esc(g.titulo)}</h1>
+    const head = `<p class="mm-evento" title="Os números são só deste campeonato"><span aria-hidden="true">📍</span><span class="sr-only">Campeonato: </span>${esc(g.evento)}</p><h1 class="jd-title">${esc(g.titulo)}</h1>
       <p class="lead">Os 5 primeiros em <b>${esc(g.explica)}</b>. Coloque do <b>1º</b> ao <b>5º</b> em até <b>${g.max} tentativas</b>.</p>`;
     if (g.me.done) {
       return `<div class="jd t5 live-t5">${head}
@@ -1450,7 +1450,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
         <b class="t5-valor">${esc(a.valor)}</b></li>`)
       .join('');
     const sq = (list: Cor[][]) => list.map((c) => c.map((x) => EMOJI_COR[x]).join('')).join('<br>');
-    return `<div class="jd t5 live-t5"><p class="t5-evento">${esc(g.evento)} · ${esc(g.titulo)}</p>
+    return `<div class="jd t5 live-t5"><p class="t5-evento"><b>📍 ${esc(g.evento)}</b> · ${esc(g.titulo)}</p>
       <h2>A ordem certa</h2><ol class="t5-list t5-resposta">${answer}</ol>
       <div class="live-sqs"><div>${quemHtml(me())}<p>${sq(g.me.attempts.map((a) => a.colors)) || '—'}</p></div>
         <div>${quemHtml(opp())}<p>${sq(g.opp.colors) || '—'}</p></div></div></div>`;
