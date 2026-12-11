@@ -29,8 +29,8 @@ import { esc } from './html';
  */
 
 const CHAVE = 'triviavlr:amigos-barra';
-/** A partir desta largura a barra cabe na margem, sem cobrir o conteúdo (1280px centralizados), e começa aberta. */
-export const LARGURA_ABERTA = 1840;
+/** A partir desta largura a barra cabe na margem, sem cobrir o conteúdo (1160px centralizados), e começa aberta. */
+export const LARGURA_ABERTA = 1720;
 const LISTA_MS = 15_000;
 
 const ROTULO_ESTADO: Record<EstadoPresenca, string> = { online: 'online', fila: 'na fila do competitivo', partida: 'em partida' };
