@@ -1,4 +1,5 @@
 import { lerAvatar, lerPessoa, lerSkin, pessoaDoNick } from '../game/avatar';
+import { avisarSkins } from './skin-nova';
 import { formatPoints } from '../game/scoring';
 import {
   ACCOUNT_EVENT,
@@ -689,6 +690,8 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
       try {
         const [m, sk] = await Promise.all([import('./avatar-editor'), getMinhasSkins()]);
         b.disabled = false;
+        // Abrir o editor também descobre skins recém-ganhas: avisa do mesmo jeito.
+        if (sk.ok) avisarSkins(sk.data.novas);
         const code = await m.abrirEditorAvatar(lerPessoa(foto.custom) ?? pessoaDoNick(info.nickname), { skin: lerSkin(foto.custom), skins: sk.ok ? sk.data : null });
         if (code && alive) await gravarAvatar(b, code);
       } catch {

@@ -61,6 +61,7 @@ import { mountRankedLigas } from './ui/ranked-ligas';
 import { iniciarBarraAmigos, setEstadoPresenca } from './ui/amigos-barra';
 import { iniciarChat } from './ui/chat';
 import { iniciarFogo } from './ui/fogo';
+import { iniciarAvisoDeSkins } from './ui/skin-nova';
 import { mountConvite } from './ui/convite';
 import { resgatarPendente } from './online/convite';
 import { mountRankedPartida } from './ui/ranked-partida';
@@ -1387,6 +1388,7 @@ route();
 iniciarBarraAmigos();
 iniciarChat();
 iniciarFogo();
+iniciarAvisoDeSkins();
 // Convite de amigo aberto antes de ter conta: vira amizade assim que existir uma (criada ou logada).
 window.addEventListener(ACCOUNT_EVENT, () => void resgatarPendente());
 void resgatarPendente();
