@@ -28,12 +28,17 @@ describe('avatar do site', () => {
     expect(avatarDoSite(codigoPessoa(p))).toBe(true);
     expect(avatarDoSite('av:3:7')).toBe(true);
     const zeros = ORDEM_PESSOA.map(() => 0);
-    expect(lerPessoa(`av:p:${zeros.join('.')}`)).not.toBeNull();
-    expect(lerPessoa(`av:p:${zeros.slice(1).join('.')}`)).toBeNull();
+    expect(lerPessoa(`av:a:${zeros.join('.')}`)).not.toBeNull();
+    expect(lerPessoa(`av:a:${zeros.slice(1).join('.')}`)).toBeNull();
     const fora = [...zeros];
     fora[ORDEM_PESSOA.indexOf('cabelo')] = PECAS_PESSOA.cabelo.length;
-    expect(lerPessoa(`av:p:${fora.join('.')}`)).toBeNull();
-    expect(lerPessoa('av:p:1.2"><script>')).toBeNull();
+    expect(lerPessoa(`av:a:${fora.join('.')}`)).toBeNull();
+    expect(lerPessoa('av:a:1.2"><script>')).toBeNull();
+    // O código do boneco antigo continua valendo: vira um boneco novo, sempre o mesmo.
+    const antigo = 'av:p:5.1.1.0.1.0.0.0.0.0.6.0';
+    expect(lerPessoa(antigo)).toEqual(lerPessoa(antigo));
+    expect(lerPessoa(antigo)).not.toBeNull();
+    expect(lerPessoa('av:p:5.1')).toBeNull();
     expect(avatarDoSite('https://exemplo.com/x.png')).toBe(false);
   });
 

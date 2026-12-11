@@ -1,45 +1,58 @@
 /**
- * O desenho do avatar de pessoa (estilo Avataaars, via DiceBear). Fica num pedaço separado do site:
+ * O desenho do avatar de pessoa (estilo Adventurer, via DiceBear). Fica num pedaço separado do site:
  * só é baixado quando aparece um avatar de pessoa na tela ou no editor da conta.
  */
 import { createAvatar } from '@dicebear/core';
-import * as avataaars from '@dicebear/avataaars';
+import * as adventurer from '@dicebear/adventurer';
 import { FUNDOS_AVATAR, PECAS_PESSOA, type Pessoa } from '../game/avatar';
+import { ORDEM_SKIN, type Skin } from '../game/skins';
+import { camadasDaSkin } from './avatar-skins';
 
 const cache = new Map<string, string>();
+/** O quadro do avatar (as skins são desenhadas nele); o boneco do Adventurer vem em 762 e é encaixado aqui. */
+const QUADRO = 280;
 
 /** O SVG da pessoa (sem a classe; quem usa põe). `semFundo` tira o fundo (miniaturas do editor). */
-export function svgPessoa(p: Pessoa, semFundo = false): string {
-  const chave = `${Object.values(p).join('.')}|${semFundo}`;
+export function svgPessoa(p: Pessoa, semFundo = false, skin?: Skin): string {
+  const chave = `${Object.values(p).join('.')}|${semFundo}|${skin ? ORDEM_SKIN.map((k) => skin[k]).join('.') : ''}`;
   const guardado = cache.get(chave);
   if (guardado) return guardado;
   const P = PECAS_PESSOA;
   const cabelo = P.cabelo[p.cabelo];
-  const barba = P.barba[p.barba];
   const oculos = P.oculos[p.oculos];
+  const brincos = P.brincos[p.brincos];
+  const marca = P.marca[p.marca];
   const [c1, c2] = FUNDOS_AVATAR[p.fundo];
-  const svg = createAvatar(avataaars, {
+  const camadas = skin ? camadasDaSkin(skin) : { fundo: '', frente: '' };
+  const boneco = createAvatar(adventurer, {
     seed: 'trivia-vlr',
-    style: ['default'],
     skinColor: [P.pele[p.pele]],
-    top: cabelo === 'sem' ? ['shortFlat'] : [cabelo],
-    topProbability: cabelo === 'sem' ? 0 : 100,
+    hair: cabelo === 'sem' ? ['short01'] : [cabelo],
+    hairProbability: cabelo === 'sem' ? 0 : 100,
     hairColor: [P.corCabelo[p.corCabelo]],
-    hatColor: [P.corRoupa[p.corRoupa]],
     eyes: [P.olhos[p.olhos]],
     eyebrows: [P.sobrancelhas[p.sobrancelhas]],
     mouth: [P.boca[p.boca]],
-    facialHair: barba === 'sem' ? ['beardLight'] : [barba],
-    facialHairProbability: barba === 'sem' ? 0 : 100,
-    facialHairColor: [P.corCabelo[p.corCabelo]],
-    accessories: oculos === 'sem' ? ['round'] : [oculos],
-    accessoriesProbability: oculos === 'sem' ? 0 : 100,
-    accessoriesColor: ['262e33'],
-    clothing: [P.roupa[p.roupa]],
-    clothesColor: [P.corRoupa[p.corRoupa]],
-    clothingGraphic: [P.estampa[p.estampa]],
-    ...(semFundo ? {} : { backgroundColor: [c1.slice(1), c2.slice(1)], backgroundType: ['gradientLinear' as const], backgroundRotation: [135] }),
-  } as Parameters<typeof createAvatar<typeof avataaars>>[1]).toString();
+    glasses: oculos === 'sem' ? ['variant01'] : [oculos],
+    glassesProbability: oculos === 'sem' ? 0 : 100,
+    earrings: brincos === 'sem' ? ['variant01'] : [brincos],
+    earringsProbability: brincos === 'sem' ? 0 : 100,
+    features: marca === 'sem' ? ['blush'] : [marca],
+    featuresProbability: marca === 'sem' ? 0 : 100,
+  } as Parameters<typeof createAvatar<typeof adventurer>>[1])
+    .toString()
+    .replace(/^<svg[^>]*>/, '')
+    .replace(/<metadata[\s\S]*?<\/metadata>/, '')
+    .replace(/<\/svg>\s*$/, '');
+  // Com acessório na cabeça, o boneco encolhe um pouco e desce, para o acessório caber no quadro.
+  const e = (QUADRO / 762) * (skin?.acessorio ? 0.86 : 1);
+  const dx = (QUADRO - 762 * e) / 2;
+  const dy = QUADRO - 762 * e;
+  const fundo = semFundo
+    ? ''
+    : camadas.fundo ||
+      `<defs><linearGradient id="av-f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="${QUADRO}" height="${QUADRO}" fill="url(#av-f)"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${QUADRO} ${QUADRO}" fill="none">${fundo}<g transform="translate(${dx.toFixed(2)} ${dy.toFixed(2)}) scale(${e.toFixed(4)})">${boneco}</g>${camadas.frente}</svg>`;
   cache.set(chave, svg);
   return svg;
 }
@@ -49,9 +62,9 @@ let serie = 0;
  * O SVG com a classe no elemento raiz. Os ids internos (máscaras, degradês) ganham um sufixo novo a cada
  * cópia: a mesma pessoa aparece várias vezes na página, e um id repetido faria uma cópia escondida apagar as outras.
  */
-export function pessoaHtml(p: Pessoa, cls: string, semFundo = false): string {
+export function pessoaHtml(p: Pessoa, cls: string, semFundo = false, skin?: Skin): string {
   const n = (++serie).toString(36);
-  return svgPessoa(p, semFundo)
+  return svgPessoa(p, semFundo, skin)
     .replace(/id="([^"]+)"/g, `id="$1-${n}"`)
     .replace(/url\(#([^)]+)\)/g, `url(#$1-${n})`)
     .replace(/(xlink:)?href="#([^"]+)"/g, (_m, x, id) => `${x ?? ''}href="#${id}-${n}"`)

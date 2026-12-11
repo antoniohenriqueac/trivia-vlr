@@ -34,44 +34,53 @@ export function lerAvatar(s: unknown): { fundo: number; figura: number } | null 
 }
 
 /**
- * Avatar de pessoa ("av:p:<i>.<i>…"): um boneco do estilo Avataaars (Pablo Stanley, livre para uso pessoal e
- * comercial), montado peça por peça. Aqui ficam só os nomes das peças (o servidor valida sem carregar o
- * desenho); o desenho vem de `src/ui/avatar-pessoa.ts`, carregado só quando precisa.
+ * Avatar de pessoa ("av:a:<i>.<i>…"): um boneco do estilo Adventurer (Lisa Wischofsky, CC BY 4.0), montado
+ * peça por peça. Aqui ficam só os nomes das peças (o servidor valida sem carregar o desenho); o desenho vem
+ * de `src/ui/avatar-pessoa.ts`, carregado só quando precisa.
  * A ordem das peças e das listas faz parte do código guardado: só acrescente no fim.
  */
+const serie = (prefixo: string, n: number) => Array.from({ length: n }, (_, i) => `${prefixo}${String(i + 1).padStart(2, '0')}`);
 export const PECAS_PESSOA = {
   fundo: FUNDOS_AVATAR.map((_, i) => String(i)),
-  pele: ['ffdbb4', 'edb98a', 'd08b5b', 'ae5d29', '614335', 'fd9841', 'f8d25c'],
-  cabelo: [
-    'sem', 'shortFlat', 'shortRound', 'shortWaved', 'shortCurly', 'theCaesar', 'theCaesarAndSidePart', 'sides', 'shavedSides',
-    'frizzle', 'shaggy', 'shaggyMullet', 'dreads01', 'dreads02', 'dreads', 'fro', 'froBand', 'curly', 'curvy', 'bob', 'bun',
-    'bigHair', 'frida', 'longButNotTooLong', 'miaWallace', 'straight01', 'straight02', 'straightAndStrand', 'hat', 'winterHat1',
-    'winterHat02', 'winterHat03', 'winterHat04', 'hijab', 'turban',
-  ],
-  corCabelo: ['2c1b18', '4a312c', '724133', 'a55728', 'b58143', 'd6b370', 'ecdcbf', 'e8e1e1', 'c93305', 'f59797'],
-  olhos: ['default', 'happy', 'wink', 'winkWacky', 'squint', 'side', 'surprised', 'eyeRoll', 'closed', 'hearts', 'cry', 'xDizzy'],
-  sobrancelhas: [
-    'defaultNatural', 'default', 'flatNatural', 'raisedExcitedNatural', 'raisedExcited', 'angryNatural', 'angry', 'upDownNatural',
-    'upDown', 'frownNatural', 'sadConcernedNatural', 'sadConcerned', 'unibrowNatural',
-  ],
-  boca: ['smile', 'default', 'twinkle', 'tongue', 'serious', 'eating', 'disbelief', 'concerned', 'grimace', 'sad', 'screamOpen'],
-  barba: ['sem', 'beardLight', 'beardMedium', 'beardMajestic', 'moustacheFancy', 'moustacheMagnum'],
-  oculos: ['sem', 'prescription01', 'prescription02', 'round', 'kurt', 'wayfarers', 'sunglasses', 'eyepatch'],
-  roupa: ['hoodie', 'shirtCrewNeck', 'shirtVNeck', 'shirtScoopNeck', 'graphicShirt', 'collarAndSweater', 'blazerAndShirt', 'blazerAndSweater', 'overall'],
-  corRoupa: ['262e33', '3c4f5c', '929598', 'e6e6e6', 'ffffff', '25557c', '5199e4', '65c9ff', 'b1e2ff', 'a7ffc4', 'ffffb1', 'ffafb9', 'ff488e', 'ff5c5c'],
-  estampa: ['skull', 'skullOutline', 'bat', 'bear', 'deer', 'diamond', 'pizza', 'hola', 'resist', 'cumbia'],
+  pele: ['f2d3b1', 'ecad80', 'd08b5b', '9e5622', '763900', '4a2a12'],
+  cabelo: ['sem', ...serie('short', 19), ...serie('long', 26)],
+  corCabelo: ['0e0e0e', '562306', '6a4e35', '796a45', 'ac6511', 'cb6820', 'ab2a18', 'b9a05f', 'e5d7a3', 'afafaf', 'f0f0f0', '3eac2c', '85c2c6', '4da3ff', 'dba3be', 'ff4d8d', '592454', '8b5cf6'],
+  olhos: serie('variant', 26),
+  sobrancelhas: serie('variant', 15),
+  boca: serie('variant', 30),
+  oculos: ['sem', ...serie('variant', 5)],
+  brincos: ['sem', ...serie('variant', 6)],
+  marca: ['sem', 'blush', 'freckles', 'birthmark', 'mustache'],
 } as const;
 export type PecaPessoa = keyof typeof PECAS_PESSOA;
 export const ORDEM_PESSOA = Object.keys(PECAS_PESSOA) as PecaPessoa[];
 export type Pessoa = Record<PecaPessoa, number>;
 
-export const codigoPessoa = (p: Pessoa) => `av:p:${ORDEM_PESSOA.map((k) => p[k]).join('.')}`;
+export const codigoPessoa = (p: Pessoa) => `av:a:${ORDEM_PESSOA.map((k) => p[k]).join('.')}`;
 
-/** Lê um código de avatar de pessoa; null se não for um (ou alguma peça estiver fora da lista). */
+/** O sorteio que sai sempre igual para o mesmo texto (apelido ou código antigo). */
+function sorteioDe(texto: string): () => number {
+  let h = 2166136261;
+  for (const ch of texto) h = Math.imul(h ^ ch.codePointAt(0)!, 16777619);
+  let t = h >>> 0;
+  return () => {
+    t = (t + 0x6d2b79f5) >>> 0;
+    let r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Lê um código de avatar de pessoa; null se não for um (ou alguma peça estiver fora da lista).
+ * Os códigos do boneco antigo ("av:p:" + 12 peças) continuam valendo: viram um boneco novo, sempre o mesmo
+ * para o mesmo código.
+ */
 export function lerPessoa(s: unknown): Pessoa | null {
-  const m = typeof s === 'string' && s.length <= 80 ? /^av:p:(\d{1,2}(?:\.\d{1,2})*)$/.exec(s) : null;
+  const m = typeof s === 'string' && s.length <= 80 ? /^av:([ap]):(\d{1,2}(?:\.\d{1,2})*)$/.exec(s) : null;
   if (!m) return null;
-  const n = m[1].split('.').map(Number);
+  const n = m[2].split('.').map(Number);
+  if (m[1] === 'p') return n.length === 12 ? pessoaSorteada(sorteioDe(s as string)) : null;
   if (n.length !== ORDEM_PESSOA.length) return null;
   const p = {} as Pessoa;
   for (let i = 0; i < n.length; i++) {
@@ -86,9 +95,18 @@ export function lerPessoa(s: unknown): Pessoa | null {
 export function pessoaAleatoria(rand: () => number = Math.random): Pessoa {
   const p = {} as Pessoa;
   for (const k of ORDEM_PESSOA) p[k] = Math.floor(rand() * PECAS_PESSOA[k].length);
-  // Barba e óculos ficam mais raros no sorteio (como quase todo mundo).
-  if (rand() < 0.6) p.barba = 0;
-  if (rand() < 0.6) p.oculos = 0;
+  // Careca, óculos, brincos e marcas ficam mais raros no sorteio (como quase todo mundo).
+  if (p.cabelo === 0) p.cabelo = 1 + Math.floor(rand() * (PECAS_PESSOA.cabelo.length - 1));
+  if (rand() < 0.75) p.oculos = 0;
+  if (rand() < 0.75) p.brincos = 0;
+  if (rand() < 0.7) p.marca = 0;
+  return p;
+}
+
+/** O sorteio dos bonecos "de saída": sem cores de cabelo de fantasia. */
+function pessoaSorteada(rand: () => number): Pessoa {
+  const p = pessoaAleatoria(rand);
+  p.corCabelo = p.corCabelo % 11;
   return p;
 }
 
@@ -96,23 +114,7 @@ export function pessoaAleatoria(rand: () => number = Math.random): Pessoa {
  * O boneco de quem ainda não tem foto: sorteado a partir do apelido (sempre o mesmo para o mesmo apelido,
  * em qualquer aparelho). É o ponto de partida do editor.
  */
-export function pessoaDoNick(nick: string): Pessoa {
-  let h = 2166136261;
-  for (const ch of nick.trim().toLowerCase()) h = Math.imul(h ^ ch.codePointAt(0)!, 16777619);
-  let t = h >>> 0;
-  const rand = () => {
-    t = (t + 0x6d2b79f5) >>> 0;
-    let r = Math.imul(t ^ (t >>> 15), 1 | t);
-    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
-    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
-  };
-  const p = pessoaAleatoria(rand);
-  // Sem as expressões estranhas no boneco de saída (vômito não tem, mas choro, tontura e grito ficam para quem escolher).
-  if (['cry', 'xDizzy', 'eyeRoll', 'closed'].includes(PECAS_PESSOA.olhos[p.olhos])) p.olhos = 0;
-  if (['screamOpen', 'sad', 'grimace', 'disbelief', 'concerned'].includes(PECAS_PESSOA.boca[p.boca])) p.boca = 0;
-  if (PECAS_PESSOA.oculos[p.oculos] === 'eyepatch') p.oculos = 0;
-  return p;
-}
+export const pessoaDoNick = (nick: string): Pessoa => pessoaSorteada(sorteioDe(nick.trim().toLowerCase()));
 
 /** Algum avatar do site (figura ou pessoa)? É o que o servidor aceita como avatar montado. */
 export const avatarDoSite = (s: unknown) => !!lerAvatar(s) || !!lerPessoa(s);
