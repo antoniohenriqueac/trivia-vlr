@@ -8,7 +8,7 @@ export type Raridade = 'raro' | 'epico' | 'lendario';
 export const NOME_RARIDADE: Record<Raridade, string> = { raro: 'Raro', epico: 'Épico', lendario: 'Lendário' };
 
 /** O que a meta de uma skin conta. */
-export type TipoMeta = 'dias' | 'seguidos' | 'v1x1' | 'jrank' | 'vrank' | 'liga' | 'amigos' | 'indicados';
+export type TipoMeta = 'dias' | 'seguidos' | 'v1x1' | 'jrank' | 'vrank' | 'liga' | 'degrau' | 'amigos' | 'indicados';
 export interface MetaSkin {
   tipo: TipoMeta;
   n: number;
@@ -75,16 +75,32 @@ export const SKINS = {
     { id: 'anfitriao1', nome: 'Anfitrião I', raridade: 'raro', meta: { tipo: 'indicados', n: 1 } },
     { id: 'anfitriao2', nome: 'Anfitrião II', raridade: 'epico', meta: { tipo: 'indicados', n: 5 } },
     { id: 'anfitriao3', nome: 'Anfitrião III', raridade: 'lendario', meta: { tipo: 'indicados', n: 20 } },
-    // Uma por liga do competitivo.
-    { id: 'ferro', nome: 'Ferro', raridade: 'raro', meta: { tipo: 'liga', n: 0 } },
-    { id: 'bronze', nome: 'Bronze', raridade: 'raro', meta: { tipo: 'liga', n: 1 } },
-    { id: 'prata', nome: 'Prata', raridade: 'raro', meta: { tipo: 'liga', n: 2 } },
-    { id: 'ouro', nome: 'Ouro', raridade: 'raro', meta: { tipo: 'liga', n: 3 } },
-    { id: 'platina', nome: 'Platina', raridade: 'epico', meta: { tipo: 'liga', n: 4 } },
-    { id: 'diamante', nome: 'Diamante', raridade: 'epico', meta: { tipo: 'liga', n: 5 } },
-    { id: 'ascendente', nome: 'Ascendente', raridade: 'epico', meta: { tipo: 'liga', n: 6 } },
-    { id: 'imortal', nome: 'Imortal', raridade: 'lendario', meta: { tipo: 'liga', n: 7 } },
-    { id: 'radiante', nome: 'Radiante', raridade: 'lendario', meta: { tipo: 'liga', n: 8 } },
+    // Uma por divisão do competitivo (o degrau é liga × 3 + divisão − 1; Radiante não tem divisão).
+    { id: 'ferro1', nome: 'Ferro 1', raridade: 'raro', meta: { tipo: 'degrau', n: 0 } },
+    { id: 'ferro2', nome: 'Ferro 2', raridade: 'raro', meta: { tipo: 'degrau', n: 1 } },
+    { id: 'ferro3', nome: 'Ferro 3', raridade: 'raro', meta: { tipo: 'degrau', n: 2 } },
+    { id: 'bronze1', nome: 'Bronze 1', raridade: 'raro', meta: { tipo: 'degrau', n: 3 } },
+    { id: 'bronze2', nome: 'Bronze 2', raridade: 'raro', meta: { tipo: 'degrau', n: 4 } },
+    { id: 'bronze3', nome: 'Bronze 3', raridade: 'raro', meta: { tipo: 'degrau', n: 5 } },
+    { id: 'prata1', nome: 'Prata 1', raridade: 'raro', meta: { tipo: 'degrau', n: 6 } },
+    { id: 'prata2', nome: 'Prata 2', raridade: 'raro', meta: { tipo: 'degrau', n: 7 } },
+    { id: 'prata3', nome: 'Prata 3', raridade: 'raro', meta: { tipo: 'degrau', n: 8 } },
+    { id: 'ouro1', nome: 'Ouro 1', raridade: 'raro', meta: { tipo: 'degrau', n: 9 } },
+    { id: 'ouro2', nome: 'Ouro 2', raridade: 'raro', meta: { tipo: 'degrau', n: 10 } },
+    { id: 'ouro3', nome: 'Ouro 3', raridade: 'raro', meta: { tipo: 'degrau', n: 11 } },
+    { id: 'platina1', nome: 'Platina 1', raridade: 'epico', meta: { tipo: 'degrau', n: 12 } },
+    { id: 'platina2', nome: 'Platina 2', raridade: 'epico', meta: { tipo: 'degrau', n: 13 } },
+    { id: 'platina3', nome: 'Platina 3', raridade: 'epico', meta: { tipo: 'degrau', n: 14 } },
+    { id: 'diamante1', nome: 'Diamante 1', raridade: 'epico', meta: { tipo: 'degrau', n: 15 } },
+    { id: 'diamante2', nome: 'Diamante 2', raridade: 'epico', meta: { tipo: 'degrau', n: 16 } },
+    { id: 'diamante3', nome: 'Diamante 3', raridade: 'epico', meta: { tipo: 'degrau', n: 17 } },
+    { id: 'ascendente1', nome: 'Ascendente 1', raridade: 'epico', meta: { tipo: 'degrau', n: 18 } },
+    { id: 'ascendente2', nome: 'Ascendente 2', raridade: 'epico', meta: { tipo: 'degrau', n: 19 } },
+    { id: 'ascendente3', nome: 'Ascendente 3', raridade: 'epico', meta: { tipo: 'degrau', n: 20 } },
+    { id: 'imortal1', nome: 'Imortal 1', raridade: 'lendario', meta: { tipo: 'degrau', n: 21 } },
+    { id: 'imortal2', nome: 'Imortal 2', raridade: 'lendario', meta: { tipo: 'degrau', n: 22 } },
+    { id: 'imortal3', nome: 'Imortal 3', raridade: 'lendario', meta: { tipo: 'degrau', n: 23 } },
+    { id: 'radiante', nome: 'Radiante', raridade: 'lendario', meta: { tipo: 'degrau', n: 24 } },
   ],
 } as const satisfies Record<string, readonly ItemSkin[]>;
 
@@ -115,6 +131,9 @@ export const TODAS_SKINS: { peca: PecaSkin; i: number; item: ItemSkin }[] = ORDE
 
 const NOMES_LIGA = ['Ferro', 'Bronze', 'Prata', 'Ouro', 'Platina', 'Diamante', 'Ascendente', 'Imortal', 'Radiante'];
 
+/** O nome de um degrau do competitivo ("Bronze 2"; Radiante não tem divisão). */
+const nomeDegrau = (d: number) => (d >= 24 ? 'Radiante' : `${NOMES_LIGA[Math.floor(d / 3)]} ${(d % 3) + 1}`);
+
 /** A meta em palavras ("Jogue 30 dias de jogos diários"). */
 export function textoMeta(m: MetaSkin): string {
   const s = m.n === 1 ? '' : 's';
@@ -129,6 +148,8 @@ export function textoMeta(m: MetaSkin): string {
       return `Jogue ${m.n} partida${s} no competitivo`;
     case 'vrank':
       return `Vença ${m.n} partida${s} no competitivo`;
+    case 'degrau':
+      return `Chegue a ${nomeDegrau(m.n)} no competitivo`;
     case 'liga':
       return `Chegue à liga ${NOMES_LIGA[m.n] ?? m.n} no competitivo`;
     case 'indicados':
@@ -141,6 +162,7 @@ export function textoMeta(m: MetaSkin): string {
 /** Quanto falta, em palavras (vazio para a liga, que não é uma contagem). */
 export function textoProgresso(m: MetaSkin, p: ProgressoSkins): string {
   if (m.tipo === 'liga') return p.liga < 0 ? 'você ainda não tem liga' : `você está na liga ${NOMES_LIGA[p.liga] ?? p.liga}`;
+  if (m.tipo === 'degrau') return p.degrau < 0 ? 'você ainda não tem liga' : `você está em ${nomeDegrau(p.degrau)}`;
   if (m.tipo === 'seguidos') return `seu recorde é ${Math.min(p.seguidos, m.n)} de ${m.n}`;
   return `você tem ${Math.min(p[m.tipo], m.n)} de ${m.n}`;
 }

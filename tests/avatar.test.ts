@@ -77,18 +77,18 @@ describe('skins do avatar', () => {
     // Código de antes das bordas (quatro peças) continua valendo.
     expect(lerSkin(`${cod(p)}~3.0.1.0`)).toEqual({ fundo: 3, acessorio: 0, moldura: 1, mascote: 0, borda: 0 });
     expect(lerSkin(`${cod(p)}~0.0.0.0.2`)?.borda).toBe(2);
-    expect(ler(`${cod(p)}~0.0.0.0.13`)).toBeNull();
+    expect(ler(`${cod(p)}~0.0.0.0.29`)).toBeNull();
     expect(cod(p, { fundo: 0, acessorio: 0, moldura: 0, mascote: 0, borda: 0 })).toBe(cod(p));
     expect(lerSkin(cod(p))).toBeNull();
     expect(ler(`${cod(p)}~99.0.0.0`)).toBeNull();
     expect(ler(`${cod(p)}~1.0.0`)).toBeNull();
   });
   it('toda skin tem meta e raridade', () => {
-    expect(TODAS_SKINS).toHaveLength(44);
+    expect(TODAS_SKINS).toHaveLength(60);
     for (const x of TODAS_SKINS) expect(x.item.meta && x.item.raridade, x.item.nome).toBeTruthy();
   });
   it('metas: o que já bateu, o que falta e os textos', () => {
-    const prog = { dias: 7, seguidos: 2, v1x1: 0, jrank: 0, vrank: 0, liga: -1, amigos: 1, indicados: 0 };
+    const prog = { dias: 7, seguidos: 2, v1x1: 0, jrank: 0, vrank: 0, liga: -1, degrau: -1, amigos: 1, indicados: 0 };
     expect(skinsBatidas(prog).sort()).toEqual(['acessorio:gato', 'fundo:confete', 'fundo:neon', 'mascote:pintinho']);
     expect(skinsFaltando({ fundo: 1, acessorio: 7, moldura: 0, mascote: 0, borda: 0 }, new Set(['fundo:neon']))).toEqual(['acessorio:coroa']);
     expect(textoMeta({ tipo: 'liga', n: 7 })).toBe('Chegue à liga Imortal no competitivo');

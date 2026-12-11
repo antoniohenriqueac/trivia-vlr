@@ -38,7 +38,7 @@ describe('skins do avatar', () => {
     expect((await call('GET', '/api/me/skins')).status).toBe(401);
     const s = (await call('GET', '/api/me/skins', { token: a.token })).json;
     expect(s.owned).toEqual([]);
-    expect(s.progress).toEqual({ dias: 0, seguidos: 0, v1x1: 0, jrank: 0, vrank: 0, liga: -1, amigos: 0, indicados: 0 });
+    expect(s.progress).toEqual({ dias: 0, seguidos: 0, v1x1: 0, jrank: 0, vrank: 0, liga: -1, degrau: -1, amigos: 0, indicados: 0 });
     // Sem skin, o boneco salva normalmente.
     expect((await call('POST', '/api/me/avatar', { token: a.token, body: { custom: BONECO } })).status).toBe(200);
     expect((await call('POST', '/api/me/avatar', { token: a.token, body: { custom: `${BONECO}~1.0.0.0` } })).status).toBe(403);
@@ -66,7 +66,7 @@ describe('skins do avatar', () => {
     const a = await novo('Ana Clara');
     db.raw.prepare('INSERT INTO ranked_players (player_id, rating, games, wins, league, division, placed_at, updated_at) VALUES (?, 1500, 10, 6, 3, 1, 1, 1)').run(a.playerId);
     const s = (await call('GET', '/api/me/skins', { token: a.token })).json;
-    expect(s.owned.sort()).toEqual(['acessorio:headset', 'borda:bronze', 'borda:ferro', 'borda:ouro', 'borda:prata', 'moldura:ouro']);
+    expect(s.owned.sort()).toEqual(['acessorio:headset', 'borda:bronze1', 'borda:bronze2', 'borda:bronze3', 'borda:ferro1', 'borda:ferro2', 'borda:ferro3', 'borda:ouro1', 'borda:prata1', 'borda:prata2', 'borda:prata3', 'moldura:ouro']);
     db.raw.prepare('UPDATE ranked_players SET league = 1 WHERE player_id = ?').run(a.playerId);
     expect((await call('POST', '/api/me/avatar', { token: a.token, body: { custom: `${BONECO}~0.3.1.0` } })).status).toBe(200);
   });
@@ -79,7 +79,7 @@ describe('skins do avatar', () => {
 
   it('o dono tem todas', async () => {
     const d = await novo('OpalaTV');
-    expect((await call('GET', '/api/me/skins', { token: d.token })).json.owned).toHaveLength(44);
+    expect((await call('GET', '/api/me/skins', { token: d.token })).json.owned).toHaveLength(60);
     expect((await call('POST', '/api/me/avatar', { token: d.token, body: { custom: `${BONECO}~9.9.7.7.3` } })).status).toBe(200);
   });
 });

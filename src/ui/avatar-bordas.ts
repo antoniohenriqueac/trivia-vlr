@@ -143,13 +143,15 @@ const aura = (id: string) => `<circle cx="${C}" cy="${C}" r="${C}" fill="url(#${
 // ---------------------------------------------------------------------------------------------------------
 // As bordas. Cada uma devolve o que vai atrás do aro e o que vai na frente.
 // ---------------------------------------------------------------------------------------------------------
-type Desenho = (t: Tinta, id: string) => { tras: string; frente: string; aro?: string };
+/** `n`: a divisão (1 a 3); a cada divisão a borda ganha peças, e na 3 está completa. */
+type Desenho = (t: Tinta, id: string, n: number) => { tras: string; frente: string; aro?: string };
 
 /** Ferro: a engrenagem da forja, com parafusos e brasa. */
-const ferro: Desenho = (t) => {
+const ferro: Desenho = (t, _id, n) => {
   let dentes = '';
-  for (let k = 0; k < 16; k++) {
-    const a = k * 22.5 + 11.25;
+  const q = n === 1 ? 8 : 16;
+  for (let k = 0; k < q; k++) {
+    const a = (k * 360) / q + 11.25;
     dentes += `<path d="M${pp(150, a - 6.5)} L${pp(173, a - 4)} L${pp(173, a + 4)} L${pp(150, a + 6.5)}Z" fill="${t.m}" ${t.traco}/><path d="M${pp(168, a - 4)} L${pp(173, a - 4)} L${pp(173, a + 4)} L${pp(168, a + 4)}Z" fill="#fff" opacity=".25"/>`;
   }
   const parafusos = [0, 45, 135, 180, 225, 315].map((a) => {
@@ -159,24 +161,25 @@ const ferro: Desenho = (t) => {
   const riscos = `<path d="M${pp(150, 250)} L${pp(142, 262)} M${pp(151, 20)} L${pp(143, 30)} M${pp(149, 110)} L${pp(144, 122)}" stroke="${t.es}" stroke-width="1.6" opacity=".7"/>`;
   const placa = `<path d="M${C - 40} 72 L${C - 28} 38 L${C + 28} 38 L${C + 40} 72Z" fill="${t.e}" ${t.traco}/><path d="M${C - 28} 38 L${C + 28} 38 L${C + 31} 46 L${C - 31} 46Z" fill="#fff" opacity=".22"/>
     <circle cx="${C - 24}" cy="62" r="3" fill="${t.metal[0]}"/><circle cx="${C + 24}" cy="62" r="3" fill="${t.metal[0]}"/>${gema(t, C, 56, 9, 'avx-pulsa')}`;
-  return { tras: dentes, frente: parafusos + riscos + placa + escudo(t, 13) };
+  return { tras: dentes, frente: parafusos + riscos + (n === 3 ? placa : '') + escudo(t, 11 + n) };
 };
 
 /** Bronze: o elmo do gladiador, com a crina em leque. */
-const bronze: Desenho = (t) => {
+const bronze: Desenho = (t, _id, n) => {
   let crina = '';
-  for (let g = -44; g <= 44; g += 11) {
+  const leque = n === 1 ? 22 : 44;
+  for (let g = -leque; g <= leque; g += 11) {
     const [x, y] = pol(F - 4, -90 + g);
-    crina += lam(t, x, y, -90 + g * 1.25, 58 - Math.abs(g) * 0.55, 9, Math.round(g / 11) % 2 ? t.m : t.e);
+    crina += lam(t, x, y, -90 + g * 1.25, (n === 1 ? 40 : 58) - Math.abs(g) * 0.55, 9, Math.round(g / 11) % 2 ? t.m : t.e);
   }
   // Lâminas de machado dos lados: duas pontas retas, uma para cima e outra para baixo.
   const [mx, my] = pol(R, -2);
   const machado = espelho(lam(t, mx, my, -34, 62, 15, t.m, true) + lam(t, mx, my + 8, 30, 50, 13, t.m, true) + lam(t, mx, my + 2, -4, 34, 9, t.e, true));
-  return { tras: crina + machado, frente: faixa(t, 50, 10, t.m) + rebites(t, [-128, -52], 4) + gema(t, C, C - F - 3, 8) + escudo(t, 14) };
+  return { tras: crina + (n === 3 ? machado : ''), frente: faixa(t, n === 1 ? 30 : 50, 10, t.m) + rebites(t, [-128, -52], 4) + gema(t, C, C - F - 3, 8) + escudo(t, 14) };
 };
 
 /** Prata: duas espadas cruzadas atrás do aro e asas curtas. */
-const prata: Desenho = (t) => {
+const prata: Desenho = (t, _id, n) => {
   const a = -52;
   const dx = Math.cos(rad(a)), dy = Math.sin(rad(a)), nx = -dy, ny = dx;
   const Q = (r: number, s: number) => p(C + dx * r + nx * s, C + dy * r + ny * s);
@@ -184,13 +187,13 @@ const prata: Desenho = (t) => {
     <path d="M${Q(-150, 6)} L${Q(-204, 6)} L${Q(-204, -6)} L${Q(-150, -6)}Z" fill="${t.e}" ${t.traco}/>
     <path d="M${Q(-158, 30)} L${Q(-170, 34)} L${Q(-172, -34)} L${Q(-158, -30)}Z" fill="${t.m}" ${t.traco}/>
     <circle cx="${(C - dx * 212).toFixed(1)}" cy="${(C - dy * 212).toFixed(1)}" r="10" fill="${t.m}" ${t.traco}/><circle cx="${(C - dx * 212).toFixed(1)}" cy="${(C - dy * 212).toFixed(1)}" r="4.5" fill="${t.gema}"/>`;
-  return { tras: asas(t, 3, 62, false, 22, -22) + espelho(espada), frente: faixa(t, 30, 9, t.e) + espigao(t, 34) + rebites(t, [180, 0], 5) + escudo(t, 15) };
+  return { tras: (n !== 2 ? asas(t, n === 1 ? 2 : 3, n === 1 ? 48 : 62, false, 22, -22) : '') + (n >= 2 ? espelho(espada) : ''), frente: faixa(t, 30, 9, t.e) + espigao(t, 22 + n * 4) + rebites(t, [180, 0], 5) + escudo(t, 15) };
 };
 
 /** Ouro: coroa, ramos de louro e a fita. */
-const ouro: Desenho = (t) => {
+const ouro: Desenho = (t, _id, n) => {
   let louro = '';
-  for (let a = 66; a >= -50; a -= 11.6) {
+  for (let a = 66; a >= (n === 1 ? 6 : -50); a -= 11.6) {
     const [x, y] = pol(F - 2, a), [x2, y2] = pol(F - 5, a - 5.8);
     louro += lam(t, x, y, a - 52, 44, 9.5, t.m) + lam(t, x2, y2, a - 84, 28, 7, t.cl);
   }
@@ -205,13 +208,14 @@ const ouro: Desenho = (t) => {
   });
   pts.push(pp(F + 4, -58));
   const corpo = `<path d="M${pts.join(' L')} L${pp(F - 4, -58)} L${pp(F - 4, -90)} L${pp(F - 4, -122)}Z" fill="${t.m}" ${t.traco}/>`;
-  return { tras: espelho(louro) + fita, frente: corpo + faixa(t, 33, 8, t.e) + coroa + gema(t, C, C - F - 22, 7, 'avx-pulsa') + rebites(t, [-112, -68], 3.5) + escudo(t, 16) };
+  const topo = n === 3 ? corpo + faixa(t, 33, 8, t.e) + coroa + gema(t, C, C - F - 22, 7, 'avx-pulsa') + rebites(t, [-112, -68], 3.5) : faixa(t, 26, 8, t.e) + espigao(t, 18 + n * 6);
+  return { tras: espelho(louro) + (n >= 2 ? fita : ''), frente: topo + escudo(t, 13 + n) };
 };
 
 /** Platina: armadura tecnológica, com aletas retas e barras de energia. */
-const platina: Desenho = (t) => {
+const platina: Desenho = (t, _id, n) => {
   let aletas = '';
-  [[34, 30, 46], [14, 8, 66], [-8, -14, 74], [-30, -36, 58]].forEach(([a, d, L]) => {
+  [[34, 30, 46], [14, 8, 66], [-8, -14, 74], [-30, -36, 58]].slice(n === 1 ? 1 : 0, n === 1 ? 3 : 4).forEach(([a, d, L]) => {
     const [x, y] = pol(R, a);
     aletas += lam(t, x, y, d, L, 12, t.m, true) + lam(t, x, y, d, L * 0.6, 7, t.e, true);
   });
@@ -229,35 +233,37 @@ const platina: Desenho = (t) => {
     return `<path d="M${p(x - 9, y)} L${p(x - 4.5, y - 8)} L${p(x + 4.5, y - 8)} L${p(x + 9, y)} L${p(x + 4.5, y + 8)} L${p(x - 4.5, y + 8)}Z" fill="${t.es}" stroke="${t.metal[0]}" stroke-width="1.5"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5" fill="${t.brilho}" class="avx-pulsa"/>`;
   }).join('');
   const visor = `<path d="M${C - 34} ${C - F + 8} L${C - 20} ${C - F - 22} L${C} ${C - F - 6} L${C + 20} ${C - F - 22} L${C + 34} ${C - F + 8}Z" fill="${t.e}" ${t.traco}/><path d="M${C - 9} ${C - F - 4} L${C} ${C - F - 30} L${C + 9} ${C - F - 4} L${C} ${C - F + 8}Z" fill="${t.brilho}" stroke="${t.es}" stroke-width="2" class="avx-pulsa"/>`;
-  return { tras: energia + espelho(aletas + antena + pe), frente: nos + visor + escudo(t, 16), aro: aro(t, 18, 24) };
+  return { tras: (n === 3 ? energia : '') + espelho(aletas + (n >= 2 ? antena : '') + (n === 3 ? pe : '')), frente: nos + visor + escudo(t, 13 + n), aro: aro(t, 18, 24) };
 };
 
 /** Diamante: cacos de cristal crescendo para todos os lados. */
-const diamante: Desenho = (t, id) => {
+const diamante: Desenho = (t, id, n) => {
   const cacos = [[-76, 50, 10, 4], [-62, 86, 14, 2], [-48, 60, 10, -6], [-34, 98, 15, 0], [-20, 64, 11, 6], [-6, 46, 9, 0], [12, 34, 8, 0], [48, 54, 11, 4], [66, 36, 8, 0]];
   let s = '';
-  cacos.forEach(([a, L, w, tilt], i) => {
+  cacos.forEach(([a, L0, w, tilt], i) => {
+    if (n === 1 && i % 2 === 0) return;
+    const L = n === 3 ? L0 : L0 * (n === 2 ? 0.82 : 0.7);
     const [x, y] = pol(R - 2, a);
     s += `<g opacity=".95">${lam(t, x, y, a + tilt, L, w, i % 3 === 0 ? t.e : i % 3 === 1 ? t.m : t.cl, true)}</g>`;
   });
   const [tx, ty] = pol(R, -90);
   const meio = lam(t, tx, ty, -90, 78, 16, t.e, true);
   const frente = [[-104, 22], [-76, 22], [118, 16], [62, 16]].map(([a, L]) => lam(t, ...pol(F - 6, a), a, L, 7, t.cl, true)).join('');
-  return { tras: aura(id) + espelho(s) + meio, frente: frente + gema(t, C, C - F - 6, 9, 'avx-pulsa') + rebites(t, [180, 0], 5) + escudo(t, 17) + faiscas([[70, 110, 7], [40, 250, 5], [140, 34, 5]]) };
+  return { tras: (n === 3 ? aura(id) : '') + espelho(s) + (n >= 2 ? meio : ''), frente: frente + gema(t, C, C - F - 6, 9, 'avx-pulsa') + rebites(t, [180, 0], 5) + escudo(t, 14 + n) + (n === 3 ? faiscas([[70, 110, 7], [40, 250, 5], [140, 34, 5]]) : '') };
 };
 
 /** Ascendente: asas grandes e as setas subindo. */
-const ascendente: Desenho = (t, id) => {
+const ascendente: Desenho = (t, id, n) => {
   let setas = '';
-  for (let k = 0; k < 3; k++) {
+  for (let k = 0; k < n; k++) {
     const y = C - F + 2 - k * 19, w = 30 - k * 7;
     setas += `<path d="M${C - w} ${y + 8} L${C} ${y - 14} L${C + w} ${y + 8} L${C + w - 9} ${y + 14} L${C} ${y - 1} L${C - w + 9} ${y + 14}Z" fill="${k === 1 ? t.e : k ? t.cl : t.m}" ${t.traco}/>`;
   }
-  return { tras: aura(id) + asas(t, 6, 108) + caudas(t, 2), frente: faixa(t, 42, 8, t.e) + setas + rebites(t, [150, 30, 212, 328]) + escudo(t, 17) };
+  return { tras: (n === 3 ? aura(id) : '') + asas(t, 3 + n, 64 + n * 15) + caudas(t, n - 1), frente: faixa(t, 42, 8, t.e) + setas + rebites(t, n === 1 ? [180, 0] : [150, 30, 212, 328]) + escudo(t, 14 + n) };
 };
 
 /** Imortal: chifres, asas de morcego e brasas. */
-const imortal: Desenho = (t, id) => {
+const imortal: Desenho = (t, id, n) => {
   const [b1x, b1y] = pol(150, -72), [b2x, b2y] = pol(150, -46);
   const chifre = `<path d="M${p(b1x, b1y)} C${p(b1x + 26, b1y - 46)} ${p(b1x + 80, b1y - 34)} ${p(b1x + 86, b1y - 78)} C${p(b1x + 112, b1y - 22)} ${p(b2x + 30, b2y - 6)} ${p(b2x, b2y)}Z" fill="${t.m}" ${t.traco}/>
     <path d="M${p(b1x, b1y)} C${p(b1x + 26, b1y - 46)} ${p(b1x + 80, b1y - 34)} ${p(b1x + 86, b1y - 78)} C${p(b1x + 84, b1y - 30)} ${p(b1x + 40, b1y - 12)} ${p(b1x + 12, b1y + 8)}Z" fill="#fff" opacity=".28"/>
@@ -269,7 +275,7 @@ const imortal: Desenho = (t, id) => {
     ${[T1, T2, T3].map((q) => `<path d="M${p(px - 4, py + 10)} L${p(q[0], q[1])}" stroke="${t.es}" stroke-width="8" stroke-linecap="round"/><path d="M${p(px - 4, py + 10)} L${p(q[0], q[1])}" stroke="${t.m}" stroke-width="4.5" stroke-linecap="round"/>`).join('')}
     ${[T1, T2, T3].map((q) => `<circle cx="${q[0]}" cy="${q[1]}" r="4" fill="${t.gema}" stroke="${t.es}" stroke-width="1.5"/>`).join('')}`;
   const olho = `<path d="M${C - 22} ${C - F + 6} L${C} ${C - F - 34} L${C + 22} ${C - F + 6} L${C} ${C - F + 16}Z" fill="${t.e}" ${t.traco}/><path d="M${C - 9} ${C - F - 4} Q${C} ${C - F - 18} ${C + 9} ${C - F - 4} Q${C} ${C - F + 8} ${C - 9} ${C - F - 4}Z" fill="${t.gema}" stroke="${t.es}" stroke-width="1.6" class="avx-pulsa"/><path d="M${C} ${C - F - 11} L${C} ${C - F + 2}" stroke="${t.es}" stroke-width="2.4"/>`;
-  return { tras: aura(id) + espelho(asa + chifre) + caudas(t, 2), frente: olho + rebites(t, [150, 30, 212, 328]) + escudo(t, 18) + faiscas([[60, 150, 5], [86, 60, 4], [44, 300, 4], [150, 22, 3.5]], t.gema) };
+  return { tras: (n === 3 ? aura(id) : '') + espelho((n >= 2 ? asa : '') + chifre) + caudas(t, n === 1 ? 1 : 2), frente: olho + rebites(t, [150, 30, 212, 328]) + escudo(t, 15 + n) + (n === 3 ? faiscas([[60, 150, 5], [86, 60, 4], [44, 300, 4], [150, 22, 3.5]], t.gema) : '') };
 };
 
 /** Radiante: o sol girando atrás, asas de luz e a coroa. */
@@ -298,20 +304,16 @@ const anfitriao = (nivel: 1 | 2 | 3): Desenho => (t, id) => {
   return { tras, frente };
 };
 
-const DESENHOS: Record<string, { tema: Tema; desenho: Desenho }> = {
-  anfitriao1: { tema: TEMAS.anfitriao, desenho: anfitriao(1) },
-  anfitriao2: { tema: TEMAS.anfitriao, desenho: anfitriao(2) },
-  anfitriao3: { tema: TEMAS.anfitriao, desenho: anfitriao(3) },
-  ferro: { tema: TEMAS.ferro, desenho: ferro },
-  bronze: { tema: TEMAS.bronze, desenho: bronze },
-  prata: { tema: TEMAS.prata, desenho: prata },
-  ouro: { tema: TEMAS.ouro, desenho: ouro },
-  platina: { tema: TEMAS.platina, desenho: platina },
-  diamante: { tema: TEMAS.diamante, desenho: diamante },
-  ascendente: { tema: TEMAS.ascendente, desenho: ascendente },
-  imortal: { tema: TEMAS.imortal, desenho: imortal },
-  radiante: { tema: TEMAS.radiante, desenho: radiante },
+const DESENHOS: Record<string, { tema: Tema; desenho: Desenho; n: number }> = {
+  anfitriao1: { tema: TEMAS.anfitriao, desenho: anfitriao(1), n: 1 },
+  anfitriao2: { tema: TEMAS.anfitriao, desenho: anfitriao(2), n: 2 },
+  anfitriao3: { tema: TEMAS.anfitriao, desenho: anfitriao(3), n: 3 },
+  radiante: { tema: TEMAS.radiante, desenho: radiante, n: 3 },
 };
+// As ligas com divisão: "bronze1", "bronze2", "bronze3"...
+for (const [k, desenho] of Object.entries({ ferro, bronze, prata, ouro, platina, diamante, ascendente, imortal })) {
+  for (const n of [1, 2, 3]) DESENHOS[`${k}${n}`] = { tema: TEMAS[k as keyof typeof TEMAS], desenho, n };
+}
 
 /** Existe desenho para essa peça de `SKINS.borda`? */
 export const temBorda = (idPeca: string): boolean => idPeca in DESENHOS;
@@ -324,7 +326,7 @@ export function bordaSvg(idPeca: string): string {
   const id = `bd${(++serie).toString(36)}`;
   const [claro, medio, escuro] = d.tema.metal;
   const t: Tinta = { ...d.tema, m: `url(#${id}m)`, e: `url(#${id}e)`, cl: claro, es: escuro, traco: `stroke="${escuro}" stroke-width="2.2" stroke-linejoin="round"` };
-  const r = d.desenho(t, id);
+  const r = d.desenho(t, id, d.n);
   return `<defs><linearGradient id="${id}m" x1="0" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="${claro}"/><stop offset=".42" stop-color="${medio}"/><stop offset=".62" stop-color="${claro}"/><stop offset="1" stop-color="${escuro}"/></linearGradient>
     <linearGradient id="${id}e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${d.tema.esmalte[0]}"/><stop offset="1" stop-color="${d.tema.esmalte[1]}"/></linearGradient>
     <radialGradient id="${id}h"><stop offset=".62" stop-color="${d.tema.brilho}" stop-opacity="0"/><stop offset=".68" stop-color="${d.tema.brilho}" stop-opacity=".6"/><stop offset="1" stop-color="${d.tema.brilho}" stop-opacity="0"/></radialGradient>
