@@ -919,7 +919,10 @@ main { flex: 1; width: 100%; max-width: var(--page); margin: 0 auto; padding: 24
 .jd-end .live-cta { margin: 18px auto; }
 
 .live-lobby .modes { margin: 18px 0; }
-.live-code-form { max-width: 420px; margin: 8px 0 0; }
+.live-code-form { max-width: 420px; margin: 8px 0 0; flex-wrap: wrap; }
+.live-code-rot { flex: 1 1 100%; margin: 0 0 2px 4px; font-size: 0.86rem; font-weight: 700; color: var(--muted); }
+.live-code-form input { min-width: 0; }
+.live-code-form input::placeholder { letter-spacing: 0.04em; font-weight: 500; }
 .live-code-form input { text-transform: uppercase; letter-spacing: 0.12em; font-weight: 700; }
 .live-nick { margin: 14px 0; max-width: none; }
 

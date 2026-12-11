@@ -158,8 +158,8 @@ export function mountLiveLobby(main: HTMLElement): () => void {
     <nav class="modes live-modes" aria-label="Escolha o jogo do 1x1">${cards}</nav>
     <div data-mine></div>
     <form class="guess live-code-form" autocomplete="off">
-      <label class="sr-only" for="live-code">Código da sala</label>
-      <input id="live-code" type="text" placeholder="Tem um código? Ex.: K7M2QX" maxlength="8" autocapitalize="characters"
+      <label class="live-code-rot" for="live-code">Tem um código de sala?</label>
+      <input id="live-code" type="text" placeholder="Ex.: K7M2QX" maxlength="8" autocapitalize="characters"
         autocomplete="off" spellcheck="false" enterkeyhint="go" />
       <button class="btn" type="submit">Entrar</button>
     </form>
