@@ -55,7 +55,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
   let mira: Ponto = { x: 0.5, y: 0.5 };
   let lugar: Ponto | null = null;
   let sugerido = false;
-  /** true = o lugar veio do botão "Sugerir lugar (beta)": só os botões de confirmar gravam (Enter e Q não). */
+  /** true = o lugar veio do botão "Sugerir lugar (beta)": só os botões de confirmar gravam (Enter e W não). */
   let beta = false;
   /** Área jogável de cada minimapa (canal alfa), para a sugestão beta não atravessar parede. */
   const chaos = new Map<string, Promise<((x: number, y: number) => boolean) | undefined>>();
@@ -171,7 +171,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       alvo === 'camera'
         ? 'Clique no mapa <b>onde a câmera estava</b>.'
         : beta
-          ? 'Sugestão <b>beta</b> pelo cálculo da câmera: <b>nada foi salvo</b>. Se o ponto está certo, clique em um dos botões <b>Confirmar</b>; se não, clique no lugar certo no mapa.'
+          ? 'Sugestão pelo cálculo da câmera: <b>nada foi salvo</b>. Se o ponto está certo, clique em um dos botões <b>Confirmar</b>; se não, clique no lugar certo no mapa.'
           : sugerido
           ? 'O ponto amarelo é a <b>sugestão</b> (o callout da wiki). Se é ali que a mira aponta, aperte <kbd>Enter</kbd>. Se não, clique no lugar certo.'
           : lugar && editando
@@ -276,20 +276,25 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
           ${minimapaHtml(m, urlAsset(m.minimapa))}
           <p class="cam-legenda"><span><i class="cam-camera"></i>${alvo === 'camera' ? 'câmera' : 'detalhe'}</span><span><i class="cam-callout"></i>${alvo === 'camera' ? 'detalhe' : 'câmera'}</span></p>
           <div class="det-slots det-slots-baixo"><span class="fine muted">Detalhes desta foto:</span><span class="det-lista" data-det-lista></span></div>
-          <p class="det-beta"><button type="button" class="btn small" data-det-sugerir title="Calcula o lugar pela câmera e pelo ponto clicado na foto. Não salva nada.">🧭 Sugerir lugar <span class="det-beta-selo">beta</span></button>
-            <span class="fine muted">só mostra o ponto no mapa; não salva</span></p>
           <p class="fine" data-det-dica></p>
           <p class="fine" role="status" data-det-msg></p>
-          <div class="cam-acoes">
-            <button class="btn primary" data-det-ok>✓ Confirmar e próxima</button>
-            <button class="btn" data-det-ficar title="Salva e continua nesta foto para marcar outro detalhe (Q)">✓ Confirmar e ficar nesta foto <kbd>Q</kbd></button>
-            <button class="btn" data-det-ant${i === 0 ? ' disabled' : ''}>← Anterior <kbd>A</kbd></button>
-            <button class="btn" data-det-pular>Próxima → <kbd>D</kbd></button>
-            <button class="btn" data-det-sem>${f.nova ? '🗑 Descartar foto' : 'Sem detalhe bom'}</button>
-            ${f.nova ? '' : descartada(f) ? '<button class="btn" data-det-voltar title="A foto volta para o jogo (a partir de amanhã)">↩ Desfazer descarte</button>' : '<button class="btn" data-det-descartar title="Tira a foto do jogo a partir de amanhã (ex.: versão antiga do mapa)">🗑 Descartar foto</button>'}
-            <button class="btn" data-det-apagar hidden>Apagar este detalhe</button>
+          <div class="det-acoes">
+            <div class="det-acoes-linha det-acoes-salvar">
+              <button class="btn primary" data-det-ok title="Salva e vai para a próxima foto (Enter)">✓ Confirmar e próxima <kbd>Enter</kbd></button>
+              <button class="btn" data-det-ficar title="Salva e continua nesta foto para marcar outro detalhe (W)">✓ Confirmar e ficar <kbd>W</kbd></button>
+            </div>
+            <div class="det-acoes-linha">
+              <button class="btn small" data-det-ant${i === 0 ? ' disabled' : ''}>← Anterior <kbd>A</kbd></button>
+              <button class="btn small" data-det-pular>Próxima → <kbd>D</kbd></button>
+              <button type="button" class="btn small det-acoes-sugerir" data-det-sugerir title="Calcula o lugar pela câmera e pelo ponto clicado na foto. Não salva nada. (S)">🧭 Sugerir lugar <kbd>S</kbd></button>
+            </div>
+            <div class="det-acoes-linha det-acoes-tirar">
+              <button class="btn small" data-det-sem>${f.nova ? '🗑 Descartar foto' : 'Sem detalhe bom'}</button>
+              ${f.nova ? '' : descartada(f) ? '<button class="btn small" data-det-voltar title="A foto volta para o jogo (a partir de amanhã)">↩ Desfazer descarte</button>' : '<button class="btn small" data-det-descartar title="Tira a foto do jogo a partir de amanhã (ex.: versão antiga do mapa)">🗑 Descartar foto</button>'}
+              <button class="btn small" data-det-apagar hidden>Apagar este detalhe <kbd>Del</kbd></button>
+            </div>
           </div>
-          <p class="fine muted"><b>Atalhos:</b> <kbd>Q</kbd> salva e fica nesta foto para mais um detalhe · <kbd>A</kbd> foto anterior · <kbd>D</kbd> próxima foto.
+          <p class="fine muted"><b>Atalhos:</b> <kbd>W</kbd> salva e fica nesta foto para mais um detalhe · <kbd>S</kbd> sugere o lugar (não salva) · <kbd>A</kbd> foto anterior · <kbd>D</kbd> próxima foto.
             O clique no mapa já salva na hora. <kbd>Enter</kbd> confirma e vai para a próxima · <kbd>N</kbd> detalhe novo · <kbd>Delete</kbd> apaga o detalhe aberto.
             No mapa: <kbd>+</kbd>/<kbd>−</kbd> ou roda do mouse dão zoom, e com zoom dá para arrastar.</p>
         </div>
@@ -396,7 +401,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
     lugar = s.p;
     sugerido = true;
     beta = true;
-    msg = `Sugestão beta (por ${marcas.length} detalhe${marcas.length === 1 ? '' : 's'} já marcado${marcas.length === 1 ? '' : 's'} nesta foto${chao ? '' : ', sem o limite das paredes'}): a direção costuma acertar, a distância nem sempre. Nada foi salvo.`;
+    msg = `Sugestão (por ${marcas.length} detalhe${marcas.length === 1 ? '' : 's'} já marcado${marcas.length === 1 ? '' : 's'} nesta foto${chao ? '' : ', sem o limite das paredes'}): a direção costuma acertar, a distância nem sempre. Nada foi salvo.`;
     mm?.setPalpite(lugar);
     atualizarTextos();
   }
@@ -455,7 +460,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
     if (!f) return;
     // Sugestão beta: só grava com um clique num botão de confirmar.
     if (beta && !porBotao) {
-      msg = 'Sugestão beta: confirme clicando em um dos botões "Confirmar" (Enter e Q não gravam sugestão).';
+      msg = 'Sugestão: confirme clicando em um dos botões "Confirmar" (Enter e W não gravam sugestão).';
       atualizarTextos();
       return;
     }
@@ -558,9 +563,10 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
     if (!view || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
-    // Q / A / D valem em qualquer lugar da página, mesmo com o minimapa selecionado (depois de clicar nele).
-    if (k === 'q' || k === 'a' || k === 'd') {
-      if (k === 'q') confirmar(true);
+    // W / S / A / D valem em qualquer lugar da página, mesmo com o minimapa selecionado (depois de clicar nele).
+    if (k === 'w' || k === 's' || k === 'a' || k === 'd') {
+      if (k === 'w') confirmar(true);
+      else if (k === 's') void sugerirBeta();
       else ir(i + (k === 'a' ? -1 : 1));
       e.preventDefault();
       return;
