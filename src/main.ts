@@ -37,6 +37,7 @@ import { DIFICULDADES, RODADAS_MAPAS, isDificuldade, type Dificuldade, type Vari
 import { modesMenu } from './ui/modes';
 import { isOwner, mountNumbersPage } from './ui/numeros';
 import { isAbaAdmin, mountAdminPage, type AbaAdmin } from './ui/admin';
+import { iniciarMenuConta } from './ui/menu-conta';
 import { gameName, navHtml, subnavHtml } from './ui/nav';
 import { annotateTriviaRounds, annotateTriviaStats, mountRankingPage, mountRankingPanel } from './ui/ranking';
 import { mountApoie } from './ui/apoie';
@@ -1325,8 +1326,8 @@ function drawMeChip() {
       if (r.ok) guardarFoto(r.data.avatar?.url ?? null);
     });
   }
-  chip.setAttribute('aria-label', `Jogando como ${acc.nickname} — minha conta: posição no ranking, trocar apelido e formas de entrar`);
-  chip.title = `Jogando como ${acc.nickname} · minha conta`;
+  chip.setAttribute('aria-label', `Jogando como ${acc.nickname} — abrir o menu da conta`);
+  chip.title = `Jogando como ${acc.nickname} · menu da conta`;
 }
 
 /** Créditos das fontes e o aviso "Legal Jibber Jabber" da Riot: num modal aberto pelo link do rodapé. */
@@ -1356,7 +1357,20 @@ function setupCreditos() {
 
 setupCreditos();
 window.addEventListener('hashchange', route);
-window.addEventListener(ACCOUNT_EVENT, drawMeChip);
+// Clicar no apelido abre o menu da conta (atalhos); sem conta, o botão nem aparece.
+const fecharMenuConta = iniciarMenuConta(document.querySelector<HTMLAnchorElement>('.me-chip')!, {
+  nick: () => (onlineEnabled() ? (getAccount()?.nickname ?? null) : null),
+  owner: isOwner,
+  acoes: {
+    // A lista de amigos fica na barra lateral: recolhida, é a pílula que abre.
+    amigos: () => document.querySelector<HTMLElement>('.ab-pilula:not([hidden])')?.click(),
+    dica: abrirDica,
+  },
+});
+window.addEventListener(ACCOUNT_EVENT, () => {
+  fecharMenuConta();
+  drawMeChip();
+});
 document.querySelector('.me-entrar')?.addEventListener('click', async () => {
   const { abrirEntrar } = await import('./ui/entrar');
   // Entrou: redesenha a tela aberta, para ela já aparecer com a conta.

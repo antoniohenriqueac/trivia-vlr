@@ -3,7 +3,7 @@ import { esc } from './html';
 /**
  * Navegação em dois níveis, para o topo não mudar conforme a página:
  *
- * 1. Menu do topo (`navItems`): SEMPRE os mesmos itens (em tela larga, uma linha própria de ícones abaixo da marca) — Jogos, Ranked, Ranking, 1x1, Streamer, Stats e ajuda —
+ * 1. Menu do topo (`navItems`): SEMPRE os mesmos itens (em tela larga, com o ícone em cima do nome) — Jogos, Ranked, Ranking, 1x1, Streamer, Stats e ajuda —
  *    e só um marcado (a seção em que a pessoa está; dentro de qualquer jogo, "Jogos").
  * 2. Barra do jogo (`subnavItems`): só aparece dentro de um jogo, logo abaixo do topo, com o nome do
  *    jogo e as páginas dele (ex.: Trivia → Início, Diária, Ilimitado, Arquivo). O Ranked também tem a sua
