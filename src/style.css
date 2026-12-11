@@ -88,6 +88,26 @@ p { margin: 0 0 0.8rem; }
   border-bottom: 1px solid var(--line);
 }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); }
+/* Abertura (index.html + src/ui/intro.ts): a marca grande no meio da tela, que depois encolhe até o topo. */
+.intro-fundo { background:
+    radial-gradient(520px 520px at 50% 46%, rgba(255, 77, 94, 0.2), transparent 70%),
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px) 0 0 / 48px 48px,
+    #0b0d12 !important; }
+.intro-marca { position: relative; display: grid; justify-items: center; gap: 22px; }
+.intro-mark { width: min(46vw, 200px); height: min(46vw, 200px); overflow: visible; transform-origin: center; will-change: transform;
+  filter: drop-shadow(0 18px 40px rgba(255, 77, 94, 0.45)); animation: intro-entra 0.75s cubic-bezier(0.2, 1.3, 0.3, 1) both; }
+.intro-hex { stroke-dasharray: 100; animation: intro-traco 0.7s ease-out both; }
+.intro-v1 { animation: intro-sobe 0.45s 0.25s cubic-bezier(0.2, 1, 0.3, 1) both; }
+.intro-v2 { animation: intro-sobe 0.45s 0.4s cubic-bezier(0.2, 1, 0.3, 1) both; }
+.intro-brilho { transform-origin: 51px 15.5px; animation: intro-brilha 0.6s 0.6s cubic-bezier(0.2, 1.6, 0.3, 1) both; }
+.intro-text { font: 700 clamp(1.6rem, 6vw, 2.4rem) var(--display); letter-spacing: 0.08em; color: var(--text); transition: opacity 0.25s; animation: intro-sobe 0.5s 0.55s both; }
+.intro-text b { color: var(--accent); }
+.intro-voando .intro-mark { filter: drop-shadow(0 6px 12px rgba(255, 77, 94, 0.28)); }
+@keyframes intro-entra { from { transform: scale(0.55) rotate(-14deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes intro-traco { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes intro-sobe { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes intro-brilha { from { opacity: 0; transform: scale(0) rotate(-90deg); } to { opacity: 1; transform: none; } }
 /* A marca: selo hexagonal com um V que é também um ✓ (desenho em index.html e public/logo.svg). */
 .brand-mark { flex: none; width: 38px; height: 38px; filter: drop-shadow(0 6px 12px rgba(255, 77, 94, 0.28)); }
 .brand-text { font: 700 17px var(--display); letter-spacing: 0.04em; }
