@@ -320,6 +320,20 @@ describe('fila e partida ranked', () => {
     expect((await call('GET', '/api/ranked/profile/ninguem')).status).toBe(404);
   });
 
+  it('busca de jogadores: pelo começo do apelido, sem caixa nem acento, em ordem e com limite', async () => {
+    for (const n of ['Ana Clara', 'Anabel', 'Mariana', 'Ánakin']) await newPlayer(n);
+    const busca = async (q: string) => (await call('GET', `/api/ranked/search?q=${encodeURIComponent(q)}`)).json.players as { nickname: string; league: number | null; avatar: string | null }[];
+    expect((await busca('ANA')).map((p) => p.nickname)).toEqual(['Anabel', 'Ana Clara', 'Ánakin']);
+    expect(await busca('ana c')).toEqual([{ nickname: 'Ana Clara', avatar: null, league: null, division: null }]);
+    expect(await busca('zzz')).toEqual([]);
+    // Curto demais (ou só pontuação): não procura.
+    expect(await busca('a')).toEqual([]);
+    expect(await busca('%_')).toEqual([]);
+    expect((await call('GET', '/api/ranked/search')).json).toEqual({ players: [] });
+    for (let i = 0; i < 10; i++) await newPlayer(`Fila ${i}`);
+    expect(await busca('fila')).toHaveLength(8);
+  });
+
   it('depois da virada, /me traz o resultado da semana passada com a posição final no grupo', async () => {
     const a = await newPlayer('Ana Clara');
     const b = await newPlayer('Beto Vlr');

@@ -29,6 +29,7 @@ import {
   type RankedOutcome,
   slugLiga,
 } from '../online/ranked';
+import { buscaJogadorHtml, wireBuscaJogador } from './busca-jogador';
 import { esc } from './html';
 import { withAccount } from './live';
 import { confirmar } from './confirmar';
@@ -116,6 +117,8 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   let poll: number | undefined;
   let relogio: number | undefined;
   let buscando = false;
+  /** Desliga a caixa "Procurar jogador" da tela anterior (ela é redesenhada junto). */
+  let soltarBusca = () => {};
   let me: RankedMe | null = null;
   let aba: Aba = 'grupo';
   /** Histórico e ranking da liga: carregados só quando a aba abre. `'erro'` = falhou (a aba oferece tentar de novo). */
@@ -454,6 +457,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
             </div>
           </aside>
           <div class="card rk-cartao">
+            ${buscaJogadorHtml()}
             ${abasHtml()}
             <div class="rk-aba" data-rk-aba>${abaHtml(me)}</div>
           </div>
@@ -462,6 +466,8 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       </section>`;
     wireFila();
     wireAbas();
+    soltarBusca();
+    soltarBusca = wireBuscaJogador(main);
     drawAba();
     void carregarAba();
   }
@@ -603,6 +609,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   else void load();
   return () => {
     alive = false;
+    soltarBusca();
     window.clearInterval(relogio);
     sairDaFila();
   };
