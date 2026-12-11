@@ -2098,7 +2098,9 @@ body.mpo-claro .mpo-pausa { color: #4a5263; }
 .rk-convite { padding: 18px 16px; text-align: center; border: 1px dashed var(--line-strong); border-radius: 12px; color: var(--muted); }
 .rk-convite b { color: var(--text); }
 .rk-ligas-link { margin: 14px 0 0; }
-.rk-ligas-topo { margin: 0 0 10px; text-align: left; }
+.rk-ligas-topo { margin: 0 0 12px; text-align: left; }
+.rk-ligas-topo .btn { border-color: rgba(255, 200, 87, 0.55); background: rgba(255, 200, 87, 0.08); color: var(--warn); font-weight: 700; }
+.rk-ligas-topo .btn:hover { background: rgba(255, 200, 87, 0.16); }
 .rk-vazia { padding: 18px 0; }
 
 /* Ranked ≠ Ranking: item próprio no topo e o quadro que explica a diferença */
