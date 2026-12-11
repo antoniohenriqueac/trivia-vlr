@@ -4,6 +4,8 @@ import { LIGA_RATING_VISIVEL, degrau, semanaDe } from '../core/leagues';
 import { nicknameKey } from '../core/nickname';
 import { isLiveMode } from '../live/engine';
 import { isRoomCode } from '../live/host';
+import { avatarSql } from '../ranked/store';
+import { DIAS_INDICADO } from '../../../src/game/skins';
 import type { PlayerRow } from '../db';
 import {
   ESTADOS_PRESENCA,
@@ -47,6 +49,9 @@ interface FriendsEnv {
   DB: D1Database;
 }
 type C = Context<{ Bindings: FriendsEnv; Variables: { player: PlayerRow | null } }>;
+
+/** Só conta como indicada a conta criada há no máximo 7 dias quando abre o link. */
+export const JANELA_INDICACAO_MS = 7 * 86_400_000;
 
 export interface FriendsDeps {
   now: () => Date;
@@ -170,8 +175,32 @@ export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { pla
       if ((await contarAmizades(c.env.DB, player.id)) >= MAX_AMIGOS) return err(c, 409, `você já tem ${MAX_AMIGOS} amigos e pedidos; remova algum antes`);
       if ((await contarAmizades(c.env.DB, dono.id)) >= MAX_AMIGOS) return err(c, 409, `${dono.nickname} já está com a lista de amigos cheia`);
     }
-    await amizadeDireta(c.env.DB, player.id, dono.id, deps.now().getTime());
+    const agora = deps.now().getTime();
+    await amizadeDireta(c.env.DB, player.id, dono.id, agora);
+    // Indique um amigo: só conta quem acabou de criar a conta (e cada conta é indicada por uma pessoa só).
+    const eu = await c.env.DB.prepare('SELECT created_at AS criada FROM players WHERE id = ?').bind(player.id).first<{ criada: number }>();
+    if (eu && agora - eu.criada <= JANELA_INDICACAO_MS)
+      await c.env.DB.prepare('INSERT OR IGNORE INTO referrals (invited_id, inviter_id, created_at) VALUES (?, ?, ?)').bind(player.id, dono.id, agora).run();
     return c.json({ nickname: dono.nickname, status: 'accepted' });
+  });
+
+  /** Indique um amigo: o meu código, quem eu indiquei e quantos dias cada um já jogou. */
+  app.get('/api/me/referrals', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'token ausente ou inválido');
+    const [code, r] = await Promise.all([
+      codigoDeConvite(c.env.DB, player.id),
+      c.env.DB.prepare(
+        `SELECT p.nickname AS nickname, ${avatarSql('p.id')} AS avatar, f.created_at AS at,
+                (SELECT COUNT(DISTINCT date) FROM results WHERE player_id = f.invited_id) AS dias
+         FROM referrals f JOIN players p ON p.id = f.invited_id WHERE f.inviter_id = ? ORDER BY f.created_at DESC LIMIT 100`,
+      )
+        .bind(player.id)
+        .all<{ nickname: string; avatar: string | null; at: number; dias: number }>(),
+    ]);
+    const list = (r.results ?? []).map((x) => ({ nickname: x.nickname, avatar: x.avatar ?? null, at: x.at, days: Math.min(Number(x.dias), DIAS_INDICADO), valid: Number(x.dias) >= DIAS_INDICADO }));
+    c.header('Cache-Control', 'no-store');
+    return c.json({ code, list, valid: list.filter((x) => x.valid).length, needDays: DIAS_INDICADO });
   });
 
   /** Chama um amigo para a sala 1x1 que o jogador acabou de criar. Só entre amigos aceitos. */

@@ -2881,3 +2881,75 @@ body.overlay .fogo-pop { display: none !important; }
 }
 @keyframes avx-sobe { from { transform: translateY(18px); opacity: 0.4; } 50% { opacity: 1; } to { transform: translateY(-18px); opacity: 0.4; } }
 @keyframes avx-onda { from { transform: translateX(-8px) skewX(-3deg); } to { transform: translateX(8px) skewX(3deg); } }
+
+/* ---- Indique um amigo ---- */
+.ind h2 { margin: 26px 0 12px; font-size: 1.1rem; }
+.ind h2 small { margin-left: 8px; font: 600 0.8rem var(--font); color: var(--muted); }
+.ind-link { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.ind-link input { flex: 1 1 240px; min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); font: inherit; font-size: 0.9rem; }
+.ind-premios { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ind-premio { display: grid; justify-items: center; gap: 3px; padding: 16px 12px 14px; border-radius: 16px; border: 2px solid #4da3ff; background: var(--surface); text-align: center; }
+.ind-premio.ind-epico { border-color: #c56bff; }
+.ind-premio.ind-lendario { border-color: #ffcc4d; }
+.ind-boneco { width: 96px; height: 96px; margin-bottom: 6px; border-radius: 50%; overflow: hidden; background: var(--surface-3); }
+.ind-av { width: 100%; height: 100%; display: block; }
+.ind-premio:not(.ind-ok) .ind-av { filter: grayscale(0.5) brightness(0.8); }
+.ind-premio small { font-size: 0.76rem; color: var(--muted); }
+.ind-meta { margin-top: 6px; font: 700 0.86rem var(--display); }
+.ind-barra { width: 100%; height: 8px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.ind-barra i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #ff8a3d, #ffcc4d); }
+.ind-quanto { font-size: 0.78rem; color: var(--muted); }
+.ind-ok .ind-quanto { color: var(--t-comum); font-weight: 700; }
+.ind-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ind-lista li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 0.9rem; }
+.ind-quem { display: inline-flex; align-items: center; gap: 10px; min-width: 0; color: inherit; text-decoration: none; }
+.ind-quem b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ind-valeu { color: var(--t-comum); font-weight: 700; }
+.ind-regra { margin-top: 18px; font-size: 0.8rem; }
+@media (max-width: 560px) { .ind-premios { grid-template-columns: 1fr; } .ind-premio { grid-template-columns: auto 1fr; justify-items: start; text-align: left; column-gap: 14px; } .ind-boneco { grid-row: span 5; width: 76px; height: 76px; margin: 0; align-self: center; } }
+
+/* ---- Avatar com borda: o desenho é maior que o círculo (440 para 280) e sai para fora dele ---- */
+.av-com-borda { border-radius: 0 !important; border: 0 !important; background: none !important; overflow: visible; transform: scale(1.5714); }
+/* Onde a caixa recorta (opções do editor, cartões), a borda encolhe para caber inteira. */
+.av-ed-mini-skin.av-com-borda, .ind-av.av-com-borda, .av-ed-grande.av-com-borda { transform: none; }
+.rk-avatar.av-ed-grande.av-com-borda { width: 160px; height: 160px; }
+.ind-boneco:has(.av-com-borda) { background: none; overflow: visible; border-radius: 0; }
+.ind-premio:not(.ind-ok) .ind-av.av-com-borda { filter: none; }
+
+/* ---- Competitivo: a vitrine das bordas (aba Bordas) e a chamada da próxima borda no painel ---- */
+.rk-prox-borda { display: flex; align-items: center; gap: 14px; width: 100%; margin-top: 14px; padding: 10px 14px 10px 16px; border: 1px solid rgba(255, 216, 77, 0.35); border-radius: 14px; background: linear-gradient(135deg, rgba(255, 216, 77, 0.12), rgba(255, 216, 77, 0.03)); color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.rk-prox-borda:hover { border-color: rgba(255, 216, 77, 0.7); }
+.rk-prox-borda-av { flex: none; width: 58px; height: 58px; display: grid; place-items: center; }
+.rk-avatar.rk-prox-av { width: 36px; height: 36px; }
+.rk-prox-borda-txt { display: grid; gap: 1px; min-width: 0; }
+.rk-prox-borda-txt span { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.rk-prox-borda-txt b { font-size: 1rem; }
+.rk-prox-borda-txt small { color: #ffd84d; font-size: 0.8rem; }
+.rkb-intro { color: var(--muted); margin: 4px 0 18px; line-height: 1.5; }
+.rkb-intro b { color: var(--text); }
+.rkb-ligas { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.rkb-liga { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 8px; padding: 10px 14px; border: 1px solid var(--border, rgba(255, 255, 255, 0.08)); border-radius: 14px; background: rgba(255, 255, 255, 0.02); }
+.rkb-liga-atual { border-color: rgba(255, 216, 77, 0.55); background: rgba(255, 216, 77, 0.05); }
+.rkb-liga h3 { margin: 0; font-size: 1rem; }
+.rkb-divs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.rkb-div { margin: 0; display: grid; justify-items: center; gap: 4px; padding: 26px 4px 6px; text-align: center; }
+.rk-avatar.rkb-av { width: 66px; height: 66px; margin-bottom: 22px; }
+.rkb-div figcaption { font-size: 0.85rem; font-weight: 600; display: grid; gap: 2px; }
+.rkb-div figcaption small { font-weight: 500; font-size: 0.75rem; color: var(--muted); }
+.rkb-tem figcaption small { color: #6fe3a1; }
+.rkb-atual figcaption small, .rkb-proxima figcaption small { color: #ffd84d; }
+.rkb-atual { border-radius: 12px; background: rgba(255, 216, 77, 0.08); }
+.rkb-falta .rkb-av { opacity: 0.55; }
+.rkb-falta figcaption { color: var(--muted); }
+@media (max-width: 640px) {
+  .rkb-liga { grid-template-columns: 1fr; padding: 10px 6px; }
+  .rkb-liga h3 { text-align: center; }
+  .rk-avatar.rkb-av { width: 52px; height: 52px; margin-bottom: 18px; }
+  .rkb-div { padding-top: 22px; }
+}
+/* Onde a linha corta o que passa (apelido com reticências), abre espaço para a borda não ser cortada. */
+.rk-nick:has(.av-com-borda) { padding: 11px 0 11px 11px; margin: -11px 0 -11px -11px; }
+.rk-nick .av-com-borda { margin-right: 6px; }
+/* Retrato grande do competitivo: a borda precisa de espaço em volta para não cobrir o apelido. */
+.rk-retrato:has(.av-com-borda) { margin: 44px auto 52px; }
+.papo-msg .av-com-borda { margin: 0 6px 0 4px; }
