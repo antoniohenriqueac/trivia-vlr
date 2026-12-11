@@ -16,14 +16,15 @@ import {
   type SubathonOverlayParams,
 } from '../online/subathon';
 import type { TallyMsg } from '../online/stream';
-import { TwitchChat, type ChatStatus } from '../online/twitch-irc';
+import type { ChatSource, ChatStatus } from '../online/twitch-irc';
+import { abrirChat, canalInfo } from '../online/chat-fonte';
 import { esc, tierBadge } from './html';
 import { tallyBarsHtml, tickTimer, timerRowHtml } from './stream-viewer';
 
 /**
  * Overlay do modo subathon (#/subathon/overlay/<CÓDIGO>?k=<chave>&pos=bottom|top&tema=escuro|claro).
  *
- * É a fonte de navegador do OBS E quem lê o chat: conecta no IRC anônimo da Twitch, junta
+ * É a fonte de navegador do OBS E quem lê o chat: conecta no chat da Twitch (IRC anônimo) ou da Kick (pela ponte do servidor), junta
  * os votos da pergunta aberta (1 por pessoa, só com o comando) e, quando o tempo acaba,
  * manda UM lote para a sala. A parcial ao vivo é montada aqui mesmo, sem gabarito
  * (o overlay nunca recebe as respostas antes do fechamento — e a revelação só traz as 3 mais raras).
@@ -96,7 +97,7 @@ export function mountSubathonOverlay(main: HTMLElement, rawCode: string, query =
   const bootedAt = Date.now();
   let alive = true;
   let conn: RoomSocket<SubathonMessage> | null = null;
-  let chat: TwitchChat | null = null;
+  let chat: ChatSource | null = null;
   let chatStatus: ChatStatus = 'conectando';
   let v: FeederView | null = null;
   let collector: VoteCollector | null = null;
@@ -143,9 +144,10 @@ export function mountSubathonOverlay(main: HTMLElement, rawCode: string, query =
     batchTimer = window.setTimeout(sendBatch, 2_000);
   };
 
-  const startChat = (channel: string) => {
+  const startChat = (channel: string, prefix: string) => {
     if (chat) return;
-    chat = new TwitchChat(channel, {
+    const nome = canalInfo(channel).nome;
+    chat = abrirChat(channel, {
       onStatus: (s) => {
         chatStatus = s;
         if (alive) draw();
@@ -153,17 +155,17 @@ export function mountSubathonOverlay(main: HTMLElement, rawCode: string, query =
       onEvent: (e) => {
         if (!collector) return;
         if (e.kind === 'message') {
-          if (e.channel && e.channel !== channel) return;
+          if (e.channel && e.channel !== nome) return;
           collector.offer(e, now());
         } else if (e.kind === 'clearchat' && e.userId) collector.removeUser(e.userId);
         else if (e.kind === 'clearmsg') collector.removeMessage(e.msgId);
       },
-    });
+    }, prefix);
   };
 
   const onState = (m: FeederView) => {
     v = m;
-    startChat(m.channel);
+    startChat(m.channel, m.prefix);
     const r = m.round;
     if (m.phase === 'open' && r && !r.closed) {
       // Rodada nova (ou a mesma pergunta reaberta depois de uma pausa): coletor novo com a janela nova.

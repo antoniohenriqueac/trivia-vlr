@@ -1260,7 +1260,8 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .ov-panel > .ov-link:last-child { grid-area: link; max-width: none; text-align: left; }
 
 /* ---------------------------------------------------------------- seletor do modo streamer */
-.stream-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 16px; }
+.stream-modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 6px 0 16px; }
+@media (max-width: 900px) { .stream-modes { grid-template-columns: repeat(2, 1fr); } }
 .stream-mode {
   display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line);
   background: var(--surface); color: var(--text); text-decoration: none; line-height: 1.25;
@@ -1269,6 +1270,39 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .stream-mode-emoji { font-size: 1.2rem; }
 .stream-mode.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; background: var(--surface-2); }
 @media (max-width: 520px) { .stream-modes { grid-template-columns: 1fr; } .stream-mode { grid-template-columns: auto 1fr; align-items: center; column-gap: 8px; } .stream-mode small { grid-column: 2; } }
+/* Twitch ou Kick: a marca, o seletor "onde é a sua live" e o passo a passo. */
+.plat-logo { width: 18px; height: 18px; flex: none; }
+.plat-logo-twitch { color: #a970ff; }
+.plat-logo-kick { color: #53fc18; }
+.plat { display: grid; gap: 6px; }
+.plat-tit { font-weight: 700; font-size: 0.9rem; }
+.plat-ops { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+.plat-op { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+.plat-op:hover:not(:disabled) { border-color: var(--line-strong); }
+.plat-op .plat-logo { width: 20px; height: 20px; }
+.plat-op.on { background: var(--surface-2); }
+.plat-op.on[data-plat-op='twitch'] { border-color: #a970ff; box-shadow: 0 0 0 1px #a970ff inset; }
+.plat-op.on[data-plat-op='kick'] { border-color: #53fc18; box-shadow: 0 0 0 1px #53fc18 inset; }
+.plat-op:disabled { opacity: 0.55; cursor: not-allowed; }
+.plat-op small { font-size: 0.7rem; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; }
+.plat-campo { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+.plat-campo:focus-within { border-color: var(--line-strong); }
+.plat-campo > span { display: flex; align-items: center; padding: 0 2px 0 12px; color: var(--muted); font-size: 0.95rem; white-space: nowrap; }
+.plat .plat-campo input { flex: 1; min-width: 0; border: 0; background: none; padding: 10px 12px 10px 2px; color: var(--text); font: inherit; outline: none; border-radius: 0; width: auto; }
+.plat-dica { margin: 0; }
+.plat-canal { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
+.plat-canal .plat-logo { width: 15px; height: 15px; }
+.mp-chat-form .plat { grid-column: 1 / -1; flex: 1 1 100%; width: 100%; }
+.guia { margin-top: 10px; }
+.guia-plats { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; font-weight: 700; font-size: 0.9rem; }
+.guia-plats span { margin-right: 8px; }
+.guia-plats small { font-weight: 500; color: var(--muted); }
+.guia-passos { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.guia-passos li { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; }
+.guia-n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 0.9rem; background: var(--accent); color: #fff; }
+.guia-passos b { color: var(--text); }
+.guia-passos li > div > b { display: block; font-size: 0.98rem; }
+.guia-passos p { margin: 2px 0 0; color: var(--muted); line-height: 1.5; font-size: 0.92rem; }
 
 /* ---------------------------------------------------------------- x1 streamer vs chat */
 .vs-score { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; font-weight: 700; }

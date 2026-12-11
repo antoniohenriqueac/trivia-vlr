@@ -22,6 +22,7 @@ import { LIVE_MODE_NAMES, LIVE_RESULT_MODE, isLiveMode, isRoomKind, type LiveMod
 import { isRoomCode } from './live/host';
 import { cleanTitle } from './stream/engine';
 import { DEFAULT_ROUND_MS, ROUND_CHOICES, cleanSettings, cycleMs, poolMinutes, subathonPool } from './subathon/engine';
+import { cleanKickSlug, importKickKey, kickFresh, matchesPrefix, parseKickChat, verifyKick } from './kick/core';
 import { VS_DEFAULT_ROUNDS, VS_DEFAULT_ROUND_MS, VS_ROUNDS_CHOICES, VS_ROUND_CHOICES, cleanVsSettings } from './vs/engine';
 import { serverCategories } from './catalog';
 import {
@@ -100,6 +101,11 @@ export interface Env {
   PAPO?: DurableObjectNamespace;
   /** Durable Objects do chat de amigos (classe FriendChat, um por par de amigos). */
   DMS?: DurableObjectNamespace;
+  /** Pontes do chat da Kick (classe KickChatRelay, uma por canal). */
+  KICKCHAT?: DurableObjectNamespace;
+  /** Kick App (API oficial): id público em [vars], segredo via `wrangler secret`. Sem os dois, a Kick fica como "em breve". */
+  KICK_CLIENT_ID?: string;
+  KICK_CLIENT_SECRET?: string;
   /** Origens extras permitidas no CORS, separadas por vírgula (opcional, em [vars]). */
   EXTRA_ORIGINS?: string;
 }
@@ -977,6 +983,80 @@ export function createApp(opts: AppOptions = {}) {
     const key = typeof body?.key === 'string' ? body.key : '';
     if (!key) return err(c, 403, 'chave do overlay ausente');
     return streamRelay(c, await vsCall(c, code, 'feeder', { key, ip: await ipKey(c) }));
+  });
+
+  // ---------------------------------------------------------------- chat da Kick (API oficial de desenvolvedor)
+  // O chat da Twitch é lido direto no navegador do overlay. O da Kick não dá: ela entrega as
+  // mensagens num webhook nosso, e a ponte (um Durable Object por canal) repassa a quem está ouvindo.
+
+  const kickReady = (env: Env) => !!(env.KICKCHAT && env.KICK_CLIENT_ID && env.KICK_CLIENT_SECRET);
+  const kfetch: typeof fetch = (input, init) => (opts.fetch ?? fetch)(input, init);
+  let kickKey: { key: CryptoKey; at: number } | null = null;
+  /** O que cada canal está ouvindo (comandos), por ~30 s: mensagem que ninguém quer nem acorda a ponte. */
+  const kickWanted = new Map<string, { at: number; listeners: number; prefixes: string[] }>();
+  const loadKickKey = async (force: boolean) => {
+    const t = now().getTime();
+    if (kickKey && (!force || t - kickKey.at < 5 * 60_000)) return kickKey.key;
+    const res = await kfetch('https://api.kick.com/public/v1/public-key');
+    const j = (await res.json().catch(() => null)) as { data?: { public_key?: unknown } } | null;
+    if (!res.ok || typeof j?.data?.public_key !== 'string') return kickKey?.key ?? null;
+    kickKey = { key: await importKickKey(j.data.public_key), at: t };
+    return kickKey.key;
+  };
+
+  /** O site pergunta se dá para oferecer a Kick. */
+  app.get('/api/kick/status', (c) => {
+    c.header('Cache-Control', 'public, max-age=300');
+    return c.json({ enabled: kickReady(c.env) });
+  });
+
+  /** Ingresso para ouvir o chat de um canal da Kick (também confere se o canal existe). */
+  app.post('/api/kick/chat/ticket', async (c) => {
+    if (!kickReady(c.env)) return err(c, 503, 'a Kick ainda não está ligada neste servidor');
+    if (!(await writeLimit(c, 'kick-ticket', 120, 3600))) return err(c, 429, 'muitas tentativas, espere um pouco');
+    const body = (await c.req.json().catch(() => null)) as { canal?: unknown } | null;
+    const slug = cleanKickSlug(body?.canal);
+    if (!slug) return err(c, 400, 'canal da Kick inválido (3 a 25 letras, números, _ ou -)');
+    const stub = c.env.KICKCHAT!.get(c.env.KICKCHAT!.idFromName(slug));
+    const res = await stub.fetch('https://kick/ticket', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug }) });
+    const j = (await res.json().catch(() => ({}))) as { ticket?: unknown; error?: unknown };
+    if (res.status !== 201 || typeof j.ticket !== 'string') return c.json({ error: typeof j.error === 'string' ? j.error : 'a Kick não respondeu agora' }, res.status === 201 ? 502 : (res.status as 400));
+    return c.json({ canal: slug, ticket: j.ticket }, 201);
+  });
+
+  /** A Kick manda aqui cada mensagem dos chats em que estamos inscritos (assinada com a chave dela). */
+  app.post('/api/kick/webhook', async (c) => {
+    if (!kickReady(c.env)) return err(c, 503, 'a Kick ainda não está ligada neste servidor');
+    const raw = await c.req.text();
+    if (raw.length > 20_000) return c.json({ ok: true });
+    const id = c.req.header('Kick-Event-Message-Id') ?? '';
+    const ts = c.req.header('Kick-Event-Message-Timestamp') ?? '';
+    const sig = c.req.header('Kick-Event-Signature') ?? '';
+    const t = now().getTime();
+    let key = await loadKickKey(false).catch(() => null);
+    let ok = !!key && (await verifyKick(key, id, ts, raw, sig));
+    if (!ok) {
+      // A Kick pode trocar a chave a qualquer momento: busca de novo antes de recusar.
+      key = await loadKickKey(true).catch(() => null);
+      ok = !!key && (await verifyKick(key, id, ts, raw, sig));
+    }
+    if (!ok || !kickFresh(ts, t)) return err(c, 403, 'assinatura inválida');
+    if (c.req.header('Kick-Event-Type') !== 'chat.message.sent') return c.json({ ok: true });
+    let parsed: ReturnType<typeof parseKickChat> = null;
+    try {
+      parsed = parseKickChat(JSON.parse(raw), t);
+    } catch {
+      /* corpo que não é JSON: ignora */
+    }
+    if (!parsed) return c.json({ ok: true });
+    const w = kickWanted.get(parsed.slug);
+    if (w && t - w.at < 30_000 && (!w.listeners || !w.prefixes.some((p) => matchesPrefix(parsed!.msg.text, p)))) return c.json({ ok: true });
+    const stub = c.env.KICKCHAT!.get(c.env.KICKCHAT!.idFromName(parsed.slug));
+    const res = await stub.fetch('https://kick/msg', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ msg: parsed.msg }) });
+    const j = (await res.json().catch(() => null)) as { listeners?: unknown; prefixes?: unknown } | null;
+    if (kickWanted.size > 2_000) kickWanted.clear();
+    kickWanted.set(parsed.slug, { at: t, listeners: Number(j?.listeners) || 0, prefixes: Array.isArray(j?.prefixes) ? (j!.prefixes as string[]).filter((x) => typeof x === 'string') : [] });
+    return c.json({ ok: true });
   });
 
   // ---------------------------------------------------------------- Mapas no chat: sobreposição do OBS

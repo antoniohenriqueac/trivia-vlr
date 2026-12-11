@@ -10,6 +10,8 @@ export { MatchQueue } from './ranked/queue-do';
 export { MapasLiveRoom } from './mapaslive/room';
 export { GlobalChat } from './papo/room';
 export { FriendChat } from './dm/room';
+export { KickChatRelay } from './kick/room';
+import { cleanKickSlug } from './kick/core';
 
 const app = createApp();
 const WS_ROUTE = /^\/api\/(live|stream|subathon|vs|mapaslive)\/rooms\/([A-Za-z0-9]{6})\/ws$/;
@@ -49,6 +51,16 @@ export async function routeWebSocket(request: Request, env: Env): Promise<Respon
     } catch {
       return new Response('conversa não encontrada', { status: 404 });
     }
+  }
+  // Chat da Kick: uma ponte por canal; o ingresso vem do POST /api/kick/chat/ticket.
+  if (path === '/api/kick/chat/ws') {
+    if (!env.KICKCHAT) return new Response('chat da Kick indisponível', { status: 503 });
+    const o = request.headers.get('Origin');
+    if (o && !originAllowed(o, env.EXTRA_ORIGINS)) return new Response('origem não permitida', { status: 403 });
+    if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return new Response('esperado WebSocket', { status: 426 });
+    const slug = cleanKickSlug(new URL(request.url).searchParams.get('canal'));
+    if (!slug) return new Response('canal não encontrado', { status: 404 });
+    return env.KICKCHAT.get(env.KICKCHAT.idFromName(slug)).fetch(request as never) as unknown as Response;
   }
   const m = WS_ROUTE.exec(path);
   if (!m) return null;

@@ -27,6 +27,7 @@ import { answersTable, copyLinkRow, esc, shareOrCopy, tierBadge, wireCopyLink } 
 import { withAccount } from './live';
 import { summaryHtml, tallyBarsHtml, tickTimer, timerRowHtml } from './stream-viewer';
 import { confirmar } from './confirmar';
+import { PASSO_OBS, guiaHtml } from './plataforma';
 
 /**
  * Modo streamer — telas do STREAMER:
@@ -88,6 +89,12 @@ export function mountStreamLobby(main: HTMLElement): () => void {
       <li>Não conta para nenhum ranking e é de graça.</li>
     </ul>
     <div data-create></div>
+    <details class="stream-panel"><summary>Passo a passo: como colocar na sua live</summary>${guiaHtml([
+      { tit: 'Crie a sala de live', txt: 'Dê um título (opcional) e clique em <b>Criar sala de live</b>. Você cai no painel, com o <b>link de palpite</b> e o <b>link do overlay</b>.' },
+      { tit: 'Mande o link de palpite para o chat', txt: 'Cole no chat da live e, se quiser, fixe ou ponha no painel do canal. O viewer abre, escolhe um apelido e vota — sem cadastro. Neste modo o chat vota <b>pelo link</b>, então funciona em qualquer plataforma.' },
+      PASSO_OBS,
+      { tit: 'Abra a pergunta quando quiser', txt: 'Cada pergunta só abre quando você clicar. Veja os palpites mais votados, converse com o chat e trave a resposta do time.' },
+    ])}</details>
     <div data-mine></div>
     <div class="live-join">
       <p class="live-join-tit"><b>É viewer?</b> Entre na live de alguém para votar</p>

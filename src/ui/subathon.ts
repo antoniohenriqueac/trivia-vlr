@@ -4,7 +4,6 @@ import type { ConnStatus, RoomSocket } from '../online/live';
 import {
   DEFAULT_PREFIX,
   ROUND_CHOICES,
-  cleanChannel,
   connectSubathon,
   createSubathon,
   fmtAgo,
@@ -30,6 +29,8 @@ import { copyLinkRow, esc, tierBadge, wireCopyLink } from './html';
 import { withAccount } from './live';
 import { streamModesHtml } from './stream-modes';
 import { confirmar } from './confirmar';
+import { canalInfo, conferirKick } from '../online/chat-fonte';
+import { AVISO_CHAVE, PASSO_CANAL, PASSO_OBS, campoCanalHtml, canalHtml, guiaHtml, ligarCampoCanal } from './plataforma';
 
 /**
  * Modo subathon — telas do STREAMER:
@@ -48,14 +49,19 @@ const offline = () => `<section class="card prose"><p class="eyebrow">Modo subat
   <a class="btn" href="#/">Voltar ao início</a></section>`;
 
 /** Passo a passo do OBS (o mesmo na criação e no painel). */
-export const obsStepsHtml = () => `<ol class="sub-steps">
-  <li>No OBS: <b>Fontes → + → Navegador</b>. Cole o <b>link do overlay</b> (abaixo), largura <b>1920</b>, altura <b>1080</b>.</li>
-  <li>Marque <b>“Atualizar navegador quando a cena se tornar ativa”</b> e <b>desmarque</b> “Desligar fonte quando não estiver visível”.</li>
-  <li>O overlay lê o chat sozinho (sem login). Aqui no painel, clique em <b>Começar</b>.</li>
-  <li>O chat responde com o comando (ex.: <code>!r jett</code>). Vale o primeiro palpite de cada pessoa.</li>
-  <li>Se o OBS fechar ou o overlay travar, o subathon <b>pausa sozinho</b> em até 1 minuto e volta quando o overlay voltar.</li>
-</ol>
-<p class="fine">⚠️ O link do overlay tem a chave do seu subathon: não mostre na live. Vazou? Gere uma chave nova no painel.</p>`;
+/** Passo a passo (na criação, completo; no painel, só do OBS em diante). */
+export const obsStepsHtml = (noPainel = false) =>
+  guiaHtml(
+    [
+      PASSO_CANAL,
+      { tit: 'Crie o subathon', txt: 'Escolha o tempo por pergunta, o comando do chat (ex.: <code>!r</code>) e as categorias. Ao criar, você cai no <b>painel</b>, que tem o <b>link do overlay</b>.' },
+      PASSO_OBS,
+      { tit: 'Clique em Começar', txt: 'No painel. As perguntas passam sozinhas; você não precisa clicar em mais nada. O painel pode ficar fora da live.' },
+      { tit: 'O chat responde com o comando', txt: 'Exemplo: <code>!r jett</code>. Vale o primeiro palpite de cada pessoa por pergunta. Faça um teste: mande <code>!r teste</code> no seu chat e veja o contador de votos do painel subir.' },
+      { tit: 'Se algo cair, ele se cuida', txt: 'Se o OBS fechar ou o overlay travar, o subathon <b>pausa sozinho</b> em até 1 minuto e volta quando o overlay voltar.' },
+    ].slice(noPainel ? 2 : 0),
+    AVISO_CHAVE,
+  );
 
 /** "Seu banco: 87 perguntas ≈ 1 h 2 min sem repetir" */
 export function poolSummary(pool: Pick<PoolInfo, 'categories' | 'cycleMs' | 'roundMs'>, selected: string[], roundMs: number): { prompts: number; minutes: number } {
@@ -77,7 +83,7 @@ export function mountSubathonSetup(main: HTMLElement): () => void {
     <p class="eyebrow">Modo streamer · subathon · beta</p>
     ${streamModesHtml('subathon')}
     <h1>⏱️ Subathon: Trivia em loop com o chat</h1>
-    <p class="lead">Perguntas uma atrás da outra, horas a fio, sem você precisar clicar em nada. O chat da Twitch responde
+    <p class="lead">Perguntas uma atrás da outra, horas a fio, sem você precisar clicar em nada. O chat da <b>Twitch</b> ou da <b>Kick</b> responde
       com um comando (<code>!r resposta</code>) e o overlay do OBS mostra a pergunta, a parcial, as respostas mais raras e o placar da sessão.</p>
     <ul class="live-kinds">
       <li><b>Resposta rara vale mais</b> (100 a 1000 pontos). Copiar a resposta de alguém do chat vale só metade.</li>
@@ -86,8 +92,7 @@ export function mountSubathonSetup(main: HTMLElement): () => void {
       <li>Placar só da sessão. Não conta para nenhum ranking e é de graça (nada de vantagem paga).</li>
     </ul>
     <form class="sub-form" data-form autocomplete="off">
-      <label for="sub-channel">Canal da Twitch</label>
-      <input id="sub-channel" type="text" maxlength="60" placeholder="ex.: seu_canal" spellcheck="false" autocapitalize="off" required />
+      ${campoCanalHtml('sub-channel')}
       <div class="sub-row">
         <div><label for="sub-time">Tempo por pergunta</label>
           <select id="sub-time">${ROUND_CHOICES.map((ms) => `<option value="${ms}"${ms === 30_000 ? ' selected' : ''}>${ms / 1000} s</option>`).join('')}</select></div>
@@ -99,9 +104,9 @@ export function mountSubathonSetup(main: HTMLElement): () => void {
       <p class="sub-pool" data-pool aria-live="polite"></p>
     </form>
     <div data-create></div>
-    <p class="fine">${getAccount() ? `Você cria como <b>${esc(getAccount()!.nickname)}</b>.` : 'Precisa só de um apelido (sem cadastro nem e-mail).'} Por enquanto só com a Trivia e o chat da Twitch.</p>
+    <p class="fine">${getAccount() ? `Você cria como <b>${esc(getAccount()!.nickname)}</b>.` : 'Precisa só de um apelido (sem cadastro nem e-mail).'} Por enquanto só com a Trivia.</p>
     <p class="feedback" role="status" data-fb></p>
-    <details class="stream-panel"><summary>Como colocar no OBS</summary>${obsStepsHtml()}</details>
+    <details class="stream-panel" open><summary>Passo a passo: como colocar na sua live</summary>${obsStepsHtml()}</details>
     <div data-mine></div>
     <p class="fine"><a href="#/stream">← Modo streamer (você joga e o chat ajuda)</a></p>
   </section>`;
@@ -111,6 +116,7 @@ export function mountSubathonSetup(main: HTMLElement): () => void {
   const catsEl = main.querySelector<HTMLElement>('[data-cats]')!;
   const timeEl = form.querySelector<HTMLSelectElement>('#sub-time')!;
   const prefixEl = form.querySelector<HTMLInputElement>('#sub-prefix')!;
+  const campo = ligarCampoCanal(main, 'sub-channel');
   const selected = () => [...catsEl.querySelectorAll<HTMLInputElement>('input:checked')].map((x) => x.value);
   const drawPool = () => {
     if (!pool) return;
@@ -157,11 +163,12 @@ export function mountSubathonSetup(main: HTMLElement): () => void {
     submit();
   });
   function submit() {
-    const channel = cleanChannel(form.querySelector<HTMLInputElement>('#sub-channel')!.value);
-    if (!channel) {
-      fb.innerHTML = '<span class="bad">Canal inválido: use o nome do canal na Twitch (3 a 25 letras, números ou _).</span>';
+    const c = campo.canal();
+    if (!c.ok) {
+      fb.innerHTML = `<span class="bad">${esc(c.erro)}</span>`;
       return;
     }
+    const channel = c.canal;
     const categories = selected();
     if (pool && !categories.length) {
       fb.innerHTML = '<span class="bad">Escolha pelo menos uma categoria.</span>';
@@ -171,6 +178,14 @@ export function mountSubathonSetup(main: HTMLElement): () => void {
     if (!pool) delete (settings as Partial<typeof settings>).categories;
     const create = async () => {
       box.innerHTML = '<p class="muted">Criando o subathon…</p>';
+      // Kick: confere antes se o canal existe e se dá para ler o chat dele.
+      const erro = channel.startsWith('kick:') ? await conferirKick(channel) : null;
+      if (!alive) return;
+      if (erro) {
+        drawButton();
+        fb.innerHTML = `<span class="bad">${esc(erro)}</span>`;
+        return;
+      }
       const r = await createSubathon(settings as typeof settings);
       if (!alive) return;
       if (r.ok) return location.replace(`#/subathon/${r.data.code}`);
@@ -192,7 +207,7 @@ export function mountSubathonSetup(main: HTMLElement): () => void {
     const rows = infos.flatMap((r) =>
       r.ok
         ? [`<li><a class="live-mine" href="#/subathon/${esc(r.data.code)}"><span class="live-mine-emoji" aria-hidden="true">⏱️</span>
-            <span class="live-mine-body"><b>twitch.tv/${esc(r.data.channel)}</b><span class="live-mine-kind">${esc(r.data.code)} · ${r.data.questions} perguntas</span></span>
+            <span class="live-mine-body"><b>${esc(canalInfo(r.data.channel).rotulo)}</b><span class="live-mine-kind">${esc(r.data.code)} · ${r.data.questions} perguntas</span></span>
             <span class="live-mine-st">${r.data.phase === 'paused' ? 'pausado' : r.data.phase === 'idle' ? 'não começou' : 'rodando'}</span></a></li>`]
         : [],
     );
@@ -228,7 +243,7 @@ export function panelStatusHtml(v: HostView, now: number): string {
       : '';
   return `<p class="sub-status">${status}</p>${rare}
     <ul class="sub-facts">
-      <li>Overlay (lê o chat de <b>twitch.tv/${esc(v.channel)}</b>): ${feeder}</li>
+      <li>Overlay (lê o chat de ${canalHtml(canalInfo(v.channel).rotulo, canalInfo(v.channel).plataforma)}): ${feeder}</li>
       <li>Último voto do chat: <b>${v.lastVoteAt ? fmtAgo(now - v.lastVoteAt) : 'nenhum ainda'}</b></li>
       <li><b>${v.questions}</b> perguntas · <b>${v.votes}</b> votos · <b>${v.participants ?? 0}</b> pessoas no placar</li>
       <li>Banco: ${v.pool} perguntas ≈ ${fmtMinutes(v.poolMinutes)} sem repetir · comando <code>${esc(v.prefix || '(qualquer mensagem)')}</code> · ${v.settings.roundMs / 1000} s por pergunta</li>
@@ -261,7 +276,7 @@ export function mountSubathonPanel(main: HTMLElement, rawCode: string): () => vo
     <div data-board></div>
     <h2 class="live-mine-h">Overlay do OBS</h2>
     <div data-overlay></div>
-    <details class="stream-panel"><summary>Como colocar no OBS</summary>${obsStepsHtml()}</details>
+    <details class="stream-panel"><summary>Passo a passo: como colocar no OBS</summary>${obsStepsHtml(true)}</details>
   </section>`;
   const root = main.querySelector<HTMLElement>('.sub-panel')!;
   const mainEl = root.querySelector<HTMLElement>('[data-main]')!;

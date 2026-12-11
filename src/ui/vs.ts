@@ -1,7 +1,7 @@
 import { formatPoints } from '../game/scoring';
 import { forgetAccount, getAccount } from '../online/api';
 import type { ConnStatus, RoomSocket } from '../online/live';
-import { DEFAULT_PREFIX, cleanChannel, fmtAgo } from '../online/subathon';
+import { DEFAULT_PREFIX, fmtAgo } from '../online/subathon';
 import {
   VS_ROUNDS_CHOICES,
   VS_ROUND_CHOICES,
@@ -32,6 +32,8 @@ import { withAccount } from './live';
 import { tickTimer, timerRowHtml } from './stream-viewer';
 import { resultHtml, scoreboardHtml } from './vs-overlay';
 import { confirmar } from './confirmar';
+import { canalInfo, conferirKick } from '../online/chat-fonte';
+import { AVISO_CHAVE, PASSO_CANAL, PASSO_OBS, campoCanalHtml, canalHtml, guiaHtml, ligarCampoCanal } from './plataforma';
 
 /**
  * x1 STREAMER vs CHAT — telas do streamer:
@@ -52,22 +54,26 @@ const offline = () => `<section class="card prose"><p class="eyebrow">x1 streame
 
 /** Regras curtas (criação e painel). */
 export const vsRulesHtml = () => `<ul class="live-kinds">
-  <li><b>A mesma pergunta para os dois lados.</b> Você responde aqui no site (<b>1 tentativa</b>); o chat responde na Twitch com <code>!r resposta</code>.</li>
+  <li><b>A mesma pergunta para os dois lados.</b> Você responde aqui no site (<b>1 tentativa</b>); o chat responde na live (Twitch ou Kick) com <code>!r resposta</code>.</li>
   <li><b>Resposta rara vale mais</b> (100 a 1000 pontos). Quem fizer mais pontos na pergunta leva o round; empate, ninguém leva.</li>
   <li><b>Do chat, vale um voto só:</b> o primeiro certo (padrão) — mil pessoas mandando a mesma comum não ganham por volume.</li>
   <li><b>Copiou, vale metade:</b> se você mandar uma resposta que alguém do chat já mandou (ou o chat repetir a sua), quem veio depois leva 50%.</li>
   <li>Melhor de N rodadas, com revanche na mesma sala. Não conta para nenhum ranking e é de graça.</li>
 </ul>`;
 
-/** Passo a passo do OBS. */
-export const vsObsStepsHtml = () => `<ol class="sub-steps">
-  <li>No OBS: <b>Fontes → + → Navegador</b>. Cole o <b>link do overlay</b>, largura <b>1920</b>, altura <b>1080</b>.</li>
-  <li>Marque <b>“Atualizar navegador quando a cena se tornar ativa”</b> e <b>desmarque</b> “Desligar fonte quando não estiver visível”.</li>
-  <li>O overlay lê o chat sozinho (sem login). <b>Este painel fica fora da live</b> (outra tela/aba): é aqui que você responde.</li>
-  <li>Clique em <b>Começar</b>. O chat responde com o comando (ex.: <code>!r jett</code>); vale o primeiro palpite de cada pessoa.</li>
-  <li>Se o OBS fechar ou o overlay travar, a partida <b>pausa sozinha</b> em até 1 minuto (a pergunta aberta é cancelada) e volta quando o overlay voltar.</li>
-</ol>
-<p class="fine">⚠️ O link do overlay tem a chave da sala: não mostre na live. Vazou? Gere uma chave nova no painel.</p>`;
+/** Passo a passo (na criação, completo; no painel, só do OBS em diante). */
+export const vsObsStepsHtml = (noPainel = false) =>
+  guiaHtml(
+    [
+      PASSO_CANAL,
+      { tit: 'Crie a sala', txt: 'Escolha o tempo, as rodadas e o comando do chat (ex.: <code>!r</code>). Ao criar, você cai no <b>painel</b>, que tem o <b>link do overlay</b>.' },
+      PASSO_OBS,
+      { tit: 'Deixe o painel fora da live', txt: 'É no painel que <b>você responde</b>, então ele fica em outra tela ou aba, sem aparecer na transmissão. A live mostra só o overlay.' },
+      { tit: 'Clique em Começar', txt: 'O chat responde com o comando (ex.: <code>!r jett</code>); vale o primeiro palpite de cada pessoa. Teste antes: mande <code>!r teste</code> no seu chat e veja a contagem subir no overlay.' },
+      { tit: 'Se algo cair, ele se cuida', txt: 'Se o OBS fechar ou o overlay travar, a partida <b>pausa sozinha</b> em até 1 minuto (a pergunta aberta é cancelada) e volta quando o overlay voltar.' },
+    ].slice(noPainel ? 2 : 0),
+    AVISO_CHAVE,
+  );
 
 // ------------------------------------------------------------------ criar
 
@@ -82,12 +88,11 @@ export function mountVsSetup(main: HTMLElement): () => void {
     <p class="eyebrow">Modo streamer · x1 contra o chat · beta</p>
     ${streamModesHtml('vs')}
     <h1>⚔️ x1: você contra o seu chat</h1>
-    <p class="lead">Uma pergunta da Trivia por vez, para os dois lados. Você responde pelo site; o chat responde na Twitch.
+    <p class="lead">Uma pergunta da Trivia por vez, para os dois lados. Você responde pelo site; o chat responde na <b>Twitch</b> ou na <b>Kick</b>.
       O overlay do OBS mostra a pergunta, o tempo e o placar <b>Streamer x Chat</b>.</p>
     ${vsRulesHtml()}
     <form class="sub-form" data-form autocomplete="off">
-      <label for="vs-channel">Canal da Twitch</label>
-      <input id="vs-channel" type="text" maxlength="60" placeholder="ex.: seu_canal" spellcheck="false" autocapitalize="off" required />
+      ${campoCanalHtml('vs-channel')}
       <div class="sub-row">
         <div><label for="vs-time">Tempo por pergunta</label>
           <select id="vs-time">${VS_ROUND_CHOICES.map((ms) => `<option value="${ms}"${ms === 30_000 ? ' selected' : ''}>${sec(ms)}</option>`).join('')}</select></div>
@@ -105,9 +110,9 @@ export function mountVsSetup(main: HTMLElement): () => void {
       <fieldset class="sub-cats"><legend>Categorias</legend><div data-cats><p class="muted">Carregando as categorias…</p></div></fieldset>
     </form>
     <div data-create></div>
-    <p class="fine">${getAccount() ? `Você cria como <b>${esc(getAccount()!.nickname)}</b>.` : 'Precisa só de um apelido (sem cadastro nem e-mail).'} Por enquanto só com a Trivia e o chat da Twitch.</p>
+    <p class="fine">${getAccount() ? `Você cria como <b>${esc(getAccount()!.nickname)}</b>.` : 'Precisa só de um apelido (sem cadastro nem e-mail).'} Por enquanto só com a Trivia.</p>
     <p class="feedback" role="status" data-fb></p>
-    <details class="stream-panel"><summary>Como colocar no OBS</summary>${vsObsStepsHtml()}</details>
+    <details class="stream-panel" open><summary>Passo a passo: como colocar na sua live</summary>${vsObsStepsHtml()}</details>
     <div data-mine></div>
     <p class="fine"><a href="#/stream">← Outros jeitos de jogar com o chat (coop e subathon)</a></p>
   </section>`;
@@ -115,6 +120,7 @@ export function mountVsSetup(main: HTMLElement): () => void {
   const fb = main.querySelector<HTMLElement>('[data-fb]')!;
   const catsEl = main.querySelector<HTMLElement>('[data-cats]')!;
   const prefixEl = form.querySelector<HTMLInputElement>('#vs-prefix')!;
+  const campo = ligarCampoCanal(main, 'vs-channel');
   const selected = () => [...catsEl.querySelectorAll<HTMLInputElement>('input:checked')].map((x) => x.value);
   const drawPrefixWarn = () => {
     const p = prefixEl.value.trim();
@@ -150,11 +156,12 @@ export function mountVsSetup(main: HTMLElement): () => void {
     submit();
   });
   function submit() {
-    const channel = cleanChannel(form.querySelector<HTMLInputElement>('#vs-channel')!.value);
-    if (!channel) {
-      fb.innerHTML = '<span class="bad">Canal inválido: use o nome do canal na Twitch (3 a 25 letras, números ou _).</span>';
+    const c = campo.canal();
+    if (!c.ok) {
+      fb.innerHTML = `<span class="bad">${esc(c.erro)}</span>`;
       return;
     }
+    const channel = c.canal;
     const categories = selected();
     if (pool && !categories.length) {
       fb.innerHTML = '<span class="bad">Escolha pelo menos uma categoria.</span>';
@@ -170,6 +177,14 @@ export function mountVsSetup(main: HTMLElement): () => void {
     };
     const create = async () => {
       box.innerHTML = '<p class="muted">Criando a sala…</p>';
+      // Kick: confere antes se o canal existe e se dá para ler o chat dele.
+      const erro = channel.startsWith('kick:') ? await conferirKick(channel) : null;
+      if (!alive) return;
+      if (erro) {
+        drawButton();
+        fb.innerHTML = `<span class="bad">${esc(erro)}</span>`;
+        return;
+      }
       const r = await createVsRoom(settings);
       if (!alive) return;
       if (r.ok) return location.replace(`#/${VS_ROUTE}/${r.data.code}`);
@@ -191,7 +206,7 @@ export function mountVsSetup(main: HTMLElement): () => void {
     const rows = infos.flatMap((r) =>
       r.ok
         ? [`<li><a class="live-mine" href="#/${VS_ROUTE}/${esc(r.data.code)}"><span class="live-mine-emoji" aria-hidden="true">⚔️</span>
-            <span class="live-mine-body"><b>twitch.tv/${esc(r.data.channel)}</b><span class="live-mine-kind">${esc(r.data.code)} · ${r.data.score.streamer} x ${r.data.score.chat} · rodada ${r.data.played}/${r.data.rounds}</span></span>
+            <span class="live-mine-body"><b>${esc(canalInfo(r.data.channel).rotulo)}</b><span class="live-mine-kind">${esc(r.data.code)} · ${r.data.score.streamer} x ${r.data.score.chat} · rodada ${r.data.played}/${r.data.rounds}</span></span>
             <span class="live-mine-st">${r.data.phase === 'finished' ? 'terminou' : r.data.phase === 'idle' ? 'não começou' : r.data.phase === 'paused' ? 'pausado' : 'rolando'}</span></a></li>`]
         : [],
     );
@@ -245,7 +260,7 @@ export function vsPanelHtml(v: VsHostView, now: number, o: { showMine?: boolean;
     <p class="fine vs-pts-total">Pontos: ${esc(v.streamer)} ${formatPoints(v.score.streamerPts)} · Chat ${formatPoints(v.score.chatPts)}${v.matchNo > 1 ? ` · partida ${v.matchNo}` : ''}</p>
     <div class="vs-main">${main}</div>
     <ul class="sub-facts">
-      <li>Overlay (lê o chat de <b>twitch.tv/${esc(v.channel)}</b>): ${feeder}</li>
+      <li>Overlay (lê o chat de ${canalHtml(canalInfo(v.channel).rotulo, canalInfo(v.channel).plataforma)}): ${feeder}</li>
       <li>Comando <code>${esc(v.prefix || '(qualquer mensagem)')}</code> · ${v.settings.roundMs / 1000} s por pergunta · do chat vale ${v.chatRule === 'best' ? 'a mais rara' : 'a primeira certa'}</li>
       <li>O que o chat respondeu só aparece aqui quando a pergunta fecha.</li>
     </ul>`;
@@ -302,7 +317,7 @@ export function mountVsPanel(main: HTMLElement, rawCode: string): () => void {
     <div data-history></div>
     <h2 class="live-mine-h">Overlay do OBS</h2>
     <div data-overlay></div>
-    <details class="stream-panel"><summary>Como colocar no OBS</summary>${vsObsStepsHtml()}</details>
+    <details class="stream-panel"><summary>Passo a passo: como colocar no OBS</summary>${vsObsStepsHtml(true)}</details>
     <details class="stream-panel"><summary>Regras</summary>${vsRulesHtml()}</details>
   </section>`;
   const root = main.querySelector<HTMLElement>('.vs-panel')!;

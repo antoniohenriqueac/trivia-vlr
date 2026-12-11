@@ -46,6 +46,11 @@ class_name = "MatchQueue"
 name = "PAPO"
 class_name = "GlobalChat"
 
+# Chat da Kick: uma ponte por canal (classe KickChatRelay).
+[[durable_objects.bindings]]
+name = "KICKCHAT"
+class_name = "KickChatRelay"
+
 # Mapas no chat com sobreposição no OBS: só repassa o estado da página do streamer (classe MapasLiveRoom).
 [[durable_objects.bindings]]
 name = "MAPASLIVE"
@@ -96,6 +101,11 @@ new_sqlite_classes = ["GlobalChat"]
 tag = "v8-chat-amigos"
 new_sqlite_classes = ["FriendChat"]
 
+# Ponte do chat da Kick.
+[[migrations]]
+tag = "v9-chat-kick"
+new_sqlite_classes = ["KickChatRelay"]
+
 [vars]
 # Origens extras no CORS (separadas por vírgula). As de produção e localhost já são liberadas no código.
 EXTRA_ORIGINS = ""
@@ -107,6 +117,12 @@ DISCORD_CLIENT_ID = "1579256765483057164"
 #     npx wrangler secret put GOOGLE_CLIENT_SECRET
 # Enquanto os dois não existirem, o botão do Google não aparece no site.
 GOOGLE_CLIENT_ID = "311053070849-7ucdp1frcu8ct01okv89ksijbqdstm3p.apps.googleusercontent.com"
+# Chat da Kick nos modos de streamer (API oficial). Crie um app em kick.com/settings/developer,
+# ligue os webhooks apontando para https://<este worker>/api/kick/webhook, cole aqui o Client ID
+# e guarde o segredo com:
+#     npx wrangler secret put KICK_CLIENT_SECRET
+# Enquanto os dois não existirem, a Kick aparece como "em breve" no site.
+KICK_CLIENT_ID = ""
 # Iterações do PBKDF2 nas senhas novas (máximo 100000, o teto do WebCrypto nos Workers).
 # Se os logins por senha estourarem o limite de CPU do plano gratuito (erro 1102), baixe este número.
 PASSWORD_ITERATIONS = "100000"
