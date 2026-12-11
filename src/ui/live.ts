@@ -153,15 +153,18 @@ export function mountLiveLobby(main: HTMLElement): () => void {
         <h1>⚔️ Desafie alguém no 1x1</h1>
         <p class="lead">O mesmo desafio para os dois, conferido pelo servidor. Escolha o jogo e como jogar:</p>
       </div>
-      <div class="live-entrar">
-        <label class="live-code-rot" for="live-code">🔑 Recebeu um código de sala?</label>
+      <details class="live-entrar">
+        <summary class="btn small">🔑 Tenho um código</summary>
+        <div class="live-entrar-cx">
+        <label class="live-code-rot" for="live-code">Código da sala que te mandaram</label>
         <form class="guess live-code-form" autocomplete="off">
           <input id="live-code" type="text" placeholder="Ex.: K7M2QX" maxlength="8" autocapitalize="characters"
             autocomplete="off" spellcheck="false" enterkeyhint="go" />
           <button class="btn primary" type="submit">Entrar</button>
         </form>
         <p class="feedback" role="status" data-fb></p>
-      </div>
+        </div>
+      </details>
     </div>
     <ul class="live-kinds">
       <li><b>⚔️ Ao vivo</b> — vocês entram na mesma sala, largam juntos e veem o progresso um do outro na hora.</li>
@@ -176,6 +179,10 @@ export function mountLiveLobby(main: HTMLElement): () => void {
     <p class="fine stream-entry">🎥 Faz live? Experimente o <a href="#/stream">modo streamer</a>: você joga a Trivia e o chat vota nas respostas.</p>
   </section>`;
   const form = main.querySelector<HTMLFormElement>('.live-code-form')!;
+  // Abriu a caixinha do código: o cursor já vai para o campo.
+  main.querySelector<HTMLDetailsElement>('.live-entrar')!.addEventListener('toggle', (e) => {
+    if ((e.currentTarget as HTMLDetailsElement).open) main.querySelector<HTMLInputElement>('#live-code')?.focus();
+  });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const code = normalizeCode(form.querySelector('input')!.value);
