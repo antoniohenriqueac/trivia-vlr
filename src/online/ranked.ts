@@ -323,6 +323,8 @@ export interface RankedProfile {
   matches: { at: number; opponent: string; opponentAvatar?: string | null; outcome: RankedOutcome }[];
   /** Ausente em servidor antigo. */
   badges?: RankedBadges;
+  /** Borda desenhada em volta do retrato, mesmo quando o avatar é uma foto (id da peça, ex.: "radiante"). */
+  frame?: string;
 }
 /** Perfil público de um jogador no competitivo. */
 export const getRankedProfile = (nick: string) => api<RankedProfile>(`/api/ranked/profile/${encodeURIComponent(nick)}`, { auth: false });

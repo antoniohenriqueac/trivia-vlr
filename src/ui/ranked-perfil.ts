@@ -99,6 +99,17 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
       <h2 class="rk-perfil-h2">Últimas partidas</h2>
       ${partidas}`);
     void amizade(p.nickname);
+    if (p.frame) void moldura(p.frame);
+  }
+
+  /** Desenha a borda em volta do retrato (por cima da foto), se o avatar já não tiver uma. */
+  async function moldura(id: string) {
+    const { QUADRO_BORDA, bordaSvg } = await import('./avatar-bordas');
+    const retrato = main.querySelector<HTMLElement>('.rk-retrato');
+    const svg = /^[a-z0-9]+$/.test(id) ? bordaSvg(id) : '';
+    if (!alive || !retrato || !svg || retrato.querySelector('.av-com-borda')) return;
+    retrato.classList.add('rk-retrato-moldura');
+    retrato.insertAdjacentHTML('beforeend', `<svg class="rk-retrato-borda" viewBox="0 0 ${QUADRO_BORDA} ${QUADRO_BORDA}" fill="none" aria-hidden="true">${svg}</svg>`);
   }
 
   /**

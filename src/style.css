@@ -3024,6 +3024,12 @@ body.overlay .fogo-pop { display: none !important; }
 .rk-nick .av-com-borda { margin-right: 6px; }
 /* Retrato grande do competitivo: a borda precisa de espaço em volta para não cobrir o apelido. */
 .rk-retrato:has(.av-com-borda) { margin: 44px auto 52px; }
+/* Borda por cima de uma foto (vitrine): o mesmo quadro das bordas do avatar, 440 para um avatar de 280. */
+.rk-retrato.rk-retrato-moldura { box-shadow: none; margin: 38px 40px 46px 38px; }
+.rk-retrato-moldura .rk-retrato-foto { border-radius: 50%; }
+.rk-retrato-borda { position: absolute; left: 50%; top: 50%; width: 157.14%; height: 157.14%; transform: translate(-50%, -50%); pointer-events: none; overflow: visible; }
+.rk-retrato-moldura .rk-retrato-brasao { display: none; }
+@media (max-width: 560px) { .rk-retrato.rk-retrato-moldura { margin: 38px auto 46px; } }
 .papo-msg .av-com-borda { margin: 0 6px 0 4px; }
 
 /* ---- Foguinho: o prêmio da sequência (a próxima borda de fogo) ---- */
