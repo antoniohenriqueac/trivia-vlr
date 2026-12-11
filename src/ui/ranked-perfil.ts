@@ -1,6 +1,5 @@
 import { formatPoints } from '../game/scoring';
 import { getAccount, onlineEnabled } from '../online/api';
-import { copiarLinkDeConvite, linkDeConvite, marcarCopiado } from '../online/convite';
 import { acceptFriend, addFriend, estadoAmizade, getFriends, removeFriend } from '../online/friends';
 import { confirmar } from './confirmar';
 import { avatarHtml, classeLiga, emblemaHtml, fmtQuando, getRankedProfile, hrefPerfil, nomeLiga, type RankedOutcome, type RankedProfile, LIGAS } from '../online/ranked';
@@ -59,7 +58,7 @@ export function graficoRating(series: number[]): string {
 export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
   let alive = true;
   const casca = (corpo: string) => `<section class="card ranked rk-perfil-pg"><p class="eyebrow">Competitivo · Perfil</p>${corpo}
-      <p class="rkp-voltar"><a class="btn" href="#/ranked">← Competitivo</a></p></section>`;
+      <p class="rkp-voltar"><a class="btn" href="#/ranked">← Competitivo</a><span data-perfil-convidar></span></p></section>`;
 
   if (!onlineEnabled()) {
     main.innerHTML = casca('<h1>Perfil</h1><p class="muted">Os perfis não estão ativos nesta versão do site.</p>');
@@ -103,7 +102,7 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
   }
 
   /**
-   * Botão de amizade. No próprio perfil: convidar amigos pelo link. No de outra pessoa: adicionar
+   * Botão de amizade. No próprio perfil: o atalho para a tela de indicação, no fim da página. No de outra pessoa: adicionar
    * (quem ainda não tem conta cria o apelido aqui mesmo e o pedido já sai).
    */
   async function amizade(nick: string) {
@@ -111,15 +110,10 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
     const el = main.querySelector<HTMLElement>('[data-perfil-amigo]');
     if (!el) return;
     if (eu && eu.nickname === nick) {
-      el.innerHTML = '<button type="button" class="btn small primary" data-convidar>Convidar amigo</button> <span class="fine" role="status" data-convidar-fb></span>';
-      void linkDeConvite();
-      el.querySelector('[data-convidar]')!.addEventListener('click', async (e) => {
-        const bt = e.currentTarget as HTMLButtonElement;
-        const fb = await copiarLinkDeConvite(esc);
-        if (alive && !fb) marcarCopiado(bt);
-        const out = el.querySelector<HTMLElement>('[data-convidar-fb]');
-        if (alive && out) out.innerHTML = fb;
-      });
+      // No próprio perfil o convite fica no fim da página, longe do nome, do elo e dos selos.
+      el.remove();
+      const fim = main.querySelector<HTMLElement>('[data-perfil-convidar]');
+      if (fim) fim.innerHTML = '<a class="btn" href="#/indique">🎁 Convidar amigo</a>';
       return;
     }
     if (!eu) {

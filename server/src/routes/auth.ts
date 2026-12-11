@@ -1,5 +1,5 @@
 import { avatarDoSite, lerSkin } from '../../../src/game/avatar';
-import { skinsFaltando } from '../../../src/game/skins';
+import { SKINS, idSkin, skinsFaltando } from '../../../src/game/skins';
 import { skinsDe } from '../skins';
 import type { Context, Hono } from 'hono';
 import type { D1Database } from '@cloudflare/workers-types';
@@ -26,6 +26,7 @@ import {
   linksOf,
   avatarOf,
   setAvatarCustom,
+  setPhotoBorder,
   setAvatarHidden,
   setLinkAvatar,
   mergePlayers,
@@ -235,7 +236,7 @@ export function authRoutes(app: Hono<{ Bindings: AuthEnv; Variables: { player: P
       google: link('google'),
       discord: link('discord'),
       /** Foto de perfil (do Discord ou do Google): o endereço como os outros veem, se há foto e se está escondida. */
-      avatar: { url: foto.url, has: foto.has, hidden: foto.hidden, custom: foto.custom },
+      avatar: { url: foto.url, has: foto.has, hidden: foto.hidden, custom: foto.custom, ...(foto.photoBorder ? { photoBorder: foto.photoBorder } : {}) },
     });
   });
 
@@ -254,10 +255,19 @@ export function authRoutes(app: Hono<{ Bindings: AuthEnv; Variables: { player: P
         if (skinsFaltando(skin, new Set(owned)).length) return err(c, 403, 'você ainda não ganhou essa skin');
       }
       await setAvatarCustom(c.env.DB, player.id, b.custom as string | null);
+    } else if ('photoBorder' in b) {
+      // Borda em volta da foto do login vinculado: só uma que a conta já ganhou (0 tira a borda).
+      const n = b.photoBorder;
+      if (typeof n !== 'number' || !Number.isInteger(n) || n < 0 || n >= SKINS.borda.length) return err(c, 400, 'borda inválida');
+      if (n > 0) {
+        const { owned } = await skinsDe(c.env.DB, player.id, deps.now().getTime(), deps.isOwner?.(player.nickname));
+        if (!owned.includes(idSkin('borda', n))) return err(c, 403, 'você ainda não ganhou essa borda');
+      }
+      await setPhotoBorder(c.env.DB, player.id, n);
     } else if (typeof b.hidden === 'boolean') await setAvatarHidden(c.env.DB, player.id, b.hidden);
-    else return err(c, 400, 'informe hidden (true ou false) ou custom');
+    else return err(c, 400, 'informe hidden (true ou false), custom ou photoBorder');
     const foto = await avatarOf(c.env.DB, player.id);
-    return c.json({ avatar: { url: foto.url, has: foto.has, hidden: foto.hidden, custom: foto.custom } });
+    return c.json({ avatar: { url: foto.url, has: foto.has, hidden: foto.hidden, custom: foto.custom, ...(foto.photoBorder ? { photoBorder: foto.photoBorder } : {}) } });
   });
 
   /** As skins do avatar: o que a conta já ganhou e os números das metas. */

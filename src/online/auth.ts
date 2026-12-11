@@ -51,12 +51,16 @@ export interface AvatarInfo {
   hidden: boolean;
   /** Avatar montado no site (código "av:…"); null = vale a foto do login vinculado. */
   custom?: string | null;
+  /** Borda em volta da foto do login vinculado (posição na lista de bordas; ausente = sem). */
+  photoBorder?: number;
 }
 /** Troca a foto por um avatar montado no site, ou (null) volta para a foto do login vinculado. */
 export const setAvatarCustom = (custom: string | null) => api<{ avatar: AvatarInfo }>('/api/me/avatar', { method: 'POST', body: { custom } });
 /** Esconde ou volta a mostrar a foto de perfil. */
 /** As skins do avatar que a conta já ganhou e os números das metas (`novas`: ganhas agora). */
 export const getMinhasSkins = () => api<{ progress: import('../game/skins').ProgressoSkins; owned: string[]; novas: string[] }>('/api/me/skins');
+/** Põe (ou tira, com 0) uma borda em volta da foto do login vinculado. */
+export const setPhotoBorder = (photoBorder: number) => api<{ avatar: AvatarInfo }>('/api/me/avatar', { method: 'POST', body: { photoBorder } });
 export const setAvatarHidden = (hidden: boolean) => api<{ avatar: AvatarInfo }>('/api/me/avatar', { method: 'POST', body: { hidden } });
 export const getLoginInfo = () => api<LoginInfo>('/api/me/login');
 

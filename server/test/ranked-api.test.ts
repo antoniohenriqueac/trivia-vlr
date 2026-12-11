@@ -446,6 +446,15 @@ describe('ranking das ligas', () => {
     expect((await call('GET', '/api/ranked/leaderboard?league=3')).json.rows[0].avatar).toBeNull();
     expect((await call('POST', '/api/me/avatar', { token: p.token, body: { hidden: false } })).json.avatar.url).toBe(url.replace(hash, novo));
 
+    // Borda na foto: só uma que a conta já ganhou (Ouro 1 é a posição 13; Radiante, a 28). Ela vai no fim do endereço, para todo mundo.
+    const foto = url.replace(hash, novo);
+    expect((await call('POST', '/api/me/avatar', { token: p.token, body: { photoBorder: 99 } })).status).toBe(400);
+    expect((await call('POST', '/api/me/avatar', { token: p.token, body: { photoBorder: 28 } })).status).toBe(403);
+    expect((await call('POST', '/api/me/avatar', { token: p.token, body: { photoBorder: 13 } })).json.avatar).toEqual({ url: `${foto}#borda=13`, has: true, hidden: false, custom: null, photoBorder: 13 });
+    expect((await call('GET', '/api/ranked/profile/comfoto')).json.avatar).toBe(`${foto}#borda=13`);
+    expect((await call('GET', '/api/ranked/leaderboard?league=3')).json.rows[0].avatar).toBe(`${foto}#borda=13`);
+    expect((await call('POST', '/api/me/avatar', { token: p.token, body: { photoBorder: 0 } })).json.avatar.url).toBe(foto);
+
     await vincular(p.token, '333333', undefined, 'javascript:alert(1)', true);
     expect((await call('GET', '/api/ranked/me', { token: p.token })).json.avatar).toBeNull();
   });

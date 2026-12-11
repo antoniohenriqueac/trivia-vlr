@@ -2080,6 +2080,9 @@ body.mpo-claro .mpo-pausa { color: #4a5263; }
 [data-conta-foto] .conta-foto { margin-bottom: 8px; }
 [data-conta-foto] .feedback:empty { display: none; }
 @media (max-width: 560px) { .rk-avatar.conta-h1-foto { width: 52px; height: 52px; } }
+/* Foto com borda: a moldura passa do círculo, então abre espaço em volta. */
+.conta-h1-foto.av-com-borda { margin: 20px 22px 20px 18px; }
+@media (max-width: 560px) { .conta-h1-foto.av-com-borda { margin: 16px 18px 16px 14px; } }
 .conta-elo { display: flex; align-items: center; gap: 14px; color: inherit; text-decoration: none; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
 .conta-elo:hover { border-color: var(--line-strong); }
 .conta-elo p { margin: 2px 0 0; }
@@ -2241,7 +2244,7 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .rkp-progresso { display: block; height: 3px; border-radius: 99px; background: var(--surface-3); overflow: hidden; margin-bottom: 8px; }
 .rkp-progresso span { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: left; animation: rkp-anda linear both; }
 @keyframes rkp-anda { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.rkp-voltar { margin: 16px 0 0; }
+.rkp-voltar { margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
 /* Perfil público. */
 .rk-perfil-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin: 6px 0 18px; }
 .rk-perfil-topo h1 { margin: 0; overflow-wrap: anywhere; }
@@ -2261,6 +2264,15 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .conta-foto h2 { margin: 0 0 4px; }
 .conta-foto p { margin: 0; }
 .conta-foto-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px !important; }
+/* Escolha da borda da foto: as bordas ganhas, cada uma em volta da foto. */
+.conta-bordas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; max-height: 300px; overflow-y: auto; padding: 2px; }
+.conta-bordas[hidden] { display: none; }
+.conta-borda { display: grid; justify-items: center; gap: 2px; width: 92px; padding: 8px 4px 6px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font: inherit; cursor: pointer; }
+.conta-borda:hover { border-color: var(--accent-2); color: var(--text); }
+.conta-borda-atual { border-color: var(--accent); color: var(--text); box-shadow: 0 0 0 2px rgba(255, 77, 94, 0.2); }
+.conta-borda-av { display: grid; place-items: center; width: 72px; height: 72px; }
+.conta-borda-av .rk-avatar { width: 44px; height: 44px; }
+.conta-borda small { font-size: 0.7rem; font-weight: 600; text-align: center; line-height: 1.2; }
 @media (max-width: 560px) {
   .rk-rating { grid-template-columns: minmax(0, 1fr); }
   .rk-retrato { width: 108px; height: 108px; }
@@ -3024,6 +3036,10 @@ body.overlay .fogo-pop { display: none !important; }
 .rk-nick .av-com-borda { margin-right: 6px; }
 /* Retrato grande do competitivo: a borda precisa de espaço em volta para não cobrir o apelido. */
 .rk-retrato:has(.av-com-borda) { margin: 44px auto 52px; }
+/* No perfil o retrato fica ao lado do apelido (sem centralizar), e o brilho da liga é do emblema, não da faixa toda. */
+.rk-perfil-topo .rk-retrato:has(.av-com-borda) { margin: 44px 44px 52px 40px; }
+.rk-perfil-topo.liga-radiante { box-shadow: none; }
+@media (max-width: 560px) { .rk-perfil-topo .rk-retrato:has(.av-com-borda) { margin: 36px auto 44px; } }
 .papo-msg .av-com-borda { margin: 0 6px 0 4px; }
 
 /* ---- Foguinho: o prêmio da sequência (a próxima borda de fogo) ---- */

@@ -1,4 +1,5 @@
 import { lerAvatar, lerPessoa, lerSkin, pessoaDoNick } from '../game/avatar';
+import { SKINS, idSkin } from '../game/skins';
 import { avisarSkins } from './skin-nova';
 import { formatPoints } from '../game/scoring';
 import {
@@ -21,6 +22,7 @@ import {
   getLoginInfo,
   setAvatarCustom,
   setAvatarHidden,
+  setPhotoBorder,
   getMinhasSkins,
   getProviders,
   loginWithPassword,
@@ -624,7 +626,10 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
           }</p>
           <p class="conta-foto-acoes">${vinculados
             .map((p) => `<button class="btn small" type="button" data-oauth="${p}" data-foto="1">${vinculados.length > 1 || !foto.has ? 'Usar a foto' : 'Atualizar'} do ${PROVIDER_NAME[p]}</button>`)
-            .join('')}${foto.has && !meu ? `<button class="btn small" type="button" data-foto-esconder="${foto.hidden ? '0' : '1'}">${foto.hidden ? 'Mostrar a foto' : 'Esconder a foto'}</button>` : ''}</p>
+            .join('')}${foto.has && !meu ? `<button class="btn small" type="button" data-foto-esconder="${foto.hidden ? '0' : '1'}">${foto.hidden ? 'Mostrar a foto' : 'Esconder a foto'}</button>` : ''}${
+            foto.url && /^https:/.test(foto.url) && !meu ? `<button class="btn small" type="button" data-foto-borda-abrir aria-expanded="false">🖼️ Borda da foto</button>` : ''
+          }</p>
+          <div class="conta-bordas" data-foto-bordas hidden></div>
         </div>
       </div>${criarHtml}<p class="feedback" role="status" data-oauth-msg></p>`;
     guardarFoto(foto.url);
@@ -701,6 +706,41 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
       }
     });
     fotoEl.querySelector<HTMLButtonElement>('[data-av-tirar]')?.addEventListener('click', (e) => void gravarAvatar(e.currentTarget as HTMLButtonElement, null));
+    // Borda na foto: as bordas que a conta já ganhou, cada uma já em volta da foto.
+    fotoEl.querySelector<HTMLButtonElement>('[data-foto-borda-abrir]')?.addEventListener('click', async (e) => {
+      const b = e.currentTarget as HTMLButtonElement;
+      const caixa = fotoEl.querySelector<HTMLElement>('[data-foto-bordas]');
+      if (!caixa) return;
+      if (!caixa.hidden) {
+        caixa.hidden = true;
+        b.setAttribute('aria-expanded', 'false');
+        return;
+      }
+      b.disabled = true;
+      const sk = await getMinhasSkins();
+      b.disabled = false;
+      if (!alive) return;
+      const base = (foto.url ?? '').split('#')[0];
+      const tenho = new Set(sk.ok ? sk.data.owned : []);
+      const atual = foto.photoBorder ?? 0;
+      const item = (i: number, nome: string) =>
+        `<button type="button" class="conta-borda${i === atual ? ' conta-borda-atual' : ''}" data-foto-borda="${i}" aria-pressed="${i === atual}"><span class="conta-borda-av">${avatarHtml(i ? `${base}#borda=${i}` : base, info.nickname)}</span><small>${esc(nome)}</small></button>`;
+      const minhas = SKINS.borda.map((x, i) => ({ x, i })).filter(({ i }) => i > 0 && tenho.has(idSkin('borda', i)));
+      caixa.innerHTML = `${item(0, 'Sem borda')}${minhas.map(({ x, i }) => item(i, x.nome)).join('')}${
+        minhas.length ? '' : '<p class="fine">Você ainda não ganhou nenhuma borda. Elas vêm do competitivo, da sequência de dias e de indicar amigos.</p>'
+      }`;
+      caixa.hidden = false;
+      b.setAttribute('aria-expanded', 'true');
+    });
+    fotoEl.querySelector<HTMLElement>('[data-foto-bordas]')?.addEventListener('click', async (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-foto-borda]');
+      if (!b) return;
+      b.disabled = true;
+      const r = await setPhotoBorder(Number(b.dataset.fotoBorda));
+      if (!alive) return;
+      if (r.ok) drawFormas(el, { ...info, avatar: r.data.avatar });
+      else b.disabled = false;
+    });
     fotoEl.querySelector<HTMLButtonElement>('[data-foto-esconder]')?.addEventListener('click', async (e) => {
       const b = e.currentTarget as HTMLButtonElement;
       b.disabled = true;
