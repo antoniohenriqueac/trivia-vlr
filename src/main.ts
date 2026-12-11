@@ -1404,8 +1404,6 @@ const fecharMenuConta = iniciarMenuConta(document.querySelector<HTMLAnchorElemen
   nick: () => (onlineEnabled() ? (getAccount()?.nickname ?? null) : null),
   owner: isOwner,
   acoes: {
-    // A lista de amigos fica na barra lateral: recolhida, é a pílula que abre.
-    amigos: () => document.querySelector<HTMLElement>('.ab-pilula:not([hidden])')?.click(),
     dica: abrirDica,
   },
 });
