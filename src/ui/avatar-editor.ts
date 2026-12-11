@@ -4,7 +4,15 @@
  * Fica num pedaço à parte do site, junto com o desenho (só baixa quando a conta abre o editor).
  */
 import { FUNDOS_AVATAR, PECAS_PESSOA, codigoPessoa, pessoaAleatoria, type PecaPessoa, type Pessoa } from '../game/avatar';
+import { NOME_RARIDADE, ORDEM_SKIN, SEM_SKIN, SKINS, TODAS_SKINS, idSkin, textoMeta, textoProgresso, type ItemSkin, type PecaSkin, type ProgressoSkins, type Skin } from '../game/skins';
 import { pessoaHtml } from './avatar-pessoa';
+
+/** O que a conta tem de skins (do servidor); null = não deu para saber agora. */
+export interface MinhasSkins {
+  progress: ProgressoSkins;
+  owned: string[];
+}
+const TITULO_SKIN: Record<PecaSkin, string> = { fundo: 'Fundo especial', acessorio: 'Na cabeça', moldura: 'Moldura', mascote: 'Mascote' };
 
 type Grupo = { peca: PecaPessoa; titulo: string; tipo: 'cor' | 'boneco'; nomes?: string[] };
 const CATEGORIAS: { id: string; titulo: string; grupos: Grupo[]; zoom?: boolean }[] = [
@@ -44,11 +52,50 @@ const corDe = (peca: PecaPessoa, i: number) =>
 export interface EditorAvatar {
   codigo(): string;
 }
+export interface OpcoesEditor {
+  /** As skins que o avatar salvo já usa. */
+  skin?: Skin | null;
+  /** O que a conta tem; sem isso a aba de skins avisa que não carregou. */
+  skins?: MinhasSkins | null;
+  /** Aba em que o editor abre. */
+  aba?: string;
+}
+
+/** A aba de skins: cada peça com a raridade; as que faltam ganhar aparecem com cadeado e a meta. */
+export function skinsHtml(p: Pessoa, skin: Skin, minhas: MinhasSkins | null | undefined, info: string | null): string {
+  if (!minhas) return '<p class="muted">Não deu para carregar as suas skins agora. Feche e abra o editor de novo.</p>';
+  const tenho = new Set(minhas.owned);
+  const total = TODAS_SKINS.length;
+  const meus = TODAS_SKINS.filter((x) => tenho.has(idSkin(x.peca, x.i))).length;
+  const grupos = ORDEM_SKIN.map((peca) => {
+    const ops = (SKINS[peca] as readonly ItemSkin[])
+      .map((it, i) => {
+        const id = idSkin(peca, i);
+        const livre = i === 0 || tenho.has(id);
+        const on = skin[peca] === i;
+        const dica = i === 0 ? 'Sem' : `${it.nome} (${NOME_RARIDADE[it.raridade!]})${livre ? '' : `: ${textoMeta(it.meta!)}`}`;
+        return `<button type="button" class="av-ed-op av-ed-boneco av-ed-skin${it.raridade ? ` av-ed-${it.raridade}` : ''}${on ? ' on' : ''}${livre ? '' : ' av-ed-trancada'}" data-skin="${peca}" data-i="${i}" aria-pressed="${on}" aria-label="${dica}" title="${dica}">${pessoaHtml(p, 'av-ed-mini-skin', false, { ...SEM_SKIN, [peca]: i })}${livre ? '' : '<i class="av-ed-cadeado" aria-hidden="true">🔒</i>'}${i === 0 ? '<i class="av-ed-sem" aria-hidden="true">∅</i>' : ''}</button>`;
+      })
+      .join('');
+    return `<p class="conta-avatar-rot">${TITULO_SKIN[peca]}</p><div class="av-ed-grade" role="group" aria-label="${TITULO_SKIN[peca]}">${ops}</div>`;
+  }).join('');
+  let aviso = '';
+  if (info) {
+    const [peca, i] = info.split(':') as [PecaSkin, string];
+    const it = (SKINS[peca] as readonly ItemSkin[])[Number(i)];
+    if (it?.meta) aviso = `<p class="av-ed-meta av-ed-${it.raridade}" role="status">🔒 <b>${it.nome}</b> · ${NOME_RARIDADE[it.raridade!]}<br>${textoMeta(it.meta)} <span class="muted">(${textoProgresso(it.meta, minhas.progress)})</span></p>`;
+  }
+  return `<p class="av-ed-conta">Você tem <b>${meus}</b> de ${total} skins. As outras você ganha jogando: toque numa trancada para ver como.</p>${aviso}${grupos}`;
+}
 
 /** Monta o editor em `box`, começando por `inicial` (ou uma pessoa sorteada). */
-export function montarEditorAvatar(box: HTMLElement, inicial?: Pessoa | null): EditorAvatar {
+export function montarEditorAvatar(box: HTMLElement, inicial?: Pessoa | null, o: OpcoesEditor = {}): EditorAvatar {
   let p: Pessoa = inicial ?? pessoaAleatoria();
-  let cat = CATEGORIAS[0].id;
+  let skin: Skin = { ...SEM_SKIN, ...(o.skin ?? {}) };
+  let cat = o.aba ?? CATEGORIAS[0].id;
+  /** A skin trancada que a pessoa tocou ("peca:i"), para mostrar a meta. */
+  let info: string | null = null;
+  const tenho = new Set(o.skins?.owned ?? []);
 
   const opcoes = (g: Grupo, zoom: boolean) =>
     PECAS_PESSOA[g.peca]
@@ -66,17 +113,19 @@ export function montarEditorAvatar(box: HTMLElement, inicial?: Pessoa | null): E
       .join('');
 
   const desenhar = () => {
-    const c = CATEGORIAS.find((x) => x.id === cat)!;
+    const c = CATEGORIAS.find((x) => x.id === cat);
     box.innerHTML = `<div class="av-ed">
-      <div class="av-ed-previa">${pessoaHtml(p, 'rk-avatar av-ed-grande')}
+      <div class="av-ed-previa">${pessoaHtml(p, 'rk-avatar av-ed-grande', false, skin)}
         <button type="button" class="btn small" data-av-sortear>🎲 Aleatório</button></div>
       <div class="av-ed-lado">
         <div class="av-ed-cats" role="tablist">${CATEGORIAS.map(
           (x) => `<button type="button" role="tab" class="av-ed-cat${x.id === cat ? ' on' : ''}" aria-selected="${x.id === cat}" data-cat="${x.id}">${x.titulo}</button>`,
-        ).join('')}</div>
-        ${c.grupos
-          .map((g) => `<p class="conta-avatar-rot">${g.titulo}</p><div class="av-ed-grade" role="group" aria-label="${g.titulo}">${opcoes(g, !!c.zoom)}</div>`)
-          .join('')}
+        ).join('')}<button type="button" role="tab" class="av-ed-cat av-ed-cat-skins${cat === 'skins' ? ' on' : ''}" aria-selected="${cat === 'skins'}" data-cat="skins">✨ Skins</button></div>
+        ${
+          c
+            ? c.grupos.map((g) => `<p class="conta-avatar-rot">${g.titulo}</p><div class="av-ed-grade" role="group" aria-label="${g.titulo}">${opcoes(g, !!c.zoom)}</div>`).join('')
+            : skinsHtml(p, skin, o.skins, info)
+        }
       </div>
     </div>`;
     box.querySelector('[data-av-sortear]')!.addEventListener('click', () => {
@@ -89,6 +138,19 @@ export function montarEditorAvatar(box: HTMLElement, inicial?: Pessoa | null): E
         desenhar();
       }),
     );
+    box.querySelectorAll<HTMLButtonElement>('[data-skin]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const peca = b.dataset.skin as PecaSkin;
+        const i = Number(b.dataset.i);
+        if (i > 0 && !tenho.has(idSkin(peca, i))) info = `${peca}:${i}`;
+        else {
+          info = null;
+          skin = { ...skin, [peca]: i };
+        }
+        desenhar();
+        box.querySelector<HTMLElement>(`[data-skin="${peca}"][data-i="${i}"]`)?.focus({ preventScroll: true });
+      }),
+    );
     box.querySelectorAll<HTMLButtonElement>('[data-peca]').forEach((b) =>
       b.addEventListener('click', () => {
         p = { ...p, [b.dataset.peca as PecaPessoa]: Number(b.dataset.i) };
@@ -98,14 +160,14 @@ export function montarEditorAvatar(box: HTMLElement, inicial?: Pessoa | null): E
     );
   };
   desenhar();
-  return { codigo: () => codigoPessoa(p) };
+  return { codigo: () => codigoPessoa(p, skin) };
 }
 
 /**
  * O editor num modal: devolve o código do avatar escolhido em "Usar este avatar", ou null se a pessoa
  * cancelar (botão, Esc ou clique fora da caixa).
  */
-export function abrirEditorAvatar(inicial?: Pessoa | null): Promise<string | null> {
+export function abrirEditorAvatar(inicial?: Pessoa | null, o: OpcoesEditor = {}): Promise<string | null> {
   const dlg = document.createElement('dialog');
   dlg.className = 'confirmar-modal av-modal';
   dlg.setAttribute('aria-labelledby', 'av-modal-tit');
@@ -115,7 +177,7 @@ export function abrirEditorAvatar(inicial?: Pessoa | null): Promise<string | nul
     <div class="confirmar-acoes"><button type="button" class="btn ghost" data-av-cancelar>Cancelar</button>
       <button type="button" class="btn primary" data-av-usar>Usar este avatar</button></div>`;
   document.body.append(dlg);
-  const editor = montarEditorAvatar(dlg.querySelector<HTMLElement>('[data-av-monta]')!, inicial);
+  const editor = montarEditorAvatar(dlg.querySelector<HTMLElement>('[data-av-monta]')!, inicial, o);
   return new Promise((resolve) => {
     let resposta: string | null = null;
     const fechar = (v: string | null) => {

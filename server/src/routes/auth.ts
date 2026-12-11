@@ -1,4 +1,6 @@
-import { avatarDoSite } from '../../../src/game/avatar';
+import { avatarDoSite, lerSkin } from '../../../src/game/avatar';
+import { skinsFaltando } from '../../../src/game/skins';
+import { skinsDe } from '../skins';
 import type { Context, Hono } from 'hono';
 import type { D1Database } from '@cloudflare/workers-types';
 import { burnPasswordTime, hashPassword, iterationsFrom, validateEmail, validatePassword, verifyPassword } from '../core/password';
@@ -80,6 +82,8 @@ export interface AuthDeps {
   writeLimit: (c: C, route: string, limit: number, windowSec: number) => Promise<boolean>;
   /** Avisa que o apelido de alguém mudou de conta (o app limpa o cache do ranking). */
   onAccountsChanged?: () => void;
+  /** O dono do site tem todas as skins. */
+  isOwner?: (nickname: string) => boolean;
 }
 
 const STATE_TTL_MS = 10 * 60_000;
@@ -243,11 +247,25 @@ export function authRoutes(app: Hono<{ Bindings: AuthEnv; Variables: { player: P
     // `custom`: o avatar montado no site ("av:<fundo>:<figura>" ou a pessoa "av:p:…"), ou null para voltar à foto do login vinculado.
     if ('custom' in b) {
       if (b.custom !== null && !avatarDoSite(b.custom)) return err(c, 400, 'avatar inválido');
+      // Skin só entra no avatar de quem já ganhou cada peça.
+      const skin = lerSkin(b.custom);
+      if (skin) {
+        const { owned } = await skinsDe(c.env.DB, player.id, deps.now().getTime(), deps.isOwner?.(player.nickname));
+        if (skinsFaltando(skin, new Set(owned)).length) return err(c, 403, 'você ainda não ganhou essa skin');
+      }
       await setAvatarCustom(c.env.DB, player.id, b.custom as string | null);
     } else if (typeof b.hidden === 'boolean') await setAvatarHidden(c.env.DB, player.id, b.hidden);
     else return err(c, 400, 'informe hidden (true ou false) ou custom');
     const foto = await avatarOf(c.env.DB, player.id);
     return c.json({ avatar: { url: foto.url, has: foto.has, hidden: foto.hidden, custom: foto.custom } });
+  });
+
+  /** As skins do avatar: o que a conta já ganhou e os números das metas. */
+  app.get('/api/me/skins', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'token ausente ou inválido');
+    c.header('Cache-Control', 'no-store');
+    return c.json(await skinsDe(c.env.DB, player.id, deps.now().getTime(), deps.isOwner?.(player.nickname)));
   });
 
   app.post('/api/me/password', async (c) => {

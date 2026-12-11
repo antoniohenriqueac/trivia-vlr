@@ -94,6 +94,10 @@ const ACESSORIO: Record<string, () => string> = {
      <path d="M122 92c-6-12 2-18 4-28 8 8 10 14 14 20 4-8 6-12 12-18 2 12 6 18 2 26Z" fill="#fff6c9"/></g>`,
 };
 
+/** Quanto cada acessório desce (e anda para o lado) para assentar na cabeça. */
+const DY_ACESSORIO: Record<string, number> = { aureola: 30, headset: 44, festa: 34, coroa: 34 };
+const DX_ACESSORIO: Record<string, number> = {};
+
 const MOLDURA: Record<string, () => string> = {
   ouro: () =>
     `<defs><linearGradient id="fx-ouro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset=".5" stop-color="#e0a100"/><stop offset="1" stop-color="#fff3a6"/></linearGradient></defs>
@@ -132,14 +136,15 @@ const MOLDURA: Record<string, () => string> = {
 const BICHO: Record<string, string> = { pintinho: '🐥', gato: '🐱', raposa: '🦊', fantasma: '👻', robo: '🤖', dragao: '🐉' };
 const COR_BICHO: Record<string, string> = { pintinho: '#fff3a6', gato: '#ffd9b0', raposa: '#ffb37a', fantasma: '#c9b8ff', robo: '#a8e9ff', dragao: '#9dffb0' };
 const mascote = (id: string) =>
-  `<g class="avx-flutua"><circle cx="216" cy="218" r="44" fill="#12141c" opacity=".55"/><circle cx="216" cy="218" r="40" fill="${COR_BICHO[id]}" stroke="#12141c" stroke-width="5"/>
-   <text x="216" y="238" font-size="52" text-anchor="middle" fill="#000">${BICHO[id]}</text></g>`;
+  `<g class="avx-flutua"><circle cx="208" cy="210" r="42" fill="#12141c" opacity=".55"/><circle cx="208" cy="210" r="38" fill="${COR_BICHO[id]}" stroke="#12141c" stroke-width="5"/>
+   <text x="208" y="228" font-size="48" text-anchor="middle" fill="#000">${BICHO[id]}</text></g>`;
 
 /** As camadas da skin: `fundo` vai atrás do boneco (vazio = usar o fundo normal); `frente` vai por cima. */
 export function camadasDaSkin(s: Skin): { fundo: string; frente: string } {
   const f = SKINS.fundo[s.fundo]?.id, a = SKINS.acessorio[s.acessorio]?.id, m = SKINS.moldura[s.moldura]?.id, b = SKINS.mascote[s.mascote]?.id;
   return {
     fundo: f && f !== 'sem' ? FUNDO[f]() : '',
-    frente: `${a && a !== 'sem' ? ACESSORIO[a]() : ''}${m && m !== 'sem' ? MOLDURA[m]() : ''}${b && b !== 'sem' ? mascote(b) : ''}`,
+    // Os acessórios foram desenhados para o topo do quadro: descem até encostar na cabeça do boneco.
+    frente: `${a && a !== 'sem' ? `<g transform="translate(${DX_ACESSORIO[a] ?? -3} ${DY_ACESSORIO[a] ?? 36})">${ACESSORIO[a]()}</g>` : ''}${m && m !== 'sem' ? MOLDURA[m]() : ''}${b && b !== 'sem' ? mascote(b) : ''}`,
   };
 }

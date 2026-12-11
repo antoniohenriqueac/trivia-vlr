@@ -4,6 +4,8 @@
  * lugar do endereço da foto: não há upload nem imagem de terceiros, então não precisa de moderação.
  */
 
+import { ORDEM_SKIN, SKINS, type Skin } from './skins';
+
 /** Cores de fundo (duas por avatar: um degradê). */
 export const FUNDOS_AVATAR: readonly [string, string][] = [
   ['#ff4d5e', '#b3122a'],
@@ -56,7 +58,25 @@ export type PecaPessoa = keyof typeof PECAS_PESSOA;
 export const ORDEM_PESSOA = Object.keys(PECAS_PESSOA) as PecaPessoa[];
 export type Pessoa = Record<PecaPessoa, number>;
 
-export const codigoPessoa = (p: Pessoa) => `av:a:${ORDEM_PESSOA.map((k) => p[k]).join('.')}`;
+/** O código do boneco; com skin, ganha um final "~fundo.acessorio.moldura.mascote". */
+export const codigoPessoa = (p: Pessoa, skin?: Skin | null) =>
+  `av:a:${ORDEM_PESSOA.map((k) => p[k]).join('.')}${skin && ORDEM_SKIN.some((k) => skin[k] > 0) ? `~${ORDEM_SKIN.map((k) => skin[k]).join('.')}` : ''}`;
+
+const RE_PESSOA = /^av:([ap]):(\d{1,2}(?:\.\d{1,2})*)(?:~(\d{1,2}(?:\.\d{1,2}){3}))?$/;
+
+/** As skins de um código de avatar de pessoa; null se não tem (ou o código não vale). */
+export function lerSkin(s: unknown): Skin | null {
+  const m = typeof s === 'string' && s.length <= 80 ? RE_PESSOA.exec(s) : null;
+  if (!m || m[1] !== 'a' || !m[3]) return null;
+  const n = m[3].split('.').map(Number);
+  const skin = {} as Skin;
+  for (let i = 0; i < ORDEM_SKIN.length; i++) {
+    const k = ORDEM_SKIN[i];
+    if (n[i] >= SKINS[k].length) return null;
+    skin[k] = n[i];
+  }
+  return ORDEM_SKIN.some((k) => skin[k] > 0) ? skin : null;
+}
 
 /** O sorteio que sai sempre igual para o mesmo texto (apelido ou código antigo). */
 function sorteioDe(texto: string): () => number {
@@ -77,8 +97,10 @@ function sorteioDe(texto: string): () => number {
  * para o mesmo código.
  */
 export function lerPessoa(s: unknown): Pessoa | null {
-  const m = typeof s === 'string' && s.length <= 80 ? /^av:([ap]):(\d{1,2}(?:\.\d{1,2})*)$/.exec(s) : null;
+  const m = typeof s === 'string' && s.length <= 80 ? RE_PESSOA.exec(s) : null;
   if (!m) return null;
+  // O final de skin só vale no boneco novo e com peças que existem.
+  if (m[3] && (m[1] !== 'a' || m[3].split('.').some((v, i) => Number(v) >= SKINS[ORDEM_SKIN[i]].length))) return null;
   const n = m[2].split('.').map(Number);
   if (m[1] === 'p') return n.length === 12 ? pessoaSorteada(sorteioDe(s as string)) : null;
   if (n.length !== ORDEM_PESSOA.length) return null;
