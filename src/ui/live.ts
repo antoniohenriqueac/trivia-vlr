@@ -79,7 +79,7 @@ const RULE: Record<LiveMode, string> = {
 /** A regra da sala: no Mapas com opções, o texto fala do que foi escolhido. */
 function regraDe(mode: LiveMode, sala?: OpcoesSala | null): string {
   const d = mode === 'duelo' ? opcoesDuelo(sala) : null;
-  if (d) return `${RULE.duelo} Nesta sala: ${d.tipo === 'nome' ? 'só nomes de callout' : d.tipo === 'detalhe' ? 'só detalhes com zoom de 3,5× (vale o lugar do que aparece no recorte)' : 'só fotos inteiras'}.`;
+  if (d) return `${RULE.duelo} Nesta sala: ${d.tipo === 'nome' ? 'só nomes de callout' : d.tipo === 'detalhe' ? 'só fotos com zoom de 3,5× (marque o lugar do que aparece no pedaço ampliado)' : 'só fotos inteiras'}.`;
   const opts = mode === 'mapas' ? opcoesMapas(sala) : null;
   if (!opts) return RULE[mode];
   const r = regras1x1(opts);

@@ -150,13 +150,13 @@ export function lerOpcoesDuelo(raw: unknown): OpcoesDuelo | null | 'erro' {
 }
 
 export const ESCOLHAS_DUELO: { tipo: 'misto' | OpcoesDuelo['tipo']; nome: string; desc: string }[] = [
-  { tipo: 'misto', nome: '🔀 Misturado', desc: 'fotos, detalhes e callouts, como no competitivo' },
-  { tipo: 'detalhe', nome: '🎯 Só detalhes 3,5×', desc: 'onde fica o que aparece no recorte?' },
-  { tipo: 'foto', nome: '📷 Só fotos inteiras', desc: 'de onde a foto foi tirada?' },
+  { tipo: 'misto', nome: '🔀 Misturado', desc: 'fotos inteiras, com zoom e callouts, como no competitivo' },
+  { tipo: 'detalhe', nome: '🔍 Só fotos com zoom 3,5×', desc: 'um pedaço ampliado da foto: onde fica o que aparece nele?' },
+  { tipo: 'foto', nome: '📷 Só fotos inteiras', desc: 'a foto sem zoom: de onde ela foi tirada?' },
   { tipo: 'nome', nome: '🏷️ Só callouts', desc: 'onde fica o lugar com esse nome?' },
 ];
 
-export const nomeOpcoesDuelo = (o: OpcoesDuelo | null | undefined) => (!o ? '' : o.tipo === 'nome' ? 'Só callouts' : o.tipo === 'detalhe' ? 'Só detalhes 3,5×' : 'Só fotos inteiras');
+export const nomeOpcoesDuelo = (o: OpcoesDuelo | null | undefined) => (!o ? '' : o.tipo === 'nome' ? 'Só callouts' : o.tipo === 'detalhe' ? 'Só fotos com zoom 3,5×' : 'Só fotos inteiras');
 
 /** Opções de uma sala, conforme o modo: o Mapas e o Duelo têm; os outros, não. */
 export type OpcoesSala = OpcoesMapas1x1 | OpcoesDuelo;
