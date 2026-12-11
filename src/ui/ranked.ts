@@ -241,9 +241,9 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
         )
         .join('');
       return `<div class="rk-aba-topo"><h2>Melhores do competitivo</h2><span>por rating, de ${esc(nomeLiga(top.visibleFrom))} para cima</span></div>
+        <p class="rk-ligas-link rk-ligas-topo"><a class="btn small" href="#/ranked/ligas">🏅 Ranking completo, liga por liga →</a></p>
         <div class="rk-tabela-wrap rk-rolagem"><table class="rk-tabela"><thead><tr><th>#</th><th>Jogador</th><th class="rk-num">Liga</th><th class="rk-num">Rating</th></tr></thead>
-          <tbody>${linhas}</tbody></table></div>
-        <p class="rk-ligas-link"><a class="btn" href="#/ranked/ligas">🏅 Ranking completo, liga por liga →</a></p>`;
+          <tbody>${linhas}</tbody></table></div>`;
     }
     if (board === null) return '<p class="muted">Carregando o ranking…</p>';
     const b = board;
@@ -259,14 +259,14 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       .join('');
     return `<div class="rk-aba-topo"><h2>${emblemaHtml(b.league)} Melhores do ${esc(nomeLiga(b.league))}</h2>
         <span>${b.league === m.league ? 'a sua liga, todos os grupos' : 'a liga mais alta com jogadores'}</span></div>
+      <p class="rk-ligas-link rk-ligas-topo"><a class="btn small" href="#/ranked/ligas/${slugLiga(b.league)}">🏅 Ranking completo, liga por liga →</a></p>
       ${
         b.rows.length
           ? `<div class="rk-tabela-wrap"><table class="rk-tabela"><thead><tr><th>#</th><th>Jogador</th><th class="rk-num" title="Vitórias / partidas na semana">V/P</th><th class="rk-num">Pontos</th></tr></thead>
               <tbody>${linhas}</tbody></table></div>`
           : '<p class="muted rk-vazia">Ninguém nesta liga ainda.</p>'
       }
-      <p class="fine">O ranking global por rating aparece quando houver jogadores de ${esc(nomeLiga(top?.visibleFrom ?? 3))} para cima.</p>
-      <p class="rk-ligas-link"><a class="btn" href="#/ranked/ligas/${slugLiga(b.league)}">🏅 Ranking completo, liga por liga →</a></p>`;
+      <p class="fine">O ranking global por rating aparece quando houver jogadores de ${esc(nomeLiga(top?.visibleFrom ?? 3))} para cima.</p>`;
   }
 
   function partidaHtml(p: RankedHistoryMatch): string {

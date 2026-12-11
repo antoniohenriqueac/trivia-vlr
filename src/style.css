@@ -302,10 +302,6 @@ main { flex: 1; width: 100%; max-width: var(--page); margin: 0 auto; padding: 24
 
 /* tela de início / retomada */
 .ready-title { font-size: clamp(1.9rem, 6vw, 2.8rem); letter-spacing: -0.03em; }
-.ready-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 18px 0; }
-.fact { padding: 14px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); display: flex; flex-direction: column; }
-.fact b { font: 700 1.6rem var(--display); letter-spacing: -0.02em; }
-.fact span { color: var(--muted); font-size: 0.82rem; }
 .resume-card { padding: 20px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); margin: 18px 0 16px; }
 .resume-big { font: 700 clamp(2rem, 7vw, 2.8rem)/1 var(--display); letter-spacing: -0.03em; margin: 0 0 12px; }
 .resume-big span { color: var(--faint); font-size: 0.55em; }
@@ -419,7 +415,6 @@ main { flex: 1; width: 100%; max-width: var(--page); margin: 0 auto; padding: 24
   .tiles { grid-template-columns: 1fr 1fr; }
   .tiles .tile:last-child { grid-column: 1 / -1; }
   .hero-actions .btn { flex: 1 1 100%; }
-  .ready-facts .fact b { font-size: 1.3rem; }
   .guess .btn { padding: 10px 14px; }
   .giveup-actions .btn { flex: 1 1 100%; }
   .cat-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -2093,6 +2088,7 @@ body.mpo-claro .mpo-pausa { color: #4a5263; }
 .rk-convite { padding: 18px 16px; text-align: center; border: 1px dashed var(--line-strong); border-radius: 12px; color: var(--muted); }
 .rk-convite b { color: var(--text); }
 .rk-ligas-link { margin: 14px 0 0; }
+.rk-ligas-topo { margin: 0 0 10px; text-align: left; }
 .rk-vazia { padding: 18px 0; }
 
 /* Ranked ≠ Ranking: item próprio no topo e o quadro que explica a diferença */

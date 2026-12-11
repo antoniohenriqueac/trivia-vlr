@@ -16,7 +16,7 @@ import {
   type PromptResult,
   type Store,
 } from '../game/storage';
-import { answersTable, esc, loadingHtml, reportLink, showFailure, tierBadge, zonesLegend } from './html';
+import { answersTable, esc, loadingHtml, reportLink, showFailure, tierBadge } from './html';
 import { queueResult } from '../online/api';
 import { triviaPayload } from '../online/payload';
 import {
@@ -215,20 +215,11 @@ export function mountGame(root: HTMLElement, store: Store, opts: GameOptions): (
     opts.onFinish(rec);
   }
 
+  /** Retomada de uma partida salva entre dois rounds: o cronômetro só volta quando o jogador continuar. */
   function renderReady() {
     screen++;
-    const first = ip.results.length === 0;
     const cur = promptAt(ip.results.length);
-    const body = first
-      ? `<div class="ready-facts">
-          <div class="fact"><b>${total}</b><span>rounds</span></div>
-          <div class="fact"><b>${SECONDS_PER_PROMPT}s</b><span>por round</span></div>
-          <div class="fact"><b>${formatPoints(total * 1000)}</b><span>pontos máx.</span></div>
-        </div>
-        <p class="lead">Digite qualquer resposta válida — quanto <b>mais rara</b>, mais pontos. Errou? Tente de novo
-          até o tempo acabar.</p>
-        ${zonesLegend(true)}`
-      : `<div class="resume-card">
+    const body = `<div class="resume-card">
           <p class="resume-big">Round <b>${ip.results.length + 1}</b> <span>de ${total}</span></p>
           <p class="resume-meta">${cur ? `<span class="chip-cat">${esc(cur.categoryEmoji)} ${esc(cur.categoryName)}</span>` : ''}
             <span class="resume-score">${formatPoints(scoreSoFar())} pts até agora</span></p>
@@ -239,7 +230,7 @@ export function mountGame(root: HTMLElement, store: Store, opts: GameOptions): (
       <p class="pill"><span class="pill-dot" aria-hidden="true"></span>${esc(opts.subtitle ?? '')}</p>
       <h1 class="ready-title">${esc(opts.title)}</h1>
       ${body}
-      <button class="btn primary big" data-act="start" autofocus>${first ? 'Começar partida' : 'Continuar'} <span aria-hidden="true">→</span></button>
+      <button class="btn primary big" data-act="start" autofocus>Continuar <span aria-hidden="true">→</span></button>
       <p class="fine">Os jogos precisam de internet: cada pergunta vem do servidor na hora, sem o gabarito.</p>
     </section>`;
     const btn = root.querySelector<HTMLButtonElement>('[data-act="start"]')!;
@@ -456,7 +447,8 @@ export function mountGame(root: HTMLElement, store: Store, opts: GameOptions): (
       if (ip.deadline !== null) {
         if (Date.now() >= ip.deadline) finishPrompt(null, 'tempo');
         else renderAnswering();
-      } else renderReady();
+      } else if (ip.results.length === 0) startPrompt(); // partida nova: direto para o primeiro round
+      else renderReady();
     });
   };
   boot();
