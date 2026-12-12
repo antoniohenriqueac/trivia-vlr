@@ -1709,6 +1709,35 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .du-oculto-aviso { margin: 0 0 12px; padding: 10px 14px; border: 1px solid rgba(255, 200, 87, 0.45); border-radius: 12px; background: rgba(255, 200, 87, 0.08); color: var(--text); font-size: 0.92rem; }
 .du-oculto-aviso b { color: var(--warn); }
 .du-golpe-txt { margin-top: 8px !important; font-weight: 600; }
+/* Resultado da rodada logo abaixo do placar (a cor é a do painel de quem venceu). */
+.sb-res { margin: 0 0 12px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); text-align: center; font-size: 0.95rem; color: var(--muted); }
+.sb-res b { color: var(--text); }
+.sb-res-me { border-color: color-mix(in srgb, #1fbf9c 55%, transparent); background: color-mix(in srgb, #1fbf9c 13%, transparent); }
+.sb-res-opp { border-color: color-mix(in srgb, #e8465f 55%, transparent); background: color-mix(in srgb, #e8465f 13%, transparent); }
+.sb-res-dano { font: 800 1.05rem var(--display); color: var(--text); font-variant-numeric: tabular-nums; }
+/* Caixa da revelação do 1x1: uma linha por jogador com a barra de pontos, e a conta do dano em passos. */
+.du-rvs { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.du-rv { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: 4px 12px; }
+.du-rv-nome { min-width: 0; display: flex; align-items: center; gap: 6px; font-weight: 700; }
+.du-rv-nome > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.du-rv-tag { flex: none; padding: 1px 6px; border-radius: 6px; background: var(--surface-3); color: var(--text); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+.du-rv-dist { color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
+.du-rv-pts { min-width: 4.6em; text-align: right; font: 700 1.05rem var(--display); font-variant-numeric: tabular-nums; }
+.du-rv-pts small { font-size: 0.72em; color: var(--muted); font-weight: 600; }
+.du-rv-barra { grid-column: 1 / -1; height: 6px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.du-rv-barra span { display: block; height: 100%; border-radius: 99px; }
+.du-rv-me .du-rv-barra span { background: #1fbf9c; }
+.du-rv-opp .du-rv-barra span { background: #e8465f; }
+.du-rv-perdeu { opacity: 0.62; }
+.du-conta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 12px !important; padding-top: 10px; border-top: 1px solid var(--line); font-size: 0.92rem; color: var(--muted); }
+.du-conta b { color: var(--text); }
+.du-conta-passo { padding: 2px 8px; border-radius: 7px; background: var(--surface-3); font-variant-numeric: tabular-nums; cursor: default; }
+.du-conta-passo.sb-mult { font-size: 0.92rem; }
+.du-conta-passo.sb-mult-on { background: var(--warn); }
+.du-conta-fim b { font: 800 1.05rem var(--display); }
+.du-conta-ruim .du-conta-fim, .du-conta-ruim .du-conta-fim b { color: var(--accent-2); }
+/* No celular a distância desce para baixo da barra: o nome e os pontos ficam com a linha inteira. */
+@media (max-width: 560px) { .sb-res { font-size: 0.86rem; padding: 7px 10px; } .du-rv { grid-template-columns: minmax(0, 1fr) auto; } .du-rv-dist { grid-column: 1 / -1; order: 1; font-size: 0.82rem; } }
 .du-golpe-txt.bad { color: var(--accent-2); }
 .du-fim { margin: 12px 0 10px !important; padding: 10px 12px; border-radius: 12px; font-size: 1.05rem; border: 1px solid transparent; }
 .du-fim-vitoria { background: color-mix(in srgb, #ffc94d 16%, transparent); border-color: color-mix(in srgb, #ffc94d 55%, transparent); }

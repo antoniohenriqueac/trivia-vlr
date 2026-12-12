@@ -81,9 +81,14 @@ export const baseDuelo = (vencedor: PalpiteDoDuelo, perdedor: PalpiteDoDuelo) =>
  * dos pontos, "225 px mais perto ×2" quando veio da distância.
  */
 export function contaDuelo(dano: number, mult: number, diferencaDePontos: number): string {
+  const { base, porPontos } = baseDaConta(dano, mult, diferencaDePontos);
+  return `${base.toLocaleString('pt-BR')} ${porPontos ? 'de diferença' : 'px mais perto'} ${fmtMult(mult)}`;
+}
+
+/** De onde o dano gravado saiu: a base (antes do multiplicador) e se ela foi a diferença de pontos ou a de distância. */
+export function baseDaConta(dano: number, mult: number, diferencaDePontos: number): { base: number; porPontos: boolean } {
   const porPontos = Math.abs(Math.abs(diferencaDePontos) * mult - dano) < 1;
-  const n = (porPontos ? Math.abs(diferencaDePontos) : Math.round(dano / (mult || 1))).toLocaleString('pt-BR');
-  return `${n} ${porPontos ? 'de diferença' : 'px mais perto'} ${fmtMult(mult)}`;
+  return { base: porPontos ? Math.abs(diferencaDePontos) : Math.round(dano / (mult || 1)), porPontos };
 }
 
 /** "×1,5" */

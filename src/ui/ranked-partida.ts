@@ -1,4 +1,4 @@
-import { contaDuelo, fmtMult } from '../game/duelo';
+import { fmtMult } from '../game/duelo';
 import { nomeExibido } from '../game/mapas';
 import { formatPoints } from '../game/scoring';
 import { getAccount, onlineEnabled } from '../online/api';
@@ -21,7 +21,7 @@ import {
   type RankedOutcome,
 } from '../online/ranked';
 import { denunciaHtml, wireDenuncias } from './admin-denuncias';
-import { meioPlacarHtml, painelPlacarHtml } from './duelo';
+import { meioPlacarHtml, painelPlacarHtml, resultadoRodadaHtml, revelaDueloHtml, type RodadaFechada } from './duelo';
 import { esc } from './html';
 import { mapaDe, pistaHtml, urlAsset } from './mapas';
 import { minimapaHtml, montarMinimapa, type Marca, type Minimapa } from './minimapa';
@@ -107,7 +107,6 @@ export function mountRankedPartida(main: HTMLElement, matchId: string, replay = 
     // Partida de outra pessoa (revisão de denúncia ou perfil): o lado "me" leva o nome dela, não "Você".
     const outro = revisao ? revisao.report.reporter : de ? (p.player ?? de) : null;
     const eu = outro ?? getAccount()?.nickname ?? 'Você';
-    const euTxt = outro ? esc(eu) : 'Você';
     const painel = revisao ? `<div data-rkp-revisao>${denunciaHtml(revisao.report, revisao.dias)}</div>` : '';
     const rodape = outro ? '' : `<div data-rkp-denuncia>${denunciarHtml({ ...den, oponente: p.opponent })}</div>`;
     const cabeca = `<div class="rkp-topo">
@@ -122,13 +121,14 @@ export function mountRankedPartida(main: HTMLElement, matchId: string, replay = 
     const r = p.rounds[i];
     const mapa = mapaDe(r.mapa);
     const ultima = i === p.rounds.length - 1;
-    const golpe =
-      r.target === null
-        ? 'Empate na rodada: ninguém perdeu vida.'
-        : r.target === 'opp'
-          ? `${euTxt} tirou <b>${formatPoints(r.damage)}</b> de vida de ${esc(p.opponent)}`
-          : `${esc(p.opponent)} tirou <b>${formatPoints(r.damage)}</b> ${outro ? `da vida de ${esc(eu)}` : 'da sua vida'}`;
-    const conta = r.target === null ? '' : ` <small>(${contaDuelo(r.damage, r.mult, r.pontos - r.opp.pontos)})</small>`;
+    const fechada: RodadaFechada = {
+      me: { nome: esc(eu), dist: `${distTexto(r)}${tempoTexto(r.timeMs)}`, pontos: r.pontos },
+      opp: { nome: esc(p.opponent), dist: `${distTexto(r.opp)}${tempoTexto(r.opp.timeMs)}`, pontos: r.opp.pontos },
+      alvo: r.target,
+      dano: r.damage,
+      mult: r.mult,
+      voce: !outro,
+    };
     const selo = r.kind === 'nome' ? 'só o nome' : r.hidden ? 'mapa oculto' : r.zoom > 1 ? 'detalhe com zoom' : '';
     const pontos = p.rounds
       .map(
@@ -148,6 +148,7 @@ export function mountRankedPartida(main: HTMLElement, matchId: string, replay = 
           <span class="sb-mult${r.mult > 1 ? ' sb-mult-on' : ''}" title="Multiplicador do dano nesta rodada">${fmtMult(r.mult)}</span>
           <span class="sb-pe sb-pe-opp"><span class="du-vida-st${r.target === 'me' ? ' du-st-ok' : ''}">${formatPoints(r.opp.pontos)} pts<span class="sb-so-pc"> na rodada</span></span></span>
         </p>
+        ${resultadoRodadaHtml(fechada)}
         <div class="rkp-controles">
           <button type="button" class="btn small" data-rkp="antes"${i === 0 ? ' disabled' : ''} aria-label="Rodada anterior">←</button>
           <ol class="rkp-dots" aria-label="Rodadas">${pontos}</ol>
@@ -159,12 +160,7 @@ export function mountRankedPartida(main: HTMLElement, matchId: string, replay = 
           <div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}</div>
           <div class="mp-lado"><p class="mp-mapa">Rodada <b>${i + 1}</b> de ${p.rounds.length} · Mapa: <b>${esc(mapa.nome)}</b>${selo ? ` <small class="rk-selo">${selo}</small>` : ''}</p>
             ${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
-            <div class="mp-acoes"><div class="mp-revela du-revela">
-              <p class="mp-revela-nome">${esc(nomeExibido(r))} <span class="muted">· ${esc(mapa.nome)}</span></p>
-              <p class="mp-revela-num"><span>${euTxt}: <b>${distTexto(r)}</b>${tempoTexto(r.timeMs)}</span><span class="mp-revela-pts">${formatPoints(r.pontos)} pts</span></p>
-              <p class="mp-revela-num"><span>${esc(p.opponent)}: <b>${distTexto(r.opp)}</b>${tempoTexto(r.opp.timeMs)}</span><span class="mp-revela-pts">${formatPoints(r.opp.pontos)} pts</span></p>
-              <p class="du-golpe-txt${r.target === 'me' ? ' bad' : ''}">${golpe}${conta}</p>
-            </div></div>
+            <div class="mp-acoes">${revelaDueloHtml(esc(nomeExibido(r)), esc(mapa.nome), fechada)}</div>
           </div>
         </div>
       </div>${rodape}`);
