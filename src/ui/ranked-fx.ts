@@ -178,7 +178,7 @@ export function mostrarVirada(m: RankedMe): boolean {
       <p class="rkv-selo">${selo}</p>
       <div class="rkv-brasao">${
         l.result === 'ficou' ? '' : `<span class="rkv-antes">${emblemaHtml(l.league, '', l.division)}</span>`
-      }${emblemaHtml(l.newLeague, 'rkv-emblema', l.newDivision)}</div>
+      }${emblemaHtml(l.newLeague, 'rkv-emblema', l.newDivision, true)}</div>
       <h2 id="rkv-titulo">${titulo}</h2>
       <p class="rkv-frase">${frase}</p>
       <p class="rkv-resumo">${resumo}</p>
@@ -235,7 +235,7 @@ export function mostrarColocacao(m: RankedMe): boolean {
   dlg.setAttribute('aria-labelledby', 'rkc-titulo');
   dlg.innerHTML = `<div class="rkc-caixa">
       <p class="rkc-selo">Colocação concluída</p>
-      <div class="rkc-brasao"><i class="rkc-raios" aria-hidden="true"></i>${emblemaHtml(m.league, 'rkc-emblema', m.division)}</div>
+      <div class="rkc-brasao"><i class="rkc-raios" aria-hidden="true"></i>${emblemaHtml(m.league, 'rkc-emblema', m.division, true)}</div>
       <h2 id="rkc-titulo"><span>Parabéns! Você pegou</span><b>${esc(nomeLiga(m.league, m.division))}</b></h2>
       ${partes.length ? `<p class="rkc-frase">${partes.join(' · ')} nas partidas de colocação</p>` : ''}
       <p class="rkc-sub">A partir de agora você disputa um grupo por semana: os primeiros sobem de divisão.</p>
