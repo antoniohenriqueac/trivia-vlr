@@ -286,8 +286,8 @@ export function mountJogador(root: HTMLElement, store: Store, opts: JogadorOptio
     return `
       <div class="reveal jd-end ${venceu ? 'jd-win' : 'miss'}" role="status" tabindex="-1" data-end>
         <p class="reveal-label">${venceu ? (n === 1 ? 'De primeira!' : `Acertou em ${n} palpites!`) : 'Não foi dessa vez — era'}</p>
-        <p class="reveal-answer"><span aria-hidden="true">${bandeira(secreto.pais)}</span> ${esc(secreto.nome)}</p>
-        <p class="reveal-why">${esc(resumoJogador(secreto))}</p>
+        <p class="reveal-answer jd-resposta"><span aria-hidden="true">${bandeira(secreto.pais)}</span> ${esc(secreto.nome)}</p>
+        <p class="reveal-why jd-resposta-sobre">${esc(resumoJogador(secreto))}</p>
         ${mode === 'diaria' ? fimDoDiaHtml({ feito: 'Jogador de hoje concluído', proximo: 'Próximo jogador' }) : ''}
         ${stats}
         <div class="share">
