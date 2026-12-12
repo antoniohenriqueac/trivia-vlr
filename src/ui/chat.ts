@@ -1,8 +1,8 @@
 import { ACCOUNT_EVENT, getAccount, onlineEnabled } from '../online/api';
-import { CHAT_MAX, conectarChat, denunciarMsg, silenciar, type ChatEvento, type ChatMsg } from '../online/chat';
+import { CHAT_MAX, conectarChat, denunciarMsg, type ChatEvento, type ChatMsg } from '../online/chat';
 import type { RoomSocket } from '../online/live';
 import { avatarHtml, emblemaHtml, hrefPerfil } from '../online/ranked';
-import { hrefAdminUser } from '../online/admin';
+import { adminAct, hrefAdminUser } from '../online/admin';
 import { esc } from './html';
 
 /**
@@ -89,11 +89,11 @@ export function menuHtml(m: ChatMsg, v: Pick<VisaoChat, 'meuNick' | 'dono'>): st
     ${
       v.dono && !minha
         ? [
-            [1, 'Silenciar por 1 dia'],
-            [7, 'Silenciar por 7 dias'],
-            [0, 'Silenciar para sempre'],
+            [1, 'Banir do site por 1 dia'],
+            [7, 'Banir do site por 7 dias'],
+            [0, 'Banir do site para sempre'],
           ]
-            .map(([d, r]) => item(`data-papo-mudo="${d}" data-papo-quem="${nick}"`, '🔇', String(r)))
+            .map(([d, r]) => item(`data-papo-banir="${d}" data-papo-quem="${nick}"`, '⛔', String(r), ' papo-op-perigo'))
             .join('')
         : ''
     }`;
@@ -276,7 +276,7 @@ export function iniciarChat() {
       },
       onStatus: (st, detail) => {
         if (minha !== vez) return;
-        // Silenciado: a conexão cai e volta já sabendo que não pode escrever.
+        // Banido: a conexão cai e volta já sabendo que não pode escrever.
         if (st === 'encerrada') return detail === 'silenciado' ? void ligar() : ((est = { ...est, status: 'fora' }), desenharRodape(), avisar(detail ?? ''));
         if (st === 'reconectando') statusEl.textContent = 'reconectando…';
         else if (st === 'online') statusEl.textContent = '';
@@ -377,11 +377,11 @@ export function iniciarChat() {
       sock?.send({ t: 'apaga', mid: Number(b.dataset.papoApagar) });
       return abrirMenu(null);
     }
-    if (b.dataset.papoMudo && b.dataset.papoQuem) {
-      const dias = Number(b.dataset.papoMudo);
+    if (b.dataset.papoBanir && b.dataset.papoQuem) {
+      const dias = Number(b.dataset.papoBanir);
       abrirMenu(null);
-      const r = await silenciar(b.dataset.papoQuem, dias);
-      return avisar(r.ok ? `${b.dataset.papoQuem} foi silenciado${dias ? ` por ${dias} dia${dias === 1 ? '' : 's'}` : ' para sempre'}.` : r.error);
+      const r = await adminAct(b.dataset.papoQuem, 'ban', { days: dias });
+      return avisar(r.ok ? `${b.dataset.papoQuem} foi banido do site${dias ? ` por ${dias} dia${dias === 1 ? '' : 's'}` : ' para sempre'}.` : r.error);
     }
   });
   // O mini modal fecha com Esc, com a rolagem da lista e com um clique fora do chat.

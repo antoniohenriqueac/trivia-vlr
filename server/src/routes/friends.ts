@@ -234,7 +234,7 @@ export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { pla
     return c.json({ ok: true });
   });
 
-  /** Ingresso da conversa com um amigo: só entre amigos aceitos. Quem foi silenciado no chat do site só lê. */
+  /** Ingresso da conversa com um amigo: só entre amigos aceitos. */
   app.post('/api/friends/chat/ticket', async (c) => {
     const player = c.get('player');
     if (!player) return err(c, 401, 'token ausente ou inválido');
@@ -243,13 +243,11 @@ export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { pla
     const outro = await alvo(c);
     if (!outro || outro.id === player.id) return err(c, 404, 'não achamos nenhum jogador com esse apelido');
     if ((await amizade(c.env.DB, player.id, outro.id))?.status !== 'accepted') return err(c, 403, 'vocês não são amigos');
-    const mudo = await c.env.DB.prepare('SELECT until FROM chat_mutes WHERE player_id = ?').bind(player.id).first<{ until: number }>();
-    const calado = !!mudo && mudo.until > deps.now().getTime();
     const sala = conversa(c, player.id, outro.id);
     const r = await sala.fetch('https://dm/ticket', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ att: { pid: player.id, outro: outro.id, pode: !calado, ...(calado ? { motivo: 'Você foi silenciado no chat.' } : {}) } }),
+      body: JSON.stringify({ att: { pid: player.id, outro: outro.id, pode: true } }),
     });
     const j = (await r.json().catch(() => null)) as { ticket?: unknown } | null;
     if (r.status !== 200 || typeof j?.ticket !== 'string') return err(c, 503, 'o chat de amigos está indisponível agora');

@@ -63,7 +63,7 @@ describe('painel de usuários', () => {
     naLiga(a.playerId, 2);
     const r = await call('GET', '/api/admin/users?q=an', { token: d.token });
     expect(r.json.found.map((u: any) => u.nickname)).toEqual(['Ana Clara', 'Anderson']);
-    expect(r.json.found[0]).toMatchObject({ league: 2, bannedUntil: null, mutedUntil: null, suspendedUntil: null });
+    expect(r.json.found[0]).toMatchObject({ league: 2, bannedUntil: null, suspendedUntil: null });
     const f = await call('GET', `/api/admin/users/${encodeURIComponent('ana clara')}`, { token: d.token });
     expect(f.json.user).toMatchObject({ nickname: 'Ana Clara', owner: false, hasEmail: false, ranked: { league: 2, rating: 1200, games: 20, wins: 9 }, daily: { results: 0, days: 0 }, bannedUntil: null });
     expect((await call('GET', '/api/admin/users/Ninguem', { token: d.token })).status).toBe(404);
@@ -112,19 +112,17 @@ describe('painel de usuários', () => {
     expect(w.json.bannedUntil).toBeNull();
   });
 
-  it('silenciar e suspender direto, e desfazer; nada disso vale contra o dono', async () => {
+  it('suspender direto, e desfazer; não vale contra o dono; silenciar não existe mais (só o banimento)', async () => {
     const d = await novo('OpalaTV');
     const a = await novo('Ana Clara');
-    const m = await agir(d.token, { nickname: 'Ana Clara', action: 'mute', days: 0 });
-    expect(m.json.user.mutedUntil).toBe(BAN_SEMPRE);
-    expect(sala[0]).toEqual({ path: '/mudo', body: { pid: a.playerId } });
-    expect((await agir(d.token, { nickname: 'Ana Clara', action: 'unmute' })).json.user.mutedUntil).toBeNull();
+    for (const action of ['mute', 'unmute']) expect((await agir(d.token, { nickname: 'Ana Clara', action, days: 0 })).status).toBe(400);
+    expect((await call('POST', '/api/chat/mute', { token: d.token, body: { nickname: 'Ana Clara', days: 1 } })).status).toBe(404);
     const s = await agir(d.token, { nickname: 'Ana Clara', action: 'suspend', days: 3 });
     expect(s.json.user.suspendedUntil).toBe(clock + 3 * DIA);
     expect(fila).toEqual([{ playerId: a.playerId }]);
     expect((await agir(d.token, { nickname: 'Ana Clara', action: 'suspend', days: 0 })).status).toBe(400);
     expect((await agir(d.token, { nickname: 'Ana Clara', action: 'unsuspend' })).json.user.suspendedUntil).toBeNull();
-    for (const action of ['ban', 'mute', 'suspend']) expect((await agir(d.token, { nickname: 'OpalaTV', action, days: 1 })).status).toBe(400);
+    for (const action of ['ban', 'suspend']) expect((await agir(d.token, { nickname: 'OpalaTV', action, days: 1 })).status).toBe(400);
     expect((await agir(d.token, { nickname: 'Ana Clara', action: 'apagar' })).status).toBe(400);
     expect((await agir(d.token, { nickname: 'Ninguem', action: 'unban' })).status).toBe(404);
   });
@@ -137,14 +135,14 @@ describe('painel de usuários', () => {
     clock += 60_000;
     await agir(d.token, { nickname: 'Ana Clara', action: 'unban' });
     await agir(d.token, { nickname: 'Ana Clara', action: 'rename', newNickname: 'Ana Nova' });
-    await call('POST', '/api/chat/mute', { token: d.token, body: { nickname: 'Bia Souza', days: 0 } });
+    await agir(d.token, { nickname: 'Bia Souza', action: 'ban', days: 0 });
     // Ação recusada não entra no registro.
     await agir(d.token, { nickname: 'OpalaTV', action: 'ban', days: 1 });
     await agir(a.token, { nickname: 'Bia Souza', action: 'ban', days: 1 });
 
     const geral = (await call('GET', '/api/admin/users', { token: d.token })).json.log;
     expect(geral.map((l: any) => [l.action, l.target, l.detail])).toEqual([
-      ['mute', 'Bia Souza', 'para sempre'],
+      ['ban', 'Bia Souza', 'para sempre'],
       ['rename', 'Ana Nova', 'de “Ana Clara” para “Ana Nova”'],
       ['unban', 'Ana Nova', null],
       ['ban', 'Ana Nova', '7 dias'],

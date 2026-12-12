@@ -1,7 +1,7 @@
 import { api } from './api';
 
 /**
- * Painel de usuários do dono do site: procurar contas, ver a ficha e agir (banir, silenciar,
+ * Painel de usuários do dono do site: procurar contas, ver a ficha e agir (banir,
  * suspender do competitivo, trocar o apelido, tirar a foto, zerar pontos). Tudo conferido no servidor.
  */
 
@@ -16,7 +16,6 @@ export interface AdminUserRow {
   division: number | null;
   /** Prazos em vigor (null = sem punição). */
   bannedUntil: number | null;
-  mutedUntil: number | null;
   suspendedUntil: number | null;
 }
 
@@ -33,7 +32,6 @@ export interface AdminUser {
   daily: { results: number; days: number; lastAt: number | null };
   reports: { chat: number; ranked: number };
   bannedUntil: number | null;
-  mutedUntil: number | null;
   suspendedUntil: number | null;
   /** Foto que o próprio jogador enviou (null = não enviou) e se novos envios estão bloqueados. */
   upload?: string | null;
@@ -54,11 +52,11 @@ export interface AdminLogRow {
 /** `log` falta em servidor antigo. */
 export type AdminUsersList = { found: AdminUserRow[] } | { punished: AdminUserRow[]; recent: AdminUserRow[]; log?: AdminLogRow[] };
 
-export type AcaoAdmin = 'ban' | 'unban' | 'mute' | 'unmute' | 'suspend' | 'unsuspend' | 'rename' | 'clear-avatar' | 'remove-upload' | 'block-upload' | 'unblock-upload' | 'reset-daily' | 'reset-ranked';
+export type AcaoAdmin = 'ban' | 'unban' | 'suspend' | 'unsuspend' | 'rename' | 'clear-avatar' | 'remove-upload' | 'block-upload' | 'unblock-upload' | 'reset-daily' | 'reset-ranked';
 
 export const getAdminUsers = (q = '') => api<AdminUsersList>(`/api/admin/users${q ? `?q=${encodeURIComponent(q)}` : ''}`);
 export const getAdminUser = (nick: string) => api<{ user: AdminUser; log?: AdminLogRow[] }>(`/api/admin/users/${encodeURIComponent(nick)}`);
-/** `days` 0 = para sempre (banir e silenciar); suspender pede de 1 a 365. */
+/** `days` 0 = para sempre (banir); suspender pede de 1 a 365. */
 export const adminAct = (nickname: string, action: AcaoAdmin, extra: { days?: number; newNickname?: string } = {}) =>
   api<{ ok: true; user: AdminUser; log?: AdminLogRow[] }>('/api/admin/users', { method: 'POST', body: { nickname, action, ...extra } });
 

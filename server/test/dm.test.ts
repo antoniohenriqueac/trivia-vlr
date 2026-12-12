@@ -226,12 +226,12 @@ describe('rotas do chat de amigos', () => {
     expect((await call('GET', '/api/friends', { token: b.token })).json.friends[0].unread).toBeUndefined();
   });
 
-  it('quem foi silenciado no chat do site só lê a conversa', async () => {
+  it('silêncio antigo do chat não vale mais: os dois escrevem na conversa', async () => {
     const a = await novo('Ana Clara');
     const b = await novo('Beto Vlr');
     await amigos(a, b);
     db.raw.prepare('INSERT INTO chat_mutes (player_id, until, created_at) VALUES (?, ?, 1)').run(a.playerId, clock + 1000);
-    expect((await entra(a, 'Beto Vlr')).att).toMatchObject({ pode: false });
+    expect((await entra(a, 'Beto Vlr')).att).toMatchObject({ pode: true });
     expect((await entra(b, 'Ana Clara')).att).toMatchObject({ pode: true });
   });
 

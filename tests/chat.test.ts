@@ -29,16 +29,17 @@ describe('chat geral', () => {
     expect(minha).not.toContain('data-papo-responder');
   });
 
-  it('o dono apaga e silencia pelo menu', () => {
+  it('o dono apaga e bane pelo menu', () => {
     const v = { meuNick: 'OpalaTV', dono: true };
     const h = menuHtml(m(1, 'Beto', 'oi'), v);
     expect(h).toContain('data-papo-apagar="1"');
-    expect(h.match(/data-papo-mudo=/g)).toHaveLength(3);
+    expect(h.match(/data-papo-banir=/g)).toHaveLength(3);
+    expect(h).not.toContain('Silenciar');
     // Na própria mensagem o dono só apaga.
     expect(msgHtml(m(2, 'OpalaTV', 'oi'), { ...v, menu: null })).toContain('data-papo-menu="2"');
     const minha = menuHtml(m(2, 'OpalaTV', 'oi'), v);
     expect(minha).toContain('data-papo-apagar="2"');
-    expect(minha).not.toContain('data-papo-mudo');
+    expect(minha).not.toContain('data-papo-banir');
     expect(minha).not.toContain('data-papo-denunciar');
   });
 
@@ -71,12 +72,13 @@ describe('chat geral', () => {
     expect(rodapeHtml({ ...r, status: 'fora' })).toContain('fora do ar');
   });
 
-  it('painel do dono: denúncias e silenciados', () => {
-    const h = adminChatHtml({ reports: [{ id: 3, text: '<b>feio</b>', msgAt: 1, at: Date.now(), author: 'Beto', reporter: 'Ana', total: 2 }], mutes: [{ nickname: 'Caio', at: 1, until: null }] });
+  it('painel do dono: denúncias, com a opção de banir', () => {
+    const h = adminChatHtml({ reports: [{ id: 3, text: '<b>feio</b>', msgAt: 1, at: Date.now(), author: 'Beto', reporter: 'Ana', total: 2 }] });
     expect(h).toContain('&lt;b&gt;feio');
     expect(h).toContain('2 denúncias contra Beto');
     expect(h).toContain('data-ac-ok="3"');
     expect(h).toContain('para sempre');
-    expect(h).toContain('data-ac-liberar="Caio"');
+    expect(h).toContain('data-ac-banir="0" data-ac-quem="Beto"');
+    expect(h).not.toContain('Silenc');
   });
 });

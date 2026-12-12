@@ -6,17 +6,16 @@ import { esc } from './html';
 
 /**
  * #/admin/usuarios — só o dono: procurar qualquer conta, ver quem está punido e as contas novas.
- * #/admin/usuarios/<apelido> — a ficha da conta, com as ações: banir do site, silenciar no chat,
+ * #/admin/usuarios/<apelido> — a ficha da conta, com as ações: banir do site,
  * suspender do competitivo, trocar o apelido, tirar a foto e zerar as diárias ou o competitivo.
  */
 
 const ate = (ms: number) => (ms >= SEMPRE ? 'para sempre' : `até ${fmtAte(ms)}`);
 
 /** As etiquetas de punição de uma conta. */
-export function punicoesHtml(u: Pick<AdminUserRow, 'bannedUntil' | 'mutedUntil' | 'suspendedUntil'>): string {
+export function punicoesHtml(u: Pick<AdminUserRow, 'bannedUntil' | 'suspendedUntil'>): string {
   const t: string[] = [];
   if (u.bannedUntil) t.push(`<span class="adm-tag adm-tag-ban">⛔ Banido ${esc(ate(u.bannedUntil))}</span>`);
-  if (u.mutedUntil) t.push(`<span class="adm-tag">🔇 Silenciado ${esc(ate(u.mutedUntil))}</span>`);
   if (u.suspendedUntil) t.push(`<span class="adm-tag">🚫 Suspenso do competitivo ${esc(ate(u.suspendedUntil))}</span>`);
   return t.join('');
 }
@@ -24,6 +23,7 @@ export function punicoesHtml(u: Pick<AdminUserRow, 'bannedUntil' | 'mutedUntil' 
 const ROTULO_ACAO: Record<string, string> = {
   ban: '⛔ Baniu do site',
   unban: 'Tirou o banimento',
+  // Silêncio no chat: não existe mais (só o banimento); os rótulos ficam para o registro antigo.
   mute: '🔇 Silenciou no chat',
   unmute: 'Tirou o silêncio',
   suspend: '🚫 Suspendeu do competitivo',
@@ -68,7 +68,7 @@ export function listaUsuariosHtml(d: AdminUsersList | null, erro = '', now = Dat
   if (erro) return `<p class="muted">${esc(erro)}</p>`;
   if (!d) return '<p class="muted">Carregando…</p>';
   if ('found' in d) return `<h2>Resultado da busca</h2>${linhasHtml(d.found, 'Nenhuma conta com esse começo de apelido.', now)}`;
-  return `<h2>⛔ Punidos agora</h2>${linhasHtml(d.punished, 'Ninguém banido, silenciado ou suspenso.', now)}
+  return `<h2>⛔ Punidos agora</h2>${linhasHtml(d.punished, 'Ninguém banido ou suspenso.', now)}
     <h2>🆕 Contas mais novas</h2>${linhasHtml(d.recent, 'Nenhuma conta ainda.', now)}
     ${registroHtml(d.log, true, now)}`;
 }
@@ -115,7 +115,6 @@ export function fichaHtml(u: AdminUser | null, erro = '', now = Date.now(), log?
     </dl>
     <div class="adm-user-grade">
       ${punicaoHtml({ titulo: '⛔ Banir do site', explica: 'A conta continua vendo o site, mas não joga, não escreve no chat, não entra em fila nem em sala, e some dos rankings e da busca.', ate: u.bannedUntil, aplicar: 'ban', desfazer: 'unban', verbo: 'Banir', desfazerRotulo: 'Tirar o banimento', sempre: true, bloqueado: u.owner })}
-      ${punicaoHtml({ titulo: '🔇 Silenciar no chat', explica: 'Não escreve mais no chat geral, e as mensagens dela que estão lá somem.', ate: u.mutedUntil, aplicar: 'mute', desfazer: 'unmute', verbo: 'Silenciar', desfazerRotulo: 'Tirar o silêncio', sempre: true, bloqueado: u.owner })}
       ${punicaoHtml({ titulo: '🚫 Suspender do competitivo', explica: 'Não entra na fila do competitivo. O resto do site continua liberado.', ate: u.suspendedUntil, aplicar: 'suspend', desfazer: 'unsuspend', verbo: 'Suspender', desfazerRotulo: 'Tirar a suspensão', sempre: false, bloqueado: u.owner })}
       <section class="adm-user-bloco"><h3>✏️ Editar a conta</h3>
         ${

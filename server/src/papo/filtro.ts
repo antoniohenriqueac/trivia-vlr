@@ -1,7 +1,7 @@
 /**
  * Filtro do chat: troca palavrões e ofensas por asteriscos. Compara sem acento, sem caixa e
  * desfazendo as trocas mais comuns de letra por número ("m3rd4"). É uma lista curta e direta:
- * não pega tudo, e por isso o chat também tem denúncia e silenciar.
+ * não pega tudo, e por isso o chat também tem denúncia e banimento.
  */
 const LISTA = [
   'porra', 'caralho', 'krl', 'crl', 'merda', 'bosta', 'puta', 'puto', 'putaria', 'fdp', 'filho da puta', 'filha da puta',

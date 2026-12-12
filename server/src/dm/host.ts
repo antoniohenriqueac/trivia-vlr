@@ -19,7 +19,7 @@ export interface DmAtt {
   pid: string;
   /** O outro lado da conversa. */
   outro: string;
-  /** Pode escrever? (quem foi silenciado no chat do site só lê). */
+  /** Pode escrever? (hoje sempre pode; o campo fica para a sala recusar com um motivo). */
   pode: boolean;
   motivo?: string;
 }

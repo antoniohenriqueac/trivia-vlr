@@ -319,7 +319,7 @@ describe('rotas do chat', () => {
     expect((await call('POST', '/api/chat/ticket')).status).toBe(503);
   });
 
-  it('denunciar guarda o texto; o dono vê, silencia e desfaz', async () => {
+  it('denunciar guarda o texto; o dono vê e bane (silenciar não existe mais)', async () => {
     const d = await novo('OpalaTV');
     const a = await novo('Ana Clara');
     const b = await novo('Beto Vlr');
@@ -338,25 +338,19 @@ describe('rotas do chat', () => {
     expect(adm.reports).toHaveLength(1);
     expect(adm.reports[0]).toMatchObject({ text: 'mensagem feia', author: 'Ana Clara', reporter: 'Beto Vlr', total: 1 });
 
-    expect((await call('POST', '/api/chat/mute', { token: b.token, body: { nickname: 'Ana Clara', days: 1 } })).status).toBe(403);
-    expect((await call('POST', '/api/chat/mute', { token: d.token, body: { nickname: 'OpalaTV', days: 1 } })).status).toBe(400);
-    expect((await call('POST', '/api/chat/mute', { token: d.token, body: { nickname: 'ana clara', days: 7 } })).json).toMatchObject({ ok: true, nickname: 'Ana Clara', until: clock + 7 * 86_400_000 });
+    // Silenciar não existe mais; um silêncio antigo guardado também não vale.
+    expect((await call('POST', '/api/chat/mute', { token: d.token, body: { nickname: 'Ana Clara', days: 7 } })).status).toBe(404);
+    db.raw.prepare('INSERT INTO chat_mutes (player_id, until, created_at) VALUES (?, ?, 1)').run(a.playerId, clock + 86_400_000);
+    expect((await entra(a.token)).att.pode).toBe(true);
+    // A punição é o banimento: as mensagens somem, as denúncias fecham e a conta não entra mais no chat.
+    expect((await call('POST', '/api/admin/users', { token: b.token, body: { nickname: 'Ana Clara', action: 'ban', days: 7 } })).status).toBe(403);
+    expect((await call('POST', '/api/admin/users', { token: d.token, body: { nickname: 'ana clara', action: 'ban', days: 7 } })).status).toBe(200);
     expect(f.stored.hist).toEqual([]);
     adm = (await call('GET', '/api/admin/chat', { token: d.token })).json;
-    expect(adm.reports).toEqual([]);
-    expect(adm.mutes).toEqual([{ nickname: 'Ana Clara', at: clock, until: clock + 7 * 86_400_000 }]);
-    let s = await entra(a.token);
-    expect(s.att.pode).toBe(false);
-    expect(s.att.motivo).toMatch(/silenciado no chat até/);
+    expect(adm).toEqual({ reports: [] });
+    expect((await call('POST', '/api/chat/ticket', { token: a.token })).status).toBe(403);
     // O prazo vence sozinho.
     clock += 8 * 86_400_000;
-    expect((await entra(a.token)).att.pode).toBe(true);
-    // Para sempre, e desfazer.
-    await call('POST', '/api/chat/mute', { token: d.token, body: { nickname: 'Ana Clara', days: 0 } });
-    s = await entra(a.token);
-    expect(s.att.motivo).toBe('Você foi silenciado no chat.');
-    expect((await call('GET', '/api/admin/chat', { token: d.token })).json.mutes[0].until).toBeNull();
-    expect((await call('POST', '/api/chat/unmute', { token: d.token, body: { nickname: 'Ana Clara' } })).json).toEqual({ ok: true });
     expect((await entra(a.token)).att.pode).toBe(true);
   });
 });
