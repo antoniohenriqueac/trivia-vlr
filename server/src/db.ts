@@ -1,4 +1,5 @@
 import { DONO_KEY } from './core/nickname';
+import { addDays } from '../../src/game/daily';
 import type { D1Database } from '@cloudflare/workers-types';
 import { serverPromptById } from './catalog';
 import { isClosed } from './core/dates';
@@ -453,44 +454,91 @@ export interface PublicStatsRaw {
   duelsByDay: { date: string; n: number }[];
 }
 
+interface DiaFechado {
+  date: string;
+  players: number;
+  matches: number;
+  duels: number;
+  cum_matches: number;
+  cum_duels: number;
+  rec_date: string | null;
+  rec_players: number;
+}
+const DIA_FECHADO = 'date, players, matches, duels, cum_matches, cum_duels, rec_date, rec_players';
+const ATIVOS_ENTRE = `SELECT player_id, date FROM results WHERE date BETWEEN ?1 AND ?2 UNION SELECT player_id, date FROM live_results WHERE date BETWEEN ?1 AND ?2`;
+
+/**
+ * Fecha em stats_days os dias anteriores a `today` que ainda não estão lá (na primeira vez, todos
+ * desde o primeiro resultado). Só lê as linhas desses dias. Devolve o último dia fechado.
+ * Dois pedidos ao mesmo tempo calculam a mesma coisa: quem chegar depois é ignorado.
+ */
+export async function fecharDiasDeStats(db: D1Database, today: string): Promise<DiaFechado | null> {
+  const ultimo = () => db.prepare(`SELECT ${DIA_FECHADO} FROM stats_days ORDER BY date DESC LIMIT 1`).first<DiaFechado>();
+  const ult = await ultimo();
+  const ontem = addDays(today, -1);
+  let de: string | null = ult ? addDays(ult.date, 1) : null;
+  if (!de) {
+    const prim = await db
+      .prepare('SELECT MIN(d) AS d FROM (SELECT MIN(date) AS d FROM results UNION ALL SELECT MIN(date) AS d FROM live_results)')
+      .first<{ d: string | null }>();
+    de = prim?.d ?? null;
+  }
+  if (!de || de > ontem) return ult;
+  const [ativos, diarias, duelos] = await Promise.all([
+    db.prepare(`SELECT date, COUNT(DISTINCT player_id) AS n FROM (${ATIVOS_ENTRE}) GROUP BY date`).bind(de, ontem).all<{ date: string; n: number }>(),
+    db.prepare('SELECT date, COUNT(*) AS n FROM results WHERE date BETWEEN ? AND ? GROUP BY date').bind(de, ontem).all<{ date: string; n: number }>(),
+    db.prepare('SELECT date, COUNT(DISTINCT match_id) AS n FROM live_results WHERE date BETWEEN ? AND ? GROUP BY date').bind(de, ontem).all<{ date: string; n: number }>(),
+  ]);
+  const por = (rows: { date: string; n: number }[]) => new Map(rows.map((r) => [r.date, Number(r.n)]));
+  const [a, m, d] = [por(ativos.results), por(diarias.results), por(duelos.results)];
+  let acc = { cm: ult?.cum_matches ?? 0, cd: ult?.cum_duels ?? 0, rd: ult?.rec_date ?? null, rp: ult?.rec_players ?? 0 };
+  const stmts = [];
+  for (let dia = de; dia <= ontem; dia = addDays(dia, 1)) {
+    const [players, matches, duels] = [a.get(dia) ?? 0, m.get(dia) ?? 0, d.get(dia) ?? 0];
+    acc = { cm: acc.cm + matches, cd: acc.cd + duels, rd: players > acc.rp ? dia : acc.rd, rp: Math.max(acc.rp, players) };
+    stmts.push(
+      db.prepare(`INSERT OR IGNORE INTO stats_days (${DIA_FECHADO}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(dia, players, matches, duels, acc.cm, acc.cd, acc.rd, acc.rp),
+    );
+  }
+  // Em lotes: o D1 limita o tamanho de um batch (a primeira vez pode fechar muitos dias).
+  for (let i = 0; i < stmts.length; i += 50) await db.batch(stmts.slice(i, i + 50));
+  return ultimo();
+}
+
 /**
  * Agregados anônimos para o contador público. Só conta o que está no servidor:
  * diárias enviadas (de quem tem apelido) e partidas do 1x1 ao vivo.
  * Um duelo 1x1 conta como UMA partida (são duas linhas em live_results).
+ *
+ * Os dias já fechados vêm de stats_days (somados uma vez só); do histórico bruto só se leem as
+ * linhas de hoje e, para os ativos em 7 dias, as da semana. O custo não cresce com o histórico.
  */
 export async function publicStats(db: D1Database, today: string, weekFrom: string, monthFrom: string): Promise<PublicStatsRaw> {
-  const activeUnion = `SELECT player_id, date FROM results UNION SELECT player_id, date FROM live_results`;
-  const [totals, today1, week, record, byMode, daily, duels] = await Promise.all([
-    db
-      .prepare(
-        `SELECT (SELECT COUNT(*) FROM results) AS dailyMatches,
-                (SELECT COUNT(DISTINCT match_id) FROM live_results) AS duels,
-                (SELECT COUNT(*) FROM players) AS players`,
-      )
-      .first<{ dailyMatches: number; duels: number; players: number }>(),
-    db.prepare(`SELECT COUNT(DISTINCT player_id) AS n FROM (${activeUnion}) WHERE date = ?`).bind(today).first<{ n: number }>(),
-    db.prepare(`SELECT COUNT(DISTINCT player_id) AS n FROM (${activeUnion}) WHERE date BETWEEN ? AND ?`).bind(weekFrom, today).first<{ n: number }>(),
-    db
-      .prepare(`SELECT date, COUNT(DISTINCT player_id) AS players FROM (${activeUnion}) GROUP BY date ORDER BY players DESC, date ASC LIMIT 1`)
-      .first<{ date: string; players: number }>(),
+  const fechado = await fecharDiasDeStats(db, today);
+  const [players, today1, week, byMode, duelsToday, mes] = await Promise.all([
+    db.prepare('SELECT COUNT(*) AS n FROM players').first<{ n: number }>(),
+    db.prepare(`SELECT COUNT(DISTINCT player_id) AS n FROM (${ATIVOS_ENTRE})`).bind(today, today).first<{ n: number }>(),
+    db.prepare(`SELECT COUNT(DISTINCT player_id) AS n FROM (${ATIVOS_ENTRE})`).bind(weekFrom, today).first<{ n: number }>(),
     db.prepare('SELECT mode, COUNT(*) AS n FROM results WHERE date = ? GROUP BY mode').bind(today).all<{ mode: string; n: number }>(),
-    db.prepare('SELECT date, COUNT(*) AS n FROM results WHERE date BETWEEN ? AND ? GROUP BY date').bind(monthFrom, today).all<{ date: string; n: number }>(),
-    db
-      .prepare('SELECT date, COUNT(DISTINCT match_id) AS n FROM live_results WHERE date BETWEEN ? AND ? GROUP BY date')
-      .bind(monthFrom, today)
-      .all<{ date: string; n: number }>(),
+    db.prepare('SELECT COUNT(DISTINCT match_id) AS n FROM live_results WHERE date = ?').bind(today).first<{ n: number }>(),
+    db.prepare('SELECT date, matches, duels FROM stats_days WHERE date BETWEEN ? AND ? ORDER BY date').bind(monthFrom, today).all<{ date: string; matches: number; duels: number }>(),
   ]);
   const num = (x: unknown) => Number(x ?? 0);
+  const todayByMode = byMode.results.map((r) => ({ mode: r.mode, n: num(r.n) }));
+  const matchesToday = todayByMode.reduce((s, r) => s + r.n, 0);
+  const activeToday = num(today1?.n);
+  // O recorde: o melhor dia fechado, a não ser que hoje já tenha passado dele.
+  const record = activeToday > num(fechado?.rec_players) ? { date: today, players: activeToday } : fechado?.rec_date ? { date: fechado.rec_date, players: num(fechado.rec_players) } : null;
   return {
-    dailyMatches: num(totals?.dailyMatches),
-    duels: num(totals?.duels),
-    players: num(totals?.players),
-    activeToday: num(today1?.n),
+    dailyMatches: num(fechado?.cum_matches) + matchesToday,
+    duels: num(fechado?.cum_duels) + num(duelsToday?.n),
+    players: num(players?.n),
+    activeToday,
     active7d: num(week?.n),
-    record: record ? { date: record.date, players: num(record.players) } : null,
-    todayByMode: byMode.results.map((r) => ({ mode: r.mode, n: num(r.n) })),
-    daily: daily.results.map((r) => ({ date: r.date, n: num(r.n) })),
-    duelsByDay: duels.results.map((r) => ({ date: r.date, n: num(r.n) })),
+    record,
+    todayByMode,
+    daily: [...mes.results.filter((r) => num(r.matches) > 0).map((r) => ({ date: r.date, n: num(r.matches) })), ...(matchesToday ? [{ date: today, n: matchesToday }] : [])],
+    duelsByDay: [...mes.results.filter((r) => num(r.duels) > 0).map((r) => ({ date: r.date, n: num(r.duels) })), ...(num(duelsToday?.n) ? [{ date: today, n: num(duelsToday?.n) }] : [])],
   };
 }
 
