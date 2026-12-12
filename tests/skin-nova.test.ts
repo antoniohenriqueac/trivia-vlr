@@ -20,6 +20,7 @@ describe('aviso de skin nova', () => {
     expect(h).toContain('sn-cartao sn-lendario');
     expect(h.indexOf('Coroa')).toBeLessThan(h.indexOf('Galáxia'));
     expect(h).toContain('e mais 2');
+    expect(h).toContain('Também liberou');
   });
   it('id que não existe não gera aviso', () => {
     expect(skinNovaHtml(['x:y'])).toBe('');
