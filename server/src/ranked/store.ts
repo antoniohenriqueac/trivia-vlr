@@ -44,9 +44,16 @@ export async function linkOf(db: D1Database, playerId: string, provider: Provide
  * Subconsulta com a foto de um jogador (`id` = expressão SQL com o id dele): a do login vinculado
  * que foi atualizada por último (com os dois, o jogador escolhe clicando em "Atualizar" no que quiser);
  * NULL sem foto ou se ele escondeu. A foto com borda vem com "#borda=<n>" no fim do endereço (o site desenha a borda em volta). Quem montou um avatar do site (`avatar_custom`, código "av:…") aparece com ele.
+ *
+ * Ordem: 1) a foto que o próprio jogador enviou (`avatar_upload`, R2), com borda e respeitando "esconder";
+ * 2) o avatar montado no site ("av:…"); 3) a foto do login vinculado. Enviar uma foto apaga o "av:" e montar um
+ * "av:" apaga a foto enviada, então na prática 1 e 2 não convivem; a foto enviada fica na frente da do login porque
+ * foi escolhida de propósito para o site. Tudo pela chave primária de `players` (nada de varrer tabela).
  */
 export const avatarSql = (id: string) =>
-  `COALESCE((SELECT pc.avatar_custom FROM players pc WHERE pc.id = ${id}),
+  `COALESCE((SELECT CASE WHEN pc.avatar_upload IS NOT NULL AND pc.avatar_hidden = 0
+        THEN pc.avatar_upload || CASE WHEN pc.photo_border > 0 THEN '#borda=' || pc.photo_border ELSE '' END
+        ELSE pc.avatar_custom END FROM players pc WHERE pc.id = ${id}),
     (SELECT a.url || CASE WHEN pa.photo_border > 0 THEN '#borda=' || pa.photo_border ELSE '' END FROM player_links k JOIN link_avatars a ON a.provider = k.provider AND a.external_id = k.external_id
      JOIN players pa ON pa.id = k.player_id
     WHERE k.player_id = ${id} AND pa.avatar_hidden = 0 ORDER BY a.updated_at DESC, k.provider LIMIT 1))`;
@@ -67,17 +74,50 @@ export async function setLinkAvatar(db: D1Database, provider: string, externalId
 }
 
 /** A foto do jogador como os outros veem, e se ele a escondeu (`has`: há foto guardada, escondida ou não). */
-export async function avatarOf(db: D1Database, playerId: string): Promise<{ url: string | null; hidden: boolean; has: boolean; custom: string | null; photoBorder?: number }> {
+export interface AvatarDoJogador {
+  url: string | null;
+  hidden: boolean;
+  has: boolean;
+  custom: string | null;
+  photoBorder?: number;
+  /** Endereço da foto enviada pelo jogador (R2); ausente sem foto enviada. */
+  upload?: string;
+  /** O dono do site bloqueou novos envios desta conta (ausente = liberado). */
+  uploadBlocked?: true;
+}
+
+export async function avatarOf(db: D1Database, playerId: string): Promise<AvatarDoJogador> {
   const r = await db
     .prepare(
       `SELECT ${avatarSql('p.id')} AS url, p.avatar_hidden AS hidden, p.avatar_custom AS custom, p.photo_border AS photoBorder,
-              EXISTS (SELECT 1 FROM player_links k JOIN link_avatars a ON a.provider = k.provider AND a.external_id = k.external_id WHERE k.player_id = p.id) AS has
+              p.avatar_upload AS upload, p.avatar_upload_blocked AS uploadBlocked,
+              p.avatar_upload IS NOT NULL OR EXISTS (SELECT 1 FROM player_links k JOIN link_avatars a ON a.provider = k.provider AND a.external_id = k.external_id WHERE k.player_id = p.id) AS has
        FROM players p WHERE p.id = ?`,
     )
     .bind(playerId)
-    .first<{ url: string | null; hidden: number; has: number; custom: string | null; photoBorder: number }>();
-  return { url: r?.url ?? null, hidden: !!r?.hidden, has: !!r?.has, custom: r?.custom ?? null, ...(Number(r?.photoBorder ?? 0) > 0 ? { photoBorder: Number(r!.photoBorder) } : {}) };
+    .first<{ url: string | null; hidden: number; has: number; custom: string | null; photoBorder: number; upload: string | null; uploadBlocked: number }>();
+  return {
+    url: r?.url ?? null,
+    hidden: !!r?.hidden,
+    has: !!r?.has,
+    custom: r?.custom ?? null,
+    ...(Number(r?.photoBorder ?? 0) > 0 ? { photoBorder: Number(r!.photoBorder) } : {}),
+    ...(r?.upload ? { upload: r.upload } : {}),
+    ...(r?.uploadBlocked ? { uploadBlocked: true as const } : {}),
+  };
 }
+
+/** A foto como vai para o próprio jogador (GET /api/me/login e respostas das trocas de foto). */
+export const avatarJson = (foto: AvatarDoJogador) => ({
+  url: foto.url,
+  has: foto.has,
+  hidden: foto.hidden,
+  custom: foto.custom,
+  ...(foto.photoBorder ? { photoBorder: foto.photoBorder } : {}),
+  /** Endereço da foto enviada (sem a borda), para a prévia; ausente sem foto enviada. */
+  ...(foto.upload ? { upload: foto.upload } : {}),
+  ...(foto.uploadBlocked ? { uploadBlocked: true } : {}),
+});
 
 /** Guarda o avatar do site (código "av:…") ou, com null, volta para a foto do login vinculado. */
 export async function setAvatarCustom(db: D1Database, playerId: string, code: string | null): Promise<void> {
