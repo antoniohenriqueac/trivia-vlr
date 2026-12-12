@@ -161,17 +161,15 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   }
 
   /** Com foto: a foto grande com o brasão da liga no canto. Sem foto: só o brasão. */
+  /** O retrato do painel; o lápis no canto abre a troca de borda sem ir até "Minha conta". */
   const retratoHtml = (m: RankedMe, nick: string) =>
     m.avatar
-      ? `<div class="rk-retrato">${avatarHtml(m.avatar, nick, 'rk-retrato-foto')}${emblemaHtml(m.league, 'rk-retrato-brasao', m.division)}</div>`
+      ? `<div class="rk-retrato">${avatarHtml(m.avatar, nick, 'rk-retrato-foto')}${emblemaHtml(m.league, 'rk-retrato-brasao', m.division)}<button type="button" class="conta-lapis rk-retrato-lapis" data-rk-trocar-borda aria-haspopup="dialog" aria-label="Trocar a borda" title="Trocar a borda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg></button></div>`
       : emblemaHtml(m.league, 'rk-brasao', m.division);
 
   /** Jogador numa tabela: foto pequena (ou inicial) e o apelido, com link para o perfil. */
   const jogadorHtml = (nick: string, avatar: string | null | undefined, eu: boolean) =>
     `<a class="rk-jog" href="${hrefPerfil(nick)}">${avatarHtml(avatar, nick)}<span>${esc(nick)}</span></a>${eu ? ' <span class="you">você</span>' : ''}`;
-
-  /** Atalho, embaixo do apelido, para trocar a borda do avatar sem ir até "Minha conta". */
-  const TROCAR_BORDA = '<button type="button" class="conta-chip rk-trocar-borda" data-rk-trocar-borda>🖼️ Trocar borda</button>';
 
   /** Painel do jogador: brasão, apelido, liga (ou a colocação), pontos da semana e posição no grupo. */
   function perfilHtml(m: RankedMe, nick: string): string {
@@ -180,7 +178,6 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       return `<div class="rk-perfil rk-colocacao">
           ${retratoHtml(m, nick)}
           <p class="rk-perfil-nick"><a href="${hrefPerfil(nick)}">${esc(nick)}</a></p>
-          ${TROCAR_BORDA}
           <p class="rk-perfil-liga">Colocação <small>${m.placement.played} de ${m.placement.total}</small></p>
           ${pipsColocacaoHtml(m)}
           <p class="rk-perfil-sub">${falta === 1 ? 'Falta 1 partida' : `Faltam ${falta} partidas`} para descobrir a sua liga.</p>
@@ -191,7 +188,6 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
     return `<div class="rk-perfil ${classeLiga(m.league)}">
         ${retratoHtml(m, nick)}
         <p class="rk-perfil-nick"><a href="${hrefPerfil(nick)}">${esc(nick)}</a></p>
-        ${TROCAR_BORDA}
         <p class="rk-perfil-liga">${esc(nomeLiga(m.league, m.division))}${m.rating ? ` <small title="Rating">${formatPoints(m.rating.value)}</small>` : ''}</p>
         ${
           m.entry
