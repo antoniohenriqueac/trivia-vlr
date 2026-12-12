@@ -197,6 +197,22 @@ describe('sala do chat', () => {
   });
 });
 
+describe('ingresso antigo depois do silêncio', () => {
+  it('um ingresso tirado antes do silêncio não entra mais; um tirado depois entra', async () => {
+    const f = sala();
+    const tirar = async (att: PapoAtt) => ((await (await f.host.handle(new Request('https://papo/ticket', { method: 'POST', body: JSON.stringify({ att }) }))).json()) as { ticket: string }).ticket;
+    const guardado = await tirar(jog('ana'));
+    const daBia = await tirar(jog('bia'));
+    clock += 5_000;
+    await f.host.handle(new Request('https://papo/mudo', { method: 'POST', body: JSON.stringify({ pid: 'ana' }) }));
+    clock += 1_000;
+    expect(await f.host.authorize(guardado)).toBeNull();
+    // Os outros não são afetados, e o ingresso novo dela (já sem poder escrever) entra.
+    expect(await f.host.authorize(daBia)).toMatchObject({ pid: 'bia' });
+    expect(await f.host.authorize(await tirar(jog('ana', { pode: false })))).toMatchObject({ pid: 'ana', pode: false });
+  });
+});
+
 describe('liga no chat', () => {
   it('mudou de liga: as mensagens dele no chat e as próximas saem com o emblema novo; o dono não muda', async () => {
     const f = sala();

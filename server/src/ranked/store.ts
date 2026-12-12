@@ -12,6 +12,7 @@ import {
 } from '../core/leagues';
 import { PARTIDAS_COLOCACAO, RATING_INICIAL, deltaRating, ligaDaColocacao } from '../core/rating';
 import { isUniqueViolation, ZERAR_TOTAIS } from '../db';
+import { DONO_KEY } from '../core/nickname';
 import { FIM_TEMPORADA, FUNDADOR_ATE, PRIMEIRA_LIGA_COM_SELO, TEMPORADA_ATUAL } from '../../../src/game/temporada';
 import type { Resultado } from '../core/ranked-stats';
 
@@ -206,9 +207,10 @@ export async function mergePlayers(db: D1Database, from: string, to: string, now
   const preso = await db
     .prepare(
       `SELECT (SELECT COUNT(*) FROM player_links WHERE player_id = ?1) + (SELECT COUNT(*) FROM ranked_players WHERE player_id = ?1)
-            + (SELECT COUNT(*) FROM players WHERE id = ?1 AND (password_hash IS NOT NULL OR email IS NOT NULL)) AS n`,
+            + (SELECT COUNT(*) FROM players WHERE id = ?1 AND (password_hash IS NOT NULL OR email IS NOT NULL OR nickname_key = ?2)) AS n`,
     )
-    .bind(from)
+    // A conta do dono nunca é a origem: juntar liberaria o apelido que dá os poderes de dono.
+    .bind(from, DONO_KEY)
     .first<{ n: number }>();
   if (Number(preso?.n ?? 0) > 0) return false;
   const src = await db.prepare('SELECT token_hash AS h FROM players WHERE id = ?').bind(from).first<{ h: string }>();

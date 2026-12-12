@@ -47,6 +47,8 @@ export interface PapoState {
   /** Dia (UTC) da contagem do teto e quantas mensagens já foram. */
   dia: string;
   usadas: number;
+  /** Quem foi silenciado ou banido há pouco, e quando: um ingresso emitido antes disso não vale mais. */
+  barrados?: Record<string, number>;
 }
 
 export interface PapoPlatform {
@@ -172,11 +174,13 @@ export class PapoHost {
       const pid = typeof body?.pid === 'string' ? body.pid : '';
       if (!pid) return json({ error: 'pedido inválido' }, 400);
       const ids = s.hist.filter((m) => m.pid === pid).map((m) => m.id);
-      if (ids.length) {
-        s.hist = s.hist.filter((m) => m.pid !== pid);
-        await this.p.save(s);
-        this.todos({ t: 'apaga', ids });
-      }
+      // Um ingresso tirado antes do silêncio ainda diz "pode escrever": ele deixa de valer.
+      // (Só os últimos minutos interessam: ingresso mais velho já venceu sozinho.)
+      s.barrados = Object.fromEntries(Object.entries(s.barrados ?? {}).filter(([, em]) => now - em < 2 * PAPO_TICKET_MS));
+      s.barrados[pid] = now;
+      s.hist = s.hist.filter((m) => m.pid !== pid);
+      await this.p.save(s);
+      if (ids.length) this.todos({ t: 'apaga', ids });
       for (const { ws, att } of this.p.sockets('jogador')) if (att.pid === pid) ws.close(4403, 'silenciado');
       return json({ ok: true, apagadas: ids.length });
     }
@@ -216,6 +220,8 @@ export class PapoHost {
     if ((await this.signer.sign(s.secret, `${corpo}|${exp}`)) !== sig) return null;
     try {
       const att = JSON.parse(fromB64url(corpo)) as PapoAtt;
+      const barradoEm = att.role === 'jogador' && att.pid ? s.barrados?.[att.pid] : undefined;
+      if (barradoEm !== undefined && Number(exp) - PAPO_TICKET_MS < barradoEm) return null;
       if (att.role === 'jogador' && this.p.sockets('jogador').filter((x) => x.att.pid === att.pid).length >= PAPO_MAX_ABAS) return null;
       return att.role === 'leitor' || att.role === 'jogador' ? att : null;
     } catch {

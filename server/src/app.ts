@@ -336,6 +336,8 @@ export function createApp(opts: AppOptions = {}) {
     const v = validateNickname((body as { nickname?: unknown } | null)?.nickname);
     if (!v.ok) return err(c, 400, v.error);
     if (v.nickname === player.nickname) return err(c, 400, 'esse já é o seu apelido');
+    // O apelido do dono dá os poderes de dono: se ele saísse dessa conta, outra pessoa poderia pegá-lo.
+    if (isStatsOwner(player.nickname) && v.key !== DONO_KEY) return err(c, 400, 'o apelido do dono do site não pode mudar (só maiúsculas e pontuação)');
 
     const t = now().getTime();
     const last = await nicknameChangedAt(c.env.DB, player.id);
