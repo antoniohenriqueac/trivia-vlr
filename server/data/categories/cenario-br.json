@@ -14,13 +14,19 @@
         {
           "id": "cloud9white",
           "name": "Cloud9 White",
-          "aliases": [],
+          "aliases": [
+            "C9 White"
+          ],
           "rarity": 20.0
         },
         {
           "id": "shopifyrebelliongc",
           "name": "Shopify Rebellion GC",
-          "aliases": [],
+          "aliases": [
+            "Shopify Rebellion",
+            "Shopify",
+            "SR"
+          ],
           "rarity": 14.0
         },
         {
@@ -47,7 +53,10 @@
         {
           "id": "g2gozen",
           "name": "G2 Gozen",
-          "aliases": [],
+          "aliases": [
+            "G2",
+            "Gozen"
+          ],
           "rarity": 24.0
         },
         {
@@ -80,20 +89,27 @@
         {
           "id": "g2gozen",
           "name": "G2 Gozen",
-          "aliases": [],
+          "aliases": [
+            "G2",
+            "Gozen"
+          ],
           "rarity": 18.0
         },
         {
           "id": "evilgeniusesgc",
           "name": "Evil Geniuses GC",
-          "aliases": [],
+          "aliases": [
+            "EG",
+            "Evil Geniuses"
+          ],
           "rarity": 8.0
         },
         {
           "id": "shopifyrebellion",
           "name": "Shopify Rebellion",
           "aliases": [
-            "SR"
+            "SR",
+            "Shopify"
           ],
           "rarity": 20.0
         },
@@ -136,7 +152,10 @@
         {
           "id": "g2gozen",
           "name": "G2 Gozen",
-          "aliases": [],
+          "aliases": [
+            "G2",
+            "Gozen"
+          ],
           "rarity": 18.0
         },
         {
@@ -154,7 +173,11 @@
         {
           "id": "shopifyrebelliongc",
           "name": "Shopify Rebellion GC",
-          "aliases": [],
+          "aliases": [
+            "Shopify Rebellion",
+            "Shopify",
+            "SR"
+          ],
           "rarity": 17.0
         },
         {
@@ -166,7 +189,9 @@
         {
           "id": "mibrgc",
           "name": "MIBR GC",
-          "aliases": [],
+          "aliases": [
+            "MIBR"
+          ],
           "rarity": 22.0
         },
         {
@@ -205,7 +230,11 @@
         {
           "id": "shopifyrebelliongold",
           "name": "Shopify Rebellion Gold",
-          "aliases": [],
+          "aliases": [
+            "Shopify Rebellion",
+            "Shopify",
+            "SR"
+          ],
           "rarity": 13.0
         },
         {
@@ -220,7 +249,10 @@
         {
           "id": "g2gozen",
           "name": "G2 Gozen",
-          "aliases": [],
+          "aliases": [
+            "G2",
+            "Gozen"
+          ],
           "rarity": 15.0
         },
         {
@@ -262,7 +294,9 @@
         {
           "id": "mibrgc",
           "name": "MIBR GC",
-          "aliases": [],
+          "aliases": [
+            "MIBR"
+          ],
           "rarity": 18.0
         }
       ]
@@ -277,7 +311,11 @@
         {
           "id": "shopifyrebelliongold",
           "name": "Shopify Rebellion Gold",
-          "aliases": [],
+          "aliases": [
+            "Shopify Rebellion",
+            "Shopify",
+            "SR"
+          ],
           "rarity": 12.0
         },
         {
@@ -292,7 +330,10 @@
         {
           "id": "g2gozen",
           "name": "G2 Gozen",
-          "aliases": [],
+          "aliases": [
+            "G2",
+            "Gozen"
+          ],
           "rarity": 14.0
         },
         {
@@ -336,7 +377,9 @@
         {
           "id": "mibrgc",
           "name": "MIBR GC",
-          "aliases": [],
+          "aliases": [
+            "MIBR"
+          ],
           "rarity": 19.0
         }
       ]
@@ -351,7 +394,9 @@
         {
           "id": "mibrgc",
           "name": "MIBR GC",
-          "aliases": [],
+          "aliases": [
+            "MIBR"
+          ],
           "rarity": 26.0
         },
         {
@@ -420,7 +465,9 @@
         {
           "id": "mibrgc",
           "name": "MIBR GC",
-          "aliases": [],
+          "aliases": [
+            "MIBR"
+          ],
           "rarity": 28.0
         },
         {
@@ -477,7 +524,9 @@
         {
           "id": "liberty",
           "name": "Liberty",
-          "aliases": [],
+          "aliases": [
+            "Havan Liberty"
+          ],
           "rarity": 9.0
         },
         {
@@ -647,13 +696,17 @@
         {
           "id": "los",
           "name": "LOS",
-          "aliases": [],
+          "aliases": [
+            "Los Grandes"
+          ],
           "rarity": 8.0
         },
         {
           "id": "agropescajacare",
           "name": "Agropesca Jacare",
-          "aliases": [],
+          "aliases": [
+            "Agropesca"
+          ],
           "rarity": 6.0
         },
         {

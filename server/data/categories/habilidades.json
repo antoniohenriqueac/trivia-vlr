@@ -86,7 +86,7 @@
       "question": "Cite uma habilidade que revela a posição dos inimigos",
       "hint": "Flechas, drones, câmeras, armadilhas... e algumas ultimates.",
       "rarity_estimated": true,
-      "note": "Pergunta ampliada de 'ultimate que revela' para qualquer habilidade (só três ultimates revelam de fato). Descrições conferidas no cliente (valorant-api.com, pt-BR/en-US, dez/2026): Flecha Rastreadora, Drone Coruja e Fúria do Caçador (Sova) revelam; Assombrar marca e revela e Véu da Noite marca (Fade; inimigos marcados são rastreados); Câmera de Vigilância marca, Fio-armadilha revela e Assalto Neural captura a imagem dos inimigos (Cypher); Drone Furtivo (Tejo) revela. Rastreadores (Skye) saiu: causa Visão Turva e Lentidão, não revela.",
+      "note": "Pergunta ampliada de 'ultimate que revela' para qualquer habilidade (só três ultimates revelam de fato). Descrições conferidas no cliente (valorant-api.com, pt-BR/en-US, dez/2026): Flecha Rastreadora, Drone Coruja e Fúria do Caçador (Sova) revelam; Assombrar marca e revela e Véu da Noite marca (Fade; inimigos marcados são rastreados); Câmera de Vigilância marca, Fio-armadilha revela e Assalto Neural captura a imagem dos inimigos (Cypher); Drone Furtivo (Tejo) revela. Rastreadores (Skye) saiu: causa Visão Turva e Lentidão, não revela. Revisão dez/2026: Rastros Sinistros (passiva da Fade: \"Inimigos marcados têm a localização rastreada\") também vale.",
       "answers": [
         {
           "id": "flecha-rastreadora",
@@ -168,6 +168,15 @@
             "Nightfall"
           ],
           "rarity": 4
+        },
+        {
+          "id": "rastros-sinistros",
+          "name": "Rastros Sinistros",
+          "aliases": [
+            "Terror Trails",
+            "Passiva da Fade"
+          ],
+          "rarity": 1.5
         }
       ]
     },
@@ -584,7 +593,7 @@
       "question": "Cite uma habilidade de smoke",
       "hint": "Qualquer habilidade que bloqueia a visão com fumaça (ou algo parecido).",
       "rarity_estimated": true,
-      "note": "Descrições conferidas no cliente (valorant-api.com, pt-BR/en-US, dez/2026): fumaças (Manto Sombrio, Fumaça Celeste, Nuvem Venenosa, Nebulosa, Erupção das Brumas, Artimanha, Enseada, Ressonância), nuvem do Poço Peçonhento, e bloqueios de visão parecidos: Cortina Tóxica e Maré Alta (paredes) e Jaula Cibernética (cilindro). Cascata foi removida: não existe mais no kit do Harbor (hoje: Maré Alta, Temporal, Enseada, Acerto de Contas).",
+      "note": "Descrições conferidas no cliente (valorant-api.com, pt-BR/en-US, dez/2026): fumaças (Manto Sombrio, Fumaça Celeste, Nuvem Venenosa, Nebulosa, Erupção das Brumas, Artimanha, Enseada, Ressonância), nuvem do Poço Peçonhento, e bloqueios de visão parecidos: Cortina Tóxica e Maré Alta (paredes) e Jaula Cibernética (cilindro). Cascata foi removida: não existe mais no kit do Harbor (hoje: Maré Alta, Temporal, Enseada, Acerto de Contas). Revisão dez/2026: entram também as outras paredes que, pela descrição do cliente, bloqueiam a visão: Acerto de Contas (Harbor), Via Expressa (Neon), Labareda (Phoenix) e Contingência (Iso).",
       "answers": [
         {
           "id": "manto-sombrio",
@@ -689,6 +698,44 @@
             "Jaula"
           ],
           "rarity": 5
+        },
+        {
+          "id": "acerto-de-contas",
+          "name": "Acerto de Contas",
+          "aliases": [
+            "Reckoning",
+            "Parede do Harbor ult",
+            "Ult do Harbor"
+          ],
+          "rarity": 1.5
+        },
+        {
+          "id": "via-expressa",
+          "name": "Via Expressa",
+          "aliases": [
+            "Fast Lane",
+            "Parede da Neon"
+          ],
+          "rarity": 2
+        },
+        {
+          "id": "labareda",
+          "name": "Labareda",
+          "aliases": [
+            "Blaze",
+            "Parede do Phoenix",
+            "Parede de fogo"
+          ],
+          "rarity": 2
+        },
+        {
+          "id": "contingencia",
+          "name": "Contingência",
+          "aliases": [
+            "Contingency",
+            "Parede do Iso"
+          ],
+          "rarity": 1.5
         }
       ]
     },
