@@ -95,8 +95,6 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
 
   function draw(p: RankedProfile) {
     const r = p.record;
-    const taxa = r.games ? Math.round((100 * r.wins) / r.games) : 0;
-    const stat = (v: string, rot: string) => `<div class="stat"><b>${v}</b><span>${rot}</span></div>`;
     const liga =
       p.league === null
         ? r.games
@@ -115,7 +113,17 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
           <p class="rk-perfil-amigo" data-perfil-amigo></p></div>
       </div>
       ${selosHtml(p)}
-      ${p.daily ? `${diariasPerfilHtml(p.daily)}<h2 class="rk-perfil-h2">Competitivo</h2>` : ''}
+      ${p.daily ? diariasPerfilHtml(p.daily) : ''}
+      ${r.games ? competitivoHtml(p, partidas, !!p.daily) : ''}`);
+    void amizade(p.nickname);
+  }
+
+  /** Os números do competitivo (só de quem já jogou: o bloco todo zerado não diz nada). */
+  function competitivoHtml(p: RankedProfile, partidas: string, comTitulo: boolean): string {
+    const r = p.record;
+    const taxa = r.games ? Math.round((100 * r.wins) / r.games) : 0;
+    const stat = (v: string, rot: string) => `<div class="stat"><b>${v}</b><span>${rot}</span></div>`;
+    return `${comTitulo ? '<h2 class="rk-perfil-h2">Competitivo</h2>' : ''}
       <div class="stat-grid rk-numeros">
         ${stat(formatPoints(r.games), 'Partidas')}
         ${stat(`${taxa}%`, 'Taxa de vitória')}
@@ -126,8 +134,7 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
       </div>
       ${p.rating ? `<div class="rk-rating"><div class="rk-rating-num"><b>${formatPoints(p.rating.value)}</b><span>Rating</span></div>${graficoRating(p.rating.series)}</div>` : ''}
       <h2 class="rk-perfil-h2">Últimas partidas</h2>
-      ${partidas}`);
-    void amizade(p.nickname);
+      ${partidas}`;
   }
 
   /**
