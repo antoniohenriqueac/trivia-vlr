@@ -123,6 +123,7 @@ describe('Kick: ponte do chat de um canal', () => {
     const sub = p.pedidos.find((x) => x.method === 'POST' && x.url.includes('subscriptions'))!;
     expect(JSON.parse(sub.body)).toEqual({ broadcaster_user_id: 10, events: [{ name: 'chat.message.sent', version: 1 }], method: 'webhook' });
     expect(p.estado()!.subIds).toEqual(['sub1']);
+    expect(p.alarme()).toBe(1_000_000_000_000 + IDLE_MS);
     const n = p.pedidos.length;
     const b = await p.r.ticket('tck');
     expect(p.pedidos.length).toBe(n);

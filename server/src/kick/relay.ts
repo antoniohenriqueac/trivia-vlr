@@ -147,6 +147,8 @@ export class KickRelay {
     const s = await this.state(slug);
     const e = await this.ensure(s);
     if (!e.ok) return e;
+    // Pediu o ingresso e nunca conectou: o alarme confere depois e cancela a inscrição se não houver ninguém.
+    await this.d.setAlarm(this.d.now() + IDLE_MS);
     const payload = `k.${this.d.now() + TICKET_MS}`;
     return { ok: true, ticket: `${payload}.${await this.signer.sign(s.secret, payload)}` };
   }
