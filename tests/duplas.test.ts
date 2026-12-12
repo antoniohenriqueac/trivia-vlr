@@ -3,7 +3,7 @@ import type { DuplasRodada, DuplasView } from '../src/game/duplas';
 import { duplaDe, parceiroDe } from '../src/game/duplas';
 import type { RoomView } from '../src/online/live';
 import type { Friend } from '../src/online/friends';
-import { barraHtml } from '../src/ui/amigos-barra';
+import { barraHtml, chamarHtml } from '../src/ui/amigos-barra';
 import { fimHtml, placarDuplasHtml, salaHtml } from '../src/ui/duplas';
 
 type Vista = RoomView<DuplasView> & { teams?: true; out?: number[] };
@@ -74,7 +74,7 @@ describe('duplas: telas', () => {
 describe('barra de amigos: duo', () => {
   const l = (over: object) => ({ max: 100, friends: [{ nickname: 'Ana', avatar: null, league: 3, division: 1, rating: null, games: 0, wins: 0, weekPoints: 0, online: true, state: 'online', lastSeen: null } as Friend], incoming: [], outgoing: [], invites: [], ...over });
   it('o menu de chamar tem a opção de duplas, e o convite de duplas abre a sala de duplas', () => {
-    expect(barraHtml(l({}), { meuNick: 'Eu', chamando: 'Ana' })).toContain('data-ab-jogo="duplas"');
+    expect(chamarHtml({ nickname: 'Ana', avatar: null })).toContain('data-ab-jogo="duplas"');
     const h = barraHtml(l({ invites: [{ nickname: 'Ana', avatar: null, code: 'ABC234', mode: 'duplas', at: 1, expiresAt: 2 }] }), { meuNick: 'Eu' });
     expect(h).toContain('chamou você para Duo (2v2)');
     expect(h).toContain('data-ab-modo="duplas"');

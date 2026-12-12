@@ -2504,8 +2504,40 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .ab-jogos .btn small { font-size: 0.7rem; font-weight: 400; color: var(--muted); }
 .ab-jogos-tit { margin: 6px 0 0; font-size: 0.74rem; font-weight: 700; color: var(--muted); }
 .ab-jogos-tit small { font-weight: 400; margin-left: 4px; }
-.ab-jogos-tit.ab-jogos-comp { color: #ffc857; margin-top: 2px; }
-.ab-jogos-tit + .btn { margin-top: 2px; }
+.ab-jogos-tit.ab-jogos-comp { color: var(--warn); }
+.ab-amigo.ab-chamando { background: var(--surface-2); border-radius: 10px; }
+.ab-amigo.ab-chamando .ab-chamar { border-color: var(--accent-2); color: var(--accent-2); }
+/* Cartão de chamar: abre ao lado da janela de amigos, apontando para o amigo escolhido. */
+.ab-cartao {
+  position: fixed; z-index: 16; width: 336px; max-height: calc(100vh - 26px); display: flex; flex-direction: column;
+  background: #0d1016; border: 1px solid var(--line-strong); border-radius: 16px; box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.95);
+  animation: ab-cartao-entra 0.14s ease-out;
+}
+@keyframes ab-cartao-entra { from { opacity: 0; transform: translateX(8px); } }
+.ab-cartao-rolo { min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 12px 14px 14px; }
+.ab-cartao[hidden], body.overlay .ab-cartao { display: none !important; }
+.ab-cartao::after { content: ''; position: absolute; right: -7px; top: calc(var(--seta, 40px) - 6px); width: 12px; height: 12px; background: #0d1016; border: 1px solid var(--line-strong); border-left: 0; border-bottom: 0; transform: rotate(45deg); }
+.ab-cartao-topo { display: flex; align-items: center; gap: 9px; margin-bottom: 4px; }
+.ab-cartao-topo .rk-avatar { width: 30px; height: 30px; flex: none; }
+.ab-cartao-topo b { font: 700 1rem var(--display); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ab-cartao-topo .ab-x { margin-left: auto; }
+.ab-cartao .ab-jogos-tit { margin: 10px 0 6px; font-size: 0.78rem; }
+.ab-cartao .ab-jogos { padding: 0; }
+.ab-comp { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid rgba(255, 200, 87, 0.55); background: linear-gradient(135deg, rgba(255, 200, 87, 0.14), rgba(255, 200, 87, 0.03)); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.ab-comp:hover, .ab-comp:focus-visible { border-color: var(--warn); background: linear-gradient(135deg, rgba(255, 200, 87, 0.2), rgba(255, 200, 87, 0.06)); }
+.ab-comp i { font-style: normal; font-size: 1.4rem; }
+.ab-comp-txt { min-width: 0; display: grid; }
+.ab-comp-txt small, .ab-jogo small { color: var(--muted); font-size: 0.7rem; font-weight: 400; line-height: 1.25; }
+.ab-comp-ir { margin-left: auto; flex: none; padding: 6px 10px; border-radius: 9px; background: var(--warn); color: #1b1203; font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+.ab-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ab-jogo { display: grid; align-content: start; gap: 1px; padding: 9px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 0.88rem; text-align: left; cursor: pointer; }
+.ab-jogo:hover, .ab-jogo:focus-visible { border-color: var(--accent-2); background: var(--surface-2); }
+.ab-jogo i { font-style: normal; font-size: 1.15rem; }
+.ab-comp:disabled, .ab-jogo:disabled { opacity: 0.5; cursor: default; }
+/* Sem espaço ao lado (celular): o cartão sobe de baixo, por cima da janela de amigos. */
+.ab-cartao.ab-cartao-folha { left: 0; right: 0; bottom: 0; top: auto; width: auto; max-height: 82vh; border-radius: 16px 16px 0 0; border-width: 1px 0 0; box-shadow: 0 -30px 60px rgba(0, 0, 0, 0.7); animation-name: ab-cartao-sobe; }
+@keyframes ab-cartao-sobe { from { transform: translateY(16px); opacity: 0; } }
+.ab-cartao.ab-cartao-folha::after { display: none; }
 .live-mp-escolha { display: grid; gap: 16px; margin-top: 12px; }
 .live-mp-tit { margin: 0 0 8px; font-weight: 700; }
 .live-mp-botoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
