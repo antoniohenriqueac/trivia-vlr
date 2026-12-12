@@ -1,5 +1,5 @@
 import { formatDateBR } from '../game/daily';
-import { avatarHtml, emblemaHtml } from '../online/ranked';
+import { avatarHtml, emblemaHtml, hrefPerfil } from '../online/ranked';
 import { formatPoints, formatRarity } from '../game/scoring';
 import {
   createAccount,
@@ -316,7 +316,7 @@ function row(e: LeaderboardEntry): string {
   const medal = e.rank === 1 ? '🥇' : e.rank === 2 ? '🥈' : e.rank === 3 ? '🥉' : '';
   return `<li class="rk-row${e.me ? ' rk-me' : ''}">
     <span class="rk-pos">${medal || `#${e.rank}`}</span>
-    <span class="rk-nick">${avatarHtml(e.avatar, e.nickname, 'rk-row-foto')}<span class="rk-nick-txt">${esc(e.nickname)}</span>${e.me ? ' <span class="you">você</span>' : ''}</span>
+    <span class="rk-nick"><a class="rk-row-jog" href="${hrefPerfil(e.nickname)}">${avatarHtml(e.avatar, e.nickname, 'rk-row-foto')}<span class="rk-nick-txt">${esc(e.nickname)}</span></a>${e.me ? ' <span class="you">você</span>' : ''}</span>
     <span class="rk-days">${e.days} dia${e.days === 1 ? '' : 's'}</span>
     <b class="rk-pts">${formatPoints(e.score)}</b>
   </li>`;
@@ -498,7 +498,7 @@ function duelRow(e: DuelEntry): string {
   const rate = e.winRate.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
   return `<li class="rk-row${e.me ? ' rk-me' : ''}">
     <span class="rk-pos">${medal || `#${e.rank}`}</span>
-    <span class="rk-nick">${avatarHtml(e.avatar, e.nickname, 'rk-row-foto')}<span class="rk-nick-txt">${esc(e.nickname)}</span>${e.me ? ' <span class="you">você</span>' : ''}</span>
+    <span class="rk-nick"><a class="rk-row-jog" href="${hrefPerfil(e.nickname)}">${avatarHtml(e.avatar, e.nickname, 'rk-row-foto')}<span class="rk-nick-txt">${esc(e.nickname)}</span></a>${e.me ? ' <span class="you">você</span>' : ''}</span>
     <span class="rk-days" title="vitórias-derrotas-empates">${e.wins}V ${e.losses}D${e.draws ? ` ${e.draws}E` : ''} · ${rate}%</span>
     <b class="rk-pts">${formatPoints(e.wins)} <small>vit.</small></b>
   </li>`;
