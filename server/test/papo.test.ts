@@ -197,6 +197,22 @@ describe('sala do chat', () => {
   });
 });
 
+describe('ingresso antigo depois do silêncio', () => {
+  it('um ingresso tirado antes do silêncio não entra mais; um tirado depois entra', async () => {
+    const f = sala();
+    const tirar = async (att: PapoAtt) => ((await (await f.host.handle(new Request('https://papo/ticket', { method: 'POST', body: JSON.stringify({ att }) }))).json()) as { ticket: string }).ticket;
+    const guardado = await tirar(jog('ana'));
+    const daBia = await tirar(jog('bia'));
+    clock += 5_000;
+    await f.host.handle(new Request('https://papo/mudo', { method: 'POST', body: JSON.stringify({ pid: 'ana' }) }));
+    clock += 1_000;
+    expect(await f.host.authorize(guardado)).toBeNull();
+    // Os outros não são afetados, e o ingresso novo dela (já sem poder escrever) entra.
+    expect(await f.host.authorize(daBia)).toMatchObject({ pid: 'bia' });
+    expect(await f.host.authorize(await tirar(jog('ana', { pode: false })))).toMatchObject({ pid: 'ana', pode: false });
+  });
+});
+
 describe('liga no chat', () => {
   it('mudou de liga: as mensagens dele no chat e as próximas saem com o emblema novo; o dono não muda', async () => {
     const f = sala();
@@ -269,11 +285,23 @@ describe('rotas do chat', () => {
     return s;
   }
 
-  it('sem conta só lê; conta nova já escreve desde o cadastro', async () => {
+  it('sem conta só lê; conta nova escreve depois de 1 dia, ou já com o Discord ou o Google vinculado', async () => {
     expect((await entra()).att).toEqual({ role: 'leitor' });
     const a = await novo('Ana Clara');
-    const s = await entra(a.token);
-    expect(s.att).toMatchObject({ role: 'jogador', nick: 'Ana Clara', pode: true, dono: false });
+    const b = await novo('Beto Vlr');
+    let s = await entra(a.token);
+    expect(s.att).toMatchObject({ role: 'jogador', nick: 'Ana Clara', pode: false, dono: false });
+    expect(s.att.motivo).toMatch(/depois de 1 dia.*vincule o Discord ou o Google/);
+    await f.say(s, 'oi');
+    expect(s.last('erro').text).toMatch(/depois de 1 dia/);
+    expect(f.stored.hist).toEqual([]);
+    // Com login vinculado, escreve na hora.
+    db.raw.prepare("INSERT INTO player_links (player_id, provider, external_id, name, linked_at) VALUES (?, 'discord', 'd1', 'beto', 1)").run(b.playerId);
+    expect((await entra(b.token)).att).toMatchObject({ pode: true });
+    // Sem vínculo, depois de 1 dia.
+    clock += 86_400_000;
+    s = await entra(a.token);
+    expect(s.att.pode).toBe(true);
     expect(s.att.motivo).toBeUndefined();
   });
 

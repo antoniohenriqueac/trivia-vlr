@@ -129,6 +129,18 @@ describe('painel de usuários', () => {
     expect((await agir(d.token, { nickname: 'Ninguem', action: 'unban' })).status).toBe(404);
   });
 
+  it('o apelido do dono não sai da conta dele (ninguém consegue pegá-lo depois)', async () => {
+    const d = await novo('OpalaTV');
+    expect((await call('PATCH', '/api/me', { token: d.token, body: { nickname: 'Outro Nome' } })).status).toBe(400);
+    // Só maiúsculas e pontuação podem mudar.
+    expect((await call('PATCH', '/api/me', { token: d.token, body: { nickname: 'OPALATV' } })).json.nickname).toBe('OPALATV');
+    expect((await call('GET', '/api/admin/users', { token: d.token })).status).toBe(200);
+    // Quem tenta criar o mesmo apelido ganha um sufixo, e não vira dono.
+    const x = await call('POST', '/api/players', { body: { nickname: 'opalatv' } });
+    expect(x.json.nickname).not.toBe('opalatv');
+    expect((await call('GET', '/api/admin/users', { token: x.json.token })).status).toBe(403);
+  });
+
   it('troca o apelido, tira a foto e zera as diárias e o competitivo', async () => {
     const d = await novo('OpalaTV');
     const a = await novo('Ana Clara');
