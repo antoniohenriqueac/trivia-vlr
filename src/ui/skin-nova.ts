@@ -1,17 +1,22 @@
 import { ACCOUNT_EVENT, RESULT_EVENT, getAccount, onlineEnabled } from '../online/api';
-import { getMinhasSkins } from '../online/auth';
-import { NOME_RARIDADE, SKINS, type ItemSkin, type PecaSkin, type Raridade } from '../game/skins';
+import { codigoPessoa, lerAvatar, lerPessoa, lerSkin, pessoaDoNick } from '../game/avatar';
+import { NOME_RARIDADE, SEM_SKIN, SKINS, TODAS_SKINS, idSkin, type ItemSkin, type PecaSkin, type Raridade } from '../game/skins';
+import { getLoginInfo, getMinhasSkins, setAvatarCustom, setPhotoBorder } from '../online/auth';
+import { avatarHtml, guardarFoto } from '../online/ranked';
 import { esc } from './html';
 
 /**
- * Aviso de skin nova: quando a conta bate a meta de uma skin, aparece um cartão no canto com o nome
- * e a raridade, e um atalho para o editor do avatar. O servidor só conta cada skin como "nova" uma vez.
- * Confere ao abrir o site, depois de um resultado diário e ao trocar de página (no máximo a cada 3 min).
+ * Aviso de skin nova: quando a conta bate a meta de uma skin, aparece um cartão no MEIO da tela (fundo
+ * escurecido) com a skin já no avatar, o nome e a raridade, e os botões "Usar agora" e "Depois".
+ * O servidor só conta cada skin como "nova" uma vez. Confere ao abrir o site, depois de um resultado
+ * diário e ao trocar de página (no máximo a cada 3 min). No meio de uma partida ao vivo, ou com outra
+ * janela aberta, o aviso espera.
  */
 
 const ESPERA_MS = 3 * 60_000;
-const NO_AR_MS = 12_000;
+const TENTA_MS = 4_000;
 const ORDEM: Raridade[] = ['raro', 'epico', 'lendario'];
+const NOME_PECA: Record<PecaSkin, string> = { fundo: 'Fundo', acessorio: 'Acessório', moldura: 'Moldura', mascote: 'Mascote', borda: 'Borda' };
 
 /** O item de um id guardado ("fundo:neon"); null se não existe mais. */
 export function itemDaSkin(id: string): ItemSkin | null {
@@ -19,53 +24,133 @@ export function itemDaSkin(id: string): ItemSkin | null {
   return (SKINS[peca] as readonly ItemSkin[] | undefined)?.find((x) => x.id === nome && x.raridade) ?? null;
 }
 
-/** O cartão do aviso (vazio se nenhuma das skins existe). As mais raras vêm primeiro. */
+type Achada = { peca: PecaSkin; i: number; item: ItemSkin };
+/** As skins dos ids (as que existem), as mais raras primeiro. */
+function achar(ids: readonly string[]): Achada[] {
+  return ids
+    .map((id) => (itemDaSkin(id) ? TODAS_SKINS.find((x) => idSkin(x.peca, x.i) === id) : undefined))
+    .filter((x): x is Achada => !!x)
+    .sort((a, b) => ORDEM.indexOf(b.item.raridade!) - ORDEM.indexOf(a.item.raridade!));
+}
+
+/** O cartão do aviso (vazio se nenhuma das skins existe). A mais rara vai em destaque; as outras, na lista. */
 export function skinNovaHtml(ids: readonly string[]): string {
-  const itens = ids.map(itemDaSkin).filter((x): x is ItemSkin => !!x).sort((a, b) => ORDEM.indexOf(b.raridade!) - ORDEM.indexOf(a.raridade!));
+  const itens = achar(ids);
   if (!itens.length) return '';
-  const melhor = itens[0].raridade!;
-  const lista = itens
-    .slice(0, 4)
-    .map((x) => `<li class="sn-${x.raridade}"><b>${esc(x.nome)}</b> <small>${NOME_RARIDADE[x.raridade!]}</small></li>`)
+  const { peca, item } = itens[0];
+  const outras = itens.slice(1);
+  const lista = outras
+    .slice(0, 3)
+    .map((x) => `<li class="sn-${x.item.raridade}"><b>${esc(x.item.nome)}</b> <small>${NOME_PECA[x.peca]} · ${NOME_RARIDADE[x.item.raridade!]}</small></li>`)
     .join('');
-  const resto = itens.length > 4 ? `<li class="sn-mais">e mais ${itens.length - 4}</li>` : '';
-  return `<div class="sn-cartao sn-${melhor}">
+  const resto = outras.length > 3 ? `<li class="sn-mais">e mais ${outras.length - 3}</li>` : '';
+  return `<div class="sn-cartao sn-${item.raridade}">
       <button type="button" class="sn-x" data-sn-fechar aria-label="Fechar o aviso">×</button>
-      <p class="sn-tit">✨ ${itens.length === 1 ? 'Skin nova liberada!' : `${itens.length} skins novas liberadas!`}</p>
-      <ul class="sn-lista">${lista}${resto}</ul>
-      <a class="btn primary small" href="#/conta/perfil" data-sn-ver>Ver no meu avatar</a>
+      <p class="sn-selo">✨ ${itens.length === 1 ? 'Skin nova liberada!' : `${itens.length} skins novas liberadas!`}</p>
+      <div class="sn-av" data-sn-av aria-hidden="true"><span class="sn-av-vazio">✨</span></div>
+      <h2 class="sn-nome" id="sn-nome">${esc(item.nome)}</h2>
+      <p class="sn-tipo">${NOME_PECA[peca]} · <b>${NOME_RARIDADE[item.raridade!]}</b></p>
+      ${outras.length ? `<p class="sn-tambem">Também liberou:</p><ul class="sn-lista">${lista}${resto}</ul>` : ''}
+      <p class="feedback" role="status" data-sn-msg></p>
+      <div class="sn-acoes">
+        <a class="btn primary" href="#/conta/perfil" data-sn-ver data-sn-usar>Ver no meu avatar</a>
+        <button type="button" class="btn ghost" data-sn-fechar autofocus>Depois</button>
+      </div>
     </div>`;
 }
 
-let caixa: HTMLElement | null = null;
+let dlg: HTMLDialogElement | null = null;
 let timer: number | undefined;
-
-/** Mostra o aviso (as skins de um aviso que ainda está na tela se juntam às novas). */
 let naTela: string[] = [];
+
+/** Partida ao vivo (ou sala dela) na tela: o aviso espera a pessoa sair. */
+const emPartida = () => /^#\/(1x1|duplas|desafio|convite|streamer-vs-chat)(\/|$)/.test(location.hash);
+
+/** Mostra o aviso (as skins de um aviso que ainda está na tela, ou esperando, se juntam às novas). */
 export function avisarSkins(ids: readonly string[]) {
   if (!ids.length || typeof document === 'undefined' || document.body.classList.contains('overlay')) return;
   naTela = [...new Set([...naTela, ...ids])];
-  const h = skinNovaHtml(naTela);
-  if (!h) return;
-  if (!caixa) {
-    caixa = document.createElement('div');
-    caixa.className = 'sn';
-    caixa.setAttribute('role', 'status');
-    caixa.setAttribute('aria-live', 'polite');
-    caixa.addEventListener('click', (e) => {
-      if ((e.target as HTMLElement).closest('[data-sn-fechar], [data-sn-ver]')) fechar();
-    });
-    document.body.append(caixa);
-  }
-  caixa.innerHTML = h;
-  caixa.hidden = false;
-  window.clearTimeout(timer);
-  timer = window.setTimeout(fechar, NO_AR_MS);
+  tentar();
 }
-function fechar() {
+
+function tentar() {
   window.clearTimeout(timer);
-  naTela = [];
-  if (caixa) caixa.hidden = true;
+  if (!naTela.length) return;
+  const h = skinNovaHtml(naTela);
+  if (!h) {
+    naTela = [];
+    return;
+  }
+  if (!dlg && (emPartida() || document.querySelector('dialog[open]'))) {
+    timer = window.setTimeout(tentar, TENTA_MS);
+    return;
+  }
+  if (!dlg) {
+    const d = document.createElement('dialog');
+    if (typeof d.showModal !== 'function') return;
+    d.className = 'snc';
+    d.setAttribute('aria-labelledby', 'sn-nome');
+    d.addEventListener('click', (e) => {
+      const t = e.target as HTMLElement;
+      if (t === d || t.closest('[data-sn-fechar], [data-sn-ver]')) d.close();
+    });
+    d.addEventListener('close', () => {
+      naTela = [];
+      d.remove();
+      if (dlg === d) dlg = null;
+    });
+    document.body.append(d);
+    dlg = d;
+    d.innerHTML = h;
+    d.showModal();
+  } else dlg.innerHTML = h;
+  void prepararUso(dlg, achar(naTela)[0]);
+}
+
+/**
+ * Desenha a skin no avatar da conta e liga o "Usar agora". Onde a skin não cabe (foto do login só aceita
+ * borda; avatar de emoji não aceita nada), fica o atalho "Ver no meu avatar".
+ */
+async function prepararUso(d: HTMLDialogElement, s: Achada) {
+  const acc = getAccount();
+  if (!acc) return;
+  const li = await getLoginInfo();
+  if (d !== dlg || !d.isConnected || achar(naTela)[0]?.item !== s.item || !li.ok || !li.data.avatar) return;
+  const foto = li.data.avatar;
+  const figura = lerAvatar(foto.custom);
+  const pessoa = lerPessoa(foto.custom);
+  const naFoto = !!foto.url && /^https:/.test(foto.url) && !figura && !pessoa;
+  const noAvatar = !naFoto && (!!pessoa || (!foto.url && !figura));
+  const av = d.querySelector<HTMLElement>('[data-sn-av]');
+  const cabe = noAvatar || (naFoto && s.peca === 'borda');
+  if (!cabe) {
+    if (av) av.innerHTML = avatarHtml(foto.url, acc.nickname);
+    return;
+  }
+  const pessoaAtual = pessoa ?? pessoaDoNick(acc.nickname);
+  const skin = lerSkin(foto.custom) ?? { ...SEM_SKIN };
+  const desenho = noAvatar ? codigoPessoa(pessoaAtual, { ...skin, [s.peca]: s.i }) : `${(foto.url ?? '').split('#')[0]}#borda=${s.i}`;
+  if (av) av.innerHTML = avatarHtml(desenho, acc.nickname);
+  const ver = d.querySelector<HTMLElement>('[data-sn-usar]');
+  if (!ver) return;
+  const usar = document.createElement('button');
+  usar.type = 'button';
+  usar.className = 'btn primary';
+  usar.textContent = 'Usar agora';
+  ver.replaceWith(usar);
+  usar.addEventListener('click', async () => {
+    usar.disabled = true;
+    const r = noAvatar ? await setAvatarCustom(desenho) : await setPhotoBorder(s.i);
+    if (!d.isConnected) return;
+    if (!r.ok) {
+      usar.disabled = false;
+      const msg = d.querySelector<HTMLElement>('[data-sn-msg]');
+      if (msg) msg.innerHTML = `<span class="bad">${esc(r.status === 0 ? 'Sem conexão agora.' : r.error)}</span>`;
+      return;
+    }
+    guardarFoto(r.data.avatar.url);
+    d.close();
+  });
 }
 
 let ultima = 0;

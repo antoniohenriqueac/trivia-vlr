@@ -4823,7 +4823,7 @@
             "Chaveirinho",
             "Chaveiro de Arma"
           ],
-          "rarity": 32
+          "rarity": 34
         },
         {
           "id": "spray",
@@ -4832,7 +4832,7 @@
             "Grafite",
             "Pichação"
           ],
-          "rarity": 28
+          "rarity": 30
         },
         {
           "id": "cartao",
@@ -4844,20 +4844,21 @@
             "Banner",
             "Card de Jogador"
           ],
-          "rarity": 24
+          "rarity": 26
         },
         {
-          "id": "corpo-a-corpo",
-          "name": "Arma corpo a corpo",
+          "id": "gesto",
+          "name": "Gesto",
           "aliases": [
-            "Faca",
-            "Melee",
-            "Knife"
+            "Flex",
+            "Flexes",
+            "Gestos",
+            "Item Flex"
           ],
-          "rarity": 16
+          "rarity": 10
         }
       ],
-      "note": "Itens cosméticos que acompanham pacotes: chaveiro de arma, spray, card de jogador e arma corpo a corpo. Conhecimento geral do jogo (revisto em dez/2026); a API de pacotes não lista o conteúdo, então não foi conferido por script. Títulos às vezes vêm em passes, mas raramente em pacotes; não incluído."
+      "note": "Itens cosméticos que acompanham pacotes além das skins de arma: chaveiro de arma, spray, card de jogador e, desde 2025, o gesto (\"Flex\" em inglês; nome PT-BR conferido na valorant-api.com /v1/flex, dez/2026). A arma corpo a corpo saiu da lista: ela é uma skin de arma, que a pergunta exclui. Conhecimento geral do jogo; a API de pacotes não lista o conteúdo, então não foi conferido por script. Títulos às vezes vêm em passes, mas raramente em pacotes; não incluído."
     },
     {
       "id": "skins-13",

@@ -3147,24 +3147,39 @@ body.overlay .fogo-pop { display: none !important; }
   .rk-avatar.me-chip-foto { width: 26px; height: 26px; }
 }
 
-/* ---- Aviso de skin nova ---- */
-.sn { position: fixed; right: 14px; bottom: 64px; z-index: 45; width: min(300px, calc(100vw - 28px)); }
-.sn[hidden], body.overlay .sn { display: none !important; }
-.sn-cartao { position: relative; padding: 14px 16px; border-radius: 14px; border: 2px solid #4da3ff; background: #12151c; box-shadow: 0 20px 50px -16px rgba(0, 0, 0, 0.95), 0 0 26px -8px #4da3ff; }
-.sn-cartao.sn-epico { border-color: #c56bff; box-shadow: 0 20px 50px -16px rgba(0, 0, 0, 0.95), 0 0 26px -8px #c56bff; }
-.sn-cartao.sn-lendario { border-color: #ffcc4d; box-shadow: 0 20px 50px -16px rgba(0, 0, 0, 0.95), 0 0 30px -6px #ffcc4d; }
-.sn-tit { margin: 0 26px 8px 0; font: 700 1rem var(--display); }
-.sn-lista { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; font-size: 0.88rem; }
+/* ---- Aviso de skin nova: cartão no meio da tela ---- */
+.snc { padding: 0; border: 0; background: none; color: var(--text); width: min(420px, calc(100vw - 28px)); max-width: none; overflow: visible; }
+.snc::backdrop { background: rgba(4, 6, 12, 0.8); backdrop-filter: blur(4px); }
+body.overlay .snc { display: none !important; }
+.sn-cartao { --rc: #4da3ff; position: relative; display: grid; justify-items: center; gap: 4px; padding: 26px 24px 22px; border-radius: 20px; border: 2px solid var(--rc); background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--rc) 22%, transparent), transparent 70%), #12151c; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.95), 0 0 60px -12px var(--rc); text-align: center; }
+.sn-cartao.sn-epico { --rc: #c56bff; }
+.sn-cartao.sn-lendario { --rc: #ffcc4d; }
+.sn-selo { margin: 0 0 12px; font: 700 0.78rem var(--font); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.sn-av { position: relative; width: 148px; height: 148px; display: grid; place-items: center; margin: 30px 0 38px; }
+.sn-av::before { content: ''; position: absolute; inset: -14%; border-radius: 50%; background: var(--rc); opacity: 0.28; filter: blur(30px); }
+.sn-av .rk-avatar { position: relative; width: 148px; height: 148px; font-size: 3.4rem; }
+.sn-av-vazio { position: relative; font-size: 4rem; }
+.sn-nome { margin: 0; font: 800 clamp(1.7rem, 7vw, 2.3rem)/1.05 var(--display); color: var(--rc); text-shadow: 0 0 30px color-mix(in srgb, var(--rc) 50%, transparent); }
+.sn-tipo { margin: 2px 0 0; color: var(--muted); font-size: 0.95rem; }
+.sn-tipo b { color: var(--rc); }
+.sn-tambem { margin: 14px 0 4px; font-size: 0.82rem; color: var(--muted); }
+.sn-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 0.88rem; text-align: left; }
 .sn-lista li { padding-left: 10px; border-left: 3px solid #4da3ff; }
 .sn-lista li.sn-epico { border-color: #c56bff; }
 .sn-lista li.sn-lendario { border-color: #ffcc4d; }
 .sn-lista small { color: var(--muted); }
 .sn-lista .sn-mais { border-color: var(--line-strong); color: var(--muted); }
-.sn .btn { width: 100%; }
-.sn-x { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.sn-cartao .feedback:empty { display: none; }
+.sn-acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; width: 100%; }
+.sn-acoes .btn { flex: 1 1 140px; }
+.sn-x { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 1.2rem; line-height: 1; cursor: pointer; }
 .sn-x:hover { background: var(--surface-2); color: var(--text); }
-@media (prefers-reduced-motion: no-preference) { .sn-cartao { animation: sn-entra 0.35s ease-out; } }
-@keyframes sn-entra { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .sn-cartao { animation: sn-entra 0.45s cubic-bezier(0.2, 1.3, 0.4, 1); }
+  .sn-av { animation: sn-av 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) 0.15s both; }
+}
+@keyframes sn-entra { from { transform: translateY(24px) scale(0.92); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes sn-av { from { transform: scale(0.4) rotate(-12deg); opacity: 0; } }
 
 /* Skins de sequência */
 .avx-sobe, .avx-onda { transform-box: view-box; transform-origin: 140px 140px; }
