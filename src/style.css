@@ -1998,7 +1998,6 @@ body.mpo-claro .mpo-pausa { color: #4a5263; }
 .rk-dano-bom { color: var(--t-comum); }
 .rk-dano-ruim { color: var(--accent-2); }
 .rk-numeros { margin: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.rkp-diarias { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 8px; }
 a.rkp-diaria { color: inherit; text-decoration: none; transition: border-color 0.15s; }
 a.rkp-diaria:hover, a.rkp-diaria:focus-visible { border-color: var(--accent); }
 .rkp-diaria span strong { color: var(--text); font-weight: 700; }
@@ -2009,7 +2008,6 @@ a.rkp-diaria:hover, a.rkp-diaria:focus-visible { border-color: var(--accent); }
   .rk-rodadas th, .rk-rodadas td { padding: 7px 4px; }
   .rk-partida .rk-tabela-wrap { padding: 0 8px 10px; }
   .rk-numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .rkp-diarias { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rk-numeros .stat b { font-size: 1.5rem; }
 }
 
@@ -2383,10 +2381,39 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .rk-colocacao .rk-retrato, .rk-perfil-topo:not([class*='liga-']) .rk-retrato { color: var(--line-strong); }
 @media (prefers-reduced-motion: reduce) { .rkp-progresso span { animation: none; } }
 .rk-perfil-topo .rk-forma { margin-top: 8px; justify-content: flex-start; }
-.rk-perfil-h2 { font-size: 1.05rem; margin: 20px 0 8px; }
-.rk-perfil-partidas { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.rk-perfil-partidas li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
-.rk-perfil-partidas li span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rk-perfil-h2 { font-size: 1.05rem; margin: 0 0 8px; }
+.rk-perfil-partidas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.rk-perfil-partidas li { display: flex; gap: 10px; align-items: center; min-height: 46px; padding: 6px 8px 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.pf-adv { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-quando { flex: none; font-size: 0.85rem; white-space: nowrap; }
+.pf-replay { flex: none; }
+/* Perfil: os números à esquerda (competitivo em cima, diárias embaixo) e as últimas partidas à direita. */
+.pf-bloco { min-width: 0; margin-top: 20px; }
+.pf-grade { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 24px; }
+.pf-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pf-stats .stat { align-content: start; }
+.pf-stats .stat span strong { color: var(--text); font-weight: 700; }
+.pf-barra { display: flex; gap: 2px; height: 5px; margin-top: 8px; border-radius: 99px; overflow: hidden; background: var(--surface-3); }
+.pf-barra i { flex: 0 0 0; }
+.pf-barra-v { background: #1f8f5f; }
+.pf-barra-e { background: var(--muted); }
+.pf-barra-d { background: #c0424f; }
+.pf-comp .rk-rating { margin-top: 10px; }
+/* Só as diárias (quem não jogou o competitivo): os quatro números numa linha. */
+@media (min-width: 620px) { .rk-perfil-pg > .pf-diarias .pf-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Largura média (uma coluna só): os quatro números de cada bloco numa linha. */
+@media (min-width: 620px) and (max-width: 899.98px) { .pf-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 900px) {
+  .pf-grade { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; grid-template-areas: 'comp partidas' 'diarias partidas'; }
+  .pf-comp { grid-area: comp; }
+  .pf-partidas { grid-area: partidas; }
+  .pf-grade > .pf-diarias { grid-area: diarias; }
+}
+@media (max-width: 520px) {
+  .pf-stats .stat { padding: 12px; }
+  .pf-stats .stat b { font-size: 1.5rem; }
+  .pf-rodadas, .pf-so-pc { display: none; }
+}
 /* Foto na conta. */
 .conta-foto { display: flex; gap: 16px; align-items: center; margin-bottom: 18px; }
 .conta-foto .conta-foto-img { width: 72px; height: 72px; font-size: 1.8rem; }
