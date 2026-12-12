@@ -1084,6 +1084,12 @@ export function createApp(opts: AppOptions = {}) {
     originAllowed,
     writeLimit: (c, route, limit, windowSec) => writeLimit(c as never, route, limit, windowSec),
     onAccountsChanged: () => boardCache.clear(),
+    // O chat guarda a foto em cada mensagem: troca nas que já estão lá e nas conexões abertas.
+    onAvatarChanged: async (c, playerId, url) => {
+      const papo = (c.env as Env).PAPO;
+      if (!papo) return;
+      await papo.get(papo.idFromName('global')).fetch('https://papo/perfil', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pid: playerId, avatar: url }) });
+    },
     isOwner: isStatsOwner,
   });
 

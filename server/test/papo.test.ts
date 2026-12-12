@@ -172,6 +172,24 @@ describe('sala do chat', () => {
     expect(a.closeCode).toBe(4403);
     expect(d.last('apaga')).toEqual({ t: 'apaga', ids: [2] });
   });
+
+  it('trocou a foto: as mensagens dele no chat e as próximas saem com a foto nova, para todos', async () => {
+    const f = sala();
+    const a = (await f.connect(jog('ana', { avatar: 'foto#borda=1' })))!;
+    const b = (await f.connect(jog('bia')))!;
+    await f.say(a, 'antes');
+    await f.say(b, 'oi');
+    const r = await f.host.handle(new Request('https://papo/perfil', { method: 'POST', body: JSON.stringify({ pid: 'ana', avatar: 'foto#borda=2' }) }));
+    expect(await r.json()).toEqual({ ok: true });
+    expect(b.last('perfil')).toEqual({ t: 'perfil', nick: 'ANA', avatar: 'foto#borda=2' });
+    expect(f.stored.hist.map((m) => m.avatar)).toEqual(['foto#borda=2', null]);
+    clock += PAPO_INTERVALO_MS;
+    await f.say(a, 'depois');
+    expect(b.last('msg').m).toMatchObject({ text: 'depois', avatar: 'foto#borda=2' });
+    // Quem chega depois já recebe o histórico com a foto nova.
+    const c = (await f.connect({ role: 'leitor' }))!;
+    expect(c.last('oi').msgs.map((m: any) => m.avatar)).toEqual(['foto#borda=2', null, 'foto#borda=2']);
+  });
 });
 
 describe('rotas do chat', () => {

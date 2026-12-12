@@ -265,6 +265,9 @@ export function iniciarChat() {
         } else if (e.t === 'apaga') {
           msgs = msgs.filter((m) => !e.ids.includes(m.id));
           desenharLista();
+        } else if (e.t === 'perfil') {
+          msgs = msgs.map((m) => (m.nick === e.nick ? { ...m, avatar: e.avatar } : m));
+          desenharLista();
         } else if (e.t === 'cheio') {
           est = { ...est, cheio: true };
           desenharRodape();

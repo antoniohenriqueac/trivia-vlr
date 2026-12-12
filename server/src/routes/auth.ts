@@ -83,6 +83,8 @@ export interface AuthDeps {
   writeLimit: (c: C, route: string, limit: number, windowSec: number) => Promise<boolean>;
   /** Avisa que o apelido de alguém mudou de conta (o app limpa o cache do ranking). */
   onAccountsChanged?: () => void;
+  /** A foto do jogador (como os outros veem) mudou: avisa quem guarda cópia dela (o chat). */
+  onAvatarChanged?: (c: C, playerId: string, url: string | null) => Promise<void>;
   /** O dono do site tem todas as skins. */
   isOwner?: (nickname: string) => boolean;
 }
@@ -267,6 +269,7 @@ export function authRoutes(app: Hono<{ Bindings: AuthEnv; Variables: { player: P
     } else if (typeof b.hidden === 'boolean') await setAvatarHidden(c.env.DB, player.id, b.hidden);
     else return err(c, 400, 'informe hidden (true ou false), custom ou photoBorder');
     const foto = await avatarOf(c.env.DB, player.id);
+    await deps.onAvatarChanged?.(c, player.id, foto.url).catch(() => undefined);
     return c.json({ avatar: { url: foto.url, has: foto.has, hidden: foto.hidden, custom: foto.custom, ...(foto.photoBorder ? { photoBorder: foto.photoBorder } : {}) } });
   });
 

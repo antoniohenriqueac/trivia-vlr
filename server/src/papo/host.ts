@@ -53,6 +53,8 @@ export interface PapoPlatform {
   load(): Promise<PapoState | undefined>;
   save(s: PapoState): Promise<void>;
   sockets(role?: PapoRole): { ws: HostSocket; att: PapoAtt }[];
+  /** Regrava o crachá de uma conexão aberta (a foto mudou). */
+  attach?(ws: HostSocket, att: PapoAtt): void;
   now(): number;
 }
 
@@ -141,6 +143,27 @@ export class PapoHost {
       }
       for (const { ws, att } of this.p.sockets('jogador')) if (att.pid === pid) ws.close(4403, 'silenciado');
       return json({ ok: true, apagadas: ids.length });
+    }
+    // Trocou a foto ou a borda: as mensagens dele que estão no chat e as próximas saem com a foto nova, para todos.
+    if (req.method === 'POST' && url.pathname === '/perfil') {
+      const pid = typeof body?.pid === 'string' ? body.pid : '';
+      if (!pid) return json({ error: 'pedido inválido' }, 400);
+      const avatar = typeof body?.avatar === 'string' ? body.avatar : null;
+      let nick: string | undefined;
+      for (const { ws, att } of this.p.sockets('jogador')) {
+        if (att.pid !== pid) continue;
+        nick = att.nick;
+        att.avatar = avatar;
+        this.p.attach?.(ws, att);
+      }
+      const dele = s.hist.filter((m) => m.pid === pid);
+      if (dele.some((m) => m.avatar !== avatar)) {
+        for (const m of dele) m.avatar = avatar;
+        await this.p.save(s);
+      }
+      nick ??= dele[dele.length - 1]?.nick;
+      if (nick !== undefined) this.todos({ t: 'perfil', nick, avatar });
+      return json({ ok: true });
     }
     if (req.method === 'GET' && url.pathname === '/msg') {
       const m = s.hist.find((x) => x.id === Number(url.searchParams.get('id')));

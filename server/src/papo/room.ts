@@ -15,6 +15,6 @@ export class GlobalChat extends ChatRoomObject<PapoRole, PapoAtt> {
   constructor(ctx: DurableObjectState, env: ChatRoomEnv) {
     super(ctx, ROLES);
     const p = basePlatform<PapoState, PapoRole, PapoAtt>(ctx, env, 'papo', ROLES);
-    this.logic = new PapoHost({ load: p.load, save: p.save, sockets: p.sockets, now: p.now });
+    this.logic = new PapoHost({ load: p.load, save: p.save, sockets: p.sockets, attach: p.attach, now: p.now });
   }
 }

@@ -23,6 +23,8 @@ export type ChatEvento =
   | { t: 'oi'; msgs: ChatMsg[]; pode: boolean; motivo: string | null; dono: boolean; cheio: boolean }
   | { t: 'msg'; m: ChatMsg }
   | { t: 'apaga'; ids: number[] }
+  /** Alguém trocou a foto ou a borda: vale para as mensagens dele que já estão na tela. */
+  | { t: 'perfil'; nick: string; avatar: string | null }
   | { t: 'cheio' }
   | { t: 'erro'; text: string };
 
