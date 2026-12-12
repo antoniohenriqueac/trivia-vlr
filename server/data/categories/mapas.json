@@ -208,9 +208,18 @@
             "Siberia"
           ],
           "rarity": 8
+        },
+        {
+          "id": "drift",
+          "name": "Drift",
+          "aliases": [
+            "Tailândia",
+            "Thailand"
+          ],
+          "rarity": 2
         }
       ],
-      "note": "Países conferidos na Liquipedia (dez/2026): Split (Japão), Haven (Butão), Lotus (Índia), Summit (China), Icebox (Rússia — a parte ártica/siberiana, Ásia geograficamente)."
+      "note": "Países conferidos na Liquipedia (dez/2026): Split (Japão), Haven (Butão), Lotus (Índia), Summit (China), Icebox (Rússia — a parte ártica/siberiana, Ásia geograficamente). Revisão dez/2026: Drift (Mata-Mata em Equipe) fica na Tailândia, como diz a mapas-05, e também vale."
     },
     {
       "id": "mapas-04",
@@ -428,9 +437,39 @@
           "id": "summit",
           "name": "Summit",
           "rarity": 12
+        },
+        {
+          "id": "piazza",
+          "name": "Piazza",
+          "aliases": [],
+          "rarity": 2
+        },
+        {
+          "id": "district",
+          "name": "District",
+          "aliases": [],
+          "rarity": 2
+        },
+        {
+          "id": "kasbah",
+          "name": "Kasbah",
+          "aliases": [],
+          "rarity": 1.5
+        },
+        {
+          "id": "drift",
+          "name": "Drift",
+          "aliases": [],
+          "rarity": 1
+        },
+        {
+          "id": "glitch",
+          "name": "Glitch",
+          "aliases": [],
+          "rarity": 1
         }
       ],
-      "note": "Datas conferidas na Liquipedia (dez/2026): Pearl (22/jun/2022), Lotus (10/jan/2023), Sunset (29/ago/2023), Abyss (12/jun/2024), Corrode (25/jun/2025), Summit (24/jun/2026). Breeze e Fracture são de 2021."
+      "note": "Datas conferidas na Liquipedia (dez/2026): Pearl (22/jun/2022), Lotus (10/jan/2023), Sunset (29/ago/2023), Abyss (12/jun/2024), Corrode (25/jun/2025), Summit (24/jun/2026). Breeze e Fracture são de 2021. Revisão dez/2026: a pergunta diz \"um mapa\", então os mapas do Mata-Mata em Equipe (Piazza, District e Kasbah em jun/2023, Drift em dez/2023, Glitch em out/2024) também valem."
     },
     {
       "id": "mapas-08",

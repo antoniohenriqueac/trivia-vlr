@@ -715,9 +715,17 @@
             "Faquinha"
           ],
           "rarity": 7.4
+        },
+        {
+          "id": "odin",
+          "name": "Odin",
+          "aliases": [
+            "Odim"
+          ],
+          "rarity": 3
         }
       ],
-      "note": "Conferido no cliente (valorant-api.com weapons, dez/2026): Classic (disparo alternativo = rajada de 3 projéteis), Bucky (disparo alternativo = projétil que explode no ar), Bulldog (na mira dispara rajada de 3) e Stinger (na mira dispara rajada de 4). Faca ('Confronto' no cliente PT-BR): o botão direito dá o golpe pesado (conhecimento geral do jogo; a API não traz dados da faca)."
+      "note": "Conferido no cliente (valorant-api.com weapons, dez/2026): Classic (disparo alternativo = rajada de 3 projéteis), Bucky (disparo alternativo = projétil que explode no ar), Bulldog (na mira dispara rajada de 3) e Stinger (na mira dispara rajada de 4). Faca ('Confronto' no cliente PT-BR): o botão direito dá o golpe pesado (conhecimento geral do jogo; a API não traz dados da faca). Revisão dez/2026: Odin também vale: no botão direito a cadência sobe de 12 para 15,6 (weaponStats.feature ROFIncrease na valorant-api.com)."
     },
     {
       "id": "armas-11",
@@ -1153,37 +1161,60 @@
         {
           "id": "judge",
           "name": "Judge",
-          "aliases": [],
+          "aliases": [
+            "Juiz",
+            "Jadge",
+            "Jud"
+          ],
           "rarity": 7.0
         },
         {
           "id": "bucky",
           "name": "Bucky",
-          "aliases": [],
+          "aliases": [
+            "Bucki",
+            "Buck"
+          ],
           "rarity": 9.0
         },
         {
           "id": "shorty",
           "name": "Shorty",
-          "aliases": [],
+          "aliases": [
+            "Shortinha",
+            "Xorti"
+          ],
           "rarity": 14.0
         },
         {
           "id": "operator",
           "name": "Operator",
-          "aliases": [],
+          "aliases": [
+            "Op",
+            "Opera",
+            "Operador",
+            "AWP"
+          ],
           "rarity": 38.0
         },
         {
           "id": "outlaw",
           "name": "Outlaw",
-          "aliases": [],
+          "aliases": [
+            "Outlau",
+            "Fora da Lei",
+            "Autlaw"
+          ],
           "rarity": 14.0
         },
         {
           "id": "marshal",
           "name": "Marshal",
-          "aliases": [],
+          "aliases": [
+            "Marshall",
+            "Marechal",
+            "Marsha"
+          ],
           "rarity": 18.0
         }
       ]
@@ -1198,31 +1229,48 @@
         {
           "id": "odin",
           "name": "Odin",
-          "aliases": [],
+          "aliases": [
+            "Odim",
+            "Odinzão"
+          ],
           "rarity": 34.0
         },
         {
           "id": "ares",
           "name": "Ares",
-          "aliases": [],
+          "aliases": [
+            "Ari"
+          ],
           "rarity": 12.0
         },
         {
           "id": "vandal",
           "name": "Vandal",
-          "aliases": [],
+          "aliases": [
+            "Vandalzinha",
+            "Vândalo",
+            "Vandau"
+          ],
           "rarity": 24.0
         },
         {
           "id": "phantom",
           "name": "Phantom",
-          "aliases": [],
+          "aliases": [
+            "Fantom",
+            "Phanton",
+            "Fantasma"
+          ],
           "rarity": 20.0
         },
         {
           "id": "spectre",
           "name": "Spectre",
-          "aliases": [],
+          "aliases": [
+            "Specter",
+            "Spectro",
+            "Espectre"
+          ],
           "rarity": 10.0
         }
       ]
@@ -1237,43 +1285,67 @@
         {
           "id": "judge",
           "name": "Judge",
-          "aliases": [],
+          "aliases": [
+            "Juiz",
+            "Jadge",
+            "Jud"
+          ],
           "rarity": 13.0
         },
         {
           "id": "bucky",
           "name": "Bucky",
-          "aliases": [],
+          "aliases": [
+            "Bucki",
+            "Buck"
+          ],
           "rarity": 12.0
         },
         {
           "id": "frenzy",
           "name": "Frenzy",
-          "aliases": [],
+          "aliases": [
+            "Frenzi",
+            "Frenesi"
+          ],
           "rarity": 10.0
         },
         {
           "id": "classic",
           "name": "Classic",
-          "aliases": [],
+          "aliases": [
+            "Clássica",
+            "Classico",
+            "Pistolinha"
+          ],
           "rarity": 24.0
         },
         {
           "id": "shorty",
           "name": "Shorty",
-          "aliases": [],
+          "aliases": [
+            "Shortinha",
+            "Xorti"
+          ],
           "rarity": 14.0
         },
         {
           "id": "spectre",
           "name": "Spectre",
-          "aliases": [],
+          "aliases": [
+            "Specter",
+            "Spectro",
+            "Espectre"
+          ],
           "rarity": 18.0
         },
         {
           "id": "stinger",
           "name": "Stinger",
-          "aliases": [],
+          "aliases": [
+            "Stinga",
+            "Stingue"
+          ],
           "rarity": 9.0
         }
       ]
@@ -1288,37 +1360,59 @@
         {
           "id": "vandal",
           "name": "Vandal",
-          "aliases": [],
+          "aliases": [
+            "Vandalzinha",
+            "Vândalo",
+            "Vandau"
+          ],
           "rarity": 32.0
         },
         {
           "id": "bulldog",
           "name": "Bulldog",
-          "aliases": [],
+          "aliases": [
+            "Buldogue",
+            "Bull"
+          ],
           "rarity": 11.0
         },
         {
           "id": "phantom",
           "name": "Phantom",
-          "aliases": [],
+          "aliases": [
+            "Fantom",
+            "Phanton",
+            "Fantasma"
+          ],
           "rarity": 26.0
         },
         {
           "id": "bandit",
           "name": "Bandit",
-          "aliases": [],
+          "aliases": [
+            "Bandido",
+            "Bandi"
+          ],
           "rarity": 6.0
         },
         {
           "id": "ghost",
           "name": "Ghost",
-          "aliases": [],
+          "aliases": [
+            "Ghostzinha",
+            "Gost",
+            "Gosti"
+          ],
           "rarity": 15.0
         },
         {
           "id": "marshal",
           "name": "Marshal",
-          "aliases": [],
+          "aliases": [
+            "Marshall",
+            "Marechal",
+            "Marsha"
+          ],
           "rarity": 10.0
         }
       ]
@@ -1333,37 +1427,58 @@
         {
           "id": "classic",
           "name": "Classic",
-          "aliases": [],
+          "aliases": [
+            "Clássica",
+            "Classico",
+            "Pistolinha"
+          ],
           "rarity": 28.0
         },
         {
           "id": "bandit",
           "name": "Bandit",
-          "aliases": [],
+          "aliases": [
+            "Bandido",
+            "Bandi"
+          ],
           "rarity": 9.0
         },
         {
           "id": "ghost",
           "name": "Ghost",
-          "aliases": [],
+          "aliases": [
+            "Ghostzinha",
+            "Gost",
+            "Gosti"
+          ],
           "rarity": 22.0
         },
         {
           "id": "shorty",
           "name": "Shorty",
-          "aliases": [],
+          "aliases": [
+            "Shortinha",
+            "Xorti"
+          ],
           "rarity": 13.0
         },
         {
           "id": "spectre",
           "name": "Spectre",
-          "aliases": [],
+          "aliases": [
+            "Specter",
+            "Spectro",
+            "Espectre"
+          ],
           "rarity": 16.0
         },
         {
           "id": "stinger",
           "name": "Stinger",
-          "aliases": [],
+          "aliases": [
+            "Stinga",
+            "Stingue"
+          ],
           "rarity": 12.0
         }
       ]

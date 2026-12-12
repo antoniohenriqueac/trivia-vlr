@@ -643,7 +643,9 @@
           "aliases": [
             "Unrated",
             "Normal",
-            "Sem Rank"
+            "Sem Rank",
+            "Padrão",
+            "Standard"
           ],
           "rarity": 14.2
         },
@@ -1095,9 +1097,21 @@
             "Agent Token"
           ],
           "rarity": 2
+        },
+        {
+          "id": "pontos-de-ultimate",
+          "name": "Pontos de Ultimate",
+          "aliases": [
+            "Ultimate Points",
+            "Pontos de Ult",
+            "Ult Points",
+            "Orbe de Ultimate",
+            "Orbes de Ultimate"
+          ],
+          "rarity": 2
         }
       ],
-      "note": "Conferido em dez/2026 no endpoint currencies da valorant-api.com (dados oficiais do cliente, pt-BR/en-US): no cliente PT-BR as moedas se chamam VALORANT Points, Radianite Points, Créditos Kingdom e Tokens de Agente. 'Créditos' (dinheiro da partida) aparece nas descrições dos modos no cliente. RR (Rank Rating) e XP (Experience Points) conferidos no wiki de VALORANT (Fandom). Removido 'Pontos de Ultimate' (termo não encontrado no cliente nem em fonte)."
+      "note": "Conferido em dez/2026 no endpoint currencies da valorant-api.com (dados oficiais do cliente, pt-BR/en-US): no cliente PT-BR as moedas se chamam VALORANT Points, Radianite Points, Créditos Kingdom e Tokens de Agente. 'Créditos' (dinheiro da partida) aparece nas descrições dos modos no cliente. RR (Rank Rating) e XP (Experience Points) conferidos no wiki de VALORANT (Fandom). Removido 'Pontos de Ultimate' (termo não encontrado no cliente nem em fonte). Revisão dez/2026: Pontos de Ultimate (o \"tipo de ponto\" que carrega a ult, termo usado nas notas de atualização) também vale."
     },
     {
       "id": "lore-15",
