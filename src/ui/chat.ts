@@ -266,7 +266,7 @@ export function iniciarChat() {
           msgs = msgs.filter((m) => !e.ids.includes(m.id));
           desenharLista();
         } else if (e.t === 'perfil') {
-          msgs = msgs.map((m) => (m.nick === e.nick ? { ...m, avatar: e.avatar } : m));
+          msgs = msgs.map((m) => (m.nick === e.nick ? { ...m, ...(e.avatar !== undefined ? { avatar: e.avatar } : {}), ...(e.liga !== undefined ? { liga: e.liga } : {}) } : m));
           desenharLista();
         } else if (e.t === 'cheio') {
           est = { ...est, cheio: true };
