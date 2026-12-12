@@ -47,7 +47,7 @@ import { criarContagem } from './contagem';
 import { pararMusica } from './som';
 import { criarDuelo } from './duelo';
 import { animarPista, escolhaMapaHtml, mapaDe, pistaHtml, pistaInteira, pontinhos, revelaHtml, urlAsset } from './mapas';
-import { minimapaHtml, montarMinimapa } from './minimapa';
+import { minimapaHtml, montarMinimapa, rascunhoAdiado } from './minimapa';
 import { ESCOLHAS_MAPAS_1X1, lerOpcoesMapas1x1, nomeExibido, regras1x1, type Ponto, type RodadaRevelada } from '../game/mapas';
 import { answersTable, copyLinkRow, esc, shareOrCopy, tierBadge, wireCopyLink } from './html';
 import { bandeira, linhaHtml, resumoJogador } from './jogador';
@@ -1258,7 +1258,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       : `<p class="mp-mapa">${escondido ? 'Seu palpite: ' : 'Mapa: '}<b>${esc(mapaDe(idMapa).nome)}</b>${
           escondido ? ' <button type="button" class="btn small ghost mp-trocar" data-mp-trocar>Trocar mapa</button>' : ''
         }</p>${minimapaHtml(mapaDe(idMapa), urlAsset(mapaDe(idMapa).minimapa))}
-          <div class="mp-acoes"><button class="btn primary big mp-confirmar" data-act="mp-pin" disabled>Clique no minimapa</button></div>`;
+          <div class="mp-acoes"><button class="btn primary big mp-confirmar" data-act="mp-pin" disabled>Clique no minimapa</button></div>${g.rascunhos ? '<p class="fine mp-vale-marcado">Não precisa confirmar: se o tempo acabar, vale o ponto marcado.</p>' : ''}`;
     return `<div class="mapas live-mapas">${placar}
       <div class="mp-jogo"><div class="mp-pista">${pistaHtml(g.me.atual, regras, sal)}
           <div class="mp-tempo"><span class="mp-tempo-barra"><span data-mp-bar></span></span><b data-mp-sec></b></div></div>
@@ -1299,11 +1299,18 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       if (escondido && !mpMapa) return void (mpEnviando = false);
       if (!move({ t: 'pin', round: g.me.rodadas.length, p: escondido ? [mpPalpite.x, mpPalpite.y, mpMapa] : [mpPalpite.x, mpPalpite.y] })) mpEnviando = false;
     };
+    // O ponto marcado vai para o servidor mesmo sem confirmar: se o tempo acabar, é ele que vale.
+    const rodada = g.me.rodadas.length;
+    const mapaEscondido = g.me.atual?.mapa === '';
+    const rascunho = rascunhoAdiado(() => {
+      if (!g.rascunhos || !mpPalpite || mpEnviando || (mapaEscondido && !mpMapa)) return;
+      move({ t: 'pin', round: rodada, rascunho: true, p: mapaEscondido ? [mpPalpite.x, mpPalpite.y, mpMapa] : [mpPalpite.x, mpPalpite.y] });
+    });
     const mm = montarMinimapa(el, {
-      umClique: true,
       onPalpite: g.me.atual
         ? (p) => {
             mpPalpite = p;
+            rascunho();
             if (btn && !mpEnviando) {
               btn.disabled = false;
               btn.textContent = 'Confirmar palpite';

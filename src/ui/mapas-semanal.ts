@@ -163,7 +163,6 @@ export function mountMapasSemanal(root: HTMLElement, store: Store): () => void {
           lado();
         });
         mm = montarMinimapa(el.querySelector<HTMLElement>('[data-minimapa]')!, {
-      umClique: true,
           onPalpite: (p) => {
             palpite = p;
             acoes();

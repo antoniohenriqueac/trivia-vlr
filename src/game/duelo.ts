@@ -113,6 +113,8 @@ export interface DueloRodada extends RodadaRevelada {
 }
 
 export interface DueloView {
+  /** O servidor aceita o ponto marcado sem confirmar (rascunho), que vale se o tempo acabar. Ausente em servidor antigo. */
+  rascunhos?: boolean;
   total: number;
   /** Rodada atual (0-based). */
   round: number;

@@ -101,6 +101,21 @@ describe('duplas: sala', () => {
 });
 
 describe('duplas: partida', () => {
+  it('ponto marcado sem confirmar (rascunho): ninguém vê, o relógio não aperta, e vale quando o tempo acaba', async () => {
+    const { room, ws } = await jogando();
+    const certo = palpite(room, true);
+    await room.send(ws[0], { ...certo, m: { ...(certo.m as object), rascunho: true } });
+    expect(ultimo(ws[1]).game.atual.parceiro).toBeNull();
+    expect(ultimo(ws[1]).game.atual.palpitou).toEqual([false, false, false, false]);
+    expect(jogo(room).roundEnd - jogo(room).roundStart).toBe(RODADA_DUELO_MS);
+    clock = jogo(room).roundEnd + 60_000;
+    await room.runAlarm();
+    const r = ultimo(ws[0]).game.rodadas[0];
+    expect(r.palpites[0].palpite).not.toBeNull();
+    expect(r.palpites[0].pontos).toBeGreaterThan(0);
+    expect(r.palpites[1].palpite).toBeNull();
+    expect(r.alvo).toBe(1);
+  });
   it('vale o melhor palpite da dupla; o parceiro vê o palpite, o adversário não', async () => {
     const { room, ws } = await jogando();
     expect(ultimo(ws[0]).game.vida).toEqual([VIDA_INICIAL, VIDA_INICIAL]);

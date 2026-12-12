@@ -50,6 +50,8 @@ export interface MapasGame {
   opts?: OpcoesMapas1x1;
   /** Sal do recorte com zoom (o mesmo pedaço da foto para os dois). */
   sal?: string;
+  /** Por assento: o ponto marcado (sem confirmar) na rodada `r`. Se o tempo dela acabar, é ele que vale. */
+  rasc?: ({ r: number; p: PalpiteRede } | null)[];
 }
 
 const opcoes = (g: MapasGame) => g.opts ?? null;
@@ -79,12 +81,15 @@ export function liveMapasIds(seed: string, now: number, cal: Parameters<typeof f
 const pontos = (g: MapasGame, seat: number) =>
   (g.palpites[seat] ?? []).reduce((s, p, i) => s + revelar(local(g, g.ids[i]), p).pontos, 0);
 
-/** Rodadas cujo tempo acabou sem palpite viram `null` (0 pontos). */
+/** Rodadas cujo tempo acabou: vale o ponto marcado sem confirmar; sem nenhum, viram `null` (0 pontos). */
 function vencer(g: MapasGame, seat: number, now: number): boolean {
   const at = g.roundAt[seat];
   const ms = rodadaMs(g);
   if (g.doneAt[seat] !== null || at === null || now < at + ms) return false;
-  g.palpites[seat].push(null);
+  // Vale o ponto que ficou marcado no mapa (sem confirmar), se houver.
+  const rasc = g.rasc?.[seat];
+  g.palpites[seat].push(rasc && rasc.r === g.palpites[seat].length ? rasc.p : null);
+  if (g.rasc) g.rasc[seat] = null;
   if (g.palpites[seat].length >= g.ids.length) g.doneAt[seat] = at + ms;
   g.roundAt[seat] = null;
   return true;
@@ -109,17 +114,25 @@ export const mapasRules: LiveRules<MapasGame> = {
 
   move(g, seat, msg, now) {
     vencer(g, seat, now);
-    if (g.doneAt[seat] !== null) return { ok: false, error: 'você já terminou' };
+    if (g.doneAt[seat] !== null) return msg.rascunho === true ? { ok: true, changed: false } : { ok: false, error: 'você já terminou' };
     if (msg.t === 'next') {
       if (g.roundAt[seat] !== null) return { ok: true, changed: false, reply: { kind: 'ok' } };
       g.roundAt[seat] = now;
       return { ok: true, changed: true, reply: { kind: 'ok' } };
     }
     if (msg.t !== 'pin') return { ok: false, error: 'jogada desconhecida' };
+    if (msg.rascunho === true && (g.roundAt[seat] === null || msg.round !== g.palpites[seat].length)) return { ok: true, changed: false };
     if (g.roundAt[seat] === null) return { ok: false, error: 'abra a próxima rodada primeiro' };
     if (msg.round !== g.palpites[seat].length) return { ok: false, error: 'essa rodada já passou' };
     const lido = lerPalpites([msg.p ?? null], 1, oculto(g) && msg.p != null ? idsMapas : undefined);
+    // Rascunho: o ponto marcado sem confirmar. Não fecha a rodada; fora de hora ou inválido, é só ignorado.
+    if (msg.rascunho === true) {
+      if (typeof lido === 'string') return { ok: true, changed: false };
+      (g.rasc ??= g.palpites.map(() => null))[seat] = { r: g.palpites[seat].length, p: lido[0] };
+      return { ok: true, changed: true };
+    }
     if (typeof lido === 'string') return { ok: false, error: lido };
+    if (g.rasc) g.rasc[seat] = null;
     g.palpites[seat].push(lido[0]);
     g.roundAt[seat] = null;
     if (g.palpites[seat].length >= g.ids.length) g.doneAt[seat] = now;
@@ -139,6 +152,7 @@ export const mapasRules: LiveRules<MapasGame> = {
 
   combine: (games, base) => ({
     ...games[base]!,
+    rasc: undefined,
     palpites: [0, 1].map((i) => games[i]?.palpites[0] ?? []),
     roundAt: [0, 1].map((i) => (games[i] ? games[i]!.roundAt[0] : null)),
     doneAt: [0, 1].map((i) => games[i]?.doneAt[0] ?? null),
@@ -161,6 +175,7 @@ export const mapasRules: LiveRules<MapasGame> = {
     return {
       total: g.ids.length,
       rodadaMs: rodadaMs(g),
+      rascunhos: true,
       ...(g.opts ? { opts: g.opts, sal: g.sal ?? '' } : {}),
       me: {
         rodadas: mine,

@@ -70,6 +70,34 @@ describe('Duelo de Mapas', () => {
     g.itens.forEach((it) => expect(temFoto(localDoItem(it))).toBe(it.tipo === 'foto'));
   });
 
+  it('ponto marcado sem confirmar (rascunho): não aperta o relógio, não aparece para o outro e vale quando o tempo acaba', () => {
+    const g = novo();
+    const rasc = (seat: number, p: unknown, now: number) => dueloRules.move(g, seat, { t: 'pin', round: g.round, rascunho: true, p }, now);
+    expect(rasc(0, longe(g), T0 + 1000)).toEqual({ ok: true, changed: true });
+    // Pode trocar à vontade: vale o último.
+    expect(rasc(0, certo(g), T0 + 2000)).toEqual({ ok: true, changed: true });
+    expect(g.roundEnd).toBe(T0 + RODADA_DUELO_MS);
+    expect((dueloRules.view(g, 0, false, T0 + 2000) as DueloView).atual).toMatchObject({ euPalpitei: false, oppPalpitou: false });
+    expect((dueloRules.view(g, 1, false, T0 + 2000) as DueloView).atual).toMatchObject({ euPalpitei: false, oppPalpitou: false });
+    expect(JSON.stringify(dueloRules.view(g, 1, false, T0 + 2000))).not.toContain(String((certo(g) as number[])[0]));
+    // Rascunho inválido ou de outra rodada é ignorado em silêncio (sem erro na tela de quem só clicou).
+    expect(rasc(1, [9, 9], T0 + 2500)).toEqual({ ok: true, changed: false });
+    expect(dueloRules.move(g, 1, { t: 'pin', round: 5, rascunho: true, p: [0.5, 0.5] }, T0 + 2500)).toEqual({ ok: true, changed: false });
+    // O tempo acaba: o assento 0 leva os pontos do ponto marcado; o 1, que não marcou nada, fica sem palpite.
+    expect(dueloRules.tick(g, T0 + RODADA_DUELO_MS + LATE_GRACE_MS)).toBe(true);
+    const r = (dueloRules.view(g, 0, false, T0 + RODADA_DUELO_MS + LATE_GRACE_MS) as DueloView).rodadas[0];
+    expect(r.palpite).not.toBeNull();
+    expect(r.pontos).toBeGreaterThan(0);
+    expect(r.opp.palpite).toBeNull();
+    expect(r.alvo).toBe('opp');
+    // Confirmar depois de marcar continua valendo como antes (e aí sim aperta o relógio do outro).
+    const t = g.revealUntil! + 1000;
+    dueloRules.tick(g, g.revealUntil!);
+    expect(rasc(0, longe(g), t).ok).toBe(true);
+    expect(pin(g, 0, certo(g), t + 500).ok).toBe(true);
+    expect(g.roundEnd).toBe(t + 500 + APRESSA_MS);
+    expect(rasc(0, longe(g), t + 600)).toEqual({ ok: true, changed: false });
+  });
   it('a sala pode pedir só fotos ou só callouts; sem opção, misturado', () => {
     const com = (opts: unknown) => dueloRules.create({ seed: 'sala-1', startsAt: T0, seats: 2, cal: null, opts }).itens;
     const fotos = com({ tipo: 'foto' });

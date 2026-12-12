@@ -11,7 +11,7 @@ import { setEstadoPresenca } from './amigos-barra';
 import { copyLinkRow, esc, offlineHtml, wireCopyLink } from './html';
 import { withAccount } from './live';
 import { MAPAS, mapaDe, pistaHtml, pistaInteira, urlAsset } from './mapas';
-import { minimapaHtml, montarMinimapa, type Marca, type Minimapa } from './minimapa';
+import { minimapaHtml, montarMinimapa, rascunhoAdiado, type Marca, type Minimapa } from './minimapa';
 
 /**
  * Duplas (2v2 do Duelo de Mapas): #/duplas cria a sala; #/duplas/<código> é a sala.
@@ -443,7 +443,9 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
             <p class="mp-escolha-tit">Mapa escondido: qual é o mapa? <small>(mapa errado vale 0)</small></p>
             <div class="mp-mapas-grade">${MAPAS.map((m) => `<button type="button" class="btn mp-mapa-btn" data-dp-mapa="${esc(m.id)}">${esc(m.nome)}</button>`).join('')}</div></div>`
         : `<p class="mp-mapa">${a.oculto ? 'Seu palpite: ' : 'Mapa: '}<b>${esc(mapa.nome)}</b>${a.oculto ? ' <button type="button" class="btn small ghost mp-trocar" data-dp-trocar>Trocar mapa</button>' : ''}</p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
-          <div class="mp-acoes"><button class="btn primary big mp-confirmar" data-dp-pin disabled>Clique no minimapa</button></div>`;
+          <div class="mp-acoes"><button class="btn primary big mp-confirmar" data-dp-pin disabled>Clique no minimapa</button></div>${
+            g.rascunhos ? `<p class="fine mp-vale-marcado">Não precisa confirmar: se o tempo acabar, vale o ponto marcado. Quando os dois da dupla confirmam, a outra tem só ${APRESSA_MS / 1000} s.</p>` : ''
+          }`;
     return `<div class="mapas live-mapas duelo">${placarDuplasHtml(s, g, null)}${avisoOcultoHtml(g)}
       <div class="mp-jogo"><div class="mp-pista">${pistaHtml(a, { ...REGRAS_DUELO, nome: 'Detalhe', zoom: a.zoom }, g.sal)}
           <div class="mp-tempo"><span class="mp-tempo-barra"><span data-dp-bar></span></span></div>
@@ -505,13 +507,18 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
       const p = a.oculto ? [palpite.x, palpite.y, mapaEscolhido] : [palpite.x, palpite.y];
       if (!send({ t: 'move', m: { t: 'pin', round: g.round, p } })) enviando = false;
     };
+    // O ponto marcado vai para o servidor mesmo sem confirmar: se o tempo acabar, é ele que vale.
+    const rascunho = rascunhoAdiado(() => {
+      if (!g.rascunhos || !palpite || enviando || ja || (a.oculto && !mapaEscolhido)) return;
+      send({ t: 'move', m: { t: 'pin', round: g.round, rascunho: true, p: a.oculto ? [palpite.x, palpite.y, mapaEscolhido] : [palpite.x, palpite.y] } });
+    });
     mm = montarMinimapa(mmEl, {
-      umClique: true,
       fixas,
       onPalpite: ja
         ? undefined
         : (p) => {
             palpite = p;
+            rascunho();
             if (btn && !enviando) {
               btn.disabled = false;
               btn.textContent = 'Confirmar palpite';

@@ -1473,8 +1473,7 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .mp-tempo-fim b { color: var(--accent-2); }
 .mp-erro { margin: 0; color: var(--accent-2); font-weight: 600; }
 .mp-acoes { margin-top: 12px; display: grid; gap: 10px; }
-.mp-um-clique { margin-top: 8px; }
-.mp-um-clique small { color: var(--faint); }
+.mp-vale-marcado { margin: 8px 0 0; text-align: center; }
 .mp-confirmar { width: 100%; }
 .mp-revela { padding: 12px 14px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); }
 .mp-revela p { margin: 0; }
