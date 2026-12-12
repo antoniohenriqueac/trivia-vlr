@@ -1,10 +1,10 @@
-import { APRESSA_MS, RODADA_DUELO_MS, fmtMult, type DueloRodada, type DueloView } from '../game/duelo';
+import { APRESSA_MS, RODADA_DUELO_MS, type DueloRodada, type DueloView } from '../game/duelo';
 import { REGRAS_DUELO, nomeExibido } from '../game/mapas';
 import { formatPoints } from '../game/scoring';
 import { getAccount, onlineEnabled } from '../online/api';
 import { watchRoom, type RoomView } from '../online/live';
 import { avatarHtml, hrefPerfil } from '../online/ranked';
-import { avisoOcultoHtml, placarDueloHtml, relogio as relogioTxt } from './duelo';
+import { avisoOcultoHtml, placarDueloHtml, relogio as relogioTxt, resultadoRodadaHtml, revelaDueloHtml, type RodadaFechada } from './duelo';
 import { esc } from './html';
 import { mapaDe, pistaHtml, pistaInteira, urlAsset } from './mapas';
 import { minimapaHtml, montarMinimapa, type Marca, type Minimapa } from './minimapa';
@@ -57,17 +57,18 @@ export function assistirHtml(v: Vista): string {
     const r = g.rodadas[g.rodadas.length - 1];
     if (!r) return `${titulo}<p class="muted">Carregando a rodada…</p>`;
     const mapa = mapaDe(r.mapa);
-    const golpe =
-      r.alvo === null ? 'Empate na rodada: ninguém perde vida.' : `${esc(r.alvo === 'opp' ? a.nickname : b.nickname)} tirou <b>${formatPoints(r.dano)}</b> de vida de ${esc(r.alvo === 'opp' ? b.nickname : a.nickname)} <small>(${fmtMult(r.mult)})</small>`;
-    return `${titulo}<div class="mapas live-mapas duelo">${placarHtml(v, g, r)}${avisoOcultoHtml(g, g.vida.me <= 0 || g.vida.opp <= 0)}
+    const fechada: RodadaFechada = {
+      me: { nome: esc(a.nickname), dist: distTexto(r), pontos: r.pontos },
+      opp: { nome: esc(b.nickname), dist: distTexto(r.opp), pontos: r.opp.pontos },
+      alvo: r.alvo,
+      dano: r.dano,
+      mult: r.mult,
+      voce: false,
+    };
+    return `${titulo}<div class="mapas live-mapas duelo">${placarHtml(v, g, r)}${resultadoRodadaHtml(fechada)}${avisoOcultoHtml(g, g.vida.me <= 0 || g.vida.opp <= 0)}
       <div class="mp-jogo"><div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}</div>
         <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
-          <div class="mp-acoes"><div class="mp-revela du-revela" role="status">
-            <p class="mp-revela-nome">${esc(nomeExibido(r))} <span class="muted">· ${esc(mapa.nome)}</span></p>
-            <p class="mp-revela-num"><span>${esc(a.nickname)}: <b>${distTexto(r)}</b></span><span class="mp-revela-pts">${formatPoints(r.pontos)} pts</span></p>
-            <p class="mp-revela-num"><span>${esc(b.nickname)}: <b>${distTexto(r.opp)}</b></span><span class="mp-revela-pts">${formatPoints(r.opp.pontos)} pts</span></p>
-            <p class="du-golpe-txt">${golpe}</p>
-          </div></div>
+          <div class="mp-acoes">${revelaDueloHtml(esc(nomeExibido(r)), esc(mapa.nome), fechada)}</div>
           <p class="live-pulse">Próxima rodada em <b data-as-next></b>…</p></div></div></div>`;
   }
   const at = g.atual;

@@ -1266,6 +1266,11 @@ function route() {
   } else if (a === 'assistir' && /^[A-Za-z0-9]{6}$/.test(b ?? '') && !c) {
     setTitle('Assistir partida');
     cleanup = mountAssistir(main, b!.toUpperCase());
+  } else if (a === 'perfil' && b && c === 'partida' && d && (!parts[4] || parts[4] === 'replay') && !parts[5]) {
+    // A partida de um jogador, aberta do perfil dele. No próprio perfil é a tela de sempre (com "Você" e a denúncia).
+    setTitle(`Partida de ${b}`);
+    const minha = getAccount()?.nickname.toLowerCase() === b.toLowerCase();
+    cleanup = mountRankedPartida(main, d, parts[4] === 'replay', undefined, minha ? undefined : b);
   } else if (a === 'perfil' && b && !c) {
     setTitle(`Perfil de ${b}`);
     cleanup = mountRankedPerfil(main, b);

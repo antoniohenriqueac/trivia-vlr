@@ -24,6 +24,7 @@ import { avatarOf, buscarPorApelido, entryOf, groupRows, lastClosedEntry, league
  *   GET    /api/ranked/match/:id       uma partida do jogador, rodada a rodada, com os dois palpites (tela de resultados e replay)
  *   GET    /api/ranked/top             público: ranking global por rating (só quem já tem rating visível, de Ouro para cima)
  *   GET    /api/ranked/profile/:nick   público: perfil de um jogador no competitivo (com os selos)
+ *   GET    /api/ranked/profile/:nick/match/:id   público: uma partida dele, rodada a rodada (replay no perfil)
  *   GET    /api/ranked/search?q=       público: jogadores cujo apelido começa com o texto (para achar um perfil)
  *   GET    /api/ranked/destaques       público: temporada, top da semana, quem subiu de liga e os 1º a chegar
  *   POST   /api/ranked/report          denuncia o adversário de uma partida do jogador (uma vez por partida)
@@ -112,7 +113,7 @@ const ratingVisivel = (league: number | null) => league !== null && league >= LI
 
 /**
  * Uma partida inteira para a tela de resultados e o replay: em cada rodada, o lugar certo, os dois
- * palpites, os pontos, o dano e a vida dos dois depois dela. Só para quem jogou a partida.
+ * palpites, os pontos, o dano e a vida dos dois depois dela, do lado de um dos dois jogadores.
  */
 export function partidaCompleta(r: RankedHistoryRow) {
   const d = lerPartida(r);
@@ -460,10 +461,30 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       record: { games: rp.games, wins: rp.wins, losses: rp.losses, draws: rp.draws },
       form: formaRecente(resultados),
       streak: sequencias(resultados),
-      matches: partidas.map((m) => ({ at: m.at, opponent: m.opponent, opponentAvatar: m.opponentAvatar ?? null, outcome: m.outcome })),
+      // `rounds` e `life` saem do resultado do 1x1: com rodadas, a partida pode ser revista por qualquer um (replay público).
+      matches: partidas.map((m) => {
+        const h = partidaDoHistorico(m);
+        return { matchId: m.matchId, at: m.at, opponent: m.opponent, opponentAvatar: m.opponentAvatar ?? null, outcome: m.outcome, rounds: h.rounds.length, life: h.life };
+      }),
       badges: selosMostrados,
       ...(diarias ? { daily: diarias } : {}),
     });
+  });
+
+  /**
+   * Público: uma partida do jogador do perfil, rodada a rodada, vista do lado dele (o replay no perfil).
+   * Não leva o rating nem a variação dele, que só aparecem para quem já os vê.
+   */
+  app.get('/api/ranked/profile/:nick/match/:id', async (c) => {
+    const key = nicknameKey(c.req.param('nick').slice(0, 64));
+    const id = c.req.param('id');
+    const p = key && /^[\w-]{1,80}$/.test(id) ? await c.env.DB.prepare('SELECT id, nickname FROM players WHERE nickname_key = ?').bind(key).first<{ id: string; nickname: string }>() : null;
+    const r = p ? await rankedMatchOf(c.env.DB, id, p.id) : null;
+    if (!p || !r) return err(c, 404, 'partida não encontrada');
+    const foto = await avatarOf(c.env.DB, p.id);
+    // A partida acabada não muda mais.
+    c.header('Cache-Control', 'public, max-age=300');
+    return c.json({ ...partidaCompleta(r), player: p.nickname, playerAvatar: foto.url });
   });
 
   app.get('/api/ranked/destaques', async (c) => {

@@ -316,7 +316,17 @@ describe('fila e partida ranked', () => {
     expect(perfA.json).toMatchObject({ nickname: 'Ana Clara', league: 3, rating: { value: 1020 }, record: { games: 1, wins: 1 }, form: ['win'], matches: [{ opponent: 'Beto Vlr', outcome: 'win' }] });
     const perfB = await call('GET', '/api/ranked/profile/Beto%20Vlr');
     expect(perfB.json).toMatchObject({ league: null, rating: null, placement: { played: 1, done: false }, matches: [{ opponent: 'Ana Clara', outcome: 'loss' }] });
-    expect(JSON.stringify(perfB.json)).not.toMatch(/980|matchId/);
+    // O rating escondido (980) não aparece como valor em lugar nenhum (o id da partida é sorteado e pode ter esses dígitos).
+    expect(JSON.stringify(perfB.json)).not.toMatch(/[:[,]980[,}\]]/);
+    // Replay público: o perfil diz qual é a partida e qualquer um a revê, do lado do dono do perfil.
+    expect(perfA.json.matches[0]).toMatchObject({ matchId: ha[0].matchId, rounds: pa.rounds.length, life: { opp: 0 } });
+    const pub = await call('GET', `/api/ranked/profile/beto%20vlr/match/${ha[0].matchId}`);
+    expect(pub.status).toBe(200);
+    expect(pub.json).toMatchObject({ player: 'Beto Vlr', opponent: 'Ana Clara', outcome: 'loss', startLife: 6000 });
+    expect(pub.json.rounds).toEqual(pb.rounds);
+    expect(JSON.stringify(pub.json)).not.toMatch(/[:[,]980[,}\]]|delta|reported/);
+    expect((await call('GET', `/api/ranked/profile/curioso/match/${ha[0].matchId}`)).status).toBe(404);
+    expect((await call('GET', '/api/ranked/profile/ana%20clara/match/nao-existe')).status).toBe(404);
     expect((await call('GET', '/api/ranked/profile/ninguem')).status).toBe(404);
   });
 

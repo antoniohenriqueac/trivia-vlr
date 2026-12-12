@@ -1,4 +1,4 @@
-import { contaDuelo, fmtMult } from '../game/duelo';
+import { fmtMult } from '../game/duelo';
 import { nomeExibido } from '../game/mapas';
 import { formatPoints } from '../game/scoring';
 import { getAccount, onlineEnabled } from '../online/api';
@@ -11,6 +11,8 @@ import {
   fmtQuando,
   getAdminReport,
   getRankedMatch,
+  getRankedMatchOf,
+  hrefPerfil,
   reportMatch,
   type AdminReport,
   type MotivoDenuncia,
@@ -19,7 +21,7 @@ import {
   type RankedOutcome,
 } from '../online/ranked';
 import { denunciaHtml, wireDenuncias } from './admin-denuncias';
-import { meioPlacarHtml, painelPlacarHtml } from './duelo';
+import { meioPlacarHtml, painelPlacarHtml, resultadoRodadaHtml, revelaDueloHtml, type RodadaFechada } from './duelo';
 import { esc } from './html';
 import { mapaDe, pistaHtml, urlAsset } from './mapas';
 import { minimapaHtml, montarMinimapa, type Marca, type Minimapa } from './minimapa';
@@ -29,6 +31,7 @@ import { minimapaHtml, montarMinimapa, type Marca, type Minimapa } from './minim
  * do callout), o lugar certo e os dois palpites no minimapa, os pontos, o dano e a vida depois da rodada.
  * Com "/replay" no fim da rota (ou o botão), as rodadas passam sozinhas. Quem jogou pode denunciar o adversário.
  * Com `denuncia` (#/admin/denuncias/<id>, só o dono), mostra a partida de uma denúncia, vista por quem denunciou.
+ * Com `de` (#/perfil/<apelido>/partida/<id>), é a partida de outro jogador, vista do lado dele: pública, sem conta e sem denúncia.
  */
 
 /** Tempo de cada rodada no replay. */
@@ -56,7 +59,7 @@ export function denunciarHtml(o: { enviada: boolean; aberta: boolean; motivo: Mo
     </form>`;
 }
 
-export function mountRankedPartida(main: HTMLElement, matchId: string, replay = false, denuncia?: number): () => void {
+export function mountRankedPartida(main: HTMLElement, matchId: string, replay = false, denuncia?: number, de?: string): () => void {
   let alive = true;
   let partida: RankedMatch | null = null;
   let i = 0;
@@ -68,9 +71,9 @@ export function mountRankedPartida(main: HTMLElement, matchId: string, replay = 
   const den = { enviada: false, aberta: false, motivo: null as MotivoDenuncia | null, nota: '', erro: '' };
 
   const casca = (corpo: string) => `<section class="card ranked rkp"><p class="eyebrow">Competitivo · ${denuncia ? 'Revisão de denúncia' : 'Partida'}</p>${corpo}
-      <p class="rkp-voltar"><a class="btn" href="${denuncia ? '#/admin/denuncias' : '#/ranked'}">← ${denuncia ? 'Voltar às denúncias' : 'Voltar ao competitivo'}</a></p></section>`;
+      <p class="rkp-voltar"><a class="btn" href="${denuncia ? '#/admin/denuncias' : de ? hrefPerfil(de) : '#/ranked'}">← ${denuncia ? 'Voltar às denúncias' : de ? `Perfil de ${esc(de)}` : 'Voltar ao competitivo'}</a></p></section>`;
 
-  if (!onlineEnabled() || !getAccount()) {
+  if (!onlineEnabled() || (!de && !getAccount())) {
     main.innerHTML = casca('<h1>Partida</h1><p class="muted">Entre na sua conta para rever as suas partidas.</p>');
     return () => {};
   }
@@ -101,12 +104,13 @@ export function mountRankedPartida(main: HTMLElement, matchId: string, replay = 
     if (!alive || !p) return;
     mm?.destroy();
     mm = null;
-    const eu = revisao ? revisao.report.reporter : (getAccount()?.nickname ?? 'Você');
-    const euTxt = revisao ? esc(eu) : 'Você';
+    // Partida de outra pessoa (revisão de denúncia ou perfil): o lado "me" leva o nome dela, não "Você".
+    const outro = revisao ? revisao.report.reporter : de ? (p.player ?? de) : null;
+    const eu = outro ?? getAccount()?.nickname ?? 'Você';
     const painel = revisao ? `<div data-rkp-revisao>${denunciaHtml(revisao.report, revisao.dias)}</div>` : '';
-    const rodape = revisao ? '' : `<div data-rkp-denuncia>${denunciarHtml({ ...den, oponente: p.opponent })}</div>`;
+    const rodape = outro ? '' : `<div data-rkp-denuncia>${denunciarHtml({ ...den, oponente: p.opponent })}</div>`;
     const cabeca = `<div class="rkp-topo">
-        <h1 class="rkp-tit rkp-${p.outcome}">${revisao ? `${esc(eu)}: ${TITULO[p.outcome].toLowerCase()}` : TITULO[p.outcome]} <small>contra ${esc(p.opponent)}</small></h1>
+        <h1 class="rkp-tit rkp-${p.outcome}">${outro ? `${esc(eu)}: ${TITULO[p.outcome].toLowerCase()}` : TITULO[p.outcome]} <small>contra ${esc(p.opponent)}</small></h1>
         <span class="muted">${esc(fmtQuando(p.at))}${p.points ? ` · ${p.points > 0 ? '+' : '−'}${formatPoints(Math.abs(p.points))} pts na semana` : ''}</span>
       </div>`;
     if (!p.rounds.length) {
@@ -117,13 +121,14 @@ export function mountRankedPartida(main: HTMLElement, matchId: string, replay = 
     const r = p.rounds[i];
     const mapa = mapaDe(r.mapa);
     const ultima = i === p.rounds.length - 1;
-    const golpe =
-      r.target === null
-        ? 'Empate na rodada: ninguém perdeu vida.'
-        : r.target === 'opp'
-          ? `${euTxt} tirou <b>${formatPoints(r.damage)}</b> de vida de ${esc(p.opponent)}`
-          : `${esc(p.opponent)} tirou <b>${formatPoints(r.damage)}</b> ${revisao ? `da vida de ${esc(eu)}` : 'da sua vida'}`;
-    const conta = r.target === null ? '' : ` <small>(${contaDuelo(r.damage, r.mult, r.pontos - r.opp.pontos)})</small>`;
+    const fechada: RodadaFechada = {
+      me: { nome: esc(eu), dist: `${distTexto(r)}${tempoTexto(r.timeMs)}`, pontos: r.pontos },
+      opp: { nome: esc(p.opponent), dist: `${distTexto(r.opp)}${tempoTexto(r.opp.timeMs)}`, pontos: r.opp.pontos },
+      alvo: r.target,
+      dano: r.damage,
+      mult: r.mult,
+      voce: !outro,
+    };
     const selo = r.kind === 'nome' ? 'só o nome' : r.hidden ? 'mapa oculto' : r.zoom > 1 ? 'detalhe com zoom' : '';
     const pontos = p.rounds
       .map(
@@ -134,7 +139,7 @@ export function mountRankedPartida(main: HTMLElement, matchId: string, replay = 
     main.innerHTML = casca(`${painel}${cabeca}
       <div class="mapas live-mapas duelo rkp-jogo">
         <div class="sb">
-          ${painelPlacarHtml('me', { nome: `${esc(eu)}${revisao ? '' : ' <small class="sb-sua">(você)</small>'}`, rotulo: eu, vida: r.life.me, max: p.startLife, golpe: r.target === 'me' ? r.damage : 0, retrato: avatarHtml(revisao ? null : (fotoGuardada() ?? null), eu, 'sb-foto') })}
+          ${painelPlacarHtml('me', { nome: `${esc(eu)}${outro ? '' : ' <small class="sb-sua">(você)</small>'}`, rotulo: eu, vida: r.life.me, max: p.startLife, golpe: r.target === 'me' ? r.damage : 0, retrato: avatarHtml(revisao ? null : de ? (p.playerAvatar ?? null) : (fotoGuardada() ?? null), eu, 'sb-foto') })}
           ${meioPlacarHtml(`Rodada ${i + 1}`, `<small>de ${p.rounds.length}</small>`)}
           ${painelPlacarHtml('opp', { nome: esc(p.opponent), rotulo: p.opponent, vida: r.life.opp, max: p.startLife, golpe: r.target === 'opp' ? r.damage : 0, retrato: avatarHtml(p.opponentAvatar ?? null, p.opponent, 'sb-foto') })}
         </div>
@@ -143,6 +148,7 @@ export function mountRankedPartida(main: HTMLElement, matchId: string, replay = 
           <span class="sb-mult${r.mult > 1 ? ' sb-mult-on' : ''}" title="Multiplicador do dano nesta rodada">${fmtMult(r.mult)}</span>
           <span class="sb-pe sb-pe-opp"><span class="du-vida-st${r.target === 'me' ? ' du-st-ok' : ''}">${formatPoints(r.opp.pontos)} pts<span class="sb-so-pc"> na rodada</span></span></span>
         </p>
+        ${resultadoRodadaHtml(fechada)}
         <div class="rkp-controles">
           <button type="button" class="btn small" data-rkp="antes"${i === 0 ? ' disabled' : ''} aria-label="Rodada anterior">←</button>
           <ol class="rkp-dots" aria-label="Rodadas">${pontos}</ol>
@@ -154,12 +160,7 @@ export function mountRankedPartida(main: HTMLElement, matchId: string, replay = 
           <div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}</div>
           <div class="mp-lado"><p class="mp-mapa">Rodada <b>${i + 1}</b> de ${p.rounds.length} · Mapa: <b>${esc(mapa.nome)}</b>${selo ? ` <small class="rk-selo">${selo}</small>` : ''}</p>
             ${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
-            <div class="mp-acoes"><div class="mp-revela du-revela">
-              <p class="mp-revela-nome">${esc(nomeExibido(r))} <span class="muted">· ${esc(mapa.nome)}</span></p>
-              <p class="mp-revela-num"><span>${euTxt}: <b>${distTexto(r)}</b>${tempoTexto(r.timeMs)}</span><span class="mp-revela-pts">${formatPoints(r.pontos)} pts</span></p>
-              <p class="mp-revela-num"><span>${esc(p.opponent)}: <b>${distTexto(r.opp)}</b>${tempoTexto(r.opp.timeMs)}</span><span class="mp-revela-pts">${formatPoints(r.opp.pontos)} pts</span></p>
-              <p class="du-golpe-txt${r.target === 'me' ? ' bad' : ''}">${golpe}${conta}</p>
-            </div></div>
+            <div class="mp-acoes">${revelaDueloHtml(esc(nomeExibido(r)), esc(mapa.nome), fechada)}</div>
           </div>
         </div>
       </div>${rodape}`);
@@ -171,7 +172,7 @@ export function mountRankedPartida(main: HTMLElement, matchId: string, replay = 
       const marcas: Marca[] = [];
       // Palpite em outro mapa (mapa escondido) não tem lugar neste minimapa.
       if (r.opp.palpite && !r.opp.mapaErrado) marcas.push({ p: { x: r.opp.palpite[0], y: r.opp.palpite[1] }, tipo: 'outro', rotulo: p.opponent });
-      if (r.palpite && !r.mapaErrado) marcas.push({ p: { x: r.palpite[0], y: r.palpite[1] }, tipo: 'palpite', rotulo: revisao ? eu : 'Você' });
+      if (r.palpite && !r.mapaErrado) marcas.push({ p: { x: r.palpite[0], y: r.palpite[1] }, tipo: 'palpite', rotulo: outro ? eu : 'Você' });
       mm.revelar(r, marcas);
     }
     const ir = (n: number) => {
@@ -260,10 +261,10 @@ export function mountRankedPartida(main: HTMLElement, matchId: string, replay = 
         revisao = { report: a.data.report, dias: [1, 7, 30] };
         r = { ...a, data: a.data.match };
       } else r = a.ok ? { ok: false, status: 404, error: 'a partida desta denúncia não foi encontrada' } : a;
-    } else r = await getRankedMatch(matchId);
+    } else r = de ? await getRankedMatchOf(de, matchId) : await getRankedMatch(matchId);
     if (!alive) return;
     if (!r.ok) {
-      main.innerHTML = casca(`<h1>Partida</h1><p class="muted">${esc(r.status === 0 ? 'Sem conexão com o servidor agora.' : r.status === 404 ? 'Essa partida não foi encontrada entre as suas.' : r.error)}</p>
+      main.innerHTML = casca(`<h1>Partida</h1><p class="muted">${esc(r.status === 0 ? 'Sem conexão com o servidor agora.' : r.status === 404 ? (de ? 'Essa partida não foi encontrada.' : 'Essa partida não foi encontrada entre as suas.') : r.error)}</p>
         ${r.status === 404 ? '' : '<button class="btn primary" data-rkp-retry>Tentar de novo</button>'}`);
       main.querySelector('[data-rkp-retry]')?.addEventListener('click', () => void load());
       return;

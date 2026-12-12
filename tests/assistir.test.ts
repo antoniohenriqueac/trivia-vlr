@@ -35,7 +35,10 @@ describe('assistir partida', () => {
     expect(h).toContain('data-minimapa');
     expect(h).toContain('a 40 px');
     expect(h).toContain('sem palpite');
-    expect(h).toContain('tirou <b>900</b> de vida de Beto');
+    // O resultado aparece abaixo do placar e a conta do dano fecha a caixa.
+    expect(h).toContain('&lt;b&gt;Ana venceu a rodada</b> · <span class="sb-res-dano">−900</span> na vida de Beto');
+    expect(h).toContain('<small class="du-rv-tag">venceu</small>');
+    expect(h).toContain('<b>−900</b> de vida de Beto');
   });
   it('antes de começar e depois de acabar', () => {
     expect(assistirHtml(sala({ phase: 'ready', game: null }))).toContain('ainda vai começar');

@@ -1155,7 +1155,7 @@ main { flex: 1; width: 100%; max-width: var(--page); margin: 0 auto; padding: 24
 .mode-static:hover { transform: none; }
 .live-h { font-size: 1.05rem; margin: 22px 0 4px; }
 .live-mine-h { font-size: 1.05rem; margin: 22px 0 10px; }
-.live-mine-list { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 8px; }
+.live-mine-list { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .live-mine {
   display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; text-decoration: none; color: var(--text);
   border: 1px solid var(--line); background: var(--surface); transition: border-color 0.15s, background 0.15s;
@@ -1163,14 +1163,20 @@ main { flex: 1; width: 100%; max-width: var(--page); margin: 0 auto; padding: 24
 .live-mine:hover { border-color: var(--line-strong); background: var(--surface-2); }
 .live-mine.turn { border-color: rgba(255, 122, 134, 0.5); background: rgba(255, 77, 94, 0.08); }
 .live-mine.done { opacity: 0.8; }
-.live-mine-emoji { font-size: 1.2rem; }
-.live-mine-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 0.92rem; }
+.live-mine-emoji { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: var(--surface-3); font-size: 1.2rem; }
+.live-mine-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; font-size: 0.92rem; }
+/* Primeira linha: o jogo e, ao lado, contra quem (foto e apelido juntos, sem quebrar no meio). */
+.live-mine-tit { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-width: 0; }
+.live-mine-opp { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; color: var(--muted); white-space: nowrap; }
+.live-mine-opp .rk-avatar.rk-mini-foto { flex: none; margin: 0 6px; vertical-align: 0; }
+.live-mine-opp > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text); font-weight: 600; }
 .live-mine-kind { color: var(--faint); font-size: 0.78rem; }
-.live-mine-st { flex: none; max-width: 45%; text-align: right; font-size: 0.82rem; font-weight: 700; color: var(--muted); }
-.live-mine.turn .live-mine-st { color: var(--accent-2); }
+.live-mine-st { flex: none; max-width: 45%; padding: 4px 10px; border-radius: 99px; background: var(--surface-3); text-align: right; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+.live-mine.turn .live-mine-st { color: var(--accent-2); background: rgba(255, 77, 94, 0.14); }
 @media (max-width: 520px) {
-  .live-mine { flex-wrap: wrap; }
-  .live-mine-st { max-width: none; width: 100%; text-align: left; padding-left: 32px; }
+  .live-mine { flex-wrap: wrap; gap: 8px 12px; }
+  .live-mine-body { flex-basis: calc(100% - 50px); }
+  .live-mine-st { max-width: calc(100% - 50px); margin-left: 50px; border-radius: 10px; text-align: left; overflow-wrap: anywhere; }
 }
 
 /* Aviso de "os jogos precisam de internet" e telas carregando (conteúdo vem do servidor). */
@@ -1709,6 +1715,35 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .du-oculto-aviso { margin: 0 0 12px; padding: 10px 14px; border: 1px solid rgba(255, 200, 87, 0.45); border-radius: 12px; background: rgba(255, 200, 87, 0.08); color: var(--text); font-size: 0.92rem; }
 .du-oculto-aviso b { color: var(--warn); }
 .du-golpe-txt { margin-top: 8px !important; font-weight: 600; }
+/* Resultado da rodada logo abaixo do placar (a cor é a do painel de quem venceu). */
+.sb-res { margin: 0 0 12px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); text-align: center; font-size: 0.95rem; color: var(--muted); }
+.sb-res b { color: var(--text); }
+.sb-res-me { border-color: color-mix(in srgb, #1fbf9c 55%, transparent); background: color-mix(in srgb, #1fbf9c 13%, transparent); }
+.sb-res-opp { border-color: color-mix(in srgb, #e8465f 55%, transparent); background: color-mix(in srgb, #e8465f 13%, transparent); }
+.sb-res-dano { font: 800 1.05rem var(--display); color: var(--text); font-variant-numeric: tabular-nums; }
+/* Caixa da revelação do 1x1: uma linha por jogador com a barra de pontos, e a conta do dano em passos. */
+.du-rvs { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.du-rv { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: 4px 12px; }
+.du-rv-nome { min-width: 0; display: flex; align-items: center; gap: 6px; font-weight: 700; }
+.du-rv-nome > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.du-rv-tag { flex: none; padding: 1px 6px; border-radius: 6px; background: var(--surface-3); color: var(--text); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+.du-rv-dist { color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
+.du-rv-pts { min-width: 4.6em; text-align: right; font: 700 1.05rem var(--display); font-variant-numeric: tabular-nums; }
+.du-rv-pts small { font-size: 0.72em; color: var(--muted); font-weight: 600; }
+.du-rv-barra { grid-column: 1 / -1; height: 6px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.du-rv-barra span { display: block; height: 100%; border-radius: 99px; }
+.du-rv-me .du-rv-barra span { background: #1fbf9c; }
+.du-rv-opp .du-rv-barra span { background: #e8465f; }
+.du-rv-perdeu { opacity: 0.62; }
+.du-conta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 12px !important; padding-top: 10px; border-top: 1px solid var(--line); font-size: 0.92rem; color: var(--muted); }
+.du-conta b { color: var(--text); }
+.du-conta-passo { padding: 2px 8px; border-radius: 7px; background: var(--surface-3); font-variant-numeric: tabular-nums; cursor: default; }
+.du-conta-passo.sb-mult { font-size: 0.92rem; }
+.du-conta-passo.sb-mult-on { background: var(--warn); }
+.du-conta-fim b { font: 800 1.05rem var(--display); }
+.du-conta-ruim .du-conta-fim, .du-conta-ruim .du-conta-fim b { color: var(--accent-2); }
+/* No celular a distância desce para baixo da barra: o nome e os pontos ficam com a linha inteira. */
+@media (max-width: 560px) { .sb-res { font-size: 0.86rem; padding: 7px 10px; } .du-rv { grid-template-columns: minmax(0, 1fr) auto; } .du-rv-dist { grid-column: 1 / -1; order: 1; font-size: 0.82rem; } }
 .du-golpe-txt.bad { color: var(--accent-2); }
 .du-fim { margin: 12px 0 10px !important; padding: 10px 12px; border-radius: 12px; font-size: 1.05rem; border: 1px solid transparent; }
 .du-fim-vitoria { background: color-mix(in srgb, #ffc94d 16%, transparent); border-color: color-mix(in srgb, #ffc94d 55%, transparent); }
@@ -1998,7 +2033,6 @@ body.mpo-claro .mpo-pausa { color: #4a5263; }
 .rk-dano-bom { color: var(--t-comum); }
 .rk-dano-ruim { color: var(--accent-2); }
 .rk-numeros { margin: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.rkp-diarias { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 8px; }
 a.rkp-diaria { color: inherit; text-decoration: none; transition: border-color 0.15s; }
 a.rkp-diaria:hover, a.rkp-diaria:focus-visible { border-color: var(--accent); }
 .rkp-diaria span strong { color: var(--text); font-weight: 700; }
@@ -2009,7 +2043,6 @@ a.rkp-diaria:hover, a.rkp-diaria:focus-visible { border-color: var(--accent); }
   .rk-rodadas th, .rk-rodadas td { padding: 7px 4px; }
   .rk-partida .rk-tabela-wrap { padding: 0 8px 10px; }
   .rk-numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .rkp-diarias { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rk-numeros .stat b { font-size: 1.5rem; }
 }
 
@@ -2153,9 +2186,36 @@ a.rkp-diaria:hover, a.rkp-diaria:focus-visible { border-color: var(--accent); }
 @keyframes rkc-gira { to { transform: rotate(360deg); } }
 @keyframes rkc-raios-entra { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .rkc, .rkc * { animation: none !important; } }
-.rk-trocar-borda { margin: 4px 0 2px; }
-.borda-modal { width: min(560px, calc(100vw - 24px)); max-width: none; }
-.borda-modal .conta-bordas { justify-content: center; max-height: min(52vh, 420px); margin: 0 0 12px; }
+/* O lápis no canto do retrato abre a troca de borda. */
+/* Fica fora do círculo (e da moldura, quando há borda), na diagonal de cima à direita, para não cobrir o desenho. */
+.conta-lapis.rk-retrato-lapis { right: auto; bottom: auto; left: calc(100% - 20px); top: -8px; border-color: var(--line-strong); background: var(--surface-2); color: var(--muted); }
+.conta-lapis.rk-retrato-lapis:hover { color: var(--text); filter: none; background: var(--surface-3); }
+.rk-retrato:has(.av-com-borda) .rk-retrato-lapis { left: calc(100% + 8px); top: -36px; }
+@media (max-width: 560px) {
+  .rk-retrato-lapis { left: calc(100% - 17px); top: -11px; }
+  .rk-retrato:has(.av-com-borda) .rk-retrato-lapis { left: calc(100% + 4px); top: -32px; }
+}
+/* Trocar a borda: a prévia grande de um lado, as bordas do outro. */
+.borda-modal { width: min(720px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); overflow-y: auto; }
+.borda-cx { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 16px; align-items: start; margin: 8px 0 12px; }
+.borda-previa { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 250px; padding: 16px 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); text-align: center; }
+.borda-previa-av { display: grid; place-items: center; width: 180px; height: 180px; }
+.borda-previa-av .rk-avatar { width: 108px; height: 108px; font-size: 2.6rem; }
+.borda-previa b { font: 800 1.05rem var(--display); }
+.borda-previa small { font-size: 0.78rem; }
+.borda-modal .conta-bordas { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); max-height: min(56vh, 400px); margin: 0; }
+.borda-modal .conta-borda { width: auto; }
+/* Aqui passar o mouse só clareia: a borda vermelha fica para a escolhida. */
+.borda-modal .conta-borda:hover { border-color: var(--line-strong); background: var(--surface-2); }
+.borda-modal .conta-borda.conta-borda-atual { border-color: var(--accent); }
+.borda-modal .feedback:empty { display: none; }
+@media (max-width: 640px) {
+  .borda-cx { grid-template-columns: minmax(0, 1fr); }
+  .borda-previa { min-height: 0; padding: 8px; }
+  .borda-previa-av { width: 150px; height: 150px; }
+  .borda-previa-av .rk-avatar { width: 90px; height: 90px; }
+  .borda-modal .conta-bordas { max-height: 34vh; }
+}
 @media (prefers-reduced-motion: reduce) {
   .rkf-linha, .rkf-delta { transition: none; }
   .rkv-caixa, .rkv .rkv-emblema, .rkv-brasao::before { animation: none; }
@@ -2383,10 +2443,39 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .rk-colocacao .rk-retrato, .rk-perfil-topo:not([class*='liga-']) .rk-retrato { color: var(--line-strong); }
 @media (prefers-reduced-motion: reduce) { .rkp-progresso span { animation: none; } }
 .rk-perfil-topo .rk-forma { margin-top: 8px; justify-content: flex-start; }
-.rk-perfil-h2 { font-size: 1.05rem; margin: 20px 0 8px; }
-.rk-perfil-partidas { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.rk-perfil-partidas li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
-.rk-perfil-partidas li span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rk-perfil-h2 { font-size: 1.05rem; margin: 0 0 8px; }
+.rk-perfil-partidas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.rk-perfil-partidas li { display: flex; gap: 10px; align-items: center; min-height: 46px; padding: 6px 8px 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.pf-adv { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-quando { flex: none; font-size: 0.85rem; white-space: nowrap; }
+.pf-replay { flex: none; }
+/* Perfil: os números à esquerda (competitivo em cima, diárias embaixo) e as últimas partidas à direita. */
+.pf-bloco { min-width: 0; margin-top: 20px; }
+.pf-grade { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 24px; }
+.pf-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pf-stats .stat { align-content: start; }
+.pf-stats .stat span strong { color: var(--text); font-weight: 700; }
+.pf-barra { display: flex; gap: 2px; height: 5px; margin-top: 8px; border-radius: 99px; overflow: hidden; background: var(--surface-3); }
+.pf-barra i { flex: 0 0 0; }
+.pf-barra-v { background: #1f8f5f; }
+.pf-barra-e { background: var(--muted); }
+.pf-barra-d { background: #c0424f; }
+.pf-comp .rk-rating { margin-top: 10px; }
+/* Só as diárias (quem não jogou o competitivo): os quatro números numa linha. */
+@media (min-width: 620px) { .rk-perfil-pg > .pf-diarias .pf-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Largura média (uma coluna só): os quatro números de cada bloco numa linha. */
+@media (min-width: 620px) and (max-width: 899.98px) { .pf-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 900px) {
+  .pf-grade { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; grid-template-areas: 'comp partidas' 'diarias partidas'; }
+  .pf-comp { grid-area: comp; }
+  .pf-partidas { grid-area: partidas; }
+  .pf-grade > .pf-diarias { grid-area: diarias; }
+}
+@media (max-width: 520px) {
+  .pf-stats .stat { padding: 12px; }
+  .pf-stats .stat b { font-size: 1.5rem; }
+  .pf-rodadas, .pf-so-pc { display: none; }
+}
 /* Foto na conta. */
 .conta-foto { display: flex; gap: 16px; align-items: center; margin-bottom: 18px; }
 .conta-foto .conta-foto-img { width: 72px; height: 72px; font-size: 1.8rem; }

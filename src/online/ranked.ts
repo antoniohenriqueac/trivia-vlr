@@ -278,9 +278,16 @@ export interface RankedMatch extends Omit<RankedHistoryMatch, 'rounds' | 'delta'
   rounds: RankedMatchRound[];
   /** O jogador já denunciou o adversário desta partida? */
   reported?: boolean;
+  /** Na partida vista pelo perfil de alguém: de quem é o lado "me" e a foto dele. */
+  player?: string;
+  playerAvatar?: string | null;
 }
 /** Uma partida do jogador, rodada a rodada (resultados e replay). */
 export const getRankedMatch = (id: string) => api<RankedMatch>(`/api/ranked/match/${encodeURIComponent(id)}`);
+/** Público: uma partida de outro jogador, vista do lado dele (o replay no perfil). */
+export const getRankedMatchOf = (nick: string, id: string) => api<RankedMatch>(`/api/ranked/profile/${encodeURIComponent(nick)}/match/${encodeURIComponent(id)}`, { auth: false });
+/** A partida de um jogador aberta a partir do perfil dele. */
+export const hrefPartidaDe = (nick: string, id: string, replay = false) => `#/perfil/${encodeURIComponent(nick)}/partida/${encodeURIComponent(id)}${replay ? '/replay' : ''}`;
 
 // ------------------------------------------------------------------ denúncia e revisão
 
@@ -342,7 +349,8 @@ export interface RankedProfile {
   record: { games: number; wins: number; losses: number; draws: number };
   form: RankedOutcome[];
   streak: { current: number; best: number };
-  matches: { at: number; opponent: string; opponentAvatar?: string | null; outcome: RankedOutcome }[];
+  /** `matchId`, `rounds` (quantas rodadas dá para rever) e `life` (vida no fim) faltam em servidor antigo. */
+  matches: { matchId?: string; at: number; opponent: string; opponentAvatar?: string | null; outcome: RankedOutcome; rounds?: number; life?: { me: number; opp: number } | null }[];
   /** Ausente em servidor antigo. */
   badges?: RankedBadges;
   /** Pontos das diárias (Geral) hoje, na semana e desde sempre. Ausente em servidor antigo. */
