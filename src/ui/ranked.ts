@@ -33,7 +33,8 @@ import { buscaJogadorHtml, wireBuscaJogador } from './busca-jogador';
 import { esc } from './html';
 import { withAccount } from './live';
 import { confirmar } from './confirmar';
-import { mostrarVirada, pipsColocacaoHtml } from './ranked-fx';
+import { mostrarColocacao, mostrarVirada, pipsColocacaoHtml } from './ranked-fx';
+import { abrirTrocaBorda } from './trocar-borda';
 import { graficoRating } from './ranked-perfil';
 import { bordasHtml, proximaBordaHtml } from './ranked-bordas';
 import { setEstadoPresenca } from './amigos-barra';
@@ -169,6 +170,9 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   const jogadorHtml = (nick: string, avatar: string | null | undefined, eu: boolean) =>
     `<a class="rk-jog" href="${hrefPerfil(nick)}">${avatarHtml(avatar, nick)}<span>${esc(nick)}</span></a>${eu ? ' <span class="you">você</span>' : ''}`;
 
+  /** Atalho, embaixo do apelido, para trocar a borda do avatar sem ir até "Minha conta". */
+  const TROCAR_BORDA = '<button type="button" class="conta-chip rk-trocar-borda" data-rk-trocar-borda>🖼️ Trocar borda</button>';
+
   /** Painel do jogador: brasão, apelido, liga (ou a colocação), pontos da semana e posição no grupo. */
   function perfilHtml(m: RankedMe, nick: string): string {
     if (m.league === null) {
@@ -176,6 +180,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       return `<div class="rk-perfil rk-colocacao">
           ${retratoHtml(m, nick)}
           <p class="rk-perfil-nick"><a href="${hrefPerfil(nick)}">${esc(nick)}</a></p>
+          ${TROCAR_BORDA}
           <p class="rk-perfil-liga">Colocação <small>${m.placement.played} de ${m.placement.total}</small></p>
           ${pipsColocacaoHtml(m)}
           <p class="rk-perfil-sub">${falta === 1 ? 'Falta 1 partida' : `Faltam ${falta} partidas`} para descobrir a sua liga.</p>
@@ -186,6 +191,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
     return `<div class="rk-perfil ${classeLiga(m.league)}">
         ${retratoHtml(m, nick)}
         <p class="rk-perfil-nick"><a href="${hrefPerfil(nick)}">${esc(nick)}</a></p>
+        ${TROCAR_BORDA}
         <p class="rk-perfil-liga">${esc(nomeLiga(m.league, m.division))}${m.rating ? ` <small title="Rating">${formatPoints(m.rating.value)}</small>` : ''}</p>
         ${
           m.entry
@@ -400,6 +406,11 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   }
 
   function wireAbas() {
+    main.querySelector<HTMLButtonElement>('[data-rk-trocar-borda]')?.addEventListener('click', async () => {
+      const acc = getAccount();
+      // Trocou: busca o perfil de novo, para a foto do painel (e das tabelas) já vir com a borda nova.
+      if (acc && (await abrirTrocaBorda(acc.nickname)) && alive) void load();
+    });
     main.querySelectorAll<HTMLButtonElement>('[data-rk-tab]').forEach((b) =>
       b.addEventListener('click', () => {
         aba = b.dataset.rkTab as Aba;
@@ -601,7 +612,8 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
     me = r.data;
     draw();
     // Primeira entrada depois da virada da semana: o brasão grande com o resultado.
-    if (me.open && !buscando) mostrarVirada(me);
+    // Acabou a colocação e este aparelho ainda não mostrou a liga (fechou a partida antes): mostra agora.
+    if (me.open && !buscando && !mostrarColocacao(me)) mostrarVirada(me);
   }
 
   if (motivoDiscord) void voltaDoDiscord(motivoDiscord);

@@ -54,7 +54,7 @@ import { bandeira, linhaHtml, resumoJogador } from './jogador';
 import { nickForm, wireNickForm } from './ranking';
 import { avatarHtml, emblemaHtml, getRankedMe, type RankedMe } from '../online/ranked';
 import { setEstadoPresenca } from './amigos-barra';
-import { montarSubida } from './ranked-fx';
+import { montarSubida, mostrarColocacao } from './ranked-fx';
 
 /**
  * Telas do 1x1 (ao vivo e por link):
@@ -1435,6 +1435,8 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       else {
         pararSubida = montarSubida(alvo, fimRanked, true);
         fimAnimado = true;
+        // Era a última partida de colocação: a tela inteira com a liga em que o jogador caiu.
+        mostrarColocacao(fimRanked);
       }
     };
     void buscar(0);
