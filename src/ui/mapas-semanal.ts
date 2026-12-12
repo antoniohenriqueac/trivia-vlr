@@ -6,7 +6,7 @@ import { getAccount, onlineEnabled } from '../online/api';
 import { enviarSemanal, rankingSemanal, revelacaoSemanal, semanalInfo, semanalRodada, type SemanalInfo } from '../online/play';
 import { avatarHtml } from '../online/ranked';
 import { esc, loadingHtml, showFailure } from './html';
-import { creditosMapas, distTexto, escolhaMapaHtml, mapaDe, pistaHtml, relogioRodada, urlAsset } from './mapas';
+import { animarPista, creditosMapas, distTexto, escolhaMapaHtml, mapaDe, pistaHtml, relogioRodada, urlAsset } from './mapas';
 import { calorHtml } from './mapas-stats';
 import { minimapaHtml, montarMinimapa, type Minimapa } from './minimapa';
 import { nickForm, wireNickForm } from './ranking';
@@ -61,7 +61,7 @@ export function mountMapasSemanal(root: HTMLElement, store: Store): () => void {
       <a class="btn small" href="#/mapas">← Jogos de mapas</a>
     </div>`;
   const regrasTxt = () =>
-    `Semana de ${formatDateBR(info!.semana)} a ${formatDateBR(addDays(info!.semana, 6))} · ${RODADAS_MAPAS} fotos · mapa escondido · zoom 3,5× · ${REGRAS.tempo} s por rodada · uma tentativa`;
+    `Semana de ${formatDateBR(info!.semana)} a ${formatDateBR(addDays(info!.semana, 6))} · ${RODADAS_MAPAS} fotos · mapa escondido · zoom 3,5×, desfocado e depois pixelado · ${REGRAS.tempo} s por rodada · uma tentativa`;
 
   async function abrir() {
     limpar();
@@ -138,6 +138,7 @@ export function mountMapasSemanal(root: HTMLElement, store: Store): () => void {
           <div class="mp-lado" data-lado></div>
         </div>
       </section>${creditosMapas()}`;
+    animarPista(root);
     const lado = () => {
       const el = root.querySelector<HTMLElement>('[data-lado]');
       if (!el) return;

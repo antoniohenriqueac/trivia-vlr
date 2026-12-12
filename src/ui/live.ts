@@ -85,7 +85,7 @@ function regraDe(mode: LiveMode, sala?: OpcoesSala | null): string {
   const r = regras1x1(opts);
   const fim = 'Mais pontos vence; empate, o mais rápido.';
   if (opts.variante === 'nome') return `Os mesmos 5 callouts para os dois: aparece só o nome do lugar, marque no minimapa onde ele fica (${r.tempo} s por callout). ${fim}`;
-  const como = r.mapaOculto ? `mapa escondido e zoom de ${String(r.zoom).replace('.', ',')}×: descubra o mapa e o lugar` : r.zoom > 1 ? `zoom de ${String(r.zoom).replace('.', ',')}× num detalhe${r.blur ? ', que começa desfocado' : ''}` : 'foto inteira';
+  const como = r.mapaOculto ? `mapa escondido e zoom de ${String(r.zoom).replace('.', ',')}×${r.pixel ? ', com a foto desfocada e depois pixelada' : ''}: descubra o mapa e o lugar` : r.zoom > 1 ? `zoom de ${String(r.zoom).replace('.', ',')}× num detalhe${r.blur ? ', que começa desfocado' : ''}` : 'foto inteira';
   return `As mesmas 5 fotos para os dois (${como}): marque no minimapa onde cada uma foi tirada (${r.tempo} s por foto). ${fim}`;
 }
 
