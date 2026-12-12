@@ -35,11 +35,14 @@ export interface AdminUser {
   bannedUntil: number | null;
   mutedUntil: number | null;
   suspendedUntil: number | null;
+  /** Foto que o próprio jogador enviou (null = não enviou) e se novos envios estão bloqueados. */
+  upload?: string | null;
+  uploadBlocked?: boolean;
 }
 
 export type AdminUsersList = { found: AdminUserRow[] } | { punished: AdminUserRow[]; recent: AdminUserRow[] };
 
-export type AcaoAdmin = 'ban' | 'unban' | 'mute' | 'unmute' | 'suspend' | 'unsuspend' | 'rename' | 'clear-avatar' | 'reset-daily' | 'reset-ranked';
+export type AcaoAdmin = 'ban' | 'unban' | 'mute' | 'unmute' | 'suspend' | 'unsuspend' | 'rename' | 'clear-avatar' | 'remove-upload' | 'block-upload' | 'unblock-upload' | 'reset-daily' | 'reset-ranked';
 
 export const getAdminUsers = (q = '') => api<AdminUsersList>(`/api/admin/users${q ? `?q=${encodeURIComponent(q)}` : ''}`);
 export const getAdminUser = (nick: string) => api<{ user: AdminUser }>(`/api/admin/users/${encodeURIComponent(nick)}`);

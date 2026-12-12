@@ -1,11 +1,12 @@
 import type { Context, Hono } from 'hono';
-import type { D1Database, DurableObjectNamespace } from '@cloudflare/workers-types';
+import type { D1Database, DurableObjectNamespace, R2Bucket } from '@cloudflare/workers-types';
 import type { PlayerRow } from '../db';
 import { isUniqueViolation, ZERAR_TOTAIS } from '../db';
 import { semanaDe } from '../core/leagues';
 import { DONO_KEY, nicknameKey, validateNickname } from '../core/nickname';
 import { suspender } from '../ranked/reports';
 import { avatarSql } from '../ranked/store';
+import { apagarFotoEnviada } from './foto';
 
 /**
  * Painel de usuários (só o dono do site): procurar qualquer conta, ver a situação dela e agir.
@@ -16,7 +17,9 @@ import { avatarSql } from '../ranked/store';
  *   POST /api/admin/users           {nickname, action, ...}: age sobre a conta e devolve a ficha nova
  *
  * Ações: ban {days} (0 = para sempre) / unban · mute {days} (0 = para sempre) / unmute ·
- * suspend {days} (1–365, só o competitivo) / unsuspend · rename {newNickname} · clear-avatar ·
+ * suspend {days} (1–365, só o competitivo) / unsuspend · rename {newNickname} · clear-avatar (tudo: foto enviada,
+ * avatar do site, borda, e esconde a do login) · remove-upload (só a foto enviada) · block-upload / unblock-upload
+ * (impede ou libera novos envios de foto) ·
  * reset-daily (apaga os resultados das diárias) · reset-ranked (volta o competitivo ao começo).
  * Banir, silenciar e suspender não valem contra o próprio dono.
  */
@@ -25,6 +28,7 @@ interface AdminEnv {
   DB: D1Database;
   PAPO?: DurableObjectNamespace;
   QUEUE?: DurableObjectNamespace;
+  AVATARS?: R2Bucket;
 }
 type C = Context<{ Bindings: AdminEnv; Variables: { player: PlayerRow | null } }>;
 
@@ -39,7 +43,7 @@ export interface AdminUsersDeps {
 /** "Para sempre" = um instante que não chega (o mesmo do silêncio do chat). */
 export const BAN_SEMPRE = 9_999_999_999_999;
 const DIA_MS = 86_400_000;
-export const ACOES_ADMIN = ['ban', 'unban', 'mute', 'unmute', 'suspend', 'unsuspend', 'rename', 'clear-avatar', 'reset-daily', 'reset-ranked'] as const;
+export const ACOES_ADMIN = ['ban', 'unban', 'mute', 'unmute', 'suspend', 'unsuspend', 'rename', 'clear-avatar', 'remove-upload', 'block-upload', 'unblock-upload', 'reset-daily', 'reset-ranked'] as const;
 export type AcaoAdmin = (typeof ACOES_ADMIN)[number];
 const isAcao = (v: unknown): v is AcaoAdmin => (ACOES_ADMIN as readonly unknown[]).includes(v);
 
@@ -102,6 +106,7 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
     const [p, links] = await Promise.all([
       c.env.DB.prepare(
         `SELECT p.nickname AS nickname, p.created_at AS createdAt, p.banned_until AS bannedUntil, p.email IS NOT NULL AS temEmail, p.password_hash IS NOT NULL AS temSenha,
+                p.avatar_upload AS fotoEnviada, p.avatar_upload_blocked AS envioBloqueado,
                 r.league AS league, r.division AS division, r.rating AS rating, r.games AS games, r.wins AS wins, r.losses AS losses, r.suspended_until AS suspendedUntil,
                 (SELECT until FROM chat_mutes WHERE player_id = p.id) AS mutedUntil,
                 (SELECT COUNT(*) FROM results WHERE player_id = p.id) AS resultados,
@@ -121,6 +126,9 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
       nickname: String(p.nickname),
       owner: deps.isOwner(String(p.nickname)),
       avatar: await deps.fotoDe(c.env.DB, id),
+      /** A foto que o próprio jogador enviou (sem borda; aparece mesmo se ele a escondeu), e se novos envios estão bloqueados. */
+      upload: p.fotoEnviada ? String(p.fotoEnviada) : null,
+      uploadBlocked: !!p.envioBloqueado,
       createdAt: Number(p.createdAt),
       hasEmail: !!p.temEmail,
       hasPassword: !!p.temSenha,
@@ -233,9 +241,22 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
         break;
       }
       case 'clear-avatar':
-        // Tira o avatar do site e a borda, e esconde a foto do login vinculado.
+        // Tira a foto enviada (apaga do R2), o avatar do site e a borda, e esconde a foto do login vinculado.
+        await apagarFotoEnviada(db, c.env.AVATARS, alvo.id);
         await db.prepare('UPDATE players SET avatar_custom = NULL, avatar_hidden = 1, photo_border = 0 WHERE id = ?').bind(alvo.id).run();
         await naSala(c, '/perfil', { pid: alvo.id, avatar: null });
+        break;
+      case 'remove-upload':
+        // Só a foto enviada (apaga do R2): volta a valer a do login vinculado, se houver.
+        await apagarFotoEnviada(db, c.env.AVATARS, alvo.id);
+        await naSala(c, '/perfil', { pid: alvo.id, avatar: await deps.fotoDe(db, alvo.id) });
+        break;
+      case 'block-upload':
+        if (ehDono) return err(c, 400, 'não dá para bloquear o dono');
+        await db.prepare('UPDATE players SET avatar_upload_blocked = 1 WHERE id = ?').bind(alvo.id).run();
+        break;
+      case 'unblock-upload':
+        await db.prepare('UPDATE players SET avatar_upload_blocked = 0 WHERE id = ?').bind(alvo.id).run();
         break;
       case 'reset-daily':
         // Os totais dos rankings "desde sempre" são refeitos na próxima leitura (senão os pontos apagados continuariam lá).

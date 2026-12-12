@@ -1,4 +1,4 @@
-import { api, getAccount, setAccount, type Account } from './api';
+import { API_URL, api, getAccount, onlineEnabled, setAccount, type Account, type ApiResponse } from './api';
 
 /**
  * Formas de entrar na conta: senha (usuário = apelido, ou e-mail), Google e Discord.
@@ -42,8 +42,10 @@ export interface LoginInfo {
   hasPassword: boolean;
   google: { configured: boolean; linked: boolean; name: string | null };
   discord: { configured: boolean; linked: boolean; name: string | null };
-  /** Foto de perfil (do Discord ou do Google): o endereço que os outros veem, se há foto guardada e se está escondida. */
+  /** Foto de perfil (enviada, do Discord ou do Google): o endereço que os outros veem, se há foto guardada e se está escondida. */
   avatar?: AvatarInfo;
+  /** O envio de foto própria está ligado no servidor. */
+  photoUpload?: boolean;
 }
 export interface AvatarInfo {
   url: string | null;
@@ -51,9 +53,38 @@ export interface AvatarInfo {
   hidden: boolean;
   /** Avatar montado no site (código "av:…"); null = vale a foto do login vinculado. */
   custom?: string | null;
-  /** Borda em volta da foto do login vinculado (posição na lista de bordas; ausente = sem). */
+  /** Borda em volta da foto (enviada ou do login vinculado): posição na lista de bordas; ausente = sem. */
   photoBorder?: number;
+  /** Endereço da foto que o jogador enviou (sem borda); null/ausente = não enviou. Vem na frente da do login. */
+  upload?: string | null;
+  /** O dono do site bloqueou novos envios de foto desta conta. */
+  uploadBlocked?: boolean;
 }
+/** Envia a foto de perfil já recortada (256x256, WebP ou JPEG). Uma troca a cada envio: até 5 por dia. */
+export async function uploadAvatar(foto: Blob): Promise<ApiResponse<{ avatar: AvatarInfo }>> {
+  if (!onlineEnabled()) return { ok: false, status: 0, error: 'ranking desativado' };
+  const acc = getAccount();
+  if (!acc) return { ok: false, status: 401, error: 'entre na sua conta' };
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 30_000);
+  try {
+    const res = await fetch(`${API_URL}/api/me/avatar/upload`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${acc.token}`, 'Content-Type': foto.type },
+      body: foto,
+      signal: ctrl.signal,
+    });
+    const data = (await res.json().catch(() => null)) as ({ avatar: AvatarInfo } & { error?: string }) | null;
+    if (res.ok && data) return { ok: true, status: res.status, data };
+    return { ok: false, status: res.status, error: data?.error ?? `erro ${res.status}` };
+  } catch {
+    return { ok: false, status: 0, error: 'sem conexão com o servidor' };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+/** Tira a foto enviada (volta a valer a do login vinculado, se houver). */
+export const removeUploadedAvatar = () => api<{ avatar: AvatarInfo }>('/api/me/avatar/upload', { method: 'DELETE' });
 /** Troca a foto por um avatar montado no site, ou (null) volta para a foto do login vinculado. */
 export const setAvatarCustom = (custom: string | null) => api<{ avatar: AvatarInfo }>('/api/me/avatar', { method: 'POST', body: { custom } });
 /** Esconde ou volta a mostrar a foto de perfil. */
