@@ -2,7 +2,8 @@ import { formatPoints } from '../game/scoring';
 import { collectorFor, type VoteCollector } from '../game/subathon-chat';
 import type { ConnStatus, RoomSocket } from '../online/live';
 import { RELOAD_AFTER_MS } from '../online/subathon';
-import { TwitchChat, type ChatStatus } from '../online/twitch-irc';
+import type { ChatSource, ChatStatus } from '../online/twitch-irc';
+import { abrirChat, canalInfo } from '../online/chat-fonte';
 import {
   VS_BATCH_DELAY_MS,
   connectVs,
@@ -111,7 +112,7 @@ export function mountVsOverlay(main: HTMLElement, rawCode: string, query = ''): 
   const bootedAt = Date.now();
   let alive = true;
   let conn: RoomSocket<VsMessage> | null = null;
-  let chat: TwitchChat | null = null;
+  let chat: ChatSource | null = null;
   let chatStatus: ChatStatus = 'conectando';
   let v: VsFeederView | null = null;
   let collector: VoteCollector | null = null;
@@ -152,9 +153,10 @@ export function mountVsOverlay(main: HTMLElement, rawCode: string, query = ''): 
     batchTimer = window.setTimeout(sendBatch, 2_000);
   };
 
-  const startChat = (channel: string) => {
+  const startChat = (channel: string, prefix: string) => {
     if (chat) return;
-    chat = new TwitchChat(channel, {
+    const nome = canalInfo(channel).nome;
+    chat = abrirChat(channel, {
       onStatus: (s) => {
         chatStatus = s;
         if (alive) draw();
@@ -162,17 +164,17 @@ export function mountVsOverlay(main: HTMLElement, rawCode: string, query = ''): 
       onEvent: (e) => {
         if (!collector) return;
         if (e.kind === 'message') {
-          if (e.channel && e.channel !== channel) return;
+          if (e.channel && e.channel !== nome) return;
           collector.offer(e, now());
         } else if (e.kind === 'clearchat' && e.userId) collector.removeUser(e.userId);
         else if (e.kind === 'clearmsg') collector.removeMessage(e.msgId);
       },
-    });
+    }, prefix);
   };
 
   const onState = (m: VsFeederView) => {
     v = m;
-    startChat(m.channel);
+    startChat(m.channel, m.prefix);
     const r = m.round;
     if (m.phase === 'open' && r && !r.closed) {
       const next = collectorFor(collector, r, { prefix: m.prefix, ignored: m.ignored, max: m.maxVoters });

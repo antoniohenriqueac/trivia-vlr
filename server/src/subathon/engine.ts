@@ -38,6 +38,7 @@ import { triviaDailyIds } from '../core/dailies';
 import { todayBRT } from '../core/dates';
 import { publicAnswers, publicPrompt, type PublicAnswer, type PublicPrompt } from '../core/play';
 import { rarest, STREAM_HORIZON_DAYS } from '../stream/engine';
+import { cleanKickSlug } from '../kick/core';
 
 // ------------------------------------------------------------------ constantes
 
@@ -180,9 +181,14 @@ export type OpResult = { ok: true; changed: boolean } | { ok: false; error: stri
 
 const CATEGORY_IDS = serverCategories.map((c) => c.id);
 
-/** Aceita "Canal", "#canal", "@canal" ou "twitch.tv/canal". */
+/** Aceita "Canal", "#canal", "@canal" ou "twitch.tv/canal"; e "kick.com/canal" ou "kick:canal" (vira "kick:canal"). */
 export function cleanChannel(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
+  // Canal da Kick: guardado como "kick:<slug>" (a Twitch fica só com o login, como sempre foi).
+  if (/^\s*(https?:\/\/)?((www\.|m\.)?kick\.com\/|kick:)/i.test(raw)) {
+    const k = cleanKickSlug(raw);
+    return k ? `kick:${k}` : null;
+  }
   const c = raw
     .trim()
     .toLowerCase()
@@ -218,7 +224,7 @@ export function cleanSettings(
 ): { ok: true; settings: SubathonSettings } | { ok: false; error: string } {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const channel = cleanChannel(o.channel);
-  if (!channel) return { ok: false, error: 'canal da Twitch inválido (3 a 25 letras, números ou _)' };
+  if (!channel) return { ok: false, error: 'canal inválido (3 a 25 letras, números ou _; na Kick também vale -)' };
   const roundMs = o.roundMs === undefined ? defaultRoundMs : Number(o.roundMs);
   if (!roundChoices.includes(roundMs)) return { ok: false, error: `tempo por pergunta: ${secondsList(roundChoices)}` };
   const prefix = cleanPrefix(o.prefix);
@@ -231,7 +237,7 @@ export function cleanSettings(
     categories = CATEGORY_IDS.filter((c) => (o.categories as string[]).includes(c));
     if (!categories.length) return { ok: false, error: 'escolha pelo menos uma categoria' };
   }
-  const extra = Array.isArray(o.ignored) ? o.ignored.map(cleanChannel).filter((x): x is string => !!x) : [];
+  const extra = Array.isArray(o.ignored) ? o.ignored.map((x) => cleanChannel(x)?.replace(/^kick:/, '') ?? null).filter((x): x is string => !!x) : [];
   const ignored = [...new Set([...DEFAULT_IGNORED, ...extra, channel])].slice(0, MAX_IGNORED);
   return { ok: true, settings: { channel, roundMs, prefix, categories, ignored } };
 }

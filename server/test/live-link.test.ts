@@ -101,7 +101,8 @@ describe('1x1 por link: fluxo completo', () => {
     const wb = (await room.connect(joined.json.ticket))!;
     expect(wb.state.phase).toBe('waiting');
     expect(wb.state.link.opp).toMatchObject({ status: 'done', solved: true, attempts: 3 });
-    expect(JSON.stringify(wb.state)).not.toContain(secret);
+    // Entre aspas: um id curto ("erv") também aparece dentro de nomes de campo como "serverNow".
+    expect(JSON.stringify(wb.state)).not.toContain(JSON.stringify(secret));
 
     await startSolo(room, wb);
     // Mesmo desafio para os dois, mesmo jogando em outro dia.

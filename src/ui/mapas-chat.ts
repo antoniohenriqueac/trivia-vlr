@@ -24,9 +24,11 @@ import {
 import { formatPoints } from '../game/scoring';
 import { onlineEnabled } from '../online/api';
 import { calloutsPt, mapasCallouts, mapasChatRevelar, mapasChatRodada, newSeed, type ChatRevelacao, type ChatRodada } from '../online/play';
-import { cleanChannel } from '../online/subathon';
 import { CANTOS, NOME_CANTO, PublicadorMapas, criarSalaMapas, mapasOverlayUrl, type Canto } from '../online/mapaslive';
-import { TwitchChat, type ChatStatus } from '../online/twitch-irc';
+import type { ChatSource, ChatStatus } from '../online/twitch-irc';
+import { abrirChat, conferirKick } from '../online/chat-fonte';
+import { PASSO_CANAL, campoCanalHtml, guiaHtml, ligarCampoCanal } from './plataforma';
+import { streamModesHtml } from './stream-modes';
 import { esc, loadingHtml } from './html';
 import { MAPAS, animarPista, creditosMapas, mapaDe, pistaHtml, pistaInteira, relogioRodada, urlAsset, type Relogio } from './mapas';
 import { minimapaHtml, montarMinimapa, type Marca, type Minimapa } from './minimapa';
@@ -97,7 +99,7 @@ const STATUS: Record<ChatStatus, string> = {
 
 export function mountMapasChat(root: HTMLElement): () => void {
   let vivo = true;
-  let chat: TwitchChat | null = null;
+  let chat: ChatSource | null = null;
   let relogio: Relogio | null = null;
   const pararRelogio = () => relogio?.();
   let mm: Minimapa | null = null;
@@ -124,12 +126,13 @@ export function mountMapasChat(root: HTMLElement): () => void {
     const p = lerPref();
     root.innerHTML = `<section class="card mapas prose">
       <p class="eyebrow">Mapas · Beta · Para streamers</p>
+      ${streamModesHtml('mapas')}
       <h1>🗺️ Mapas no chat</h1>
       <p class="lead">Mostre a foto na live e o chat responde com o <b>callout</b>: <code>${esc(p.prefixo)} a main</code>,
         <code>${esc(p.prefixo)} mid top</code> ou em português, <code>${esc(p.prefixo)} a principal</code>… Quanto mais perto do lugar certo, mais pontos. A última resposta de cada pessoa
         na rodada é a que vale.</p>
       <form class="mp-chat-form" data-form>
-        <label>Canal da Twitch <input id="mc-canal" required maxlength="60" autocomplete="off" placeholder="seu_canal" value="${esc(p.canal)}" /></label>
+        ${campoCanalHtml('mc-canal', p.canal)}
         <label>Comando <input id="mc-prefixo" maxlength="10" autocomplete="off" value="${esc(p.prefixo)}" /></label>
         <label>Tempo por rodada <select id="mc-tempo">${TEMPOS_CHAT.map(
           (s) => `<option value="${s}"${s === p.segundos ? ' selected' : ''}>${s} s</option>`,
@@ -154,9 +157,16 @@ export function mountMapasChat(root: HTMLElement): () => void {
         <button class="btn primary" type="submit">Começar</button>
       </form>
       ${erro ? `<p class="mp-erro" role="alert">${esc(erro)}</p>` : ''}
-      <p class="fine muted">O chat é lido sem login (só leitura). Partida de 10 rodadas, não entra no ranking. Dica: capture
+      <details class="stream-panel"><summary>Passo a passo: como colocar na sua live</summary>${guiaHtml([
+        PASSO_CANAL,
+        { tit: 'Escolha o comando, o tempo e os mapas', txt: 'O comando é o que o chat escreve antes do callout (ex.: <code>!r a main</code>). Clique em <b>Começar</b>.' },
+        { tit: 'Mostre a foto na live', txt: 'Jeito simples: capture <b>esta aba</b> no OBS (Fontes → + → Captura de janela). Jeito mais bonito: marque <b>“Usar sobreposição no OBS”</b> e cole o link que aparece em <b>Fontes → + → Navegador</b> (1920 × 1080, fundo transparente).' },
+        { tit: 'O chat responde', txt: 'Quanto mais perto do lugar certo, mais pontos. Vale a última resposta de cada pessoa na rodada. Moderadores podem usar <code>!pular</code>, <code>!pausar</code>, <code>!continuar</code>, <code>!proxima</code> e <code>!fim</code>.' },
+      ])}</details>
+      <p class="fine muted">O chat da Twitch ou da Kick é lido sem login (só leitura). Partida de 10 rodadas, não entra no ranking. Dica: capture
         esta aba no OBS e deixe a lista de callouts aberta para o chat se guiar.</p>
     </section>${creditosMapas()}`;
+    const campo = ligarCampoCanal(root, 'mc-canal');
     const vsBox = root.querySelector<HTMLInputElement>('#mc-vs')!;
     const obsBox = root.querySelector<HTMLInputElement>('#mc-obs')!;
     root.querySelector('[data-todos]')!.addEventListener('click', () => {
@@ -168,8 +178,9 @@ export function mountMapasChat(root: HTMLElement): () => void {
     });
     root.querySelector<HTMLFormElement>('[data-form]')!.addEventListener('submit', (e) => {
       e.preventDefault();
-      const canal = cleanChannel(root.querySelector<HTMLInputElement>('#mc-canal')!.value);
-      if (!canal) return telaConfig('Canal inválido: use o nome do canal na Twitch (3 a 25 letras, números ou _).');
+      const c = campo.canal();
+      if (!c.ok) return telaConfig(c.erro);
+      const canal = c.canal;
       const prefixo = root.querySelector<HTMLInputElement>('#mc-prefixo')!.value.trim().toLowerCase() || PREFIXO_PADRAO;
       if (/\s/.test(prefixo)) return telaConfig('O comando não pode ter espaço.');
       const segundos = Number(root.querySelector<HTMLSelectElement>('#mc-tempo')!.value) || 30;
@@ -187,7 +198,16 @@ export function mountMapasChat(root: HTMLElement): () => void {
         mods: root.querySelector<HTMLInputElement>('#mc-mods')!.checked,
       };
       gravarPref(pref);
-      void comecar(pref);
+      if (!canal.startsWith('kick:')) return void comecar(pref);
+      // Kick: confere antes se o canal existe e se dá para ler o chat dele.
+      const botao = root.querySelector<HTMLButtonElement>('[data-form] button[type="submit"]')!;
+      botao.disabled = true;
+      botao.textContent = 'Conferindo o canal…';
+      void conferirKick(canal).then((erro) => {
+        if (!vivo) return;
+        if (erro) telaConfig(erro);
+        else void comecar(pref);
+      });
     });
   }
 
@@ -307,7 +327,8 @@ export function mountMapasChat(root: HTMLElement): () => void {
     placarVs = placarVsVazio();
     ultimoEstado = null;
     chat?.close();
-    chat = new TwitchChat(p.canal, {
+    // Com os moderadores no controle, os comandos deles (!pular…) também precisam chegar: pede tudo que começa com "!".
+    chat = abrirChat(p.canal, {
       onStatus: (st) => {
         statusChat = st;
         const el = root.querySelector('[data-chat-status]');
@@ -328,7 +349,7 @@ export function mountMapasChat(root: HTMLElement): () => void {
           desenharVotos();
         }
       },
-    });
+    }, p.mods ? (p.prefixo.startsWith('!') ? '!*' : '') : p.prefixo);
     if (sala) return telaEspera();
     void abrirRodada(0);
   }
