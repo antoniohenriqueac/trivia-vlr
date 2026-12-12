@@ -11,7 +11,7 @@ import {
   type EntradaGrupo,
 } from '../core/leagues';
 import { PARTIDAS_COLOCACAO, RATING_INICIAL, deltaRating, ligaDaColocacao } from '../core/rating';
-import { isUniqueViolation } from '../db';
+import { isUniqueViolation, ZERAR_TOTAIS } from '../db';
 import { FIM_TEMPORADA, FUNDADOR_ATE, PRIMEIRA_LIGA_COM_SELO, TEMPORADA_ATUAL } from '../../../src/game/temporada';
 import type { Resultado } from '../core/ranked-stats';
 
@@ -235,6 +235,8 @@ export async function mergePlayers(db: D1Database, from: string, to: string, now
     db.prepare('UPDATE player_tokens SET player_id = ?2 WHERE player_id = ?1').bind(from, to),
     db.prepare('INSERT OR IGNORE INTO player_tokens (token_hash, player_id, created_at) VALUES (?, ?, ?)').bind(src.h, to, now),
     db.prepare('UPDATE players SET token_hash = ?2, nickname = ?3, nickname_key = ?2 WHERE id = ?1').bind(from, vazio, `conta juntada ${from.slice(0, 6)}`),
+    // Os resultados mudaram de dono: os totais dos rankings "desde sempre" são refeitos na próxima leitura.
+    ...ZERAR_TOTAIS.map((q) => db.prepare(q)),
   ]);
   return true;
 }

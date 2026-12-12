@@ -1,8 +1,8 @@
 import { DONO_KEY } from './core/nickname';
-import { addDays } from '../../src/game/daily';
+import { addDays, LAUNCH_DATE } from '../../src/game/daily';
 import type { D1Database } from '@cloudflare/workers-types';
 import { serverPromptById } from './catalog';
-import { isClosed } from './core/dates';
+import { isClosed, todayBRT } from './core/dates';
 import type { GameMode } from './core/modes';
 import type { Standing } from './core/ranking';
 import type { DuelStanding } from './core/duels';
@@ -298,12 +298,105 @@ export async function closePendingDays(db: D1Database, now: Date) {
 
 // ------------------------------------------------------------------ Ranking
 
+/** Para testes e para quando os resultados mudam de dono (contas juntadas): refaz os totais do zero na próxima leitura. */
+export const ZERAR_TOTAIS = ['DELETE FROM board_totals', 'DELETE FROM duel_totals', 'DELETE FROM totals_ate'];
+
+/**
+ * Soma nos totais (board_totals, duel_totals) os dias que já fecharam e ainda não entraram, e
+ * devolve até que dia (inclusive) eles valem. null = sem as tabelas (migração pendente) ou D1
+ * falhando: quem chamou lê o histórico, como antes.
+ *
+ * A soma é feita no banco, num lote só, e cada comando confere que `ate` ainda é o que foi lido:
+ * duas instâncias fechando o mesmo dia ao mesmo tempo não somam em dobro.
+ */
+export async function fecharTotais(db: D1Database, now: Date): Promise<string | null> {
+  try {
+    const hoje = todayBRT(now);
+    const ontem = addDays(hoje, -1);
+    // O último dia que não aceita mais envios (ontem ainda aceita nas primeiras horas da madrugada).
+    const alvo = isClosed(ontem, now) ? ontem : addDays(hoje, -2);
+    const inicio = addDays(LAUNCH_DATE, -1);
+    let ate = (await db.prepare("SELECT ate FROM totals_ate WHERE k = 'totais'").first<{ ate: string }>())?.ate ?? null;
+    if (ate === null) {
+      await db.prepare("INSERT OR IGNORE INTO totals_ate (k, ate) VALUES ('totais', ?)").bind(inicio).run();
+      ate = inicio;
+    }
+    if (ate >= alvo) return ate;
+    const de = addDays(ate, 1);
+    // A pontuação da Trivia só é final depois que o dia fecha: fecha os que faltam antes de somar.
+    const abertos = await db
+      .prepare("SELECT DISTINCT date FROM results WHERE mode = 'trivia_daily' AND final = 0 AND date BETWEEN ? AND ?")
+      .bind(de, alvo)
+      .all<{ date: string }>();
+    for (const { date } of abertos.results) await closeTriviaDay(db, date, now.getTime());
+
+    const naVez = "(SELECT ate FROM totals_ate WHERE k = 'totais') = ?3";
+    await db.batch([
+      db
+        .prepare(
+          `INSERT INTO board_totals (mode, player_id, score, days)
+           SELECT mode, player_id, SUM(score), COUNT(*) FROM results WHERE date BETWEEN ?1 AND ?2 AND ${naVez} GROUP BY mode, player_id
+           ON CONFLICT (mode, player_id) DO UPDATE SET score = score + excluded.score, days = days + excluded.days`,
+        )
+        .bind(de, alvo, ate),
+      db
+        .prepare(
+          `INSERT INTO board_totals (mode, player_id, score, days)
+           SELECT 'all', player_id, SUM(score), COUNT(DISTINCT date) FROM results
+           WHERE date BETWEEN ?1 AND ?2 AND mode <> 'mapas_semanal' AND ${naVez} GROUP BY player_id
+           ON CONFLICT (mode, player_id) DO UPDATE SET score = score + excluded.score, days = days + excluded.days`,
+        )
+        .bind(de, alvo, ate),
+      db
+        .prepare(
+          `INSERT INTO duel_totals (mode, player_id, wins, losses, draws, played)
+           SELECT mode, player_id, SUM(outcome = 'win'), SUM(outcome = 'loss'), SUM(outcome = 'draw'), COUNT(*) FROM live_results
+           WHERE date BETWEEN ?1 AND ?2 AND ${naVez} GROUP BY mode, player_id
+           ON CONFLICT (mode, player_id) DO UPDATE SET wins = wins + excluded.wins, losses = losses + excluded.losses,
+             draws = draws + excluded.draws, played = played + excluded.played`,
+        )
+        .bind(de, alvo, ate),
+      db.prepare("UPDATE totals_ate SET ate = ?1 WHERE k = 'totais' AND ate = ?2").bind(alvo, ate),
+    ]);
+    // Relê: se outra instância fechou junto (ou as contas foram juntadas no meio), vale o que ficou gravado.
+    return (await db.prepare("SELECT ate FROM totals_ate WHERE k = 'totais'").first<{ ate: string }>())?.ate ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Soma por jogador no intervalo. `mode = 'all'` soma os pontos normalizados
  * (0–1000 por jogo por dia) de todos os modos. Dias da Trivia ainda abertos usam
  * a pontuação ao vivo (raridade real do momento).
+ *
+ * "Desde sempre" (do lançamento até hoje) não relê o histórico: usa os totais dos dias fechados
+ * e soma só os dias em aberto.
  */
 export async function standings(db: D1Database, mode: GameMode | 'all', from: string, to: string, now: Date): Promise<Standing[]> {
+  if (from !== LAUNCH_DATE) return standingsDoHistorico(db, mode, from, to, now);
+  const ate = await fecharTotais(db, now);
+  if (ate === null || ate > to) return standingsDoHistorico(db, mode, from, to, now);
+  const fechados = await db
+    .prepare(
+      `SELECT t.player_id AS playerId, p.nickname, t.score, t.days FROM board_totals t JOIN players p ON p.id = t.player_id
+       WHERE t.mode = ? AND p.nickname_key <> '${DONO_KEY}'`,
+    )
+    .bind(mode)
+    .all<Standing>();
+  const acc = new Map<string, Standing>(fechados.results.map((r) => [r.playerId, { ...r, score: Number(r.score), days: Number(r.days) }]));
+  const de = addDays(ate, 1);
+  if (de <= to) {
+    for (const r of await standingsDoHistorico(db, mode, de, to, now)) {
+      const a = acc.get(r.playerId);
+      if (a) (a.score += r.score), (a.days += r.days);
+      else acc.set(r.playerId, r);
+    }
+  }
+  return [...acc.values()];
+}
+
+async function standingsDoHistorico(db: D1Database, mode: GameMode | 'all', from: string, to: string, now: Date): Promise<Standing[]> {
   // O desafio semanal de mapas tem ranking próprio: fica fora do Geral.
   const modeSql = mode === 'all' ? " AND r.mode <> 'mapas_semanal'" : ' AND r.mode = ?';
   const binds: unknown[] = mode === 'all' ? [from, to] : [from, to, mode];
@@ -390,8 +483,38 @@ export async function insertLiveResults(db: D1Database, rows: LiveResultRow[]) {
   );
 }
 
-/** Vitórias/derrotas/empates por jogador no intervalo (`modes` vazio = todos os modos do 1x1). */
-export async function duelStandings(db: D1Database, modes: string[], from: string, to: string): Promise<DuelStanding[]> {
+/**
+ * Vitórias/derrotas/empates por jogador no intervalo (`modes` vazio = todos os modos do 1x1).
+ * Com `now`, "desde sempre" usa os totais dos dias fechados e soma só os dias em aberto.
+ */
+export async function duelStandings(db: D1Database, modes: string[], from: string, to: string, now?: Date): Promise<DuelStanding[]> {
+  const ate = now && from === LAUNCH_DATE ? await fecharTotais(db, now) : null;
+  if (ate === null || ate > to) return duelsDoHistorico(db, modes, from, to);
+  const modeSql = modes.length ? `t.mode IN (${modes.map(() => '?').join(', ')})` : "t.mode LIKE '1x1_%'";
+  const fechados = await db
+    .prepare(
+      `SELECT t.player_id AS playerId, p.nickname AS nickname, SUM(t.wins) AS wins, SUM(t.losses) AS losses, SUM(t.draws) AS draws, SUM(t.played) AS played
+       FROM duel_totals t JOIN players p ON p.id = t.player_id
+       WHERE ${modeSql} AND p.nickname_key <> '${DONO_KEY}'
+       GROUP BY t.player_id, p.nickname`,
+    )
+    .bind(...modes)
+    .all<DuelStanding>();
+  const acc = new Map<string, DuelStanding>(
+    fechados.results.map((r) => [r.playerId, { ...r, wins: Number(r.wins), losses: Number(r.losses), draws: Number(r.draws), played: Number(r.played) }]),
+  );
+  const de = addDays(ate, 1);
+  if (de <= to) {
+    for (const r of await duelsDoHistorico(db, modes, de, to)) {
+      const a = acc.get(r.playerId);
+      if (a) (a.wins += r.wins), (a.losses += r.losses), (a.draws += r.draws), (a.played += r.played);
+      else acc.set(r.playerId, r);
+    }
+  }
+  return [...acc.values()];
+}
+
+async function duelsDoHistorico(db: D1Database, modes: string[], from: string, to: string): Promise<DuelStanding[]> {
   // Sem modo escolhido = todos os jogos do 1x1; as partidas do ranked têm ranking próprio (ligas).
   const modeSql = modes.length ? ` AND l.mode IN (${modes.map(() => '?').join(', ')})` : " AND l.mode LIKE '1x1_%'";
   const rows = await db
