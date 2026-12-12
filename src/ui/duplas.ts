@@ -1,5 +1,5 @@
-import { APRESSA_MS, RODADA_DUELO_MS, contaDuelo, fmtMult } from '../game/duelo';
-import { avisoOcultoHtml, meioPlacarHtml, multPlacarHtml, painelPlacarHtml, relogio } from './duelo';
+import { APRESSA_MS, RODADA_DUELO_MS, fmtMult } from '../game/duelo';
+import { CONTA_EMPATE_HTML, avisoOcultoHtml, contaDanoHtml, meioPlacarHtml, multPlacarHtml, painelPlacarHtml, relogio } from './duelo';
 import { duplaDe, parceiroDe, type DuplasPalpite, type DuplasRodada, type DuplasView } from '../game/duplas';
 import { REGRAS_DUELO, nomeExibido, type Ponto } from '../game/mapas';
 import { formatPoints } from '../game/scoring';
@@ -38,6 +38,57 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * O placar, o mesmo do duelo: um painel por dupla (a cor é a vida), a rodada e o relógio no meio e,
  * embaixo de cada painel, o multiplicador atual da dupla e os dois jogadores com o que cada um fez.
  */
+/**
+ * O resultado da rodada logo abaixo do placar (como no 1x1): que dupla venceu e quanto de vida saiu.
+ * A cor é a do painel da dupla que venceu; `minha` = a dupla de quem está olhando.
+ */
+export function resultadoDuplasHtml(r: DuplasRodada, minha: number): string {
+  if (r.alvo === null) return '<p class="sb-res" role="status">🤝 <b>Empate na rodada</b> · ninguém perde vida</p>';
+  const venceu = 1 - r.alvo;
+  return `<p class="sb-res sb-res-${venceu === 0 ? 'me' : 'opp'}" role="status"><b>${venceu === minha ? 'Vocês venceram' : `A ${NOME_DUPLA[venceu]} venceu`} a rodada</b> · <span class="sb-res-dano">−${formatPoints(r.dano)}</span> ${
+    r.alvo === minha ? 'na vida de vocês' : `na vida da ${NOME_DUPLA[r.alvo]}`
+  }</p>`;
+}
+
+/**
+ * A caixa da revelação do Duo, no formato da do 1x1: as duas duplas (a de quem olha primeiro), uma linha
+ * por jogador com a barra de pontos, e a conta do dano em passos. Em cada dupla só o melhor palpite vale:
+ * ele leva a etiqueta "melhor" e o do parceiro fica esmaecido.
+ */
+export function revelaDuplasHtml(lugar: string, mapa: string, r: DuplasRodada, nomes: string[], eu: number): string {
+  const minha = duplaDe(eu);
+  const venceu = r.alvo === null ? null : 1 - r.alvo;
+  const linha = (seat: number) => {
+    const t = duplaDe(seat);
+    const p = r.palpites[seat];
+    const melhor = r.melhor[t] === seat;
+    return `<li class="du-rv du-rv-${t === 0 ? 'me' : 'opp'}${melhor ? '' : ' du-rv-perdeu'}">
+        <span class="du-rv-nome"><span>${nomes[seat]}${seat === eu ? ' (você)' : ''}</span>${melhor ? '<small class="du-rv-tag">melhor</small>' : ''}</span>
+        <span class="du-rv-dist">${distTexto(p)}</span>
+        <span class="du-rv-pts">${formatPoints(p.pontos)} <small>pts</small></span>
+        <span class="du-rv-barra" aria-hidden="true"><span style="width:${Math.max(0, Math.min(100, p.pontos / 10))}%"></span></span>
+      </li>`;
+  };
+  const dupla = (t: number) =>
+    `<li class="dp-rv-dupla">${NOME_DUPLA[t]}${t === minha ? ' <small>(a sua)</small>' : ''}${venceu === t ? '<small class="du-rv-tag">venceu</small>' : ''}</li>${linha(t * 2)}${linha(t * 2 + 1)}`;
+  const conta =
+    venceu === null || r.alvo === null
+      ? CONTA_EMPATE_HTML
+      : contaDanoHtml({
+          ganhou: r.pontos[venceu],
+          perdeu: r.pontos[r.alvo],
+          dano: r.dano,
+          mult: r.mult,
+          onde: r.alvo === minha ? 'da vida de vocês' : `de vida da ${NOME_DUPLA[r.alvo]}`,
+          ruim: r.alvo === minha,
+        });
+  return `<div class="mp-revela du-revela">
+      <p class="mp-revela-nome">${lugar} <span class="muted">· ${mapa}</span></p>
+      <ul class="du-rvs">${dupla(minha)}${dupla(1 - minha)}</ul>
+      ${conta}
+    </div>`;
+}
+
 export function placarDuplasHtml(v: Vista, g: DuplasView, ultima: DuplasRodada | null): string {
   const minha = duplaDe(v.you);
   const lado = (t: number) =>
@@ -418,17 +469,11 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
       if (!r) return '<p class="muted">Carregando a rodada…</p>';
       const mapa = mapaDe(r.mapa);
       const minha = duplaDe(eu);
-      const golpe = r.alvo === null ? 'Empate na rodada: ninguém perde vida.' : r.alvo === minha ? `A outra dupla tirou <b>${formatPoints(r.dano)}</b> da vida de vocês` : `Vocês tiraram <b>${formatPoints(r.dano)}</b> de vida da outra dupla`;
-      const linha = (seat: number) =>
-        `<p class="mp-revela-num${r.melhor[duplaDe(seat)] === seat ? ' dp-melhor' : ''}"><span>${esc(s.players[seat]?.nickname ?? '?')}${seat === eu ? ' (você)' : ''}: <b>${distTexto(r.palpites[seat])}</b></span><span class="mp-revela-pts">${formatPoints(r.palpites[seat].pontos)} pts</span></p>`;
-      return `<div class="mapas live-mapas duelo">${placarDuplasHtml(s, g, r)}${avisoOcultoHtml(g, g.vida[0] <= 0 || g.vida[1] <= 0)}
+      const nomes = [0, 1, 2, 3].map((seat) => esc(s.players[seat]?.nickname ?? '?'));
+      return `<div class="mapas live-mapas duelo">${placarDuplasHtml(s, g, r)}${resultadoDuplasHtml(r, minha)}${avisoOcultoHtml(g, g.vida[0] <= 0 || g.vida[1] <= 0)}
         <div class="mp-jogo"><div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}</div>
           <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
-            <div class="mp-acoes"><div class="mp-revela du-revela" role="status">
-              <p class="mp-revela-nome">${esc(nomeExibido(r))} <span class="muted">· ${esc(mapa.nome)}</span></p>
-              ${[minha * 2, minha * 2 + 1, (1 - minha) * 2, (1 - minha) * 2 + 1].map(linha).join('')}
-              <p class="du-golpe-txt${r.alvo === minha ? ' bad' : ''}">${golpe}${r.alvo === null ? '' : ` <small>(${contaDuelo(r.dano, r.mult, r.palpites[r.melhor[0]].pontos - r.palpites[r.melhor[1]].pontos)})</small>`}</p>
-            </div></div>
+            <div class="mp-acoes">${revelaDuplasHtml(esc(nomeExibido(r)), esc(mapa.nome), r, nomes, eu)}</div>
             <p class="live-pulse">Próxima rodada em <b data-dp-next></b>…</p></div></div></div>${desistir}`;
     }
     const a = g.atual;

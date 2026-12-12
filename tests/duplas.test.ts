@@ -4,7 +4,7 @@ import { duplaDe, parceiroDe } from '../src/game/duplas';
 import type { RoomView } from '../src/online/live';
 import type { Friend } from '../src/online/friends';
 import { barraHtml, chamarHtml } from '../src/ui/amigos-barra';
-import { fimHtml, placarDuplasHtml, salaHtml } from '../src/ui/duplas';
+import { fimHtml, placarDuplasHtml, resultadoDuplasHtml, revelaDuplasHtml, salaHtml } from '../src/ui/duplas';
 
 type Vista = RoomView<DuplasView> & { teams?: true; out?: number[] };
 const jog = (nickname: string, ready = false, connected = true) => ({ nickname, ready, connected });
@@ -57,6 +57,24 @@ describe('duplas: telas', () => {
     expect(h).not.toContain('★');
     expect(r).toContain('900 pts ★');
     expect(r).toContain('−400');
+  });
+  it('rodada fechada: o resultado abaixo do placar e a caixa com a conta do dano', () => {
+    // Do lado de quem venceu (dupla A) e de quem levou o dano (dupla B).
+    expect(resultadoDuplasHtml(fechada, 0)).toContain('sb-res-me" role="status"><b>Vocês venceram a rodada</b> · <span class="sb-res-dano">−400</span> na vida da Dupla B');
+    expect(resultadoDuplasHtml(fechada, 1)).toContain('<b>A Dupla A venceu a rodada</b> · <span class="sb-res-dano">−400</span> na vida de vocês');
+    expect(resultadoDuplasHtml({ ...fechada, alvo: null, dano: 0 }, 0)).toContain('Empate na rodada');
+    const nomes = ['Ana', 'Beto', 'Caio', 'Duda'];
+    const h = revelaDuplasHtml('A Site', 'Abyss', fechada, nomes, 3);
+    // A dupla de quem olha vem primeiro; só o melhor de cada dupla leva a etiqueta.
+    expect(h.indexOf('Dupla B')).toBeLessThan(h.indexOf('Dupla A'));
+    expect(h).toContain('Dupla B <small>(a sua)</small>');
+    expect(h).toContain('Dupla A<small class="du-rv-tag">venceu</small>');
+    expect(h.match(/du-rv-tag">melhor/g)).toHaveLength(2);
+    expect(h).toContain('<span>Duda (você)</span>');
+    expect(h).toContain('sem palpite');
+    expect(h).toContain('900 − 500 = <b>400</b>');
+    expect(h).toContain('<b>−400</b> da vida de vocês');
+    expect(revelaDuplasHtml('A Site', 'Abyss', fechada, nomes, 0)).toContain('<b>−400</b> de vida da Dupla B');
   });
   it('fim: vitória ou derrota da SUA dupla, com o resumo', () => {
     const base = { phase: 'finished' as const, game: jogo({ atual: null, rodadas: [fechada], vida: [6000, 0] }) };

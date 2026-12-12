@@ -155,6 +155,21 @@ export function resultadoRodadaHtml(r: RodadaFechada): string {
  * A caixa da revelação: o lugar certo, uma linha por jogador (distância, barra de pontos e pontos, com
  * quem venceu a rodada em destaque) e a conta do dano passo a passo: base → multiplicador → vida.
  */
+/**
+ * A conta do dano em passos (o 1x1 e o Duo usam a mesma): base → multiplicador → vida. `ganhou` e `perdeu`
+ * são os pontos de quem venceu e de quem perdeu a rodada; `onde` diz de quem saiu a vida ("da sua vida").
+ */
+export function contaDanoHtml(o: { ganhou: number; perdeu: number; dano: number; mult: number; onde: string; ruim: boolean }): string {
+  const { base, porPontos } = baseDaConta(o.dano, o.mult, o.ganhou - o.perdeu);
+  // Pontos iguais (ou diferença menor que a de distância): o dano vem de quem ficou mais perto.
+  const passo = porPontos ? `${formatPoints(o.ganhou)} − ${formatPoints(o.perdeu)} = <b>${formatPoints(base)}</b>` : `<b>${formatPoints(base)}</b> px mais perto`;
+  return `<p class="du-conta${o.ruim ? ' du-conta-ruim' : ''}" title="Dano = diferença de pontos (ou de distância em px, se for maior) × multiplicador">
+        <span class="du-conta-passo">${passo}</span><span class="du-conta-op" aria-hidden="true">→</span>
+        <span class="du-conta-passo sb-mult${o.mult > 1 ? ' sb-mult-on' : ''}">${fmtMult(o.mult)}</span>
+        <span class="du-conta-fim"><span class="du-conta-op" aria-hidden="true">→ </span><b>−${formatPoints(o.dano)}</b> ${o.onde}</span></p>`;
+}
+export const CONTA_EMPATE_HTML = '<p class="du-conta du-conta-empate">Empate na rodada: ninguém perde vida.</p>';
+
 export function revelaDueloHtml(lugar: string, mapa: string, r: RodadaFechada): string {
   const venceu = r.alvo === null ? null : r.alvo === 'opp' ? 'me' : 'opp';
   const linha = (q: 'me' | 'opp') => {
@@ -166,19 +181,16 @@ export function revelaDueloHtml(lugar: string, mapa: string, r: RodadaFechada): 
         <span class="du-rv-barra" aria-hidden="true"><span style="width:${Math.max(0, Math.min(100, l.pontos / 10))}%"></span></span>
       </li>`;
   };
-  let conta = '<p class="du-conta du-conta-empate">Empate na rodada: ninguém perde vida.</p>';
-  if (venceu) {
-    const ganhou = r[venceu].pontos;
-    const perdeu = r[venceu === 'me' ? 'opp' : 'me'].pontos;
-    const { base, porPontos } = baseDaConta(r.dano, r.mult, ganhou - perdeu);
-    const onde = r.alvo === 'opp' ? `de vida de ${r.opp.nome}` : r.voce ? 'da sua vida' : `de vida de ${r.me.nome}`;
-    // Pontos iguais (ou diferença menor que a de distância): o dano vem de quem ficou mais perto.
-    const passo = porPontos ? `${formatPoints(ganhou)} − ${formatPoints(perdeu)} = <b>${formatPoints(base)}</b>` : `<b>${formatPoints(base)}</b> px mais perto`;
-    conta = `<p class="du-conta${r.alvo === 'me' && r.voce ? ' du-conta-ruim' : ''}" title="Dano = diferença de pontos (ou de distância em px, se for maior) × multiplicador">
-        <span class="du-conta-passo">${passo}</span><span class="du-conta-op" aria-hidden="true">→</span>
-        <span class="du-conta-passo sb-mult${r.mult > 1 ? ' sb-mult-on' : ''}">${fmtMult(r.mult)}</span>
-        <span class="du-conta-fim"><span class="du-conta-op" aria-hidden="true">→ </span><b>−${formatPoints(r.dano)}</b> ${onde}</span></p>`;
-  }
+  const conta = venceu
+    ? contaDanoHtml({
+        ganhou: r[venceu].pontos,
+        perdeu: r[venceu === 'me' ? 'opp' : 'me'].pontos,
+        dano: r.dano,
+        mult: r.mult,
+        onde: r.alvo === 'opp' ? `de vida de ${r.opp.nome}` : r.voce ? 'da sua vida' : `de vida de ${r.me.nome}`,
+        ruim: r.alvo === 'me' && r.voce,
+      })
+    : CONTA_EMPATE_HTML;
   return `<div class="mp-revela du-revela">
       <p class="mp-revela-nome">${lugar} <span class="muted">· ${mapa}</span></p>
       <ul class="du-rvs">${linha('me')}${linha('opp')}</ul>
