@@ -13,7 +13,7 @@ import { detDoItem, localDoItem, type DueloItem } from '../live/modes/duelo';
 import { DIAS_SUSPENSAO, MAX_NOTA_DENUNCIA, contarAbertas, denunciaPorId, denunciar, isMotivoDenuncia, isStatusDenuncia, jaDenunciou, julgarDenuncia, listarDenuncias, suspender, suspensoAte } from '../ranked/reports';
 import { MIN_PARTIDAS_RANKING_DUPLAS, duplasHistory, duplasPlayer, duplasRank, duplasTop } from '../ranked/duplas-store';
 import { amizade } from '../ranked/friends';
-import { avatarOf, buscarPorApelido, entryOf, groupRows, lastClosedEntry, leagueCounts, divisionCounts, leagueRows, linksOf, primeirosDasLigas, selosDe, subiramDeLiga, topDaSemana, rankedHistory, rankedLog, rankedMatchOf, rankedPlayer, rankedTop, type RankedHistoryRow } from '../ranked/store';
+import { avatarOf, buscarPorApelido, entryOf, groupRows, lastClosedEntry, leagueCounts, divisionCounts, leagueRows, linksOf, primeirosDasLigas, selosDe, subiramDeLiga, topDaSemana, rankedHistory, rankedLog, rankedMatchOf, rankedGeral, rankedPlayer, rankedTop, type RankedHistoryRow } from '../ranked/store';
 
 /**
  * Rotas do ranked (o login com o Discord fica em routes/auth.ts, junto do Google e da senha):
@@ -22,7 +22,7 @@ import { avatarOf, buscarPorApelido, entryOf, groupRows, lastClosedEntry, league
  *   GET    /api/ranked/me              situação do jogador: liga, colocação, grupo da semana, forma e sequências
  *   GET    /api/ranked/history         as últimas partidas do jogador, com o resumo rodada a rodada
  *   GET    /api/ranked/match/:id       uma partida do jogador, rodada a rodada, com os dois palpites (tela de resultados e replay)
- *   GET    /api/ranked/top             público: ranking global por rating (só quem já tem rating visível, de Ouro para cima)
+ *   GET    /api/ranked/top             público: ranking global por rating (só quem já tem rating visível, de Ouro para cima); sem ninguém lá, `all` traz todas as ligas juntas
  *   GET    /api/ranked/profile/:nick   público: perfil de um jogador no competitivo (com os selos)
  *   GET    /api/ranked/profile/:nick/match/:id   público: uma partida dele, rodada a rodada (replay no perfil)
  *   GET    /api/ranked/search?q=       público: jogadores cujo apelido começa com o texto (para achar um perfil)
@@ -405,10 +405,15 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
   /** Público: os melhores por rating, entre quem já tem o rating visível (de Ouro para cima). */
   app.get('/api/ranked/top', async (c) => {
     const rows = await rankedTop(c.env.DB, LIGA_RATING_VISIVEL);
+    // Ninguém com rating visível ainda: todos os que têm liga, juntos, pela liga e pelos pontos da semana.
+    const geral = rows.length ? null : await rankedGeral(c.env.DB, semanaDe(deps.now()));
     c.header('Cache-Control', 'public, max-age=60');
     return c.json({
       visibleFrom: LIGA_RATING_VISIVEL,
       rows: rows.map((r, i) => ({ rank: i + 1, nickname: r.nickname, avatar: r.avatar ?? null, league: r.league, division: r.division, rating: r.rating, games: r.games, wins: r.wins })),
+      ...(geral
+        ? { all: geral.map((r, i) => ({ rank: i + 1, nickname: r.nickname, avatar: r.avatar ?? null, league: r.league, division: r.division, points: r.points, games: r.games, wins: r.wins })) }
+        : {}),
     });
   });
 

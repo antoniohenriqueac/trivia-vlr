@@ -446,6 +446,25 @@ describe('ranking das ligas', () => {
     expect((await call('GET', '/api/ranked/leaderboard?league=0')).json).toMatchObject({ total: 0, rows: [] });
   });
 
+  it('ranking global sem ninguém de Ouro para cima: todas as ligas juntas, pela liga, divisão e pontos da semana', async () => {
+    await naLiga('Bronze Forte', 1, { points: 300, games: 9, wins: 9 });
+    await naLiga('Prata Parado', 2, undefined, 1400);
+    await naLiga('Prata Forte', 2, { points: 40, games: 2, wins: 2 });
+    const d3 = await naLiga('Prata Tres', 2);
+    db.raw.prepare('UPDATE ranked_players SET division = 3 WHERE player_id = ?').run(d3.playerId);
+    await newPlayer('Sem Liga');
+    const r = await call('GET', '/api/ranked/top');
+    expect(r.json.rows).toEqual([]);
+    expect(r.json.all).toEqual([
+      { rank: 1, nickname: 'Prata Tres', avatar: null, league: 2, division: 3, points: 0, games: 0, wins: 0 },
+      { rank: 2, nickname: 'Prata Forte', avatar: null, league: 2, division: 1, points: 40, games: 2, wins: 2 },
+      { rank: 3, nickname: 'Prata Parado', avatar: null, league: 2, division: 1, points: 0, games: 0, wins: 0 },
+      { rank: 4, nickname: 'Bronze Forte', avatar: null, league: 1, division: 1, points: 300, games: 9, wins: 9 },
+    ]);
+    // O rating não sai na resposta.
+    expect(JSON.stringify(r.json)).not.toMatch(/rating|1400/);
+  });
+
   it('ranking global: só de Ouro para cima, por rating', async () => {
     await naLiga('Ouro Alto', 3, undefined, 1300);
     await naLiga('Platina Baixa', 4, undefined, 1100);

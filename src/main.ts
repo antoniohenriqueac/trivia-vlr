@@ -1334,10 +1334,14 @@ function route() {
     // A partida de uma denúncia, vista por quem denunciou.
     setTitle('Admin · denúncia');
     cleanup = mountRankedPartida(main, '', false, Number(c));
-  } else if (isOwner() && ((a === 'admin' && !c && (!b || isAbaAdmin(b))) || (isAbaAdmin(a) && !b))) {
+  } else if (isOwner() && a === 'admin' && b === 'usuarios' && c && !d) {
+    // A ficha de uma conta, com as ações do dono.
+    setTitle('Admin · usuário');
+    cleanup = mountAdminPage(main, 'usuarios', c);
+  } else if (isOwner() && ((a === 'admin' && !c && (!b || isAbaAdmin(b))) || (isAbaAdmin(a) && !b && a !== 'usuarios'))) {
     // #/admin (detalhes) e #/admin/cameras; #/detalhes e #/cameras (endereços antigos) abrem a mesma página.
     const aba = a === 'admin' ? (isAbaAdmin(b) ? b : 'detalhes') : (a as AbaAdmin);
-    setTitle(aba === 'cameras' ? 'Admin · câmeras' : aba === 'denuncias' ? 'Admin · denúncias' : 'Admin · detalhes');
+    setTitle(aba === 'usuarios' ? 'Admin · usuários' : aba === 'cameras' ? 'Admin · câmeras' : aba === 'denuncias' ? 'Admin · denúncias' : 'Admin · detalhes');
     cleanup = mountAdminPage(main, aba);
   } else if (a === 'estatisticas') viewStats();
   else if (a === 'como-jogar') viewHelp(b);

@@ -70,6 +70,7 @@ import { hashPassword, iterationsFrom, validateEmail, validatePassword } from '.
 import { avatarSql, closePendingRankedWeeks } from './ranked/store';
 import { semanalRoutes } from './routes/mapas-semanal';
 import { chatRoutes } from './routes/chat';
+import { BAN_SEMPRE, adminUsersRoutes } from './routes/admin-users';
 import { sequenciaDe } from '../../src/game/streak';
 
 export interface Env {
@@ -234,7 +235,21 @@ export function createApp(opts: AppOptions = {}) {
   app.use('/api/*', async (c, next) => {
     const h = c.req.header('Authorization') ?? '';
     const m = /^Bearer\s+([A-Za-z0-9_-]{20,100})$/.exec(h);
-    c.set('player', m ? await playerByTokenHash(c.env.DB, await sha256(m[1])) : null);
+    const player = m ? await playerByTokenHash(c.env.DB, await sha256(m[1])) : null;
+    c.set('player', player);
+    // Conta banida: dá para ver o site, mas nada que escreve (jogar, chat, fila, amigos) passa.
+    if (player?.bannedUntil) {
+      const t = now().getTime();
+      if (player.bannedUntil <= t) {
+        // O prazo venceu: a conta volta (e reaparece nos rankings).
+        await c.env.DB.prepare('UPDATE players SET banned_until = NULL WHERE id = ? AND banned_until <= ?').bind(player.id, t).run();
+        player.bannedUntil = null;
+      } else if (!['GET', 'HEAD', 'OPTIONS'].includes(c.req.method)) {
+        const sempre = player.bannedUntil >= BAN_SEMPRE;
+        const ate = new Date(player.bannedUntil).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric' });
+        return err(c, 403, sempre ? 'Esta conta foi banida do site.' : `Esta conta está banida do site até ${ate}.`, { bannedUntil: sempre ? null : player.bannedUntil, banned: true });
+      }
+    }
     return next();
   });
 
@@ -1084,6 +1099,12 @@ export function createApp(opts: AppOptions = {}) {
     originAllowed,
     writeLimit: (c, route, limit, windowSec) => writeLimit(c as never, route, limit, windowSec),
     onAccountsChanged: () => boardCache.clear(),
+    // O chat guarda a foto em cada mensagem: troca nas que já estão lá e nas conexões abertas.
+    onAvatarChanged: async (c, playerId, url) => {
+      const papo = (c.env as Env).PAPO;
+      if (!papo) return;
+      await papo.get(papo.idFromName('global')).fetch('https://papo/perfil', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pid: playerId, avatar: url }) });
+    },
     isOwner: isStatsOwner,
   });
 
@@ -1107,6 +1128,8 @@ export function createApp(opts: AppOptions = {}) {
   friendsRoutes(app as never, { now, writeLimit: (c, route, limit, windowSec) => writeLimit(c as never, route, limit, windowSec) });
 
   chatRoutes(app as never, { now, writeLimit: (c, route, limit, windowSec) => writeLimit(c as never, route, limit, windowSec), fotoDe, isOwner: isStatsOwner });
+
+  adminUsersRoutes(app as never, { now, isOwner: isStatsOwner, fotoDe, onChanged: () => boardCache.clear() });
 
   // ---------------------------------------------------------------- jogos (conteúdo só no servidor)
 

@@ -14,15 +14,17 @@ import { learnedPrompt, normalizeTrivia, triviaRawScore, type DayAnswerStats, ty
 export interface PlayerRow {
   id: string;
   nickname: string;
+  /** Banida do site até este instante (null = não banida). */
+  bannedUntil?: number | null;
 }
 
 export async function playerByTokenHash(db: D1Database, hash: string): Promise<PlayerRow | null> {
   // A chave original fica em `players`; as extras (login por senha/Google/Discord, conta juntada), em `player_tokens`.
   return db
     .prepare(
-      `SELECT id, nickname FROM players WHERE token_hash = ?1
+      `SELECT id, nickname, banned_until AS bannedUntil FROM players WHERE token_hash = ?1
        UNION ALL
-       SELECT p.id, p.nickname FROM player_tokens t JOIN players p ON p.id = t.player_id WHERE t.token_hash = ?1
+       SELECT p.id, p.nickname, p.banned_until AS bannedUntil FROM player_tokens t JOIN players p ON p.id = t.player_id WHERE t.token_hash = ?1
        LIMIT 1`,
     )
     .bind(hash)
@@ -404,7 +406,7 @@ async function standingsDoHistorico(db: D1Database, mode: GameMode | 'all', from
     .prepare(
       `SELECT r.player_id, p.nickname, p.nickname_key AS nkey, r.mode, r.date, r.score, r.final
        FROM results r JOIN players p ON p.id = r.player_id
-       WHERE r.date BETWEEN ? AND ?${modeSql}`,
+       WHERE p.banned_until IS NULL AND r.date BETWEEN ? AND ?${modeSql}`,
     )
     .bind(...binds)
     .all<{ player_id: string; nickname: string; nkey: string; mode: GameMode; date: string; score: number; final: number }>();

@@ -347,7 +347,7 @@ export async function leagueRows(db: D1Database, league: number, week: string, l
               COALESCE(e.wins, 0) AS wins, r.rating AS rating, r.division AS division, ${avatarSql('r.player_id')} AS avatar
        FROM ranked_players r JOIN players p ON p.id = r.player_id
        LEFT JOIN ranked_entries e ON e.player_id = r.player_id AND e.week = ?2
-       WHERE r.league = ?1 AND (?4 IS NULL OR r.division = ?4)
+       WHERE r.league = ?1 AND (?4 IS NULL OR r.division = ?4) AND p.banned_until IS NULL
        ORDER BY points DESC, wins DESC, rating DESC, games ASC, r.player_id ASC
        LIMIT ?3`,
     )
@@ -526,7 +526,7 @@ export async function buscarPorApelido(db: D1Database, key: string, limit = 8): 
     .prepare(
       `SELECT p.nickname AS nickname, ${avatarSql('p.id')} AS avatar, r.league AS league, r.division AS division
        FROM players p LEFT JOIN ranked_players r ON r.player_id = p.id
-       WHERE p.nickname_key >= ?1 AND p.nickname_key < ?2
+       WHERE p.nickname_key >= ?1 AND p.nickname_key < ?2 AND p.banned_until IS NULL
        ORDER BY p.nickname_key LIMIT ?3`,
     )
     .bind(key, `${key}\uffff`, limit)
@@ -541,12 +541,42 @@ export async function rankedTop(db: D1Database, ligaMin: number, limit = 50): Pr
       `SELECT p.nickname AS nickname, r.league AS league, r.division AS division, r.rating AS rating, r.games AS games, r.wins AS wins,
               ${avatarSql('r.player_id')} AS avatar
        FROM ranked_players r JOIN players p ON p.id = r.player_id
-       WHERE r.league IS NOT NULL AND r.league >= ?
+       WHERE r.league IS NOT NULL AND r.league >= ? AND p.banned_until IS NULL
        ORDER BY r.rating DESC, r.wins DESC, r.games ASC, p.nickname ASC LIMIT ?`,
     )
     .bind(ligaMin, limit)
     .all<TopRow>();
   return results;
+}
+
+export interface GeralRow {
+  nickname: string;
+  league: number;
+  division: number;
+  points: number;
+  games: number;
+  wins: number;
+  avatar: string | null;
+}
+
+/**
+ * Todos os que já têm liga, juntos: da liga e divisão mais altas para as mais baixas e, dentro da
+ * mesma divisão, pelos pontos da semana (sem partida = 0). O rating só desempata; não sai na linha.
+ */
+export async function rankedGeral(db: D1Database, week: string, limit = 50): Promise<GeralRow[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT p.nickname AS nickname, r.league AS league, COALESCE(r.division, 1) AS division, COALESCE(e.points, 0) AS points,
+              COALESCE(e.games, 0) AS games, COALESCE(e.wins, 0) AS wins, ${avatarSql('r.player_id')} AS avatar
+       FROM ranked_players r JOIN players p ON p.id = r.player_id
+       LEFT JOIN ranked_entries e ON e.player_id = r.player_id AND e.week = ?1
+       WHERE r.league IS NOT NULL AND p.banned_until IS NULL
+       ORDER BY r.league DESC, COALESCE(r.division, 1) DESC, points DESC, wins DESC, r.rating DESC, games ASC, r.player_id ASC
+       LIMIT ?2`,
+    )
+    .bind(week, limit)
+    .all<GeralRow>();
+  return results.map((r) => ({ ...r, points: Number(r.points), games: Number(r.games), wins: Number(r.wins) }));
 }
 
 /** Uma partida ranked vista por um dos dois jogadores; null se não existe ou ele não jogou nela. */
