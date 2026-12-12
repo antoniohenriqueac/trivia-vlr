@@ -254,6 +254,24 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
         <div class="rk-tabela-wrap rk-rolagem"><table class="rk-tabela"><thead><tr><th>#</th><th>Jogador</th><th class="rk-num">Liga</th><th class="rk-num">Rating</th></tr></thead>
           <tbody>${linhas}</tbody></table></div>`;
     }
+    // Ninguém com rating visível ainda: todas as ligas juntas, da mais alta para a mais baixa.
+    if (top?.all?.length) {
+      const linhas = top.all
+        .map(
+          (r) => `<tr class="${r.nickname === eu ? 'rk-eu' : ''}">
+          <td class="rk-pos">${r.rank}º</td>
+          <td class="rk-nick">${jogadorHtml(r.nickname, r.avatar, r.nickname === eu)}</td>
+          <td class="rk-num rk-liga-col" title="${esc(nomeLiga(r.league))}">${emblemaHtml(r.league, '', r.division)}</td>
+          <td class="rk-num rk-col-partidas">${r.wins}/${r.games}</td>
+          <td class="rk-num"><b>${formatPoints(r.points)}</b></td></tr>`,
+        )
+        .join('');
+      return `<div class="rk-aba-topo rk-ligas-topo"><h2>Ranking geral</h2><a class="btn small" href="#/ranked/ligas">🏅 Ranking completo, liga por liga →</a></div>
+        <p class="muted rk-aba-sub">Todas as ligas juntas: primeiro quem está na liga mais alta e, na mesma divisão, quem fez mais pontos nesta semana.</p>
+        <div class="rk-tabela-wrap rk-rolagem"><table class="rk-tabela"><thead><tr><th>#</th><th>Jogador</th><th class="rk-num">Liga</th><th class="rk-num rk-col-partidas">Vitórias / Partidas</th><th class="rk-num">Pontos</th></tr></thead>
+          <tbody>${linhas}</tbody></table></div>
+        <p class="fine">Quando houver jogadores de ${esc(nomeLiga(top.visibleFrom))} para cima, este ranking passa a ser por rating, só entre eles.</p>`;
+    }
     if (board === null) return '<p class="muted">Carregando o ranking…</p>';
     const b = board;
     const linhas = b.rows
@@ -385,11 +403,11 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       const t = await getRankedTop();
       if (!alive) return;
       top = t.ok ? t.data : { visibleFrom: me.ratingVisibleFrom ?? 3, rows: [] };
-      if (top.rows.length) {
+      if (top.rows.length || top.all?.length) {
         if (aba === 'melhores') drawAba();
         return;
       }
-      // Ninguém com rating visível ainda: o ranking da liga do jogador (na colocação, a mais alta que tem gente).
+      // Servidor antigo (sem o ranking de todas as ligas): o ranking da liga do jogador (na colocação, a mais alta que tem gente).
       let r = await getLeagueBoard(me.league ?? LIGAS.length - 1);
       if (r.ok && me.league === null && r.data.total === 0) {
         const alta = r.data.counts.reduce((acc, n, i) => (n > 0 ? i : acc), -1);

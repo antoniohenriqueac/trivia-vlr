@@ -547,6 +547,36 @@ export async function rankedTop(db: D1Database, ligaMin: number, limit = 50): Pr
   return results;
 }
 
+export interface GeralRow {
+  nickname: string;
+  league: number;
+  division: number;
+  points: number;
+  games: number;
+  wins: number;
+  avatar: string | null;
+}
+
+/**
+ * Todos os que já têm liga, juntos: da liga e divisão mais altas para as mais baixas e, dentro da
+ * mesma divisão, pelos pontos da semana (sem partida = 0). O rating só desempata; não sai na linha.
+ */
+export async function rankedGeral(db: D1Database, week: string, limit = 50): Promise<GeralRow[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT p.nickname AS nickname, r.league AS league, COALESCE(r.division, 1) AS division, COALESCE(e.points, 0) AS points,
+              COALESCE(e.games, 0) AS games, COALESCE(e.wins, 0) AS wins, ${avatarSql('r.player_id')} AS avatar
+       FROM ranked_players r JOIN players p ON p.id = r.player_id
+       LEFT JOIN ranked_entries e ON e.player_id = r.player_id AND e.week = ?1
+       WHERE r.league IS NOT NULL
+       ORDER BY r.league DESC, COALESCE(r.division, 1) DESC, points DESC, wins DESC, r.rating DESC, games ASC, r.player_id ASC
+       LIMIT ?2`,
+    )
+    .bind(week, limit)
+    .all<GeralRow>();
+  return results.map((r) => ({ ...r, points: Number(r.points), games: Number(r.games), wins: Number(r.wins) }));
+}
+
 /** Uma partida ranked vista por um dos dois jogadores; null se não existe ou ele não jogou nela. */
 export async function rankedMatchOf(db: D1Database, matchId: string, playerId: string): Promise<RankedHistoryRow | null> {
   const r = await db
