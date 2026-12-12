@@ -200,7 +200,8 @@ export interface RankedMe {
   streak: { current: number; best: number };
   week: { from: string; endsAt: number; minGamesToPromote: number };
   entry: { points: number; games: number; wins: number } | null;
-  group: { league: number; rows: RankedGroupRow[] } | null;
+  /** `slots`: as vagas do grupo pelo tamanho dele (sobem ao todo, quantos desses sobem duas divisões, caem). */
+  group: { league: number; rows: RankedGroupRow[]; slots?: { up: number; up2: number; down: number } } | null;
   /** Última semana fechada em que o jogador disputou. */
   last: {
     week: string;

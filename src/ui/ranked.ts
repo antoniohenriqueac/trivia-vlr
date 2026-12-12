@@ -219,6 +219,18 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   const formaHtml = (m: RankedMe) =>
     m.form.length ? `<p class="rk-forma" aria-label="Últimos resultados, do mais antigo para o mais novo">${m.form.map(resHtml).join('')}</p>` : '';
 
+  /** "Neste grupo de 3: sobe 1 (uma divisão) e ninguém cai": as vagas mudam com o tamanho do grupo. */
+  function vagasHtml(n: number, v?: { up: number; up2: number; down: number }): string {
+    if (!v) return '';
+    const s = (k: number) => (k === 1 ? '' : 'm');
+    const uma = v.up - v.up2;
+    const sobe = v.up2
+      ? `${v.up2 === 1 ? 'o 1º sobe' : `os ${v.up2} primeiros sobem`} <b>duas divisões</b>${uma ? ` e ${uma === 1 ? 'o seguinte sobe' : `os ${uma} seguintes sobem`} uma` : ''}`
+      : `${v.up === 1 ? 'só o 1º sobe' : `os ${v.up} primeiros sobem`} uma divisão`;
+    const cai = v.down ? `${v.down === 1 ? 'o último cai' : `os ${v.down} últimos cae${s(v.down)}`} uma` : 'ninguém cai';
+    return `<p class="fine rk-vagas">Neste grupo de <b>${n}</b>: ${sobe}; ${cai}. As vagas aumentam conforme o grupo enche (até 20).</p>`;
+  }
+
   function grupoHtml(m: RankedMe): string {
     if (!m.group)
       return `<p class="muted rk-vazia">${
@@ -250,6 +262,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
         <span>Termina em <b data-rk-virada>${fmtAteVirada(m.week.endsAt - Date.now())}</b></span></div>
       <div class="rk-tabela-wrap rk-rolagem"><table class="rk-tabela"><thead><tr><th>#</th><th>Jogador</th><th class="rk-num" title="Divisão de cada um">Nível</th><th class="rk-num rk-col-partidas">Partidas</th><th class="rk-num">Pontos</th></tr></thead>
         <tbody>${linhas}</tbody></table></div>
+      ${vagasHtml(g.rows.length, g.slots)}
       <p class="fine">Para subir é preciso ter ${m.week.minGamesToPromote} partidas na semana. Da divisão 3, quem sobe vai para a liga de cima.</p>`;
   }
 
