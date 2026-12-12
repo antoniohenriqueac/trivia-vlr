@@ -2098,6 +2098,8 @@ a.rkp-diaria:hover, a.rkp-diaria:focus-visible { border-color: var(--accent); }
 .rk-colocacao .rk-perfil-liga { color: var(--text); }
 .rk-perfil-sub { color: var(--muted); font-size: 0.9rem; margin-top: 6px !important; }
 .rk-perfil-sub b { color: var(--text); }
+.rk-perfil-semana { color: var(--muted); font-size: 0.82rem; margin-top: 4px !important; }
+.rk-perfil-semana b { color: var(--text); }
 .rk-perfil .rk-pips { width: 100%; max-width: 180px; justify-content: center; }
 .rk-lado .rk-forma { justify-content: center; margin-top: 14px; gap: 4px; flex-wrap: nowrap; }
 .rk-lado .rk-res { width: 1.55em; height: 1.55em; }

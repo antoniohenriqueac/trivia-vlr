@@ -327,10 +327,12 @@ export interface RankedPlayer {
   /** Divisão dentro da liga (1 a 3; 1 = a mais baixa). */
   division: number;
   lastOpponent: string | null;
+  /** Quando terminou a colocação; null = ainda nela. */
+  placedAt: number | null;
 }
 
-const PLAYER_COLS = 'player_id AS playerId, rating, games, wins, losses, draws, league, division, last_opponent AS lastOpponent';
-const novato = (playerId: string): RankedPlayer => ({ playerId, rating: RATING_INICIAL, games: 0, wins: 0, losses: 0, draws: 0, league: null, division: 1, lastOpponent: null });
+const PLAYER_COLS = 'player_id AS playerId, rating, games, wins, losses, draws, league, division, last_opponent AS lastOpponent, placed_at AS placedAt';
+const novato = (playerId: string): RankedPlayer => ({ playerId, rating: RATING_INICIAL, games: 0, wins: 0, losses: 0, draws: 0, league: null, division: 1, lastOpponent: null, placedAt: null });
 
 /** Situação no ranked (quem nunca jogou vem como novato, sem gravar nada). */
 export async function rankedPlayer(db: D1Database, playerId: string): Promise<RankedPlayer> {
@@ -363,6 +365,11 @@ export interface RankedEntry {
   newDivision: number | null;
 }
 const ENTRY_COLS = 'week, player_id AS playerId, group_id AS groupId, league, division, points, games, wins, result, new_league AS newLeague, new_division AS newDivision';
+
+/** Trecho de SQL: o dono do site joga o competitivo, mas fica fora dos grupos, dos rankings e das contagens. */
+const NAO_DONO = `player_id NOT IN (SELECT id FROM players WHERE nickname_key = '${DONO_KEY}')`;
+const ehDono = async (db: D1Database, playerId: string) =>
+  !!(await db.prepare('SELECT 1 AS x FROM players WHERE id = ? AND nickname_key = ?').bind(playerId, DONO_KEY).first());
 
 export async function entryOf(db: D1Database, week: string, playerId: string): Promise<RankedEntry | null> {
   return db.prepare(`SELECT ${ENTRY_COLS} FROM ranked_entries WHERE week = ? AND player_id = ?`).bind(week, playerId).first<RankedEntry>();
@@ -420,7 +427,7 @@ export async function leagueRows(db: D1Database, league: number, week: string, l
               COALESCE(e.wins, 0) AS wins, r.rating AS rating, r.division AS division, ${avatarSql('r.player_id')} AS avatar
        FROM ranked_players r JOIN players p ON p.id = r.player_id
        LEFT JOIN ranked_entries e ON e.player_id = r.player_id AND e.week = ?2
-       WHERE r.league = ?1 AND (?4 IS NULL OR r.division = ?4) AND p.banned_until IS NULL
+       WHERE r.league = ?1 AND (?4 IS NULL OR r.division = ?4) AND p.banned_until IS NULL AND p.nickname_key <> '${DONO_KEY}'
        ORDER BY points DESC, wins DESC, rating DESC, games ASC, r.player_id ASC
        LIMIT ?3`,
     )
@@ -432,7 +439,7 @@ export async function leagueRows(db: D1Database, league: number, week: string, l
 /** Quantos jogadores há em cada liga (índice = liga). */
 export async function leagueCounts(db: D1Database, ligas: number): Promise<number[]> {
   const rows = await db
-    .prepare('SELECT league, COUNT(*) AS n FROM ranked_players WHERE league IS NOT NULL GROUP BY league')
+    .prepare(`SELECT league, COUNT(*) AS n FROM ranked_players WHERE league IS NOT NULL AND ${NAO_DONO} GROUP BY league`)
     .all<{ league: number; n: number }>();
   const out = Array.from({ length: ligas }, () => 0);
   for (const r of rows.results) if (r.league >= 0 && r.league < ligas) out[r.league] = Number(r.n);
@@ -497,9 +504,11 @@ export async function applyRankedMatch(db: D1Database, m: RankedMatchInput): Pro
   const pontua = Number(repetidas?.n ?? 0) < MAX_PONTUADAS_MESMO_ADVERSARIO;
   const ps = [a, b];
   const points: [number, number] = [0, 0];
+  // O dono do site joga, mas não entra em grupo nem soma pontos da semana (o adversário pontua normalmente).
+  const dono = await Promise.all(ps.map((p) => ehDono(db, p.playerId)));
   for (const seat of [0, 1]) {
     const p = ps[seat];
-    if (p.league === null) continue;
+    if (p.league === null || dono[seat]) continue;
     await ensureEntry(db, week, p.playerId, p.league);
     if (pontua) points[seat] = pontosDaPartida(out(seat), p.league, ps[1 - seat].league);
   }
@@ -521,7 +530,7 @@ export async function applyRankedMatch(db: D1Database, m: RankedMatchInput): Pro
         )
         .bind(p.playerId, RATING_INICIAL + deltas[seat], o === 'win' ? 1 : 0, o === 'loss' ? 1 : 0, o === 'draw' ? 1 : 0, ps[1 - seat].playerId, m.now, deltas[seat]),
     );
-    if (p.league !== null) {
+    if (p.league !== null && !dono[seat]) {
       stmts.push(
         db
           .prepare('UPDATE ranked_entries SET points = MAX(0, points + ?), games = games + 1, wins = wins + ? WHERE week = ? AND player_id = ?')
@@ -543,14 +552,14 @@ export async function applyRankedMatch(db: D1Database, m: RankedMatchInput): Pro
     throw e;
   }
   // Fim da colocação: a liga inicial sai do rating (só uma vez — `league IS NULL`).
-  for (const p of ps) {
+  for (const [seat, p] of ps.entries()) {
     if (p.league !== null || p.games + 1 < PARTIDAS_COLOCACAO) continue;
     const agora = await rankedPlayer(db, p.playerId);
     if (agora.league === null && agora.games >= PARTIDAS_COLOCACAO) {
-      await db
-        .prepare('UPDATE ranked_players SET league = ?, placed_at = ? WHERE player_id = ? AND league IS NULL')
-        .bind(ligaDaColocacao(agora.rating), m.now, p.playerId)
-        .run();
+      const liga = ligaDaColocacao(agora.rating);
+      await db.prepare('UPDATE ranked_players SET league = ?, placed_at = ? WHERE player_id = ? AND league IS NULL').bind(liga, m.now, p.playerId).run();
+      // Já entra num grupo da semana (com 0 ponto): a aba Grupo aparece assim que a colocação acaba.
+      if (!dono[seat]) await ensureEntry(db, week, p.playerId, liga);
     }
   }
   return { applied: true, deltas, points };
@@ -614,7 +623,7 @@ export async function rankedTop(db: D1Database, ligaMin: number, limit = 50): Pr
       `SELECT p.nickname AS nickname, r.league AS league, r.division AS division, r.rating AS rating, r.games AS games, r.wins AS wins,
               ${avatarSql('r.player_id')} AS avatar
        FROM ranked_players r JOIN players p ON p.id = r.player_id
-       WHERE r.league IS NOT NULL AND r.league >= ? AND p.banned_until IS NULL
+       WHERE r.league IS NOT NULL AND r.league >= ? AND p.banned_until IS NULL AND p.nickname_key <> '${DONO_KEY}'
        ORDER BY r.rating DESC, r.wins DESC, r.games ASC, p.nickname ASC LIMIT ?`,
     )
     .bind(ligaMin, limit)
@@ -643,7 +652,7 @@ export async function rankedGeral(db: D1Database, week: string, limit = 50): Pro
               COALESCE(e.games, 0) AS games, COALESCE(e.wins, 0) AS wins, ${avatarSql('r.player_id')} AS avatar
        FROM ranked_players r JOIN players p ON p.id = r.player_id
        LEFT JOIN ranked_entries e ON e.player_id = r.player_id AND e.week = ?1
-       WHERE r.league IS NOT NULL AND p.banned_until IS NULL
+       WHERE r.league IS NOT NULL AND p.banned_until IS NULL AND p.nickname_key <> '${DONO_KEY}'
        ORDER BY r.league DESC, COALESCE(r.division, 1) DESC, points DESC, wins DESC, r.rating DESC, games ASC, r.player_id ASC
        LIMIT ?2`,
     )

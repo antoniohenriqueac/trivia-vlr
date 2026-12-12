@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fimDaSemana } from '../src/core/leagues';
+import { fimDaSemana, ordenarGrupo, zonas } from '../src/core/leagues';
 import { duelStandings, insertLiveResults, insertPlayer } from '../src/db';
-import { applyRankedMatch, avatarOf, divisionCounts, insertLink, setAvatarHidden, setLinkAvatar, closePendingRankedWeeks, closeRankedWeek, ensureEntry, entryOf, groupRows, rankedHistory, rankedOutcomes, rankedPlayer, recentSeen, gravarTemporada, leagueRows, primeirosDasLigas, registrarPrimeiros, selosDe, subiramDeLiga, topDaSemana } from '../src/ranked/store';
+import { applyRankedMatch, avatarOf, divisionCounts, insertLink, setAvatarHidden, setLinkAvatar, closePendingRankedWeeks, closeRankedWeek, ensureEntry, entryOf, groupRows, rankedHistory, rankedOutcomes, rankedPlayer, recentSeen, gravarTemporada, leagueRows, leagueCounts, rankedGeral, rankedTop, primeirosDasLigas, registrarPrimeiros, selosDe, subiramDeLiga, topDaSemana } from '../src/ranked/store';
 import { FIM_TEMPORADA, FUNDADOR_ATE } from '../../src/game/temporada';
 import { createTestDb } from './d1-sqlite';
 
@@ -50,7 +50,8 @@ describe('fim de partida ranked', () => {
     expect(p.games).toBe(3);
     expect(p.rating).toBeGreaterThanOrEqual(1040);
     expect(p.league).toBe(3); // 3 vitórias: Ouro, o teto da colocação
-    expect(await entryOf(t.db, WEEK, a)).toBeNull();
+    // Terminou a colocação: já entra num grupo da semana, com 0 ponto e 0 partida.
+    expect(await entryOf(t.db, WEEK, a)).toMatchObject({ league: 3, points: 0, games: 0 });
     // 2 vitórias: Prata; 1: Bronze; nenhuma: Ferro (cada um contra adversários novos).
     const ligas: (number | null)[] = [];
     for (const vitorias of [2, 1, 0]) {
@@ -62,6 +63,35 @@ describe('fim de partida ranked', () => {
     // A 4ª partida já vale pontos da semana.
     await partida(a, await jogador('outro'), 0);
     expect(await entryOf(t.db, WEEK, a)).toMatchObject({ league: 3, points: 25 });
+  });
+
+  it('o dono do site joga, mas não entra em grupo nem aparece nos rankings; o adversário pontua', async () => {
+    const [dono, b, c] = [await jogador('opalatv'), await jogador('b'), await jogador('c')];
+    colocar(dono, 2);
+    colocar(b, 2);
+    colocar(c, 2);
+    expect((await partida(dono, b, 0)).points).toEqual([0, -10]);
+    expect((await partida(b, dono, 0)).points).toEqual([25, 0]);
+    expect(await entryOf(t.db, WEEK, dono)).toBeNull();
+    expect(await entryOf(t.db, WEEK, b)).toMatchObject({ points: 25, games: 2 });
+    expect((await rankedPlayer(t.db, dono)).games).toBe(12); // as partidas dele contam para o rating
+    expect((await leagueRows(t.db, 2, WEEK)).map((r) => r.nickname).sort()).toEqual(['b', 'c']);
+    expect((await rankedGeral(t.db, WEEK)).map((r) => r.nickname).sort()).toEqual(['b', 'c']);
+    expect((await rankedTop(t.db, 0)).map((r) => r.nickname).sort()).toEqual(['b', 'c']);
+    expect((await leagueCounts(t.db, 9))[2]).toBe(2);
+    // Dono terminando a colocação também não ganha grupo.
+    t.raw.prepare('DELETE FROM ranked_players WHERE player_id = ?').run(dono);
+    for (let i = 0; i < 3; i++) await partida(dono, await jogador(`d${i}`), 0);
+    expect((await rankedPlayer(t.db, dono)).league).toBe(3);
+    expect(await entryOf(t.db, WEEK, dono)).toBeNull();
+  });
+
+  it('quem entrou no grupo pela colocação e não jogou mais na semana não cai', () => {
+    const e = (playerId: string, points: number, games: number) => ({ playerId, points, games, wins: 0, rating: 1000, division: 2 });
+    const grupo = ordenarGrupo([...Array.from({ length: 8 }, (_, i) => e(`j${i}`, 100 - i, 6)), e('novo', 0, 0), e('perdeu', 0, 1)]);
+    const z = zonas(grupo, 2);
+    expect(z[grupo.findIndex((r) => r.playerId === 'novo')]).toBeNull();
+    expect(z[grupo.findIndex((r) => r.playerId === 'perdeu')]).toBe('cai');
   });
 
   it('com liga: entra num grupo da semana e pontua (+25, bônus por liga acima, −10 com piso 0)', async () => {

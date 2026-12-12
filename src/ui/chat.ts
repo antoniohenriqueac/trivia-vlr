@@ -148,7 +148,7 @@ export function iniciarChat() {
     <p class="papo-bloq" data-papo-bloq hidden></p>
     <p class="papo-fb" data-papo-fb role="status"></p>
     <div class="papo-rodape" data-papo-rodape></div>
-    <p class="papo-regra">Seja legal: ofensa e spam dão silêncio. Não passe dados pessoais.</p>
+    <p class="papo-regra">Seja legal: ofensa e spam dão ban. Não passe dados pessoais.</p>
     <div class="papo-menu" data-papo-menu-cx role="menu" hidden></div>`;
   document.body.append(painel, pilula);
 

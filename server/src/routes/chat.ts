@@ -32,11 +32,9 @@ export interface ChatDeps {
 }
 
 /**
- * Trava de conta nova: quem é silenciado ou banido não volta na hora com outro apelido. A conta escreve
- * depois de CHAT_IDADE_MS de criada, ou já, se tem o Discord ou o Google vinculado.
+ * Trava do chat: só escreve quem tem o Discord ou o Google vinculado (o dono do site escreve sempre).
+ * Quem é silenciado ou banido não volta na hora com outro apelido: precisaria de outro login de verdade.
  */
-/** Tempo mínimo de conta para escrever sem login vinculado (0 = liberado desde o cadastro). */
-export const CHAT_IDADE_MS = 86_400_000;
 /** Dias de diários jogados para escrever (0 = liberado desde o cadastro). */
 export const CHAT_DIARIOS = 0;
 /** "Para sempre" = um instante que não chega. */
@@ -76,8 +74,7 @@ export function chatRoutes(app: Hono<{ Bindings: ChatEnv; Variables: { player: P
     let motivo: string | undefined;
     if (!r) motivo = 'conta não encontrada';
     else if (r.mudo !== null && r.mudo > agora) motivo = r.mudo >= CHAT_SEMPRE ? 'Você foi silenciado no chat.' : `Você foi silenciado no chat até ${new Date(r.mudo).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' })}.`;
-    else if (!ehDono && Number(r.vinculos) === 0 && agora - r.criada < CHAT_IDADE_MS)
-      motivo = 'Contas novas escrevem no chat depois de 1 dia. Para escrever já, vincule o Discord ou o Google na sua conta.';
+    else if (!ehDono && Number(r.vinculos) === 0) motivo = 'Para escrever no chat, vincule o Discord ou o Google na sua conta.';
     else if (!ehDono && r.dias < CHAT_DIARIOS) motivo = `Jogue ${CHAT_DIARIOS} dias de jogos diários para escrever no chat (você tem ${r.dias}).`;
     return { role: 'jogador', pid: player.id, nick: player.nickname, avatar: await deps.fotoDe(c.env.DB, player.id), liga: ehDono ? LIGA_MAX : (r?.liga ?? null), pode: !motivo, motivo, dono: ehDono };
   }

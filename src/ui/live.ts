@@ -1374,7 +1374,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     const wantOpp = s.rematch.includes(oSeat);
     const oppGone = !s.players[oSeat]?.connected;
     const rematch = s.ranked
-      ? `<a class="btn primary big" href="#/ranked">Jogar de novo</a>
+      ? `<a class="btn primary big" href="#/ranked" data-rk-de-novo>Jogar de novo</a>
          `
       : s.link
       ? `<button class="btn primary big" data-act="rematch" title="Vira um desafio novo: cada um joga quando puder">Revanche ⏳</button>`
@@ -1530,6 +1530,14 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     });
     wireCopyLink(mainEl, mainEl.querySelector<HTMLElement>('[data-share-status]'));
     mainEl.querySelector('[data-act="rematch"]')?.addEventListener('click', () => send({ t: 'rematch' }));
+    // Competitivo: "Jogar de novo" abre a tela do competitivo já na fila (ela lê e apaga este aviso; ver ranked.ts).
+    mainEl.querySelector('[data-rk-de-novo]')?.addEventListener('click', () => {
+      try {
+        sessionStorage.setItem('triviavlr:rk-de-novo', '1');
+      } catch {
+        /* sem sessionStorage: só abre o competitivo */
+      }
+    });
     mainEl.querySelector('[data-act="forfeit"]')?.addEventListener('click', () => {
       confirmForfeit = true;
       draw(true);
