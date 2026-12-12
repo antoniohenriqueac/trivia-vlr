@@ -285,11 +285,23 @@ describe('rotas do chat', () => {
     return s;
   }
 
-  it('sem conta só lê; conta nova já escreve desde o cadastro', async () => {
+  it('sem conta só lê; conta nova escreve depois de 1 dia, ou já com o Discord ou o Google vinculado', async () => {
     expect((await entra()).att).toEqual({ role: 'leitor' });
     const a = await novo('Ana Clara');
-    const s = await entra(a.token);
-    expect(s.att).toMatchObject({ role: 'jogador', nick: 'Ana Clara', pode: true, dono: false });
+    const b = await novo('Beto Vlr');
+    let s = await entra(a.token);
+    expect(s.att).toMatchObject({ role: 'jogador', nick: 'Ana Clara', pode: false, dono: false });
+    expect(s.att.motivo).toMatch(/depois de 1 dia.*vincule o Discord ou o Google/);
+    await f.say(s, 'oi');
+    expect(s.last('erro').text).toMatch(/depois de 1 dia/);
+    expect(f.stored.hist).toEqual([]);
+    // Com login vinculado, escreve na hora.
+    db.raw.prepare("INSERT INTO player_links (player_id, provider, external_id, name, linked_at) VALUES (?, 'discord', 'd1', 'beto', 1)").run(b.playerId);
+    expect((await entra(b.token)).att).toMatchObject({ pode: true });
+    // Sem vínculo, depois de 1 dia.
+    clock += 86_400_000;
+    s = await entra(a.token);
+    expect(s.att.pode).toBe(true);
     expect(s.att.motivo).toBeUndefined();
   });
 

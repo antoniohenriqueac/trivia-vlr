@@ -30,9 +30,12 @@ export interface ChatDeps {
   isOwner: (nickname: string) => boolean;
 }
 
-/** Travas de conta nova (tempo de conta e diários jogados): hoje desligadas; quem abusar é silenciado pelo dono. */
-/** Tempo mínimo de conta para escrever (0 = liberado desde o cadastro). */
-export const CHAT_IDADE_MS = 0;
+/**
+ * Trava de conta nova: quem é silenciado ou banido não volta na hora com outro apelido. A conta escreve
+ * depois de CHAT_IDADE_MS de criada, ou já, se tem o Discord ou o Google vinculado.
+ */
+/** Tempo mínimo de conta para escrever sem login vinculado (0 = liberado desde o cadastro). */
+export const CHAT_IDADE_MS = 86_400_000;
 /** Dias de diários jogados para escrever (0 = liberado desde o cadastro). */
 export const CHAT_DIARIOS = 0;
 /** "Para sempre" = um instante que não chega. */
@@ -63,15 +66,17 @@ export function chatRoutes(app: Hono<{ Bindings: ChatEnv; Variables: { player: P
       `SELECT p.created_at AS criada,
               (SELECT COUNT(DISTINCT date) FROM results WHERE player_id = p.id) AS dias,
               (SELECT until FROM chat_mutes WHERE player_id = p.id) AS mudo,
+              (SELECT COUNT(*) FROM player_links WHERE player_id = p.id) AS vinculos,
               (SELECT league FROM ranked_players WHERE player_id = p.id) AS liga
        FROM players p WHERE p.id = ?`,
     )
       .bind(player.id)
-      .first<{ criada: number; dias: number; mudo: number | null; liga: number | null }>();
+      .first<{ criada: number; dias: number; mudo: number | null; vinculos: number; liga: number | null }>();
     let motivo: string | undefined;
     if (!r) motivo = 'conta não encontrada';
     else if (r.mudo !== null && r.mudo > agora) motivo = r.mudo >= CHAT_SEMPRE ? 'Você foi silenciado no chat.' : `Você foi silenciado no chat até ${new Date(r.mudo).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' })}.`;
-    else if (!ehDono && agora - r.criada < CHAT_IDADE_MS) motivo = 'Contas novas podem escrever no chat depois de 1 dia.';
+    else if (!ehDono && Number(r.vinculos) === 0 && agora - r.criada < CHAT_IDADE_MS)
+      motivo = 'Contas novas escrevem no chat depois de 1 dia. Para escrever já, vincule o Discord ou o Google na sua conta.';
     else if (!ehDono && r.dias < CHAT_DIARIOS) motivo = `Jogue ${CHAT_DIARIOS} dias de jogos diários para escrever no chat (você tem ${r.dias}).`;
     return { role: 'jogador', pid: player.id, nick: player.nickname, avatar: await deps.fotoDe(c.env.DB, player.id), liga: ehDono ? LIGA_MAX : (r?.liga ?? null), pode: !motivo, motivo, dono: ehDono };
   }
