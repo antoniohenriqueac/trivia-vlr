@@ -5,6 +5,7 @@ import { isUniqueViolation, ZERAR_TOTAIS } from '../db';
 import { semanaDe } from '../core/leagues';
 import { DONO_KEY, nicknameKey, validateNickname } from '../core/nickname';
 import { suspender } from '../ranked/reports';
+import { prazoTexto, registrarAcao, ultimasAcoes } from '../core/admin-log';
 import { avatarSql } from '../ranked/store';
 
 /**
@@ -12,13 +13,14 @@ import { avatarSql } from '../ranked/store';
  *
  *   GET  /api/admin/users?q=        com `q` (2+ letras): contas cujo apelido começa assim;
  *                                   sem `q`: quem está punido agora e as contas mais novas
- *   GET  /api/admin/users/:nick     a ficha de uma conta
+ *   GET  /api/admin/users/:nick     a ficha de uma conta, com as ações do dono sobre ela
  *   POST /api/admin/users           {nickname, action, ...}: age sobre a conta e devolve a ficha nova
  *
  * Ações: ban {days} (0 = para sempre) / unban · mute {days} (0 = para sempre) / unmute ·
  * suspend {days} (1–365, só o competitivo) / unsuspend · rename {newNickname} · clear-avatar ·
  * reset-daily (apaga os resultados das diárias) · reset-ranked (volta o competitivo ao começo).
  * Banir, silenciar e suspender não valem contra o próprio dono.
+ * Toda ação fica no registro (admin_log), que sai junto da lista (`log`, as últimas do site) e da ficha.
  */
 
 interface AdminEnv {
@@ -154,7 +156,7 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
         .all<ListaRow>(),
       c.env.DB.prepare(`${LISTA_SQL} ORDER BY p.created_at DESC LIMIT 20`).all<ListaRow>(),
     ]);
-    return c.json({ punished: (punidos.results ?? []).map((x) => linha(x, agora)), recent: (novos.results ?? []).map((x) => linha(x, agora)) });
+    return c.json({ punished: (punidos.results ?? []).map((x) => linha(x, agora)), recent: (novos.results ?? []).map((x) => linha(x, agora)), log: await ultimasAcoes(c.env.DB, { limit: 50 }) });
   });
 
   app.get('/api/admin/users/:nick', async (c) => {
@@ -164,7 +166,7 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
     const f = alvo ? await ficha(c, alvo.id) : null;
     if (!f) return err(c, 404, 'jogador não encontrado');
     c.header('Cache-Control', 'private, no-store');
-    return c.json({ user: f });
+    return c.json({ user: f, log: await ultimasAcoes(c.env.DB, { targetId: alvo!.id, limit: 30 }) });
   });
 
   app.post('/api/admin/users', async (c) => {
@@ -181,10 +183,14 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
     const prazo = (min: number) => Number.isFinite(dias) && dias >= min && dias <= 365;
     const ate = dias === 0 ? BAN_SEMPRE : agora + Math.round(dias * DIA_MS);
 
+    /** O que fica no registro além da ação: o prazo ou o apelido novo. */
+    let detalhe: string | null = null;
+
     switch (b.action) {
       case 'ban': {
         if (ehDono) return err(c, 400, 'não dá para banir o dono');
         if (!prazo(0)) return err(c, 400, 'prazo inválido');
+        detalhe = prazoTexto(dias);
         await db.prepare('UPDATE players SET banned_until = ? WHERE id = ?').bind(ate, alvo.id).run();
         // Sai do chat (as mensagens somem) e da fila do competitivo na hora.
         await Promise.all([naSala(c, '/mudo', { pid: alvo.id }), sairDaFila(c, alvo.id)]);
@@ -196,6 +202,7 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
       case 'mute': {
         if (ehDono) return err(c, 400, 'não dá para silenciar o dono');
         if (!prazo(0)) return err(c, 400, 'prazo inválido');
+        detalhe = prazoTexto(dias);
         await db
           .prepare('INSERT INTO chat_mutes (player_id, until, created_at) VALUES (?, ?, ?) ON CONFLICT (player_id) DO UPDATE SET until = excluded.until, created_at = excluded.created_at')
           .bind(alvo.id, ate, agora)
@@ -210,6 +217,7 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
       case 'suspend': {
         if (ehDono) return err(c, 400, 'não dá para suspender o dono');
         if (!prazo(1)) return err(c, 400, 'prazo inválido (de 1 a 365 dias)');
+        detalhe = prazoTexto(dias);
         await suspender(db, alvo.id, agora + Math.round(dias * DIA_MS), agora);
         await sairDaFila(c, alvo.id);
         break;
@@ -223,6 +231,7 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
         if (!v.ok) return err(c, 400, v.error);
         if (v.key === DONO_KEY) return err(c, 409, 'esse apelido já está em uso');
         if (v.nickname === alvo.nickname) return err(c, 400, 'esse já é o apelido da conta');
+        detalhe = `de “${alvo.nickname}” para “${v.nickname}”`;
         try {
           // A troca feita pelo dono não mexe no prazo de 24 h do próprio jogador.
           await db.prepare('UPDATE players SET nickname = ?, nickname_key = ? WHERE id = ?').bind(v.nickname, v.key, alvo.id).run();
@@ -261,7 +270,8 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
         break;
       }
     }
+    await registrarAcao(db, { adminId: p.id, action: b.action, targetId: alvo.id, targetNick: alvo.nickname, detail: detalhe, now: agora });
     deps.onChanged?.();
-    return c.json({ ok: true, user: await ficha(c, alvo.id) });
+    return c.json({ ok: true, user: await ficha(c, alvo.id), log: await ultimasAcoes(db, { targetId: alvo.id, limit: 30 }) });
   });
 }

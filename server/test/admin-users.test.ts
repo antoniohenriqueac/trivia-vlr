@@ -129,6 +129,33 @@ describe('painel de usuários', () => {
     expect((await agir(d.token, { nickname: 'Ninguem', action: 'unban' })).status).toBe(404);
   });
 
+  it('toda ação do dono fica no registro, com quem, o quê, o detalhe e quando', async () => {
+    const d = await novo('OpalaTV');
+    const a = await novo('Ana Clara');
+    await novo('Bia Souza');
+    await agir(d.token, { nickname: 'Ana Clara', action: 'ban', days: 7 });
+    clock += 60_000;
+    await agir(d.token, { nickname: 'Ana Clara', action: 'unban' });
+    await agir(d.token, { nickname: 'Ana Clara', action: 'rename', newNickname: 'Ana Nova' });
+    await call('POST', '/api/chat/mute', { token: d.token, body: { nickname: 'Bia Souza', days: 0 } });
+    // Ação recusada não entra no registro.
+    await agir(d.token, { nickname: 'OpalaTV', action: 'ban', days: 1 });
+    await agir(a.token, { nickname: 'Bia Souza', action: 'ban', days: 1 });
+
+    const geral = (await call('GET', '/api/admin/users', { token: d.token })).json.log;
+    expect(geral.map((l: any) => [l.action, l.target, l.detail])).toEqual([
+      ['mute', 'Bia Souza', 'para sempre'],
+      ['rename', 'Ana Nova', 'de “Ana Clara” para “Ana Nova”'],
+      ['unban', 'Ana Nova', null],
+      ['ban', 'Ana Nova', '7 dias'],
+    ]);
+    expect(geral[3]).toMatchObject({ admin: 'OpalaTV', at: clock - 60_000, targetThen: 'Ana Clara' });
+    // Na ficha, só as ações sobre aquela conta.
+    const ficha = await call('GET', '/api/admin/users/Ana Nova', { token: d.token });
+    expect(ficha.json.log.map((l: any) => l.action)).toEqual(['rename', 'unban', 'ban']);
+    expect((await agir(d.token, { nickname: 'Ana Nova', action: 'clear-avatar' })).json.log[0]).toMatchObject({ action: 'clear-avatar', target: 'Ana Nova' });
+  });
+
   it('o apelido do dono não sai da conta dele (ninguém consegue pegá-lo depois)', async () => {
     const d = await novo('OpalaTV');
     expect((await call('PATCH', '/api/me', { token: d.token, body: { nickname: 'Outro Nome' } })).status).toBe(400);

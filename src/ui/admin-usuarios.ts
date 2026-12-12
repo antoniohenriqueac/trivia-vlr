@@ -1,4 +1,4 @@
-import { SEMPRE, adminAct, getAdminUser, getAdminUsers, hrefAdminUser, type AcaoAdmin, type AdminUser, type AdminUserRow, type AdminUsersList } from '../online/admin';
+import { SEMPRE, adminAct, getAdminUser, getAdminUsers, hrefAdminUser, type AcaoAdmin, type AdminLogRow, type AdminUser, type AdminUserRow, type AdminUsersList } from '../online/admin';
 import { avatarHtml, emblemaHtml, fmtQuando, hrefPerfil, nomeLiga } from '../online/ranked';
 import { fmtAte } from './admin-denuncias';
 import { confirmar } from './confirmar';
@@ -21,6 +21,38 @@ export function punicoesHtml(u: Pick<AdminUserRow, 'bannedUntil' | 'mutedUntil' 
   return t.join('');
 }
 
+const ROTULO_ACAO: Record<string, string> = {
+  ban: '⛔ Baniu do site',
+  unban: 'Tirou o banimento',
+  mute: '🔇 Silenciou no chat',
+  unmute: 'Tirou o silêncio',
+  suspend: '🚫 Suspendeu do competitivo',
+  unsuspend: 'Tirou a suspensão',
+  rename: '✏️ Trocou o apelido',
+  'clear-avatar': 'Tirou a foto e a borda',
+  'reset-daily': '🧨 Zerou as diárias',
+  'reset-ranked': '🧨 Zerou o competitivo',
+  'report-judge': '🚩 Julgou denúncia',
+  'chat-report-resolve': '🚩 Arquivou denúncia',
+};
+
+/** O registro das ações do dono. `comConta`: mostra de quem foi a conta (na ficha ela já é o assunto). */
+export function registroHtml(log: AdminLogRow[] | undefined, comConta: boolean, now = Date.now()): string {
+  if (!log) return '';
+  const titulo = `<h2>📜 Registro das ações${comConta ? '' : ' nesta conta'}</h2>`;
+  if (!log.length) return `${titulo}<p class="muted">Nenhuma ação registrada ainda.</p>`;
+  return `${titulo}<ul class="adm-papo-lista adm-log">${log
+    .map((l) => {
+      // Quem trocou de apelido depois aparece com o nome de agora, e o da época entre parênteses.
+      const conta = l.target ?? l.targetThen;
+      const eraOutro = l.target && l.targetThen && l.target !== l.targetThen && l.action !== 'rename' ? ` <span class="muted">(na época, ${esc(l.targetThen)})</span>` : '';
+      return `<li class="adm-papo-item"><b>${esc(ROTULO_ACAO[l.action] ?? l.action)}</b>${
+        comConta && conta ? ` · ${l.target ? `<a href="${hrefAdminUser(l.target)}">${esc(conta)}</a>` : esc(conta)}${eraOutro}` : ''
+      }${l.detail ? ` · ${esc(l.detail)}` : ''} <span class="muted">· ${esc(fmtAte(l.at))} (${esc(fmtQuando(l.at, now))}) · por ${esc(l.admin)}</span></li>`;
+    })
+    .join('')}</ul>`;
+}
+
 function linhasHtml(rows: AdminUserRow[], vazio: string, now: number): string {
   if (!rows.length) return `<p class="muted">${esc(vazio)}</p>`;
   return `<ul class="adm-papo-lista">${rows
@@ -37,7 +69,8 @@ export function listaUsuariosHtml(d: AdminUsersList | null, erro = '', now = Dat
   if (!d) return '<p class="muted">Carregando…</p>';
   if ('found' in d) return `<h2>Resultado da busca</h2>${linhasHtml(d.found, 'Nenhuma conta com esse começo de apelido.', now)}`;
   return `<h2>⛔ Punidos agora</h2>${linhasHtml(d.punished, 'Ninguém banido, silenciado ou suspenso.', now)}
-    <h2>🆕 Contas mais novas</h2>${linhasHtml(d.recent, 'Nenhuma conta ainda.', now)}`;
+    <h2>🆕 Contas mais novas</h2>${linhasHtml(d.recent, 'Nenhuma conta ainda.', now)}
+    ${registroHtml(d.log, true, now)}`;
 }
 
 const ROTULO_LOGIN: Record<string, string> = { discord: 'Discord', google: 'Google' };
@@ -63,7 +96,7 @@ function punicaoHtml(o: { titulo: string; explica: string; ate: number | null; a
   return `<section class="adm-user-bloco"><h3>${o.titulo}</h3><p class="muted">${o.explica}</p>${corpo}</section>`;
 }
 
-export function fichaHtml(u: AdminUser | null, erro = '', now = Date.now()): string {
+export function fichaHtml(u: AdminUser | null, erro = '', now = Date.now(), log?: AdminLogRow[]): string {
   const voltar = '<p><a class="link-btn" href="#/admin/usuarios">← Todos os usuários</a></p>';
   if (erro) return `${voltar}<p class="muted">${esc(erro)}</p>`;
   if (!u) return `${voltar}<p class="muted">Carregando…</p>`;
@@ -96,7 +129,8 @@ export function fichaHtml(u: AdminUser | null, erro = '', now = Date.now()): str
         <div class="adm-papo-acoes"><button type="button" class="btn small" data-adm-acao="reset-daily">Zerar as diárias</button>
           <button type="button" class="btn small" data-adm-acao="reset-ranked">Zerar o competitivo</button></div></section>
     </div>
-    <p class="muted" data-adm-fb role="status"></p>`;
+    <p class="muted" data-adm-fb role="status"></p>
+    ${registroHtml(log, false, now)}`;
 }
 
 /** O que cada ação destrutiva pergunta antes de valer. */
@@ -112,6 +146,7 @@ export function mountAdminUsuariosPage(el: HTMLElement, nick?: string): () => vo
   let timer: number | undefined;
   let vez = 0;
   let user: AdminUser | null = null;
+  let log: AdminLogRow[] | undefined;
 
   // ------------------------------------------------------------ lista
   async function carregarLista(q: string) {
@@ -130,7 +165,7 @@ export function mountAdminUsuariosPage(el: HTMLElement, nick?: string): () => vo
 
   // ------------------------------------------------------------ ficha
   const pintar = (erro = '') => {
-    el.innerHTML = `<section class="adm-papo adm-user">${fichaHtml(user, erro)}</section>`;
+    el.innerHTML = `<section class="adm-papo adm-user">${fichaHtml(user, erro, Date.now(), log)}</section>`;
   };
   const avisar = (t: string) => {
     const fb = el.querySelector('[data-adm-fb]');
@@ -146,6 +181,7 @@ export function mountAdminUsuariosPage(el: HTMLElement, nick?: string): () => vo
     if (!r.ok) return avisar(r.status === 0 ? 'Sem conexão com o servidor agora.' : r.error);
     const trocouNome = r.data.user.nickname !== user.nickname;
     user = r.data.user;
+    log = r.data.log;
     // O endereço da ficha leva o apelido: com o nome novo, a página reabre no endereço certo.
     if (trocouNome) return void (location.hash = hrefAdminUser(user.nickname));
     pintar();
@@ -173,6 +209,7 @@ export function mountAdminUsuariosPage(el: HTMLElement, nick?: string): () => vo
     void getAdminUser(nick).then((r) => {
       if (!alive) return;
       user = r.ok ? r.data.user : null;
+      log = r.ok ? r.data.log : undefined;
       pintar(r.ok ? '' : r.status === 0 ? 'Sem conexão com o servidor agora.' : r.error);
     });
   } else {
