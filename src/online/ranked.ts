@@ -28,13 +28,14 @@ export const classeLiga = (i: number) => `liga-${(LIGAS[i] ?? 'Ferro').toLowerCa
  */
 export const slugLiga = (i: number) => SLUG_LIGA[i] ?? 'ferro';
 const SLUG_LIGA = ['ferro', 'bronze', 'prata', 'ouro', 'platina', 'diamante', 'ascendente', 'imortal', 'radiante'] as const;
-export function urlEmblema(i: number | null | undefined, div?: number | null): string {
+export function urlEmblema(i: number | null | undefined, div?: number | null, grande = false): string {
   const slug = i === null || i === undefined ? undefined : SLUG_LIGA[i];
   // Com a divisão, o emblema daquele nível (ouro-1, ouro-2, ouro-3); sem ela, o da liga.
-  return `${import.meta.env.BASE_URL}ranked/ligas/${slug ? (temDivisao(i!, div) ? `${slug}-${div}` : slug) : 'sem-liga'}.webp`;
+  // `grande`: a versão de 256 px (pasta g/), para as telas em que o emblema aparece bem grande.
+  return `${import.meta.env.BASE_URL}ranked/ligas/${slug && grande ? 'g/' : ''}${slug ? (temDivisao(i!, div) ? `${slug}-${div}` : slug) : 'sem-liga'}.webp`;
 }
-export const emblemaHtml = (i: number | null | undefined, cls = '', div?: number | null) =>
-  `<img class="liga-emblema${cls ? ` ${cls}` : ''}" src="${urlEmblema(i, div)}" alt="${nomeLiga(i, div)}" title="${nomeLiga(i, div)}" width="128" height="128" loading="lazy" decoding="async" />`;
+export const emblemaHtml = (i: number | null | undefined, cls = '', div?: number | null, grande = false) =>
+  `<img class="liga-emblema${cls ? ` ${cls}` : ''}" src="${urlEmblema(i, div, grande)}" alt="${nomeLiga(i, div)}" title="${nomeLiga(i, div)}" width="128" height="128" loading="lazy" decoding="async" />`;
 
 /** Última liga vista deste aparelho (o topo do site mostra o emblema sem chamar a API). */
 const LIGA_KEY = 'triviavlr:liga';
