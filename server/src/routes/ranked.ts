@@ -57,6 +57,21 @@ export interface RankedDeps {
   isOwner?: (nickname: string) => boolean;
   /** Limite de escritas por IP (o mesmo das outras rotas): false quando estoura. */
   writeLimit?: (c: C, route: string, limit: number, windowSec: number) => Promise<boolean>;
+  /** Pontos das diárias (Geral) do jogador: hoje, na semana e desde sempre, com a posição em cada ranking. */
+  dailyPoints?: (db: D1Database, playerId: string) => Promise<DailyPoints>;
+}
+
+export interface DailyPeriodPoints {
+  score: number;
+  days: number;
+  /** Posição no ranking Geral do período; null = sem pontos nele. */
+  rank: number | null;
+  totalPlayers: number;
+}
+export interface DailyPoints {
+  day: DailyPeriodPoints;
+  week: DailyPeriodPoints;
+  all: DailyPeriodPoints;
 }
 
 /** Busca de jogadores: o mínimo de letras/números para procurar e quantos voltam. */
@@ -426,6 +441,7 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       rankedHistory(c.env.DB, p.id, 10),
       selosDe(c.env.DB, p.id),
     ]);
+    const diarias = deps.dailyPoints ? await deps.dailyPoints(c.env.DB, p.id) : undefined;
     const resultados = log.map((r) => r.outcome);
     const serie = ratingVisivel(rp.league) ? serieRating(log.map((r) => r.delta), RATING_INICIAL) : null;
     // Vitrine do dono do site: o perfil dele aparece como Radiante e com todos os selos, só aqui.
@@ -446,6 +462,7 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       streak: sequencias(resultados),
       matches: partidas.map((m) => ({ at: m.at, opponent: m.opponent, opponentAvatar: m.opponentAvatar ?? null, outcome: m.outcome })),
       badges: selosMostrados,
+      ...(diarias ? { daily: diarias } : {}),
     });
   });
 

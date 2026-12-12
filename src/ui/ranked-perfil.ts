@@ -2,7 +2,7 @@ import { formatPoints } from '../game/scoring';
 import { getAccount, onlineEnabled } from '../online/api';
 import { acceptFriend, addFriend, estadoAmizade, getFriends, removeFriend } from '../online/friends';
 import { confirmar } from './confirmar';
-import { avatarHtml, classeLiga, emblemaHtml, fmtQuando, getRankedProfile, hrefPerfil, nomeLiga, type RankedOutcome, type RankedProfile, LIGAS } from '../online/ranked';
+import { avatarHtml, classeLiga, emblemaHtml, fmtQuando, getRankedProfile, hrefPerfil, nomeLiga, type DailyPeriodPoints, type RankedOutcome, type RankedProfile, LIGAS } from '../online/ranked';
 import { FUNDADOR_ATE, diaMesBR } from '../game/temporada';
 import { esc } from './html';
 import { withAccount } from './live';
@@ -56,9 +56,29 @@ export function graficoRating(series: number[]): string {
     </figure>`;
 }
 
+/** Os pontos das diárias (ranking Geral): hoje, na semana e desde sempre, com a posição em cada um. */
+export function diariasPerfilHtml(d: NonNullable<RankedProfile['daily']>): string {
+  const per = (p: DailyPeriodPoints, rot: string, slug: string) =>
+    `<a class="stat rkp-diaria" href="#/ranking/geral/${slug}"><b>${p.rank === null ? '—' : formatPoints(p.score)}</b><span>${rot}${
+      p.rank === null ? '' : ` · <strong>#${p.rank}</strong> de ${formatPoints(p.totalPlayers)}`
+    }</span></a>`;
+  const nada = d.all.rank === null;
+  return `<h2 class="rk-perfil-h2">Diárias</h2>
+      ${
+        nada
+          ? '<p class="muted">Ainda não fez pontos nas diárias.</p>'
+          : `<div class="stat-grid rk-numeros rkp-diarias">
+        ${per(d.day, 'Hoje', 'hoje')}
+        ${per(d.week, 'Semana', 'semana')}
+        ${per(d.all, 'Desde sempre', 'sempre')}
+        ${`<div class="stat"><b>${formatPoints(d.all.days)}</b><span>Dia${d.all.days === 1 ? '' : 's'} jogado${d.all.days === 1 ? '' : 's'}</span></div>`}
+      </div>`
+      }`;
+}
+
 export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
   let alive = true;
-  const cascaHtml = (corpo: string) => `<section class="card ranked rk-perfil-pg"><div class="rk-perfil-cab"><p class="eyebrow">Competitivo · Perfil</p>${onlineEnabled() ? buscaJogadorHtml() : ''}</div>${corpo}
+  const cascaHtml = (corpo: string) => `<section class="card ranked rk-perfil-pg"><div class="rk-perfil-cab"><p class="eyebrow">Perfil</p>${onlineEnabled() ? buscaJogadorHtml() : ''}</div>${corpo}
       <p class="rkp-voltar"><a class="btn" href="#/ranked">← Competitivo</a><span data-perfil-convidar></span></p></section>`;
   /** A busca é redesenhada junto com a tela: desliga a anterior e liga a nova. */
   let soltarBusca = () => {};
@@ -75,8 +95,6 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
 
   function draw(p: RankedProfile) {
     const r = p.record;
-    const taxa = r.games ? Math.round((100 * r.wins) / r.games) : 0;
-    const stat = (v: string, rot: string) => `<div class="stat"><b>${v}</b><span>${rot}</span></div>`;
     const liga =
       p.league === null
         ? r.games
@@ -95,6 +113,17 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
           <p class="rk-perfil-amigo" data-perfil-amigo></p></div>
       </div>
       ${selosHtml(p)}
+      ${p.daily ? diariasPerfilHtml(p.daily) : ''}
+      ${r.games ? competitivoHtml(p, partidas, !!p.daily) : ''}`);
+    void amizade(p.nickname);
+  }
+
+  /** Os números do competitivo (só de quem já jogou: o bloco todo zerado não diz nada). */
+  function competitivoHtml(p: RankedProfile, partidas: string, comTitulo: boolean): string {
+    const r = p.record;
+    const taxa = r.games ? Math.round((100 * r.wins) / r.games) : 0;
+    const stat = (v: string, rot: string) => `<div class="stat"><b>${v}</b><span>${rot}</span></div>`;
+    return `${comTitulo ? '<h2 class="rk-perfil-h2">Competitivo</h2>' : ''}
       <div class="stat-grid rk-numeros">
         ${stat(formatPoints(r.games), 'Partidas')}
         ${stat(`${taxa}%`, 'Taxa de vitória')}
@@ -105,8 +134,7 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
       </div>
       ${p.rating ? `<div class="rk-rating"><div class="rk-rating-num"><b>${formatPoints(p.rating.value)}</b><span>Rating</span></div>${graficoRating(p.rating.series)}</div>` : ''}
       <h2 class="rk-perfil-h2">Últimas partidas</h2>
-      ${partidas}`);
-    void amizade(p.nickname);
+      ${partidas}`;
   }
 
   /**

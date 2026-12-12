@@ -15,7 +15,7 @@ import { lerOpcoesSala } from '../../src/game/duelo';
 import { DICAS_POR_DIA, lerDica } from '../../src/game/dicas';
 import { DONO_KEY, validateNickname, withSuffix } from './core/nickname';
 import { checkJogador, checkTop5 } from './core/puzzles';
-import { leaderboardView } from './core/ranking';
+import { leaderboardView, rankStandings } from './core/ranking';
 import { duelBoardView } from './core/duels';
 import { buildPublicStats, statsRanges, type PublicStats } from './core/stats';
 import { LIVE_MODE_NAMES, LIVE_RESULT_MODE, isLiveMode, isRoomKind, type LiveMode } from './live/engine';
@@ -1087,7 +1087,23 @@ export function createApp(opts: AppOptions = {}) {
     isOwner: isStatsOwner,
   });
 
-  rankedRoutes(app as never, { now, isOwner: isStatsOwner, writeLimit: (c, route, limit, windowSec) => writeLimit(c as never, route, limit, windowSec) });
+  rankedRoutes(app as never, {
+    now,
+    isOwner: isStatsOwner,
+    dailyPoints: async (db, playerId) => {
+      const t = now();
+      const hoje = todayBRT(t);
+      const umPeriodo = async (period: Period) => {
+        const { from, to } = periodRange(period, hoje);
+        const rows = rankStandings(await cachedStandings(db, 'all', from, to > hoje ? hoje : to, t));
+        const eu = rows.find((r) => r.playerId === playerId);
+        return { score: eu?.score ?? 0, days: eu?.days ?? 0, rank: eu?.rank ?? null, totalPlayers: rows.length };
+      };
+      const [day, week, all] = await Promise.all([umPeriodo('day'), umPeriodo('week'), umPeriodo('all')]);
+      return { day, week, all };
+    },
+    writeLimit: (c, route, limit, windowSec) => writeLimit(c as never, route, limit, windowSec),
+  });
   friendsRoutes(app as never, { now, writeLimit: (c, route, limit, windowSec) => writeLimit(c as never, route, limit, windowSec) });
 
   chatRoutes(app as never, { now, writeLimit: (c, route, limit, windowSec) => writeLimit(c as never, route, limit, windowSec), fotoDe, isOwner: isStatsOwner });
