@@ -320,6 +320,24 @@ describe('fila e partida ranked', () => {
     expect((await call('GET', '/api/ranked/profile/ninguem')).status).toBe(404);
   });
 
+  it('perfil traz os pontos das diárias (Geral): hoje, semana e desde sempre, com a posição', async () => {
+    const a = await newPlayer('Ana Clara');
+    const b = await newPlayer('Beto Vlr');
+    const c = await newPlayer('Caio');
+    clock = Date.parse('2026-12-03T18:00:00Z'); // outro dia: o ranking em cache (30 s) dos testes anteriores não vale
+    const hoje = '2026-12-03';
+    const ins = db.raw.prepare("INSERT INTO results (player_id, mode, date, score, data, final, created_at) VALUES (?, ?, ?, ?, '{}', 1, 1)");
+    ins.run(a.playerId, 'top5', hoje, 700);
+    ins.run(a.playerId, 'jogador_do_dia', hoje, 200);
+    ins.run(b.playerId, 'top5', hoje, 950);
+    ins.run(a.playerId, 'top5', '2026-12-01', 400);
+    const perf = (await call('GET', '/api/ranked/profile/ana%20clara')).json;
+    expect(perf.daily.day).toEqual({ score: 900, days: 1, rank: 2, totalPlayers: 2 });
+    expect(perf.daily.all).toEqual({ score: 1300, days: 2, rank: 1, totalPlayers: 2 });
+    expect((await call('GET', '/api/ranked/profile/caio')).json.daily.all).toEqual({ score: 0, days: 0, rank: null, totalPlayers: 2 });
+    void c;
+  });
+
   it('busca de jogadores: pelo começo do apelido, sem caixa nem acento, em ordem e com limite', async () => {
     for (const n of ['Ana Clara', 'Anabel', 'Mariana', 'Ánakin']) await newPlayer(n);
     const busca = async (q: string) => (await call('GET', `/api/ranked/search?q=${encodeURIComponent(q)}`)).json.players as { nickname: string; league: number | null; avatar: string | null }[];

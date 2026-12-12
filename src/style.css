@@ -1977,6 +1977,10 @@ body.mpo-claro .mpo-pausa { color: #4a5263; }
 .rk-dano-bom { color: var(--t-comum); }
 .rk-dano-ruim { color: var(--accent-2); }
 .rk-numeros { margin: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rkp-diarias { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 8px; }
+a.rkp-diaria { color: inherit; text-decoration: none; transition: border-color 0.15s; }
+a.rkp-diaria:hover, a.rkp-diaria:focus-visible { border-color: var(--accent); }
+.rkp-diaria span strong { color: var(--text); font-weight: 700; }
 @media (max-width: 520px) {
   .rk-partida summary { gap: 8px; padding: 10px; }
   .rk-partida-quando { font-size: 0.78rem; }
@@ -1984,6 +1988,7 @@ body.mpo-claro .mpo-pausa { color: #4a5263; }
   .rk-rodadas th, .rk-rodadas td { padding: 7px 4px; }
   .rk-partida .rk-tabela-wrap { padding: 0 8px 10px; }
   .rk-numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rkp-diarias { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rk-numeros .stat b { font-size: 1.5rem; }
 }
 

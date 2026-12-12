@@ -344,6 +344,15 @@ export interface RankedProfile {
   matches: { at: number; opponent: string; opponentAvatar?: string | null; outcome: RankedOutcome }[];
   /** Ausente em servidor antigo. */
   badges?: RankedBadges;
+  /** Pontos das diárias (Geral) hoje, na semana e desde sempre. Ausente em servidor antigo. */
+  daily?: { day: DailyPeriodPoints; week: DailyPeriodPoints; all: DailyPeriodPoints };
+}
+export interface DailyPeriodPoints {
+  score: number;
+  days: number;
+  /** Posição no ranking Geral do período; null = sem pontos nele. */
+  rank: number | null;
+  totalPlayers: number;
 }
 /** Perfil público de um jogador no competitivo. */
 export const getRankedProfile = (nick: string) => api<RankedProfile>(`/api/ranked/profile/${encodeURIComponent(nick)}`, { auth: false });
