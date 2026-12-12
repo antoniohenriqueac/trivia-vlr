@@ -2187,7 +2187,14 @@ a.rkp-diaria:hover, a.rkp-diaria:focus-visible { border-color: var(--accent); }
 @keyframes rkc-raios-entra { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .rkc, .rkc * { animation: none !important; } }
 /* O lápis no canto do retrato abre a troca de borda. */
-.rk-retrato-lapis { right: auto; bottom: auto; left: -6px; top: -6px; }
+/* Fica fora do círculo (e da moldura, quando há borda), na diagonal de cima à direita, para não cobrir o desenho. */
+.conta-lapis.rk-retrato-lapis { right: auto; bottom: auto; left: calc(100% - 20px); top: -8px; border-color: var(--line-strong); background: var(--surface-2); color: var(--muted); }
+.conta-lapis.rk-retrato-lapis:hover { color: var(--text); filter: none; background: var(--surface-3); }
+.rk-retrato:has(.av-com-borda) .rk-retrato-lapis { left: calc(100% + 8px); top: -36px; }
+@media (max-width: 560px) {
+  .rk-retrato-lapis { left: calc(100% - 17px); top: -11px; }
+  .rk-retrato:has(.av-com-borda) .rk-retrato-lapis { left: calc(100% + 4px); top: -32px; }
+}
 /* Trocar a borda: a prévia grande de um lado, as bordas do outro. */
 .borda-modal { width: min(720px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); overflow-y: auto; }
 .borda-cx { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 16px; align-items: start; margin: 8px 0 12px; }
