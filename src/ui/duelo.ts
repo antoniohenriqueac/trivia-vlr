@@ -386,6 +386,7 @@ export function criarDuelo(h: DueloHost) {
       if (!h.move({ t: 'pin', round: g.round, p })) enviando = false;
     };
     mm = montarMinimapa(el, {
+      umClique: true,
       onPalpite: a.euPalpitei
         ? undefined
         : (p) => {

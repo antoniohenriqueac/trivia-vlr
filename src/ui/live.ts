@@ -1300,6 +1300,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       if (!move({ t: 'pin', round: g.me.rodadas.length, p: escondido ? [mpPalpite.x, mpPalpite.y, mpMapa] : [mpPalpite.x, mpPalpite.y] })) mpEnviando = false;
     };
     const mm = montarMinimapa(el, {
+      umClique: true,
       onPalpite: g.me.atual
         ? (p) => {
             mpPalpite = p;

@@ -466,6 +466,7 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
       el.querySelector<HTMLElement>('[data-mapa]')?.focus({ preventScroll: true });
     });
     mm = montarMinimapa(el.querySelector<HTMLElement>('[data-minimapa]')!, {
+      umClique: true,
       onPalpite: (p) => {
         palpite = p;
         acoes();

@@ -10,7 +10,30 @@ import { esc } from './html';
  * - O clique é convertido pelo retângulo RENDERIZADO da camada com zoom
  *   (`getBoundingClientRect` já inclui o transform), então a conta é a mesma de sempre.
  * - Teclado: setas movem o marcador (Shift = passo maior), Enter confirma.
+ * - Nos jogos (`umClique`): o clique já envia o palpite, como no GeoGuessr. Uma chave embaixo do mapa
+ *   desliga isso (aí o clique só marca e o botão confirma); a escolha fica guardada no navegador.
  */
+
+const CHAVE_UM_CLIQUE = 'triviavlr:mapa-um-clique';
+/** O clique no minimapa já envia o palpite? (padrão: sim) */
+export function umCliqueLigado(): boolean {
+  try {
+    return localStorage.getItem(CHAVE_UM_CLIQUE) !== '0';
+  } catch {
+    return true;
+  }
+}
+function guardarUmClique(sim: boolean) {
+  try {
+    localStorage.setItem(CHAVE_UM_CLIQUE, sim ? '1' : '0');
+  } catch {
+    /* modo privado */
+  }
+}
+export const chaveUmCliqueHtml = (ligado = umCliqueLigado()) =>
+  `<label class="ab-chave mp-um-clique" data-um-clique title="Ligado: clicar no minimapa já envia o palpite. Desligado: o clique só marca o ponto e você confirma no botão."><input type="checkbox" role="switch"${
+    ligado ? ' checked' : ''
+  } /><span>Enviar o palpite no clique <small>(desligue para confirmar no botão)</small></span></label>`;
 
 export const ZOOM_MAX = 4;
 /** Movimento (px) a partir do qual um toque vira arrasto e não marca palpite. */
@@ -51,8 +74,11 @@ export function minimapaHtml(mapa: MapaInfo, src: string, extra = ''): string {
 
 export function montarMinimapa(
   el: HTMLElement,
-  /** `fixas`: marcadores que ficam sempre no mapa, junto com o palpite (ex.: o callout em #/cameras). */
-  opts: { onPalpite?: (p: Ponto) => void; onConfirmar?: () => void; fixas?: Marca[] } = {},
+  /**
+   * `fixas`: marcadores que ficam sempre no mapa, junto com o palpite (ex.: o callout em #/cameras).
+   * `umClique`: nos jogos, o clique já envia o palpite (com a chave embaixo do mapa para desligar).
+   */
+  opts: { onPalpite?: (p: Ponto) => void; onConfirmar?: () => void; fixas?: Marca[]; umClique?: boolean } = {},
 ): Minimapa {
   const camada = el.querySelector<HTMLElement>('[data-zoom]')!;
   const marcas = el.querySelector<HTMLElement>('[data-marcas]')!;
@@ -96,7 +122,14 @@ export function montarMinimapa(
     palpite = cliqueParaNorm(clientX, clientY, camada.getBoundingClientRect());
     desenharPalpite();
     opts.onPalpite(palpite);
+    // Só o clique/toque envia direto: pelas setas do teclado o marcador anda aos poucos e o Enter confirma.
+    if (opts.umClique && umCliqueLigado()) opts.onConfirmar?.();
   };
+  // A chave "enviar no clique" fica logo abaixo do mapa (uma só, mesmo se o mapa for montado de novo).
+  if (opts.umClique && opts.onPalpite && opts.onConfirmar && !el.nextElementSibling?.matches('[data-um-clique]')) {
+    el.insertAdjacentHTML('afterend', chaveUmCliqueHtml());
+    el.nextElementSibling!.querySelector('input')!.addEventListener('change', (e) => guardarUmClique((e.target as HTMLInputElement).checked));
+  }
 
   // ---- ponteiros: toque/clique marca; arrasto move; dois dedos = pinça
   const ptrs = new Map<number, { x: number; y: number }>();

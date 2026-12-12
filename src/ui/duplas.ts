@@ -506,6 +506,7 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
       if (!send({ t: 'move', m: { t: 'pin', round: g.round, p } })) enviando = false;
     };
     mm = montarMinimapa(mmEl, {
+      umClique: true,
       fixas,
       onPalpite: ja
         ? undefined
