@@ -1056,7 +1056,7 @@ export function createApp(opts: AppOptions = {}) {
     if (modeQ !== 'all' && !isLiveMode(modeQ)) return err(c, 400, 'modo inválido');
     if (!['day', 'week', 'all'].includes(period)) return err(c, 400, 'período inválido (day, week ou all)');
     const { from, to } = periodRange(period, todayBRT(t));
-    const rows = await duelStandings(c.env.DB, modeQ === 'all' ? [] : [LIVE_RESULT_MODE[modeQ as LiveMode]], from, to);
+    const rows = await duelStandings(c.env.DB, modeQ === 'all' ? [] : [LIVE_RESULT_MODE[modeQ as LiveMode]], from, to, t);
     const me = c.get('player');
     const v = duelBoardView(rows, me?.id ?? null);
     const fotos = await fotosDe(c.env.DB, [...v.entries, ...(v.me ? [v.me] : [])].map((e) => e.playerId));
