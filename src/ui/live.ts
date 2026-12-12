@@ -230,7 +230,8 @@ async function drawMine(box: HTMLElement, alive: () => boolean) {
       const left = info.kind === 'link' && info.expiresAt ? ` · vale por mais ${fmtLeft(info.expiresAt - Date.now())}` : '';
       return `<li><a class="live-mine${st.turn ? ' turn' : ''}${st.done ? ' done' : ''}" href="#/1x1/${esc(info.code)}">
         <span class="live-mine-emoji" aria-hidden="true">${LIVE_MODE_EMOJI[info.mode]}</span>
-        <span class="live-mine-body"><b>${esc(rotuloModo(info.mode, info.opts))}</b>${opp ? ` × ${avatarHtml(info.avatars?.[oppSeat] ?? null, opp, 'rk-mini-foto')}${esc(opp)}` : ''}
+        <span class="live-mine-body">
+          <span class="live-mine-tit"><b>${esc(rotuloModo(info.mode, info.opts))}</b>${opp ? `<span class="live-mine-opp">contra ${avatarHtml(info.avatars?.[oppSeat] ?? null, opp, 'rk-mini-foto')}<span>${esc(opp)}</span></span>` : ''}</span>
           <span class="live-mine-kind">${esc(KIND_LABEL[info.kind])} · ${esc(info.code)}${left}</span></span>
         <span class="live-mine-st">${esc(st.text)}</span></a></li>`;
     });
