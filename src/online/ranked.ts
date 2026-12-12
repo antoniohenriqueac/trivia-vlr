@@ -335,6 +335,11 @@ export const judgeReport = (id: number, status: StatusDenuncia, suspendDays?: nu
 export interface RankedTop {
   visibleFrom: number;
   rows: { rank: number; nickname: string; avatar: string | null; league: number; division?: number; rating: number; games: number; wins: number }[];
+  /**
+   * Só quando `rows` está vazio: todos os que têm liga, da mais alta para a mais baixa e, na mesma
+   * divisão, pelos pontos da semana. Ausente em servidor antigo.
+   */
+  all?: { rank: number; nickname: string; avatar: string | null; league: number; division: number; points: number; games: number; wins: number }[];
 }
 /** Ranking global por rating (público): só quem já tem o rating visível. */
 export const getRankedTop = () => api<RankedTop>('/api/ranked/top', { auth: false });

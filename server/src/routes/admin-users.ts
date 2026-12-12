@@ -1,0 +1,262 @@
+import type { Context, Hono } from 'hono';
+import type { D1Database, DurableObjectNamespace } from '@cloudflare/workers-types';
+import type { PlayerRow } from '../db';
+import { isUniqueViolation } from '../db';
+import { semanaDe } from '../core/leagues';
+import { DONO_KEY, nicknameKey, validateNickname } from '../core/nickname';
+import { suspender } from '../ranked/reports';
+import { avatarSql } from '../ranked/store';
+
+/**
+ * Painel de usuários (só o dono do site): procurar qualquer conta, ver a situação dela e agir.
+ *
+ *   GET  /api/admin/users?q=        com `q` (2+ letras): contas cujo apelido começa assim;
+ *                                   sem `q`: quem está punido agora e as contas mais novas
+ *   GET  /api/admin/users/:nick     a ficha de uma conta
+ *   POST /api/admin/users           {nickname, action, ...}: age sobre a conta e devolve a ficha nova
+ *
+ * Ações: ban {days} (0 = para sempre) / unban · mute {days} (0 = para sempre) / unmute ·
+ * suspend {days} (1–365, só o competitivo) / unsuspend · rename {newNickname} · clear-avatar ·
+ * reset-daily (apaga os resultados das diárias) · reset-ranked (volta o competitivo ao começo).
+ * Banir, silenciar e suspender não valem contra o próprio dono.
+ */
+
+interface AdminEnv {
+  DB: D1Database;
+  PAPO?: DurableObjectNamespace;
+  QUEUE?: DurableObjectNamespace;
+}
+type C = Context<{ Bindings: AdminEnv; Variables: { player: PlayerRow | null } }>;
+
+export interface AdminUsersDeps {
+  now: () => Date;
+  isOwner: (nickname: string) => boolean;
+  fotoDe: (db: D1Database, playerId: string) => Promise<string | null>;
+  /** Algo que os rankings mostram mudou (apelido, banimento, pontos): limpa os caches. */
+  onChanged?: () => void;
+}
+
+/** "Para sempre" = um instante que não chega (o mesmo do silêncio do chat). */
+export const BAN_SEMPRE = 9_999_999_999_999;
+const DIA_MS = 86_400_000;
+export const ACOES_ADMIN = ['ban', 'unban', 'mute', 'unmute', 'suspend', 'unsuspend', 'rename', 'clear-avatar', 'reset-daily', 'reset-ranked'] as const;
+export type AcaoAdmin = (typeof ACOES_ADMIN)[number];
+const isAcao = (v: unknown): v is AcaoAdmin => (ACOES_ADMIN as readonly unknown[]).includes(v);
+
+/** Uma conta na lista do painel. Os prazos já vencidos saem como null. */
+const LISTA_SQL = `SELECT p.nickname AS nickname, ${avatarSql('p.id')} AS avatar, p.created_at AS createdAt, p.banned_until AS bannedUntil,
+    r.league AS league, r.division AS division, r.suspended_until AS suspendedUntil,
+    (SELECT until FROM chat_mutes WHERE player_id = p.id) AS mutedUntil
+  FROM players p LEFT JOIN ranked_players r ON r.player_id = p.id
+  WHERE substr(p.nickname_key, 1, 1) <> '~'`;
+interface ListaRow {
+  nickname: string;
+  avatar: string | null;
+  createdAt: number;
+  bannedUntil: number | null;
+  league: number | null;
+  division: number | null;
+  suspendedUntil: number | null;
+  mutedUntil: number | null;
+}
+
+export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { player: PlayerRow | null } }>, deps: AdminUsersDeps) {
+  const err = (c: C, status: 400 | 401 | 403 | 404 | 409, error: string) => c.json({ error }, status);
+  const dono = (c: C) => {
+    const p = c.get('player');
+    if (!p) return err(c, 401, 'entre na sua conta');
+    return deps.isOwner(p.nickname) ? p : err(c, 403, 'só o dono do site administra as contas');
+  };
+  const ativo = (ate: number | null | undefined, agora: number) => (ate && ate > agora ? ate : null);
+  const linha = (r: ListaRow, agora: number) => ({
+    nickname: r.nickname,
+    avatar: r.avatar ?? null,
+    createdAt: r.createdAt,
+    league: r.league ?? null,
+    division: r.division ?? null,
+    bannedUntil: ativo(r.bannedUntil, agora),
+    mutedUntil: ativo(r.mutedUntil, agora),
+    suspendedUntil: ativo(r.suspendedUntil, agora),
+  });
+  const porApelido = (c: C, nickname: unknown) => {
+    const key = typeof nickname === 'string' ? nicknameKey(nickname.slice(0, 64)) : '';
+    if (!key || key.startsWith('~')) return null;
+    return c.env.DB.prepare('SELECT id, nickname FROM players WHERE nickname_key = ?').bind(key).first<{ id: string; nickname: string }>();
+  };
+  const naSala = (c: C, path: string, body: unknown) =>
+    c.env.PAPO
+      ? c.env.PAPO.get(c.env.PAPO.idFromName('global'))
+          .fetch(`https://papo${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+          .catch(() => null)
+      : null;
+  const sairDaFila = (c: C, playerId: string) =>
+    c.env.QUEUE
+      ? c.env.QUEUE.get(c.env.QUEUE.idFromName('fila'))
+          .fetch('https://fila/leave', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ playerId }) })
+          .catch(() => null)
+      : null;
+
+  /** A ficha completa de uma conta. */
+  async function ficha(c: C, id: string) {
+    const agora = deps.now().getTime();
+    const [p, links] = await Promise.all([
+      c.env.DB.prepare(
+        `SELECT p.nickname AS nickname, p.created_at AS createdAt, p.banned_until AS bannedUntil, p.email IS NOT NULL AS temEmail, p.password_hash IS NOT NULL AS temSenha,
+                r.league AS league, r.division AS division, r.rating AS rating, r.games AS games, r.wins AS wins, r.losses AS losses, r.suspended_until AS suspendedUntil,
+                (SELECT until FROM chat_mutes WHERE player_id = p.id) AS mutedUntil,
+                (SELECT COUNT(*) FROM results WHERE player_id = p.id) AS resultados,
+                (SELECT COUNT(DISTINCT date) FROM results WHERE player_id = p.id) AS dias,
+                (SELECT MAX(created_at) FROM results WHERE player_id = p.id) AS ultimaDiaria,
+                (SELECT COUNT(*) FROM chat_reports WHERE author_id = p.id) AS denunciasChat,
+                (SELECT COUNT(*) FROM ranked_reports WHERE reported_id = p.id) AS denunciasRanked
+         FROM players p LEFT JOIN ranked_players r ON r.player_id = p.id WHERE p.id = ?`,
+      )
+        .bind(id)
+        .first<Record<string, number | string | null>>(),
+      c.env.DB.prepare('SELECT provider, name FROM player_links WHERE player_id = ? ORDER BY provider').bind(id).all<{ provider: string; name: string | null }>(),
+    ]);
+    if (!p) return null;
+    const n = (k: string) => (p[k] === null || p[k] === undefined ? null : Number(p[k]));
+    return {
+      nickname: String(p.nickname),
+      owner: deps.isOwner(String(p.nickname)),
+      avatar: await deps.fotoDe(c.env.DB, id),
+      createdAt: Number(p.createdAt),
+      hasEmail: !!p.temEmail,
+      hasPassword: !!p.temSenha,
+      // O nome do login do Google é um e-mail: só o do Discord aparece.
+      links: (links.results ?? []).map((l) => ({ provider: l.provider, name: l.provider === 'discord' ? (l.name ?? null) : null })),
+      ranked: { league: n('league'), division: n('division'), rating: n('rating'), games: n('games') ?? 0, wins: n('wins') ?? 0, losses: n('losses') ?? 0 },
+      daily: { results: n('resultados') ?? 0, days: n('dias') ?? 0, lastAt: n('ultimaDiaria') },
+      reports: { chat: n('denunciasChat') ?? 0, ranked: n('denunciasRanked') ?? 0 },
+      bannedUntil: ativo(n('bannedUntil'), agora),
+      mutedUntil: ativo(n('mutedUntil'), agora),
+      suspendedUntil: ativo(n('suspendedUntil'), agora),
+    };
+  }
+
+  app.get('/api/admin/users', async (c) => {
+    const p = dono(c);
+    if (p instanceof Response) return p;
+    const agora = deps.now().getTime();
+    const key = nicknameKey((c.req.query('q') ?? '').slice(0, 64));
+    c.header('Cache-Control', 'private, no-store');
+    if (key.length >= 2 && !key.startsWith('~')) {
+      const r = await c.env.DB.prepare(`${LISTA_SQL} AND p.nickname_key >= ?1 AND p.nickname_key < ?2 ORDER BY p.nickname_key LIMIT 30`).bind(key, `${key}￿`).all<ListaRow>();
+      return c.json({ found: (r.results ?? []).map((x) => linha(x, agora)) });
+    }
+    const [punidos, novos] = await Promise.all([
+      c.env.DB.prepare(
+        `${LISTA_SQL} AND (p.banned_until > ?1 OR r.suspended_until > ?1 OR EXISTS (SELECT 1 FROM chat_mutes m WHERE m.player_id = p.id AND m.until > ?1))
+         ORDER BY p.nickname_key LIMIT 200`,
+      )
+        .bind(agora)
+        .all<ListaRow>(),
+      c.env.DB.prepare(`${LISTA_SQL} ORDER BY p.created_at DESC LIMIT 20`).all<ListaRow>(),
+    ]);
+    return c.json({ punished: (punidos.results ?? []).map((x) => linha(x, agora)), recent: (novos.results ?? []).map((x) => linha(x, agora)) });
+  });
+
+  app.get('/api/admin/users/:nick', async (c) => {
+    const p = dono(c);
+    if (p instanceof Response) return p;
+    const alvo = await porApelido(c, c.req.param('nick'));
+    const f = alvo ? await ficha(c, alvo.id) : null;
+    if (!f) return err(c, 404, 'jogador não encontrado');
+    c.header('Cache-Control', 'private, no-store');
+    return c.json({ user: f });
+  });
+
+  app.post('/api/admin/users', async (c) => {
+    const p = dono(c);
+    if (p instanceof Response) return p;
+    const b = ((await c.req.json().catch(() => null)) ?? {}) as { nickname?: unknown; action?: unknown; days?: unknown; newNickname?: unknown };
+    if (!isAcao(b.action)) return err(c, 400, 'ação inválida');
+    const alvo = await porApelido(c, b.nickname);
+    if (!alvo) return err(c, 404, 'jogador não encontrado');
+    const db = c.env.DB;
+    const agora = deps.now().getTime();
+    const ehDono = deps.isOwner(alvo.nickname);
+    const dias = Number(b.days);
+    const prazo = (min: number) => Number.isFinite(dias) && dias >= min && dias <= 365;
+    const ate = dias === 0 ? BAN_SEMPRE : agora + Math.round(dias * DIA_MS);
+
+    switch (b.action) {
+      case 'ban': {
+        if (ehDono) return err(c, 400, 'não dá para banir o dono');
+        if (!prazo(0)) return err(c, 400, 'prazo inválido');
+        await db.prepare('UPDATE players SET banned_until = ? WHERE id = ?').bind(ate, alvo.id).run();
+        // Sai do chat (as mensagens somem) e da fila do competitivo na hora.
+        await Promise.all([naSala(c, '/mudo', { pid: alvo.id }), sairDaFila(c, alvo.id)]);
+        break;
+      }
+      case 'unban':
+        await db.prepare('UPDATE players SET banned_until = NULL WHERE id = ?').bind(alvo.id).run();
+        break;
+      case 'mute': {
+        if (ehDono) return err(c, 400, 'não dá para silenciar o dono');
+        if (!prazo(0)) return err(c, 400, 'prazo inválido');
+        await db
+          .prepare('INSERT INTO chat_mutes (player_id, until, created_at) VALUES (?, ?, ?) ON CONFLICT (player_id) DO UPDATE SET until = excluded.until, created_at = excluded.created_at')
+          .bind(alvo.id, ate, agora)
+          .run();
+        await db.prepare("UPDATE chat_reports SET status = 'resolvida' WHERE author_id = ? AND status = 'aberta'").bind(alvo.id).run();
+        await naSala(c, '/mudo', { pid: alvo.id });
+        break;
+      }
+      case 'unmute':
+        await db.prepare('DELETE FROM chat_mutes WHERE player_id = ?').bind(alvo.id).run();
+        break;
+      case 'suspend': {
+        if (ehDono) return err(c, 400, 'não dá para suspender o dono');
+        if (!prazo(1)) return err(c, 400, 'prazo inválido (de 1 a 365 dias)');
+        await suspender(db, alvo.id, agora + Math.round(dias * DIA_MS), agora);
+        await sairDaFila(c, alvo.id);
+        break;
+      }
+      case 'unsuspend':
+        await suspender(db, alvo.id, null, agora);
+        break;
+      case 'rename': {
+        if (ehDono) return err(c, 400, 'o apelido do dono não muda por aqui');
+        const v = validateNickname(b.newNickname);
+        if (!v.ok) return err(c, 400, v.error);
+        if (v.key === DONO_KEY) return err(c, 409, 'esse apelido já está em uso');
+        if (v.nickname === alvo.nickname) return err(c, 400, 'esse já é o apelido da conta');
+        try {
+          // A troca feita pelo dono não mexe no prazo de 24 h do próprio jogador.
+          await db.prepare('UPDATE players SET nickname = ?, nickname_key = ? WHERE id = ?').bind(v.nickname, v.key, alvo.id).run();
+        } catch (e) {
+          if (isUniqueViolation(e)) return err(c, 409, 'esse apelido já está em uso');
+          throw e;
+        }
+        break;
+      }
+      case 'clear-avatar':
+        // Tira o avatar do site e a borda, e esconde a foto do login vinculado.
+        await db.prepare('UPDATE players SET avatar_custom = NULL, avatar_hidden = 1, photo_border = 0 WHERE id = ?').bind(alvo.id).run();
+        await naSala(c, '/perfil', { pid: alvo.id, avatar: null });
+        break;
+      case 'reset-daily':
+        await db.batch([db.prepare('DELETE FROM results WHERE player_id = ?').bind(alvo.id), db.prepare('DELETE FROM trivia_answers WHERE player_id = ?').bind(alvo.id)]);
+        break;
+      case 'reset-ranked': {
+        // Volta à colocação: rating, vitórias e liga zerados; os pontos desta semana saem do grupo.
+        // A suspensão (se houver) e as partidas já jogadas no histórico ficam.
+        const semana = semanaDe(deps.now());
+        await db.batch([
+          db.prepare('UPDATE ranked_groups SET size = MAX(0, size - 1) WHERE id IN (SELECT group_id FROM ranked_entries WHERE week = ? AND player_id = ?)').bind(semana, alvo.id),
+          db.prepare('DELETE FROM ranked_entries WHERE week = ? AND player_id = ?').bind(semana, alvo.id),
+          db
+            .prepare('UPDATE ranked_players SET rating = 1000, games = 0, wins = 0, losses = 0, draws = 0, league = NULL, division = 1, placed_at = NULL, last_opponent = NULL, updated_at = ? WHERE player_id = ?')
+            .bind(agora, alvo.id),
+          db.prepare('UPDATE duplas_players SET rating = 1000, games = 0, wins = 0, losses = 0, draws = 0, updated_at = ? WHERE player_id = ?').bind(agora, alvo.id),
+        ]);
+        await sairDaFila(c, alvo.id);
+        break;
+      }
+    }
+    deps.onChanged?.();
+    return c.json({ ok: true, user: await ficha(c, alvo.id) });
+  });
+}

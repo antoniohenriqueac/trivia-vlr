@@ -2,6 +2,7 @@ import { ACCOUNT_EVENT, getAccount, onlineEnabled } from '../online/api';
 import { CHAT_MAX, conectarChat, denunciarMsg, silenciar, type ChatEvento, type ChatMsg } from '../online/chat';
 import type { RoomSocket } from '../online/live';
 import { avatarHtml, emblemaHtml, hrefPerfil } from '../online/ranked';
+import { hrefAdminUser } from '../online/admin';
 import { esc } from './html';
 
 /**
@@ -84,7 +85,7 @@ export function menuHtml(m: ChatMsg, v: Pick<VisaoChat, 'meuNick' | 'dono'>): st
     ${minha ? '' : item(`data-papo-responder="${nick}"`, '↩', 'Responder')}
     <a role="menuitem" class="papo-op" href="${hrefPerfil(m.nick)}" data-papo-perfil><span aria-hidden="true">👤</span>Ver o perfil</a>
     ${minha ? '' : item(`data-papo-bloquear="${nick}"`, '🙈', `Não ver mais ${nick}`) + item(`data-papo-denunciar="${m.id}"`, '🚩', 'Denunciar', ' papo-op-perigo')}
-    ${v.dono ? `<hr />${item(`data-papo-apagar="${m.id}"`, '🗑', 'Apagar a mensagem', ' papo-op-perigo')}` : ''}
+    ${v.dono ? `<hr /><a role="menuitem" class="papo-op" href="${hrefAdminUser(m.nick)}" data-papo-perfil><span aria-hidden="true">🛠</span>Administrar a conta</a>${item(`data-papo-apagar="${m.id}"`, '🗑', 'Apagar a mensagem', ' papo-op-perigo')}` : ''}
     ${
       v.dono && !minha
         ? [
@@ -264,6 +265,9 @@ export function iniciarChat() {
           desenharLista(descer);
         } else if (e.t === 'apaga') {
           msgs = msgs.filter((m) => !e.ids.includes(m.id));
+          desenharLista();
+        } else if (e.t === 'perfil') {
+          msgs = msgs.map((m) => (m.nick === e.nick ? { ...m, ...(e.avatar !== undefined ? { avatar: e.avatar } : {}), ...(e.liga !== undefined ? { liga: e.liga } : {}) } : m));
           desenharLista();
         } else if (e.t === 'cheio') {
           est = { ...est, cheio: true };

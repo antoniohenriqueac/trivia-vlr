@@ -3159,6 +3159,28 @@ p.rk-eu > b { color: var(--text); font: 700 1rem var(--display); }
 .adm-papo-item p { margin: 0 0 6px; }
 .adm-papo-item blockquote { margin: 0 0 8px; padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: 0 8px 8px 0; overflow-wrap: anywhere; }
 .adm-papo-acoes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+/* Admin: usuários */
+.adm-user { max-width: 1100px; margin: 0 auto; }
+.adm-user-busca { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; }
+.adm-user-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: inherit; text-decoration: none; }
+.adm-user-linha .rk-avatar { width: 32px; height: 32px; }
+.adm-user-liga { width: 24px; height: 24px; }
+.adm-tag { display: inline-block; padding: 2px 8px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 0.8rem; }
+.adm-tag-ban { border-color: var(--accent); color: var(--accent); }
+.adm-user-topo { display: flex; align-items: center; gap: 14px; margin: 8px 0 12px; }
+.adm-user-topo h2 { margin: 0 0 4px; }
+.adm-user-topo p { margin: 0 0 4px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.adm-user-foto { width: 72px; height: 72px; flex: none; }
+.adm-user-dados { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; margin: 0 0 14px; }
+.adm-user-dados > div { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.adm-user-dados dt { font-size: 0.78rem; color: var(--faint); }
+.adm-user-dados dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.adm-user-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
+.adm-user-bloco { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); display: grid; gap: 8px; align-content: start; }
+.adm-user-bloco h3 { margin: 0; font-size: 1rem; }
+.adm-user-bloco p { margin: 0; }
+.adm-user-bloco select, .adm-user-bloco input { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--text); font: inherit; min-width: 0; }
+.adm-user-perigo { border-color: var(--accent); }
 /* ---------- menu da conta (abre ao clicar no apelido, no topo) ---------- */
 .mc {
   position: fixed; z-index: 30; width: min(300px, calc(100vw - 16px)); max-height: calc(100dvh - 90px); overflow-y: auto;
