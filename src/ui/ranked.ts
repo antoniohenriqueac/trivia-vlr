@@ -113,6 +113,18 @@ const regrasLista = () => `
   </ul>`;
 const regrasHtml = () => `<details class="rk-regras"><summary>Como funciona o competitivo</summary>${regrasLista()}</details>`;
 
+/** "Jogar de novo" no fim de uma partida competitiva (live.ts grava este aviso): a tela do competitivo já abre procurando adversário. */
+const CHAVE_DE_NOVO = 'triviavlr:rk-de-novo';
+const pediuFila = () => {
+  try {
+    const sim = sessionStorage.getItem(CHAVE_DE_NOVO) === '1';
+    sessionStorage.removeItem(CHAVE_DE_NOVO);
+    return sim;
+  } catch {
+    return false;
+  }
+};
+
 export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => void {
   let alive = true;
   let poll: number | undefined;
@@ -181,6 +193,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
           <p class="rk-perfil-liga">Colocação <small>${m.placement.played} de ${m.placement.total}</small></p>
           ${pipsColocacaoHtml(m)}
           <p class="rk-perfil-sub">${falta === 1 ? 'Falta 1 partida' : `Faltam ${falta} partidas`} para descobrir a sua liga.</p>
+          <p class="rk-perfil-semana">Semana termina em <b data-rk-virada>${fmtAteVirada(m.week.endsAt - Date.now())}</b></p>
           ${proximaBordaHtml(m, nick)}
         </div>`;
     }
@@ -194,6 +207,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
             ? `<p class="rk-perfil-sub">Esta semana: <b>${formatPoints(m.entry.points)} pts</b>${eu && m.group ? ` · <b>${eu.rank}º</b> de ${m.group.rows.length}` : ''}</p>`
             : '<p class="rk-perfil-sub">Jogue uma partida para entrar num grupo desta semana.</p>'
         }
+        <p class="rk-perfil-semana">Semana termina em <b data-rk-virada>${fmtAteVirada(m.week.endsAt - Date.now())}</b></p>
         ${proximaBordaHtml(m, nick)}
       </div>`;
   }
@@ -209,7 +223,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
           ? 'Os grupos da semana começam depois das partidas de colocação.'
           : 'Você ainda não está num grupo nesta semana. Jogue uma partida competitiva para entrar.'
       }</p>
-      <p class="fine rk-vazia-oque">O grupo é a sua disputa da semana: você e até 19 jogadores da mesma liga somam pontos de segunda a domingo. No fim da semana, os primeiros sobem de divisão e os últimos caem.</p>`;
+      <p class="fine rk-vazia-oque">O competitivo roda por semana, de segunda a domingo: o grupo é a sua disputa da semana, você e até 19 jogadores da mesma liga somando pontos. Na virada (domingo para segunda, 00h00 de Brasília), os primeiros sobem de divisão, os últimos caem e os grupos recomeçam.</p>`;
     const g = m.group;
     const ultimoSobe = g.rows.reduce((acc, r, i) => (r.zone === 'sobe' ? i : acc), -1);
     const ultimoDupla = g.rows.reduce((acc, r, i) => (r.zone === 'sobe2' ? i : acc), -1);
@@ -494,6 +508,8 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
     soltarBusca = wireBuscaJogador(main);
     drawAba();
     void carregarAba();
+    // Veio do "Jogar de novo": entra na fila sozinho (se o botão existe: sem suspensão, com Discord etc.).
+    if (pediuFila() && !buscando) main.querySelector<HTMLButtonElement>('[data-act="rk-buscar"]')?.click();
   }
 
   /** Esse Discord já tem conta: entrar nela neste aparelho, levando ou não o histórico do apelido atual. */
