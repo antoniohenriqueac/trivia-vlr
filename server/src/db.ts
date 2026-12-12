@@ -382,7 +382,7 @@ export async function standings(db: D1Database, mode: GameMode | 'all', from: st
   const fechados = await db
     .prepare(
       `SELECT t.player_id AS playerId, p.nickname, t.score, t.days FROM board_totals t JOIN players p ON p.id = t.player_id
-       WHERE t.mode = ? AND p.nickname_key <> '${DONO_KEY}'`,
+       WHERE t.mode = ? AND p.banned_until IS NULL AND p.nickname_key <> '${DONO_KEY}'`,
     )
     .bind(mode)
     .all<Standing>();

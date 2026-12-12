@@ -1,7 +1,7 @@
 import type { Context, Hono } from 'hono';
 import type { D1Database, DurableObjectNamespace } from '@cloudflare/workers-types';
 import type { PlayerRow } from '../db';
-import { isUniqueViolation } from '../db';
+import { isUniqueViolation, ZERAR_TOTAIS } from '../db';
 import { semanaDe } from '../core/leagues';
 import { DONO_KEY, nicknameKey, validateNickname } from '../core/nickname';
 import { suspender } from '../ranked/reports';
@@ -238,7 +238,12 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
         await naSala(c, '/perfil', { pid: alvo.id, avatar: null });
         break;
       case 'reset-daily':
-        await db.batch([db.prepare('DELETE FROM results WHERE player_id = ?').bind(alvo.id), db.prepare('DELETE FROM trivia_answers WHERE player_id = ?').bind(alvo.id)]);
+        // Os totais dos rankings "desde sempre" são refeitos na próxima leitura (senão os pontos apagados continuariam lá).
+        await db.batch([
+          db.prepare('DELETE FROM results WHERE player_id = ?').bind(alvo.id),
+          db.prepare('DELETE FROM trivia_answers WHERE player_id = ?').bind(alvo.id),
+          ...ZERAR_TOTAIS.map((q) => db.prepare(q)),
+        ]);
         break;
       case 'reset-ranked': {
         // Volta à colocação: rating, vitórias e liga zerados; os pontos desta semana saem do grupo.

@@ -34,7 +34,13 @@ import { esc } from './html';
 const CHAVE = 'triviavlr:amigos-janela';
 /** Acima desta largura a janela começa aberta (no celular ela cobre boa parte da tela: lá começa minimizada). */
 export const LARGURA_ABERTA = 901;
-const LISTA_MS = 15_000;
+/**
+ * De quanto em quanto tempo a lista é conferida (cada conferida é uma leitura no banco, de todo mundo
+ * com o site aberto): com a janela aberta, o jogador está olhando; minimizada, basta chegar a tempo
+ * de mostrar um convite (que vale 3 min) ou um pedido. Abrir a janela ou voltar para a aba confere na hora.
+ */
+const LISTA_ABERTA_MS = 30_000;
+const LISTA_MINIMIZADA_MS = 45_000;
 
 const ROTULO_ESTADO: Record<EstadoPresenca, string> = { online: 'online', fila: 'na fila do competitivo', partida: 'em partida' };
 
@@ -328,18 +334,25 @@ export function iniciarBarraAmigos() {
 
   function ligar() {
     window.clearInterval(tBatida);
-    window.clearInterval(tLista);
+    window.clearTimeout(tLista);
     if (!getAccount() || document.hidden) return;
     void batida();
-    void carregar();
     tBatida = window.setInterval(() => void batida(), batidaMs);
-    tLista = window.setInterval(() => void carregar(), LISTA_MS);
+    conferirLista();
+  }
+  /** Confere a lista agora e marca a próxima conferida (o intervalo depende de a janela estar aberta). */
+  function conferirLista() {
+    window.clearTimeout(tLista);
+    if (!getAccount() || document.hidden) return;
+    void carregar();
+    tLista = window.setTimeout(conferirLista, aberta ? LISTA_ABERTA_MS : LISTA_MINIMIZADA_MS);
   }
 
   pilula.addEventListener('click', () => {
     aberta = true;
     guardar();
     draw();
+    conferirLista();
   });
 
   const clique = async (e: MouseEvent) => {
