@@ -125,6 +125,20 @@ export function fichaHtml(u: AdminUser | null, erro = '', now = Date.now(), log?
           <button type="submit" class="btn small">Trocar o apelido</button></form>`
         }
         <div class="adm-papo-acoes"><button type="button" class="btn small" data-adm-acao="clear-avatar">Tirar a foto e a borda</button></div></section>
+      <section class="adm-user-bloco"><h3>📷 Foto enviada</h3>
+        ${
+          u.upload
+            ? `<p class="adm-user-foto"><img src="${esc(u.upload)}" alt="Foto enviada por ${esc(u.nickname)}" width="96" height="96" loading="lazy" referrerpolicy="no-referrer" /></p>`
+            : '<p class="muted">Não enviou foto.</p>'
+        }
+        <p class="muted">${u.uploadBlocked ? '<b>Envio de foto bloqueado.</b>' : 'Pode enviar foto (até 5 trocas por dia).'}</p>
+        <div class="adm-papo-acoes">${u.upload ? '<button type="button" class="btn small" data-adm-acao="remove-upload">Apagar a foto enviada</button>' : ''}${
+          u.uploadBlocked
+            ? '<button type="button" class="btn small" data-adm-acao="unblock-upload">Liberar envio de foto</button>'
+            : u.owner
+              ? ''
+              : '<button type="button" class="btn small" data-adm-acao="block-upload">Bloquear envio de foto</button>'
+        }</div></section>
       <section class="adm-user-bloco adm-user-perigo"><h3>🧨 Zerar pontos</h3><p class="muted">Não tem como desfazer.</p>
         <div class="adm-papo-acoes"><button type="button" class="btn small" data-adm-acao="reset-daily">Zerar as diárias</button>
           <button type="button" class="btn small" data-adm-acao="reset-ranked">Zerar o competitivo</button></div></section>
@@ -136,7 +150,9 @@ export function fichaHtml(u: AdminUser | null, erro = '', now = Date.now(), log?
 /** O que cada ação destrutiva pergunta antes de valer. */
 const CONFIRMA: Partial<Record<AcaoAdmin, (nick: string) => { msg: string; ok: string }>> = {
   ban: (n) => ({ msg: `Banir “${n}” do site? A conta para de jogar e de escrever, e some dos rankings.`, ok: 'Banir' }),
-  'clear-avatar': (n) => ({ msg: `Tirar a foto, o avatar e a borda de “${n}”?`, ok: 'Tirar' }),
+  'clear-avatar': (n) => ({ msg: `Tirar a foto (inclusive a enviada), o avatar e a borda de “${n}”?`, ok: 'Tirar' }),
+  'remove-upload': (n) => ({ msg: `Apagar a foto que “${n}” enviou? Ela some do site na hora.`, ok: 'Apagar' }),
+  'block-upload': (n) => ({ msg: `Bloquear “${n}” de enviar foto? A foto atual continua até você apagar.`, ok: 'Bloquear' }),
   'reset-daily': (n) => ({ msg: `Apagar TODOS os resultados das diárias de “${n}”? Os pontos dela nos rankings somem. Não tem como desfazer.`, ok: 'Zerar as diárias' }),
   'reset-ranked': (n) => ({ msg: `Zerar o competitivo de “${n}”? Rating, vitórias, liga e os pontos desta semana voltam ao começo (ela refaz a colocação). Não tem como desfazer.`, ok: 'Zerar o competitivo' }),
 };

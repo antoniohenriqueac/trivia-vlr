@@ -1,7 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
-import type { D1Database, DurableObjectNamespace } from '@cloudflare/workers-types';
+import type { D1Database, DurableObjectNamespace, R2Bucket } from '@cloudflare/workers-types';
 import { serverPromptById } from './catalog';
 import type { PromptWithCategory } from '../../src/data/catalog';
 import { acceptsSubmissions, isClosed, isDateKey, periodRange, todayBRT, type Period } from './core/dates';
@@ -72,6 +72,7 @@ import { avatarSql, closePendingRankedWeeks } from './ranked/store';
 import { semanalRoutes } from './routes/mapas-semanal';
 import { chatRoutes } from './routes/chat';
 import { BAN_SEMPRE, adminUsersRoutes } from './routes/admin-users';
+import { FOTO_MAX_BYTES, FOTO_UPLOAD_PATH, fotoGetRoute, fotoRoutes } from './routes/foto';
 import { sequenciaDe } from '../../src/game/streak';
 
 export interface Env {
@@ -109,6 +110,8 @@ export interface Env {
   KICK_CLIENT_SECRET?: string;
   /** Origens extras permitidas no CORS, separadas por vírgula (opcional, em [vars]). */
   EXTRA_ORIGINS?: string;
+  /** Bucket R2 das fotos de perfil enviadas pelos jogadores (trivia-vlr-avatars). Sem ele, o envio fica desligado. */
+  AVATARS?: R2Bucket;
 }
 
 export interface AppOptions {
@@ -204,6 +207,13 @@ async function fotoDe(db: D1Database | null | undefined, playerId: string): Prom
   }
 }
 
+/** O chat guarda a foto em cada mensagem: troca nas que já estão lá e nas conexões abertas. */
+async function avisarChatDaFoto(c: { env: unknown }, playerId: string, url: string | null): Promise<void> {
+  const papo = (c.env as Env).PAPO;
+  if (!papo) return;
+  await papo.get(papo.idFromName('global')).fetch('https://papo/perfil', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pid: playerId, avatar: url }) });
+}
+
 const err = (c: C, status: 400 | 401 | 403 | 404 | 409 | 422 | 429 | 503, error: string, extra: object = {}) =>
   c.json({ error, ...extra }, status);
 
@@ -220,7 +230,12 @@ export function createApp(opts: AppOptions = {}) {
       maxAge: 86400,
     }),
   );
-  app.use('/api/*', bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ error: 'corpo grande demais' }, 413) }));
+  // A foto de perfil é servida antes dos outros middlewares: só lê o R2 (nada de D1 nem limite de leituras por imagem).
+  fotoGetRoute(app as never);
+  // Corpo: até 16 KB; só o envio da foto de perfil aceita até 300 KB.
+  const corpoPadrao = bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ error: 'corpo grande demais' }, 413) });
+  const corpoFoto = bodyLimit({ maxSize: FOTO_MAX_BYTES, onError: (c) => c.json({ error: 'foto grande demais (máximo 300 KB)' }, 413) });
+  app.use('/api/*', (c, next) => (c.req.path === FOTO_UPLOAD_PATH && c.req.method === 'POST' ? corpoFoto(c, next) : corpoPadrao(c, next)));
 
   const ipKey = async (c: C) => sha256(`ip|${c.req.header('CF-Connecting-IP') ?? 'local'}`);
 
@@ -1181,14 +1196,10 @@ export function createApp(opts: AppOptions = {}) {
     originAllowed,
     writeLimit: (c, route, limit, windowSec) => writeLimit(c as never, route, limit, windowSec),
     onAccountsChanged: () => boardCache.clear(),
-    // O chat guarda a foto em cada mensagem: troca nas que já estão lá e nas conexões abertas.
-    onAvatarChanged: async (c, playerId, url) => {
-      const papo = (c.env as Env).PAPO;
-      if (!papo) return;
-      await papo.get(papo.idFromName('global')).fetch('https://papo/perfil', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pid: playerId, avatar: url }) });
-    },
+    onAvatarChanged: avisarChatDaFoto,
     isOwner: isStatsOwner,
   });
+  fotoRoutes(app as never, { now, onAvatarChanged: avisarChatDaFoto });
 
   rankedRoutes(app as never, {
     now,

@@ -2,7 +2,8 @@ import { avatarDoSite, lerSkin } from '../../../src/game/avatar';
 import { SKINS, idSkin, skinsFaltando } from '../../../src/game/skins';
 import { skinsDe } from '../skins';
 import type { Context, Hono } from 'hono';
-import type { D1Database } from '@cloudflare/workers-types';
+import type { D1Database, R2Bucket } from '@cloudflare/workers-types';
+import { apagarFotoEnviada } from './foto';
 import { burnPasswordTime, hashPassword, iterationsFrom, validateEmail, validatePassword, verifyPassword } from '../core/password';
 import { validateNickname } from '../core/nickname';
 import {
@@ -24,6 +25,7 @@ import {
   linkOf,
   linkOwner,
   linksOf,
+  avatarJson,
   avatarOf,
   setAvatarCustom,
   setPhotoBorder,
@@ -71,6 +73,8 @@ export interface AuthEnv {
   PASSWORD_ITERATIONS?: string;
   SITE_URL?: string;
   EXTRA_ORIGINS?: string;
+  /** Fotos enviadas pelos jogadores (R2). Montar um avatar do site apaga a foto enviada. */
+  AVATARS?: R2Bucket;
 }
 
 type C = Context<{ Bindings: AuthEnv; Variables: { player: PlayerRow | null } }>;
@@ -237,8 +241,10 @@ export function authRoutes(app: Hono<{ Bindings: AuthEnv; Variables: { player: P
       hasPassword: !!cred?.passwordHash,
       google: link('google'),
       discord: link('discord'),
-      /** Foto de perfil (do Discord ou do Google): o endereço como os outros veem, se há foto e se está escondida. */
-      avatar: { url: foto.url, has: foto.has, hidden: foto.hidden, custom: foto.custom, ...(foto.photoBorder ? { photoBorder: foto.photoBorder } : {}) },
+      /** Foto de perfil (enviada, do Discord ou do Google): o endereço como os outros veem, se há foto e se está escondida. */
+      avatar: avatarJson(foto),
+      /** O envio de foto própria está ligado (o bucket R2 existe). */
+      ...(c.env.AVATARS ? { photoUpload: true } : {}),
     });
   });
 
@@ -257,6 +263,8 @@ export function authRoutes(app: Hono<{ Bindings: AuthEnv; Variables: { player: P
         if (skinsFaltando(skin, new Set(owned)).length) return err(c, 403, 'você ainda não ganhou essa skin');
       }
       await setAvatarCustom(c.env.DB, player.id, b.custom as string | null);
+      // Montar um avatar do site tira a foto enviada (as duas não convivem: a enviada viria na frente).
+      if (b.custom !== null) await apagarFotoEnviada(c.env.DB, c.env.AVATARS, player.id);
     } else if ('photoBorder' in b) {
       // Borda em volta da foto do login vinculado: só uma que a conta já ganhou (0 tira a borda).
       const n = b.photoBorder;
@@ -270,7 +278,7 @@ export function authRoutes(app: Hono<{ Bindings: AuthEnv; Variables: { player: P
     else return err(c, 400, 'informe hidden (true ou false), custom ou photoBorder');
     const foto = await avatarOf(c.env.DB, player.id);
     await deps.onAvatarChanged?.(c, player.id, foto.url).catch(() => undefined);
-    return c.json({ avatar: { url: foto.url, has: foto.has, hidden: foto.hidden, custom: foto.custom, ...(foto.photoBorder ? { photoBorder: foto.photoBorder } : {}) } });
+    return c.json({ avatar: avatarJson(foto) });
   });
 
   /** As skins do avatar: o que a conta já ganhou e os números das metas. */

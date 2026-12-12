@@ -14,6 +14,14 @@ database_name = "trivia-vlr"
 database_id = "62ed95aa-47bc-49f4-8232-c590b4435f61"
 migrations_dir = "migrations"
 
+# Fotos de perfil enviadas pelos jogadores (R2). ⚠️ O bucket precisa EXISTIR antes do deploy, senão o
+# `wrangler deploy` falha. Uma vez só: ative o R2 no painel da Cloudflare (R2 Object Storage) e rode
+#     npx wrangler r2 bucket create trivia-vlr-avatars
+# O bucket fica privado: as fotos são servidas pelo próprio Worker em /api/avatars/... (cache longo).
+[[r2_buckets]]
+binding = "AVATARS"
+bucket_name = "trivia-vlr-avatars"
+
 # 1x1 ao vivo: um Durable Object por sala (WebSocket Hibernation API).
 # No plano gratuito só valem DOs com SQLite, daí `new_sqlite_classes`.
 # O `wrangler deploy` do workflow aplica esta migration sozinho — nada a fazer no painel.

@@ -21,6 +21,8 @@ import {
   getLoginInfo,
   setAvatarCustom,
   setAvatarHidden,
+  removeUploadedAvatar,
+  uploadAvatar,
   getMinhasSkins,
   getProviders,
   loginWithPassword,
@@ -36,6 +38,7 @@ import {
   type OAuthPendente,
   type Provider,
 } from '../online/auth';
+import { escolherERecortar } from './foto-recorte';
 import { avatarHtml, emblemaHtml, fotoGuardada, getRankedMe, guardarFoto, nomeLiga, rankedOpen } from '../online/ranked';
 import { esc } from './html';
 import { renameForm, wireRenameForm } from './ranking';
@@ -629,7 +632,17 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
     const vinculados = PROVIDERS.filter((p) => info[p].linked);
     const meu = lerAvatar(foto.custom) ?? lerPessoa(foto.custom);
     const temAvatar = !!lerPessoa(foto.custom) || !foto.url;
-    const redes = `${vinculados
+    // Foto enviada pelo próprio jogador: vem na frente da do login vinculado (que só volta ao removê-la).
+    const enviada = !!foto.upload;
+    const podeEnviar = !!info.photoUpload && !foto.uploadBlocked;
+    const envio = `${
+      podeEnviar
+        ? `<button class="conta-op" type="button" data-foto-enviar><span aria-hidden="true">📤</span><span>${enviada ? 'Trocar a foto enviada' : 'Enviar uma foto'}</span></button>`
+        : ''
+    }${enviada ? `<button class="conta-op" type="button" data-foto-remover><span aria-hidden="true">🗑</span><span>Remover a foto enviada</span></button>` : ''}${
+      info.photoUpload && foto.uploadBlocked ? '<p class="fine">O envio de foto foi bloqueado nesta conta.</p>' : ''
+    }`;
+    const redes = enviada ? '' : `${vinculados
       .map((p) => `<button class="conta-op" type="button" data-oauth="${p}" data-foto="1"><span aria-hidden="true">${ICONE[p]}</span><span>${vinculados.length > 1 || !foto.has ? 'Usar a foto' : 'Atualizar a foto'} do ${PROVIDER_NAME[p]}</span></button>`)
       .join('')}${meu ? `<button class="conta-op" type="button" data-av-tirar><span aria-hidden="true">↩</span><span>${foto.has ? 'Voltar para a foto das redes' : 'Tirar o avatar'}</span></button>` : ''}`;
     // A foto fica ao lado do apelido. Colado nela: o lápis (abre o mini modal de trocar) e os atalhos de avatar, borda e esconder.
@@ -644,15 +657,19 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
         <p class="fine">${
           meu
             ? 'Você está usando um avatar do site. Ele aparece ao lado do seu apelido no competitivo e para os amigos.'
+            : enviada
+              ? foto.hidden
+                ? 'A sua foto está escondida: os outros veem um boneco sorteado pelo apelido.'
+                : 'Aparece ao lado do seu apelido. É a foto que você enviou (vale no lugar da do Discord ou Google).'
             : !vinculados.length
-              ? 'Você está com um boneco sorteado pelo apelido. Para usar uma foto, vincule o Discord ou o Google.'
+              ? `Você está com um boneco sorteado pelo apelido. Para usar uma foto, ${podeEnviar ? 'envie uma ou ' : ''}vincule o Discord ou o Google.`
               : foto.hidden
                 ? 'A sua foto está escondida: os outros veem um boneco sorteado pelo apelido.'
                 : foto.url
                   ? 'Aparece ao lado do seu apelido. É a foto do seu Discord ou Google.'
                   : 'Você está com um boneco sorteado pelo apelido. Dá para buscar a foto do login vinculado.'
         }</p>
-        ${redes}${vinculados.length ? '' : '<button class="conta-op" type="button" data-foto-ir-login><span aria-hidden="true">🔐</span><span>Vincular Discord ou Google</span></button>'}
+        ${envio}${redes}${vinculados.length || enviada ? '' : '<button class="conta-op" type="button" data-foto-ir-login><span aria-hidden="true">🔐</span><span>Vincular Discord ou Google</span></button>'}
       </div>
       <p class="feedback" role="status" data-oauth-msg></p>`;
     guardarFoto(foto.url);
@@ -727,6 +744,34 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
         b.disabled = false;
         const msg = fotoEl.querySelector<HTMLElement>('[data-oauth-msg]');
         if (msg) msg.innerHTML = '<span class="bad">Não deu para abrir o editor agora. Recarregue a página e tente de novo.</span>';
+      }
+    });
+    // Enviar foto: escolhe o arquivo, recorta em quadrado (prévia no recorte) e manda já reduzida (256x256).
+    const fotoMsg = (texto: string) => {
+      const msg = fotoEl.querySelector<HTMLElement>('[data-oauth-msg]');
+      if (msg) msg.innerHTML = texto ? `<span class="bad">${esc(texto)}</span>` : '';
+    };
+    fotoEl.querySelector<HTMLButtonElement>('[data-foto-enviar]')?.addEventListener('click', async (e) => {
+      const b = e.currentTarget as HTMLButtonElement;
+      fotoMsg('');
+      const foto = await escolherERecortar(fotoMsg);
+      if (!foto || !alive) return;
+      b.disabled = true;
+      const r = await uploadAvatar(foto);
+      if (!alive) return;
+      b.disabled = false;
+      if (r.ok) drawFormas(el, { ...info, avatar: r.data.avatar });
+      else fotoMsg(r.status === 0 ? 'Sem conexão com o servidor agora.' : erroFrase(r.error));
+    });
+    fotoEl.querySelector<HTMLButtonElement>('[data-foto-remover]')?.addEventListener('click', async (e) => {
+      const b = e.currentTarget as HTMLButtonElement;
+      b.disabled = true;
+      const r = await removeUploadedAvatar();
+      if (!alive) return;
+      if (r.ok) drawFormas(el, { ...info, avatar: r.data.avatar });
+      else {
+        b.disabled = false;
+        fotoMsg(erroFrase(r.error));
       }
     });
     fotoEl.querySelector<HTMLButtonElement>('[data-av-tirar]')?.addEventListener('click', (e) => void gravarAvatar(e.currentTarget as HTMLButtonElement, null));
