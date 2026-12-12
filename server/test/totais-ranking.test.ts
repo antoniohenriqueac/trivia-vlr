@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { D1Database } from '@cloudflare/workers-types';
-import { duelStandings, fecharTotais, standings } from '../src/db';
+import { duelStandings, fecharTotais, standings, ZERAR_TOTAIS } from '../src/db';
 import { mergePlayers } from '../src/ranked/store';
 import { createTestDb } from './d1-sqlite';
 
@@ -134,6 +134,23 @@ describe('ranking de diárias desde sempre', () => {
     const agora = meioDia('2026-12-10');
     expect((await standings(db, 'all', LANC, '2026-12-10', agora)).map((r) => r.playerId)).toEqual(['a']);
     expect(ordenar(await standings(db, 'top5', LANC, '2026-12-02', agora))).toEqual([{ playerId: 'a', nickname: 'a', score: 500, days: 1 }]);
+  });
+
+  it('jogador banido sai do ranking, mesmo com os pontos já nos totais', async () => {
+    cenario();
+    const agora = meioDia('2026-12-10');
+    await standings(db, 'all', LANC, '2026-12-10', agora);
+    raw.exec("UPDATE players SET banned_until = 9999999999999 WHERE id = 'b'");
+    expect((await standings(db, 'all', LANC, '2026-12-10', agora)).map((r) => r.playerId)).toEqual(['a']);
+  });
+
+  it('diárias zeradas pelo dono: os totais são refeitos', async () => {
+    cenario();
+    const agora = meioDia('2026-12-10');
+    await standings(db, 'all', LANC, '2026-12-10', agora);
+    await db.batch([db.prepare("DELETE FROM results WHERE player_id = 'b'"), ...ZERAR_TOTAIS.map((q) => db.prepare(q))]);
+    expect((await standings(db, 'all', LANC, '2026-12-10', agora)).map((r) => r.playerId)).toEqual(['a']);
+    expect((await standings(db, 'all', LANC, '2026-12-10', agora)).map((r) => r.score)).toEqual([940]);
   });
 
   it('contas juntadas: os totais são refeitos e os pontos passam para a conta que ficou', async () => {
