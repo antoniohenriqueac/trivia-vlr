@@ -14,7 +14,7 @@ import { registrarAcao } from '../core/admin-log';
 import { DIAS_SUSPENSAO, MAX_NOTA_DENUNCIA, contarAbertas, denunciaPorId, denunciar, isMotivoDenuncia, isStatusDenuncia, jaDenunciou, julgarDenuncia, listarDenuncias, suspender, suspensoAte } from '../ranked/reports';
 import { MIN_PARTIDAS_RANKING_DUPLAS, duplasHistory, duplasPlayer, duplasRank, duplasTop } from '../ranked/duplas-store';
 import { amizade } from '../ranked/friends';
-import { avatarOf, buscarPorApelido, entryOf, groupRows, lastClosedEntry, leagueCounts, divisionCounts, leagueRows, linksOf, primeirosDasLigas, selosDe, subiramDeLiga, topDaSemana, rankedHistory, rankedLog, rankedMatchOf, rankedGeral, rankedPlayer, rankedTop, type RankedHistoryRow } from '../ranked/store';
+import { avatarOf, buscarPorApelido, ensureEntry, entryOf, groupRows, lastClosedEntry, leagueCounts, divisionCounts, leagueRows, linksOf, primeirosDasLigas, selosDe, subiramDeLiga, topDaSemana, rankedHistory, rankedLog, rankedMatchOf, rankedGeral, rankedPlayer, rankedTop, type RankedHistoryRow } from '../ranked/store';
 
 /**
  * Rotas do ranked (o login com o Discord fica em routes/auth.ts, junto do Google e da senha):
@@ -254,7 +254,10 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
     const resultados = log.map((r) => r.outcome);
     const serie = ratingVisivel(rp.league) ? serieRating(log.map((r) => r.delta), RATING_INICIAL) : null;
     const link = links.find((l) => l.provider === 'discord');
-    const entry = rp.league === null ? null : await entryOf(c.env.DB, week, player.id);
+    const dono = deps.isOwner?.(player.nickname) === true;
+    let entry = rp.league === null || dono ? null : await entryOf(c.env.DB, week, player.id);
+    // Terminou a colocação nesta semana e ainda está sem grupo (contas de antes de o grupo abrir na hora): entra agora.
+    if (!entry && !dono && rp.league !== null && rp.placedAt != null && rp.placedAt >= fimDaSemana(week) - 7 * 86_400_000) entry = await ensureEntry(c.env.DB, week, player.id, rp.league);
     let group: object | null = null;
     if (entry) {
       const ordenado = ordenarGrupo(await groupRows(c.env.DB, entry.groupId));

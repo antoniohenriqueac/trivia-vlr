@@ -285,21 +285,25 @@ describe('rotas do chat', () => {
     return s;
   }
 
-  it('sem conta só lê; conta nova escreve depois de 1 dia, ou já com o Discord ou o Google vinculado', async () => {
+  it('sem conta só lê; conta sem login vinculado também, por mais antiga que seja; com o Discord ou o Google, escreve', async () => {
     expect((await entra()).att).toEqual({ role: 'leitor' });
     const a = await novo('Ana Clara');
     const b = await novo('Beto Vlr');
     let s = await entra(a.token);
     expect(s.att).toMatchObject({ role: 'jogador', nick: 'Ana Clara', pode: false, dono: false });
-    expect(s.att.motivo).toMatch(/depois de 1 dia.*vincule o Discord ou o Google/);
+    expect(s.att.motivo).toMatch(/vincule o Discord ou o Google/);
     await f.say(s, 'oi');
-    expect(s.last('erro').text).toMatch(/depois de 1 dia/);
+    expect(s.last('erro').text).toMatch(/vincule o Discord ou o Google/);
     expect(f.stored.hist).toEqual([]);
     // Com login vinculado, escreve na hora.
     db.raw.prepare("INSERT INTO player_links (player_id, provider, external_id, name, linked_at) VALUES (?, 'discord', 'd1', 'beto', 1)").run(b.playerId);
     expect((await entra(b.token)).att).toMatchObject({ pode: true });
-    // Sem vínculo, depois de 1 dia.
-    clock += 86_400_000;
+    // Sem vínculo, a idade da conta não libera mais.
+    clock += 30 * 86_400_000;
+    s = await entra(a.token);
+    expect(s.att.pode).toBe(false);
+    // Vinculou o Google: escreve.
+    db.raw.prepare("INSERT INTO player_links (player_id, provider, external_id, name, linked_at) VALUES (?, 'google', 'g1', 'ana', 1)").run(a.playerId);
     s = await entra(a.token);
     expect(s.att.pode).toBe(true);
     expect(s.att.motivo).toBeUndefined();
@@ -319,8 +323,8 @@ describe('rotas do chat', () => {
     const d = await novo('OpalaTV');
     const a = await novo('Ana Clara');
     const b = await novo('Beto Vlr');
-    clock += 25 * 3_600_000;
     jogou(a.playerId, 3);
+    db.raw.prepare("INSERT INTO player_links (player_id, provider, external_id, name, linked_at) VALUES (?, 'discord', 'd-ana', 'ana', 1)").run(a.playerId);
     const sa = await entra(a.token);
     await f.say(sa, 'mensagem feia');
     expect((await call('POST', '/api/chat/report', { body: { id: 1 } })).status).toBe(401);

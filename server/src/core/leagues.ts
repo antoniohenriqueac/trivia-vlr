@@ -94,8 +94,9 @@ export function zonas<T extends EntradaGrupo>(ordenado: T[], liga: number): Zona
   }
   vagas = vagasQueda(n);
   for (let i = n - 1; i >= 0 && vagas > 0; i--, vagas--) {
-    // Ninguém sobe e cai ao mesmo tempo; no Ferro 1 não há para onde cair.
-    if (zona[i] === null && dg(ordenado[i]) > 0) zona[i] = 'cai';
+    // Ninguém sobe e cai ao mesmo tempo; no Ferro 1 não há para onde cair. Quem entrou no grupo ao terminar a
+    // colocação e ainda não jogou na semana (0 partida) não cai: a vaga fica vazia, como na subida.
+    if (zona[i] === null && dg(ordenado[i]) > 0 && ordenado[i].games > 0) zona[i] = 'cai';
   }
   return zona;
 }
