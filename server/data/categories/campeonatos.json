@@ -1494,10 +1494,10 @@
     },
     {
       "id": "campeonatos-26",
-      "question": "Cite um narrador, comentarista, analista ou apresentador da transmissão oficial em português do VALORANT Champions 2025 (Paris)",
+      "question": "Cite um narrador, comentarista, analista, apresentador ou entrevistador da transmissão oficial em português do VALORANT Champions 2025 (Paris)",
       "hint": "Transmissão brasileira oficial.",
       "rarity_estimated": true,
-      "note": "BroadcasterCard lang=Portuguese (Brazilian Host/Commentator/Analyst) em VCT/2025/Champions (Liquipedia). Sobrepõe parcialmente campeonatos-07 (que cobre todos os anos); aqui o recorte é um evento. Fonte: https://liquipedia.net/valorant/VCT/2025/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity estimada à mão por popularidade (revisão dez/2026); a diária usa a raridade real quando há amostra. Checado em dez/2026.",
+      "note": "BroadcasterCard lang=Portuguese (Brazilian Host/Commentator/Analyst) em VCT/2025/Champions (Liquipedia). Sobrepõe parcialmente campeonatos-07 (que cobre todos os anos); aqui o recorte é um evento. Fonte: https://liquipedia.net/valorant/VCT/2025/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity estimada à mão por popularidade (revisão dez/2026); a diária usa a raridade real quando há amostra. Checado em dez/2026. Revisão dez/2026: entram os entrevistadores da transmissão brasileira (\"Brazilian Interviewer\" na Liquipedia): Melão, spacca.",
       "answers": [
         {
           "id": "tonello",
@@ -1552,15 +1552,31 @@
           "name": "v1nNy",
           "aliases": [],
           "rarity": 3.8
+        },
+        {
+          "id": "melao",
+          "name": "Melão",
+          "aliases": [
+            "Melao"
+          ],
+          "rarity": 6
+        },
+        {
+          "id": "spacca",
+          "name": "spacca",
+          "aliases": [
+            "Spaca"
+          ],
+          "rarity": 2
         }
       ]
     },
     {
       "id": "campeonatos-27",
-      "question": "Cite um narrador, comentarista, analista ou apresentador da transmissão oficial em português do VALORANT Champions 2026 (Xangai)",
+      "question": "Cite um narrador, comentarista, analista, apresentador ou entrevistador da transmissão oficial em português do VALORANT Champions 2026 (Xangai)",
       "hint": "Transmissão brasileira oficial.",
       "rarity_estimated": true,
-      "note": "BroadcasterCard lang=Portuguese (Brazilian Host/Commentator/Analyst) em VCT/2026/Champions (Liquipedia). Sobrepõe parcialmente campeonatos-07 (que cobre todos os anos); aqui o recorte é um evento. Fonte: https://liquipedia.net/valorant/VCT/2026/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity estimada à mão por popularidade (revisão dez/2026); a diária usa a raridade real quando há amostra. Checado em dez/2026.",
+      "note": "BroadcasterCard lang=Portuguese (Brazilian Host/Commentator/Analyst) em VCT/2026/Champions (Liquipedia). Sobrepõe parcialmente campeonatos-07 (que cobre todos os anos); aqui o recorte é um evento. Fonte: https://liquipedia.net/valorant/VCT/2026/Champions (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity estimada à mão por popularidade (revisão dez/2026); a diária usa a raridade real quando há amostra. Checado em dez/2026. Revisão dez/2026: entram os entrevistadores da transmissão brasileira (\"Brazilian Interviewer\" na Liquipedia): Tonello.",
       "answers": [
         {
           "id": "melao",
@@ -1609,6 +1625,14 @@
           "name": "Nyang",
           "aliases": [],
           "rarity": 16.2
+        },
+        {
+          "id": "tonello",
+          "name": "Tonello",
+          "aliases": [
+            "Tonelo"
+          ],
+          "rarity": 5
         }
       ]
     },
