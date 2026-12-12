@@ -21,6 +21,7 @@ import {
   getLoginInfo,
   setAvatarCustom,
   setAvatarHidden,
+  setAvatarSource,
   removeUploadedAvatar,
   uploadAvatar,
   getMinhasSkins,
@@ -642,9 +643,22 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
     }${enviada ? `<button class="conta-op" type="button" data-foto-remover><span aria-hidden="true">🗑</span><span>Remover a foto enviada</span></button>` : ''}${
       info.photoUpload && foto.uploadBlocked ? '<p class="fine">O envio de foto foi bloqueado nesta conta.</p>' : ''
     }`;
-    const redes = enviada ? '' : `${vinculados
-      .map((p) => `<button class="conta-op" type="button" data-oauth="${p}" data-foto="1"><span aria-hidden="true">${ICONE[p]}</span><span>${vinculados.length > 1 || !foto.has ? 'Usar a foto' : 'Atualizar a foto'} do ${PROVIDER_NAME[p]}</span></button>`)
-      .join('')}${meu ? `<button class="conta-op" type="button" data-av-tirar><span aria-hidden="true">↩</span><span>${foto.has ? 'Voltar para a foto das redes' : 'Tirar o avatar'}</span></button>` : ''}`;
+    // Foto do login vinculado: usa a que já está guardada, sem abrir o login do provedor. Só quem está vinculado mas
+    // sem foto guardada (vínculo antigo, ou o provedor não informou) precisa entrar de novo para o site buscar a foto.
+    const comFoto = new Set(foto.linkPhotos ?? []);
+    const daRede = !meu && !enviada && !!foto.url && vinculados.some((p) => p === foto.source) ? (foto.source as Provider) : null;
+    const semFoto = vinculados.filter((p) => !comFoto.has(p));
+    const redes = `${vinculados
+      .map((p) =>
+        comFoto.has(p)
+          ? `<button class="conta-op" type="button" data-foto-usar="${p}"${daRede === p ? ' disabled' : ''}><span aria-hidden="true">${daRede === p ? '✓' : ICONE[p]}</span><span>${daRede === p ? 'Usando' : 'Usar'} a foto do ${PROVIDER_NAME[p]}</span></button>`
+          : `<button class="conta-op" type="button" data-oauth="${p}" data-foto="1"><span aria-hidden="true">${ICONE[p]}</span><span>Buscar a foto do ${PROVIDER_NAME[p]}</span></button>`,
+      )
+      .join('')}${
+      semFoto.length
+        ? `<p class="fine">O site ainda não tem a foto do ${semFoto.map((p) => PROVIDER_NAME[p]).join(' nem do ')}: para buscar, é preciso entrar nele de novo (só desta vez).</p>`
+        : ''
+    }${meu ? `<button class="conta-op" type="button" data-av-tirar><span aria-hidden="true">↩</span><span>${foto.has ? 'Voltar para a foto das redes' : 'Tirar o avatar'}</span></button>` : ''}`;
     // A foto fica ao lado do apelido. Colado nela: o lápis (abre o mini modal de trocar) e os atalhos de avatar, borda e esconder.
     // Borda: em volta da foto do login vinculado ou, com o avatar do site (o montado ou o sorteado pelo apelido), como peça dele.
     const bordaNaFoto = !!foto.url && /^https:/.test(foto.url) && !meu;
@@ -660,13 +674,13 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
             : enviada
               ? foto.hidden
                 ? 'A sua foto está escondida: os outros veem um boneco sorteado pelo apelido.'
-                : 'Aparece ao lado do seu apelido. É a foto que você enviou (vale no lugar da do Discord ou Google).'
+                : 'Aparece ao lado do seu apelido. É a foto que você enviou.'
             : !vinculados.length
               ? `Você está com um boneco sorteado pelo apelido. Para usar uma foto, ${podeEnviar ? 'envie uma ou ' : ''}vincule o Discord ou o Google.`
               : foto.hidden
                 ? 'A sua foto está escondida: os outros veem um boneco sorteado pelo apelido.'
                 : foto.url
-                  ? 'Aparece ao lado do seu apelido. É a foto do seu Discord ou Google.'
+                  ? `Aparece ao lado do seu apelido. É a foto do seu ${daRede ? PROVIDER_NAME[daRede] : 'Discord ou Google'}.`
                   : 'Você está com um boneco sorteado pelo apelido. Dá para buscar a foto do login vinculado.'
         }</p>
         ${envio}${redes}${vinculados.length || enviada ? '' : '<button class="conta-op" type="button" data-foto-ir-login><span aria-hidden="true">🔐</span><span>Vincular Discord ou Google</span></button>'}
@@ -774,6 +788,20 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
         fotoMsg(erroFrase(r.error));
       }
     });
+    // Foto de um login já vinculado: troca na hora, com a foto guardada (mostra de novo se estava escondida).
+    fotoEl.querySelectorAll<HTMLButtonElement>('[data-foto-usar]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        b.disabled = true;
+        fotoMsg('');
+        const r = await setAvatarSource(b.dataset.fotoUsar as Provider);
+        if (!alive) return;
+        if (r.ok) drawFormas(el, { ...info, avatar: r.data.avatar });
+        else {
+          b.disabled = false;
+          fotoMsg(r.status === 0 ? 'Sem conexão com o servidor agora.' : erroFrase(r.error));
+        }
+      }),
+    );
     fotoEl.querySelector<HTMLButtonElement>('[data-av-tirar]')?.addEventListener('click', (e) => void gravarAvatar(e.currentTarget as HTMLButtonElement, null));
     // Borda: a mesma janela do competitivo (prévia grande de um lado, as bordas ganhas do outro, e "Salvar").
     fotoEl.querySelector<HTMLButtonElement>('[data-foto-borda-abrir]')?.addEventListener('click', async () => {

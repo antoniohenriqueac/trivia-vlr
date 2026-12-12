@@ -45,10 +45,12 @@ export async function linkOf(db: D1Database, playerId: string, provider: Provide
  * que foi atualizada por último (com os dois, o jogador escolhe clicando em "Atualizar" no que quiser);
  * NULL sem foto ou se ele escondeu. A foto com borda vem com "#borda=<n>" no fim do endereço (o site desenha a borda em volta). Quem montou um avatar do site (`avatar_custom`, código "av:…") aparece com ele.
  *
- * Ordem: 1) a foto que o próprio jogador enviou (`avatar_upload`, R2), com borda e respeitando "esconder";
- * 2) o avatar montado no site ("av:…"); 3) a foto do login vinculado. Enviar uma foto apaga o "av:" e montar um
- * "av:" apaga a foto enviada, então na prática 1 e 2 não convivem; a foto enviada fica na frente da do login porque
- * foi escolhida de propósito para o site. Tudo pela chave primária de `players` (nada de varrer tabela).
+ * Vale a última escolha do jogador (`players.avatar_source`): a foto que ele enviou (`avatar_upload`, R2), o avatar
+ * montado no site ("av:…") ou a foto de um login vinculado específico. Cada escolha apaga as outras guardadas
+ * (enviar uma foto apaga o "av:", montar um "av:" apaga a foto enviada, escolher a foto de um login apaga os dois),
+ * então basta: 1) a foto enviada, com borda e respeitando "esconder"; 2) o avatar do site; 3) a foto do login
+ * escolhido e, sem escolha (ou se esse login já não tem foto), a do login atualizado por último.
+ * Tudo pela chave primária de `players` (nada de varrer tabela).
  */
 export const avatarSql = (id: string) =>
   `COALESCE((SELECT CASE WHEN pc.avatar_upload IS NOT NULL AND pc.avatar_hidden = 0
@@ -56,7 +58,7 @@ export const avatarSql = (id: string) =>
         ELSE pc.avatar_custom END FROM players pc WHERE pc.id = ${id}),
     (SELECT a.url || CASE WHEN pa.photo_border > 0 THEN '#borda=' || pa.photo_border ELSE '' END FROM player_links k JOIN link_avatars a ON a.provider = k.provider AND a.external_id = k.external_id
      JOIN players pa ON pa.id = k.player_id
-    WHERE k.player_id = ${id} AND pa.avatar_hidden = 0 ORDER BY a.updated_at DESC, k.provider LIMIT 1))`;
+    WHERE k.player_id = ${id} AND pa.avatar_hidden = 0 ORDER BY (k.provider = pa.avatar_source) DESC, a.updated_at DESC, k.provider LIMIT 1))`;
 
 /** Guarda (ou apaga, com `url` null) a foto que o provedor informou para este login. */
 export async function setLinkAvatar(db: D1Database, provider: string, externalId: string, url: string | null, now: number): Promise<void> {
@@ -84,18 +86,23 @@ export interface AvatarDoJogador {
   upload?: string;
   /** O dono do site bloqueou novos envios desta conta (ausente = liberado). */
   uploadBlocked?: true;
+  /** A última escolha do jogador: 'upload', 'custom' ou o provedor do login cuja foto ele usa; null = nunca escolheu. */
+  source: string | null;
+  /** Os logins vinculados que têm foto guardada (dá para usar sem abrir o login do provedor). */
+  linkPhotos: string[];
 }
 
 export async function avatarOf(db: D1Database, playerId: string): Promise<AvatarDoJogador> {
   const r = await db
     .prepare(
       `SELECT ${avatarSql('p.id')} AS url, p.avatar_hidden AS hidden, p.avatar_custom AS custom, p.photo_border AS photoBorder,
-              p.avatar_upload AS upload, p.avatar_upload_blocked AS uploadBlocked,
+              p.avatar_upload AS upload, p.avatar_upload_blocked AS uploadBlocked, p.avatar_source AS source,
+              (SELECT group_concat(k.provider) FROM player_links k JOIN link_avatars a ON a.provider = k.provider AND a.external_id = k.external_id WHERE k.player_id = p.id) AS linkPhotos,
               p.avatar_upload IS NOT NULL OR EXISTS (SELECT 1 FROM player_links k JOIN link_avatars a ON a.provider = k.provider AND a.external_id = k.external_id WHERE k.player_id = p.id) AS has
        FROM players p WHERE p.id = ?`,
     )
     .bind(playerId)
-    .first<{ url: string | null; hidden: number; has: number; custom: string | null; photoBorder: number; upload: string | null; uploadBlocked: number }>();
+    .first<{ url: string | null; hidden: number; has: number; custom: string | null; photoBorder: number; upload: string | null; uploadBlocked: number; source: string | null; linkPhotos: string | null }>();
   return {
     url: r?.url ?? null,
     hidden: !!r?.hidden,
@@ -104,6 +111,8 @@ export async function avatarOf(db: D1Database, playerId: string): Promise<Avatar
     ...(Number(r?.photoBorder ?? 0) > 0 ? { photoBorder: Number(r!.photoBorder) } : {}),
     ...(r?.upload ? { upload: r.upload } : {}),
     ...(r?.uploadBlocked ? { uploadBlocked: true as const } : {}),
+    source: r?.source ?? null,
+    linkPhotos: r?.linkPhotos ? r.linkPhotos.split(',').sort() : [],
   };
 }
 
@@ -117,11 +126,33 @@ export const avatarJson = (foto: AvatarDoJogador) => ({
   /** Endereço da foto enviada (sem a borda), para a prévia; ausente sem foto enviada. */
   ...(foto.upload ? { upload: foto.upload } : {}),
   ...(foto.uploadBlocked ? { uploadBlocked: true } : {}),
+  /** A última escolha ('upload', 'custom' ou o provedor; ausente = nunca escolheu) e os logins vinculados com foto guardada (ausente = nenhum). */
+  ...(foto.source ? { source: foto.source } : {}),
+  ...(foto.linkPhotos.length ? { linkPhotos: foto.linkPhotos } : {}),
 });
 
 /** Guarda o avatar do site (código "av:…") ou, com null, volta para a foto do login vinculado. */
 export async function setAvatarCustom(db: D1Database, playerId: string, code: string | null): Promise<void> {
-  await db.prepare('UPDATE players SET avatar_custom = ? WHERE id = ?').bind(code, playerId).run();
+  // Tirar o avatar ("null") desfaz a escolha: volta a regra sem escolha (a foto do login atualizado por último).
+  await db.prepare('UPDATE players SET avatar_custom = ?, avatar_source = ? WHERE id = ?').bind(code, code ? 'custom' : null, playerId).run();
+}
+
+/**
+ * Passa a usar a foto guardada de um login vinculado (sem abrir o login do provedor): vira a escolha da conta,
+ * sai o avatar do site e a foto volta a aparecer se estava escondida. A foto enviada quem apaga é a rota (R2).
+ * false = a conta não tem esse login vinculado ou ele não tem foto guardada (nada muda).
+ */
+export async function setAvatarSource(db: D1Database, playerId: string, provider: string): Promise<boolean> {
+  const r = await db
+    .prepare(
+      `UPDATE players SET avatar_source = ?, avatar_custom = NULL, avatar_hidden = 0 WHERE id = ?
+         AND EXISTS (SELECT 1 FROM player_links k JOIN link_avatars a ON a.provider = k.provider AND a.external_id = k.external_id
+                     WHERE k.player_id = players.id AND k.provider = ?)
+       RETURNING id`,
+    )
+    .bind(provider, playerId, provider)
+    .first<{ id: string }>();
+  return !!r;
 }
 
 /** A borda em volta da foto do login vinculado (posição na lista de bordas; 0 = sem). */

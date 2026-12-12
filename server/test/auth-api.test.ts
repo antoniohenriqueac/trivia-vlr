@@ -117,7 +117,7 @@ describe('conta com senha', () => {
     expect(okP.json.avatar.custom).toBe(pessoa);
     expect((await call('POST', '/api/me/avatar', { token, body: { custom: 'av:p:5.1' } })).status).toBe(400);
     const ok = await call('POST', '/api/me/avatar', { token, body: { custom: 'av:3:7' } });
-    expect(ok.json.avatar).toEqual({ url: 'av:3:7', has: false, hidden: false, custom: 'av:3:7' });
+    expect(ok.json.avatar).toEqual({ url: 'av:3:7', has: false, hidden: false, custom: 'av:3:7', source: 'custom' });
     const perfil = await call('GET', '/api/ranked/profile/Com%20Avatar');
     expect(perfil.json.avatar).toBe('av:3:7');
     const volta = await call('POST', '/api/me/avatar', { token, body: { custom: null } });
@@ -239,6 +239,24 @@ describe('login com Google', () => {
     expect(calls[0].body).toContain('client_secret=gsegredo');
     expect((await call('GET', '/api/me/login', { token: a.token })).json.google).toEqual({ configured: true, linked: true, name: '109876@gmail.com' });
     expect((await call('POST', '/api/auth/google/start', { token: a.token, body: { view: 'conta' } })).status).toBe(409);
+  });
+
+  it('já vinculado: entrar de novo para buscar a foto faz dela a escolha da conta', async () => {
+    const a = (await call('POST', '/api/players', { body: { nickname: 'Ana Clara' } })).json;
+    await oauth('google', google('109876'), { token: a.token, view: 'conta' }); // vinculou sem foto
+    await call('POST', '/api/me/avatar', { token: a.token, body: { custom: 'av:3:7' } });
+    expect((await call('GET', '/api/me/login', { token: a.token })).json.avatar).toMatchObject({ url: 'av:3:7', source: 'custom' });
+    const start = await call('POST', '/api/auth/google/start', { token: a.token, body: { view: 'conta', photo: true } });
+    expect(start.status).toBe(200);
+    users.c1 = { ...google('109876'), picture: 'https://lh3.googleusercontent.com/a/foto' };
+    const back = await call('GET', `/api/auth/google/callback?code=c1&state=${encodeURIComponent(new URL(start.json.url).searchParams.get('state')!)}`);
+    expect(back.location).toMatch(/conta\/google\/ok$/);
+    expect((await call('GET', '/api/me/login', { token: a.token })).json.avatar).toMatchObject({
+      url: 'https://lh3.googleusercontent.com/a/foto',
+      custom: null,
+      source: 'google',
+      linkPhotos: ['google'],
+    });
   });
 
   it('Google não libera o ranked (continua pedindo o Discord)', async () => {

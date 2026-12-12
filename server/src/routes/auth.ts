@@ -30,6 +30,7 @@ import {
   setAvatarCustom,
   setPhotoBorder,
   setAvatarHidden,
+  setAvatarSource,
   setLinkAvatar,
   mergePlayers,
   peekPendingLogin,
@@ -274,8 +275,16 @@ export function authRoutes(app: Hono<{ Bindings: AuthEnv; Variables: { player: P
         if (!owned.includes(idSkin('borda', n))) return err(c, 403, 'você ainda não ganhou essa borda');
       }
       await setPhotoBorder(c.env.DB, player.id, n);
+    } else if ('source' in b) {
+      // Usar a foto de um login já vinculado: vale a que está guardada, sem abrir o login do provedor.
+      const p = b.source;
+      if (typeof p !== 'string' || !(p in PROVIDERS)) return err(c, 400, 'fonte de foto inválida');
+      if (!(await linkOf(c.env.DB, player.id, p as Provider))) return err(c, 409, `vincule o ${PROVIDERS[p as Provider].label} à conta para usar a foto dele`);
+      if (!(await setAvatarSource(c.env.DB, player.id, p)))
+        return err(c, 409, `o ${PROVIDERS[p as Provider].label} não tem foto guardada; entre com ele de novo para buscar a foto`);
+      await apagarFotoEnviada(c.env.DB, c.env.AVATARS, player.id);
     } else if (typeof b.hidden === 'boolean') await setAvatarHidden(c.env.DB, player.id, b.hidden);
-    else return err(c, 400, 'informe hidden (true ou false), custom ou photoBorder');
+    else return err(c, 400, 'informe hidden (true ou false), custom, photoBorder ou source');
     const foto = await avatarOf(c.env.DB, player.id);
     await deps.onAvatarChanged?.(c, player.id, foto.url).catch(() => undefined);
     return c.json({ avatar: avatarJson(foto) });
@@ -410,7 +419,14 @@ export function authRoutes(app: Hono<{ Bindings: AuthEnv; Variables: { player: P
       if (!user) return back('erro');
       await setLinkAvatar(c.env.DB, p, user.id, user.avatar, t);
       const dono = await linkOwner(c.env.DB, p, user.id);
-      if (dono && dono === st.playerId) return back('ok');
+      if (dono && dono === st.playerId) {
+        // Já vinculado: o jogador abriu o login só para buscar a foto, então ela passa a ser a escolha dele.
+        if (user.avatar && (await setAvatarSource(c.env.DB, dono, p))) {
+          await apagarFotoEnviada(c.env.DB, c.env.AVATARS, dono);
+          await deps.onAvatarChanged?.(c, dono, (await avatarOf(c.env.DB, dono)).url).catch(() => undefined);
+        }
+        return back('ok');
+      }
       if (dono || !st.playerId) {
         // Já é de outra conta (outro aparelho, dados apagados…), ou é novo e o aparelho não tem conta:
         // volta com um código de uso único; o site pergunta se entra (juntando ou não) ou pede o apelido.

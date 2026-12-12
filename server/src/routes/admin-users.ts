@@ -252,7 +252,7 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
       case 'clear-avatar':
         // Tira a foto enviada (apaga do R2), o avatar do site e a borda, e esconde a foto do login vinculado.
         await apagarFotoEnviada(db, c.env.AVATARS, alvo.id);
-        await db.prepare('UPDATE players SET avatar_custom = NULL, avatar_hidden = 1, photo_border = 0 WHERE id = ?').bind(alvo.id).run();
+        await db.prepare('UPDATE players SET avatar_custom = NULL, avatar_source = NULL, avatar_hidden = 1, photo_border = 0 WHERE id = ?').bind(alvo.id).run();
         await naSala(c, '/perfil', { pid: alvo.id, avatar: null });
         break;
       case 'remove-upload':
