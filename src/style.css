@@ -3218,6 +3218,7 @@ p.rk-eu > b { color: var(--text); font: 700 1rem var(--display); }
 .adm-user-bloco p { margin: 0; }
 .adm-user-bloco select, .adm-user-bloco input { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--text); font: inherit; min-width: 0; }
 .adm-user-perigo { border-color: var(--accent); }
+.adm-log .adm-papo-item { padding: 8px 12px; font-size: 0.92rem; overflow-wrap: anywhere; }
 /* ---------- menu da conta (abre ao clicar no apelido, no topo) ---------- */
 .mc {
   position: fixed; z-index: 30; width: min(300px, calc(100vw - 16px)); max-height: calc(100dvh - 90px); overflow-y: auto;

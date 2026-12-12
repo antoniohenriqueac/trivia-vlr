@@ -10,6 +10,7 @@ import { formaRecente, sequencias, serieRating } from '../core/ranked-stats';
 import { nomeExibido, revelar, type PalpiteRede } from '../../../src/game/mapas';
 import { dadosMapas } from '../core/mapas';
 import { detDoItem, localDoItem, type DueloItem } from '../live/modes/duelo';
+import { registrarAcao } from '../core/admin-log';
 import { DIAS_SUSPENSAO, MAX_NOTA_DENUNCIA, contarAbertas, denunciaPorId, denunciar, isMotivoDenuncia, isStatusDenuncia, jaDenunciou, julgarDenuncia, listarDenuncias, suspender, suspensoAte } from '../ranked/reports';
 import { MIN_PARTIDAS_RANKING_DUPLAS, duplasHistory, duplasPlayer, duplasRank, duplasTop } from '../ranked/duplas-store';
 import { amizade } from '../ranked/friends';
@@ -398,6 +399,8 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       // Quem está suspenso sai da fila na hora.
       if (dias > 0 && c.env.QUEUE) await queueCall(c, 'leave', { playerId: d.reportedId }).catch(() => null);
     }
+    const pena = typeof dias !== 'number' ? '' : dias > 0 ? `, suspensão de ${dias} dia${dias === 1 ? '' : 's'}` : ', suspensão retirada';
+    await registrarAcao(c.env.DB, { adminId: p.id, action: 'report-judge', targetId: d.reportedId, targetNick: d.reported, detail: `denúncia do competitivo: ${b.status}${pena}`, now: agora });
     const depois = await denunciaPorId(c.env.DB, d.id);
     return c.json({ ok: true, report: depois ? denunciaPublica(depois, agora) : null });
   });

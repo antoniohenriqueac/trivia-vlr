@@ -37,14 +37,26 @@ export interface AdminUser {
   suspendedUntil: number | null;
 }
 
-export type AdminUsersList = { found: AdminUserRow[] } | { punished: AdminUserRow[]; recent: AdminUserRow[] };
+/** Uma ação do dono no registro. */
+export interface AdminLogRow {
+  at: number;
+  admin: string;
+  action: string;
+  /** A conta afetada: o apelido de agora e o que ela tinha na hora da ação. */
+  target: string | null;
+  targetThen: string | null;
+  detail: string | null;
+}
+
+/** `log` falta em servidor antigo. */
+export type AdminUsersList = { found: AdminUserRow[] } | { punished: AdminUserRow[]; recent: AdminUserRow[]; log?: AdminLogRow[] };
 
 export type AcaoAdmin = 'ban' | 'unban' | 'mute' | 'unmute' | 'suspend' | 'unsuspend' | 'rename' | 'clear-avatar' | 'reset-daily' | 'reset-ranked';
 
 export const getAdminUsers = (q = '') => api<AdminUsersList>(`/api/admin/users${q ? `?q=${encodeURIComponent(q)}` : ''}`);
-export const getAdminUser = (nick: string) => api<{ user: AdminUser }>(`/api/admin/users/${encodeURIComponent(nick)}`);
+export const getAdminUser = (nick: string) => api<{ user: AdminUser; log?: AdminLogRow[] }>(`/api/admin/users/${encodeURIComponent(nick)}`);
 /** `days` 0 = para sempre (banir e silenciar); suspender pede de 1 a 365. */
 export const adminAct = (nickname: string, action: AcaoAdmin, extra: { days?: number; newNickname?: string } = {}) =>
-  api<{ ok: true; user: AdminUser }>('/api/admin/users', { method: 'POST', body: { nickname, action, ...extra } });
+  api<{ ok: true; user: AdminUser; log?: AdminLogRow[] }>('/api/admin/users', { method: 'POST', body: { nickname, action, ...extra } });
 
 export const hrefAdminUser = (nick: string) => `#/admin/usuarios/${encodeURIComponent(nick)}`;

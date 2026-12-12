@@ -4,6 +4,7 @@ import type { PlayerRow } from '../db';
 import { LIGA_MAX } from '../core/leagues';
 import { nicknameKey } from '../core/nickname';
 import type { PapoAtt, PapoMsg } from '../papo/host';
+import { prazoTexto, registrarAcao } from '../core/admin-log';
 
 /**
  * Chat global do site (as mensagens vivem no Durable Object GlobalChat; aqui ficam as regras de
@@ -126,6 +127,7 @@ export function chatRoutes(app: Hono<{ Bindings: ChatEnv; Variables: { player: P
     // Quem foi silenciado tem as denúncias contra ele dadas por resolvidas.
     await c.env.DB.prepare("UPDATE chat_reports SET status = 'resolvida' WHERE author_id = ? AND status = 'aberta'").bind(alvo.id).run();
     if (c.env.PAPO) await naSala(c, '/mudo', { pid: alvo.id }).catch(() => null);
+    await registrarAcao(c.env.DB, { adminId: dono(c)!.id, action: 'mute', targetId: alvo.id, targetNick: alvo.nickname, detail: prazoTexto(dias), now: agora });
     return c.json({ ok: true, nickname: alvo.nickname, until: ate });
   });
 
@@ -136,6 +138,7 @@ export function chatRoutes(app: Hono<{ Bindings: ChatEnv; Variables: { player: P
     const alvo = await porApelido(c, b?.nickname);
     if (!alvo) return err(c, 404, 'jogador não encontrado');
     await c.env.DB.prepare('DELETE FROM chat_mutes WHERE player_id = ?').bind(alvo.id).run();
+    await registrarAcao(c.env.DB, { adminId: dono(c)!.id, action: 'unmute', targetId: alvo.id, targetNick: alvo.nickname, now: deps.now().getTime() });
     return c.json({ ok: true });
   });
 
@@ -163,7 +166,9 @@ export function chatRoutes(app: Hono<{ Bindings: ChatEnv; Variables: { player: P
     const b = (await c.req.json().catch(() => null)) as { id?: unknown } | null;
     const id = Number(b?.id);
     if (!Number.isInteger(id)) return err(c, 400, 'denúncia inválida');
+    const den = await c.env.DB.prepare('SELECT r.author_id AS id, p.nickname AS nickname FROM chat_reports r JOIN players p ON p.id = r.author_id WHERE r.id = ?').bind(id).first<{ id: string; nickname: string }>();
     await c.env.DB.prepare("UPDATE chat_reports SET status = 'resolvida' WHERE id = ?").bind(id).run();
+    if (den) await registrarAcao(c.env.DB, { adminId: dono(c)!.id, action: 'chat-report-resolve', targetId: den.id, targetNick: den.nickname, detail: 'denúncia do chat arquivada sem punição', now: deps.now().getTime() });
     return c.json({ ok: true });
   });
 }
