@@ -46,5 +46,5 @@ export function withSuffix(nickname: string, n: number): string {
 
 /** A chave do apelido do dono do site. Ele vê os números e os painéis, e fica FORA dos rankings (diários, 1x1 e Mapas semanal). */
 export const DONO_KEY = 'opalatv';
-/** Trecho de SQL: `<coluna do id do jogador> ${FORA_DOS_RANKINGS}` tira o dono da conta. */
-export const FORA_DOS_RANKINGS = `NOT IN (SELECT id FROM players WHERE nickname_key = '${DONO_KEY}')`;
+/** Trecho de SQL: `<coluna do id do jogador> ${FORA_DOS_RANKINGS}` tira o dono e as contas banidas da conta. */
+export const FORA_DOS_RANKINGS = `NOT IN (SELECT id FROM players WHERE nickname_key = '${DONO_KEY}' OR banned_until IS NOT NULL)`;

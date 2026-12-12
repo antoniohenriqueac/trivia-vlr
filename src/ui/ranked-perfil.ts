@@ -7,6 +7,8 @@ import { FUNDADOR_ATE, diaMesBR } from '../game/temporada';
 import { esc } from './html';
 import { withAccount } from './live';
 import { buscaJogadorHtml, wireBuscaJogador } from './busca-jogador';
+import { hrefAdminUser } from '../online/admin';
+import { isOwner } from './numeros';
 
 /**
  * Perfil público de um jogador no competitivo (#/perfil/<apelido>): foto, liga, números, a curva do
@@ -132,7 +134,8 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
         <div class="rk-retrato">${avatarHtml(p.avatar, p.nickname, 'rk-retrato-foto')}${emblemaHtml(p.league, 'rk-retrato-brasao', p.division)}</div>
         <div><h1>${esc(p.nickname)}</h1><p class="rk-perfil-liga">${liga}</p>
           ${p.form.length ? `<p class="rk-forma" aria-label="Últimos resultados, do mais antigo para o mais novo">${p.form.map(resHtml).join('')}</p>` : ''}
-          <p class="rk-perfil-amigo" data-perfil-amigo></p></div>
+          <p class="rk-perfil-amigo" data-perfil-amigo></p>
+          ${isOwner() ? `<p class="rk-perfil-amigo"><a class="btn small" href="${hrefAdminUser(p.nickname)}">🛠 Administrar a conta</a></p>` : ''}</div>
       </div>
       ${selosHtml(p)}
       ${corpo}`);
