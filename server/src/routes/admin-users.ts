@@ -17,12 +17,12 @@ import { apagarFotoEnviada } from './foto';
  *   GET  /api/admin/users/:nick     a ficha de uma conta, com as ações do dono sobre ela
  *   POST /api/admin/users           {nickname, action, ...}: age sobre a conta e devolve a ficha nova
  *
- * Ações: ban {days} (0 = para sempre) / unban · mute {days} (0 = para sempre) / unmute ·
+ * Ações: ban {days} (0 = para sempre) / unban ·
  * suspend {days} (1–365, só o competitivo) / unsuspend · rename {newNickname} · clear-avatar (tudo: foto enviada,
  * avatar do site, borda, e esconde a do login) · remove-upload (só a foto enviada) · block-upload / unblock-upload
  * (impede ou libera novos envios de foto) ·
  * reset-daily (apaga os resultados das diárias) · reset-ranked (volta o competitivo ao começo).
- * Banir, silenciar e suspender não valem contra o próprio dono.
+ * Banir e suspender não valem contra o próprio dono.
  * Toda ação fica no registro (admin_log), que sai junto da lista (`log`, as últimas do site) e da ficha.
  */
 
@@ -42,17 +42,16 @@ export interface AdminUsersDeps {
   onChanged?: () => void;
 }
 
-/** "Para sempre" = um instante que não chega (o mesmo do silêncio do chat). */
+/** "Para sempre" = um instante que não chega. */
 export const BAN_SEMPRE = 9_999_999_999_999;
 const DIA_MS = 86_400_000;
-export const ACOES_ADMIN = ['ban', 'unban', 'mute', 'unmute', 'suspend', 'unsuspend', 'rename', 'clear-avatar', 'remove-upload', 'block-upload', 'unblock-upload', 'reset-daily', 'reset-ranked'] as const;
+export const ACOES_ADMIN = ['ban', 'unban', 'suspend', 'unsuspend', 'rename', 'clear-avatar', 'remove-upload', 'block-upload', 'unblock-upload', 'reset-daily', 'reset-ranked'] as const;
 export type AcaoAdmin = (typeof ACOES_ADMIN)[number];
 const isAcao = (v: unknown): v is AcaoAdmin => (ACOES_ADMIN as readonly unknown[]).includes(v);
 
 /** Uma conta na lista do painel. Os prazos já vencidos saem como null. */
 const LISTA_SQL = `SELECT p.nickname AS nickname, ${avatarSql('p.id')} AS avatar, p.created_at AS createdAt, p.banned_until AS bannedUntil,
-    r.league AS league, r.division AS division, r.suspended_until AS suspendedUntil,
-    (SELECT until FROM chat_mutes WHERE player_id = p.id) AS mutedUntil
+    r.league AS league, r.division AS division, r.suspended_until AS suspendedUntil
   FROM players p LEFT JOIN ranked_players r ON r.player_id = p.id
   WHERE substr(p.nickname_key, 1, 1) <> '~'`;
 interface ListaRow {
@@ -63,7 +62,6 @@ interface ListaRow {
   league: number | null;
   division: number | null;
   suspendedUntil: number | null;
-  mutedUntil: number | null;
 }
 
 export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { player: PlayerRow | null } }>, deps: AdminUsersDeps) {
@@ -81,7 +79,6 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
     league: r.league ?? null,
     division: r.division ?? null,
     bannedUntil: ativo(r.bannedUntil, agora),
-    mutedUntil: ativo(r.mutedUntil, agora),
     suspendedUntil: ativo(r.suspendedUntil, agora),
   });
   const porApelido = (c: C, nickname: unknown) => {
@@ -110,7 +107,6 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
         `SELECT p.nickname AS nickname, p.created_at AS createdAt, p.banned_until AS bannedUntil, p.email IS NOT NULL AS temEmail, p.password_hash IS NOT NULL AS temSenha,
                 p.avatar_upload AS fotoEnviada, p.avatar_upload_blocked AS envioBloqueado,
                 r.league AS league, r.division AS division, r.rating AS rating, r.games AS games, r.wins AS wins, r.losses AS losses, r.suspended_until AS suspendedUntil,
-                (SELECT until FROM chat_mutes WHERE player_id = p.id) AS mutedUntil,
                 (SELECT COUNT(*) FROM results WHERE player_id = p.id) AS resultados,
                 (SELECT COUNT(DISTINCT date) FROM results WHERE player_id = p.id) AS dias,
                 (SELECT MAX(created_at) FROM results WHERE player_id = p.id) AS ultimaDiaria,
@@ -140,7 +136,6 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
       daily: { results: n('resultados') ?? 0, days: n('dias') ?? 0, lastAt: n('ultimaDiaria') },
       reports: { chat: n('denunciasChat') ?? 0, ranked: n('denunciasRanked') ?? 0 },
       bannedUntil: ativo(n('bannedUntil'), agora),
-      mutedUntil: ativo(n('mutedUntil'), agora),
       suspendedUntil: ativo(n('suspendedUntil'), agora),
     };
   }
@@ -157,7 +152,7 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
     }
     const [punidos, novos] = await Promise.all([
       c.env.DB.prepare(
-        `${LISTA_SQL} AND (p.banned_until > ?1 OR r.suspended_until > ?1 OR EXISTS (SELECT 1 FROM chat_mutes m WHERE m.player_id = p.id AND m.until > ?1))
+        `${LISTA_SQL} AND (p.banned_until > ?1 OR r.suspended_until > ?1)
          ORDER BY p.nickname_key LIMIT 200`,
       )
         .bind(agora)
@@ -202,25 +197,12 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
         await db.prepare('UPDATE players SET banned_until = ? WHERE id = ?').bind(ate, alvo.id).run();
         // Sai do chat (as mensagens somem) e da fila do competitivo na hora.
         await Promise.all([naSala(c, '/mudo', { pid: alvo.id }), sairDaFila(c, alvo.id)]);
+        // Banido: as denúncias de chat abertas contra a conta ficam resolvidas.
+        await db.prepare("UPDATE chat_reports SET status = 'resolvida' WHERE author_id = ? AND status = 'aberta'").bind(alvo.id).run();
         break;
       }
       case 'unban':
         await db.prepare('UPDATE players SET banned_until = NULL WHERE id = ?').bind(alvo.id).run();
-        break;
-      case 'mute': {
-        if (ehDono) return err(c, 400, 'não dá para silenciar o dono');
-        if (!prazo(0)) return err(c, 400, 'prazo inválido');
-        detalhe = prazoTexto(dias);
-        await db
-          .prepare('INSERT INTO chat_mutes (player_id, until, created_at) VALUES (?, ?, ?) ON CONFLICT (player_id) DO UPDATE SET until = excluded.until, created_at = excluded.created_at')
-          .bind(alvo.id, ate, agora)
-          .run();
-        await db.prepare("UPDATE chat_reports SET status = 'resolvida' WHERE author_id = ? AND status = 'aberta'").bind(alvo.id).run();
-        await naSala(c, '/mudo', { pid: alvo.id });
-        break;
-      }
-      case 'unmute':
-        await db.prepare('DELETE FROM chat_mutes WHERE player_id = ?').bind(alvo.id).run();
         break;
       case 'suspend': {
         if (ehDono) return err(c, 400, 'não dá para suspender o dono');

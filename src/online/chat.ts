@@ -49,12 +49,9 @@ export async function conectarChat(o: { onEvento(e: ChatEvento): void; onStatus(
 
 export const denunciarMsg = (id: number) => api<{ ok: true }>('/api/chat/report', { method: 'POST', body: { id } });
 /** Só o dono. `days` 0 = para sempre. */
-export const silenciar = (nickname: string, days: number) => api<{ ok: true }>('/api/chat/mute', { method: 'POST', body: { nickname, days } });
-export const dessilenciar = (nickname: string) => api<{ ok: true }>('/api/chat/unmute', { method: 'POST', body: { nickname } });
 
 export interface ChatAdmin {
   reports: { id: number; text: string; msgAt: number; at: number; author: string; reporter: string; total: number }[];
-  mutes: { nickname: string; at: number; until: number | null }[];
 }
 export const getChatAdmin = () => api<ChatAdmin>('/api/admin/chat');
 export const resolverDenunciaChat = (id: number) => api<{ ok: true }>('/api/admin/chat/resolve', { method: 'POST', body: { id } });

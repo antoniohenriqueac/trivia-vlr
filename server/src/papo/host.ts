@@ -8,7 +8,7 @@ import { filtrar } from './filtro';
  *
  * - O Worker monta o "crachá" de quem pediu (apelido, foto, liga, se pode escrever) e a sala assina um
  *   ingresso de 60 s com ele; é o ingresso que vai na URL do WebSocket.
- * - Guarda só as últimas MAX_HISTORICO mensagens; nada vai para o D1 (denúncia e silêncio são do Worker).
+ * - Guarda só as últimas MAX_HISTORICO mensagens; nada vai para o D1 (denúncia e banimento são do Worker).
  * - Limites por pessoa (intervalo, janela, repetida) e um teto de mensagens por dia para a sala toda:
  *   passou do teto, o chat fica só leitura até o dia virar, para não gastar a cota do resto do site.
  */
@@ -22,7 +22,7 @@ export interface PapoAtt {
   nick?: string;
   avatar?: string | null;
   liga?: number | null;
-  /** Pode escrever? Senão, `motivo` diz por quê (trava de conta nova ou silenciado). */
+  /** Pode escrever? Senão, `motivo` diz por quê (falta o login vinculado). */
   pode?: boolean;
   motivo?: string;
   dono?: boolean;
@@ -30,7 +30,7 @@ export interface PapoAtt {
 
 export interface PapoMsg {
   id: number;
-  /** Quem escreveu (nunca sai da sala: é para denúncia e silêncio). */
+  /** Quem escreveu (nunca sai da sala: é para denúncia e banimento). */
   pid: string;
   nick: string;
   avatar: string | null;
@@ -47,7 +47,7 @@ export interface PapoState {
   /** Dia (UTC) da contagem do teto e quantas mensagens já foram. */
   dia: string;
   usadas: number;
-  /** Quem foi silenciado ou banido há pouco, e quando: um ingresso emitido antes disso não vale mais. */
+  /** Quem foi banido há pouco, e quando: um ingresso emitido antes disso não vale mais. */
   barrados?: Record<string, number>;
 }
 
@@ -169,12 +169,12 @@ export class PapoHost {
       const corpo = b64url(new TextEncoder().encode(JSON.stringify(att)));
       return json({ ticket: `${corpo}.${exp}.${await this.signer.sign(s.secret, `${corpo}|${exp}`)}` });
     }
-    // Silenciou alguém: as mensagens dele somem para todos e as abas dele caem (voltam já sem poder escrever).
+    // Baniu alguém (o código de saída ainda se chama "silenciado"): as mensagens dele somem para todos e as abas dele caem (voltam já sem poder escrever).
     if (req.method === 'POST' && url.pathname === '/mudo') {
       const pid = typeof body?.pid === 'string' ? body.pid : '';
       if (!pid) return json({ error: 'pedido inválido' }, 400);
       const ids = s.hist.filter((m) => m.pid === pid).map((m) => m.id);
-      // Um ingresso tirado antes do silêncio ainda diz "pode escrever": ele deixa de valer.
+      // Um ingresso tirado antes do banimento ainda diz "pode escrever": ele deixa de valer.
       // (Só os últimos minutos interessam: ingresso mais velho já venceu sozinho.)
       s.barrados = Object.fromEntries(Object.entries(s.barrados ?? {}).filter(([, em]) => now - em < 2 * PAPO_TICKET_MS));
       s.barrados[pid] = now;

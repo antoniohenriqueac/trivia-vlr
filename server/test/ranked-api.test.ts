@@ -427,6 +427,13 @@ describe('ranking das ligas', () => {
     return p;
   }
 
+  it('o grupo vem com as vagas pelo tamanho dele (grupo pequeno: sobe 1, ninguém cai)', async () => {
+    const p = await naLiga('Prata Um', 2, { points: 50, games: 5, wins: 2 });
+    const g = (await call('GET', '/api/ranked/me', { token: p.token })).json.group;
+    expect(g.slots).toEqual({ up: 1, up2: 0, down: 0 });
+    expect(g.rows).toHaveLength(1);
+  });
+
   it('lista só quem está na liga, pelos pontos da semana (sem partida = 0), e conta os jogadores de cada liga', async () => {
     await naLiga('Ouro Parado', 3, undefined, 1300);
     await naLiga('Ouro Forte', 3, { points: 90, games: 4, wins: 4 });

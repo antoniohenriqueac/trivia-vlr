@@ -1,6 +1,6 @@
 import type { Context, Hono } from 'hono';
 import type { D1Database, DurableObjectNamespace } from '@cloudflare/workers-types';
-import { LIGAS, LIGA_MAX, LIGA_RATING_VISIVEL, MIN_PARTIDAS_SUBIR, fimDaSemana, ordenarGrupo, semanaDe, zonas } from '../core/leagues';
+import { LIGAS, LIGA_MAX, LIGA_RATING_VISIVEL, MIN_PARTIDAS_SUBIR, fimDaSemana, ordenarGrupo, semanaDe, vagasDupla, vagasQueda, vagasSubida, zonas } from '../core/leagues';
 import { PARTIDAS_COLOCACAO, RATING_INICIAL } from '../core/rating';
 import { nicknameKey } from '../core/nickname';
 import { FIM_TEMPORADA, FUNDADOR_ATE, PRIMEIRA_LIGA_COM_SELO, TEMPORADA_ATUAL } from '../../../src/game/temporada';
@@ -264,6 +264,8 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       const z = zonas(ordenado, entry.league);
       group = {
         league: entry.league,
+        // Vagas deste grupo, pelo tamanho dele: quantos sobem ao todo, quantos desses sobem duas divisões e quantos caem.
+        slots: { up: vagasSubida(ordenado.length), up2: vagasDupla(ordenado.length), down: vagasQueda(ordenado.length) },
         rows: ordenado.map((r, i) => ({ rank: i + 1, nickname: r.nickname, avatar: r.avatar ?? null, division: r.division ?? 1, points: r.points, games: r.games, wins: r.wins, zone: z[i], me: r.playerId === player.id })),
       };
     }
