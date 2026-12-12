@@ -1,5 +1,4 @@
-import { codigoPessoa, lerAvatar, lerPessoa, lerSkin, pessoaDoNick } from '../game/avatar';
-import { SKINS, idSkin } from '../game/skins';
+import { lerAvatar, lerPessoa, lerSkin, pessoaDoNick } from '../game/avatar';
 import { avisarSkins } from './skin-nova';
 import { formatPoints } from '../game/scoring';
 import {
@@ -22,9 +21,9 @@ import {
   getLoginInfo,
   setAvatarCustom,
   setAvatarHidden,
+  setAvatarSource,
   removeUploadedAvatar,
   uploadAvatar,
-  setPhotoBorder,
   getMinhasSkins,
   getProviders,
   loginWithPassword,
@@ -45,6 +44,7 @@ import { avatarHtml, emblemaHtml, fotoGuardada, getRankedMe, guardarFoto, nomeLi
 import { esc } from './html';
 import { renameForm, wireRenameForm } from './ranking';
 import { confirmar } from './confirmar';
+import { abrirTrocaBorda } from './trocar-borda';
 import { isOwner } from './numeros';
 
 /**
@@ -643,17 +643,28 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
     }${enviada ? `<button class="conta-op" type="button" data-foto-remover><span aria-hidden="true">🗑</span><span>Remover a foto enviada</span></button>` : ''}${
       info.photoUpload && foto.uploadBlocked ? '<p class="fine">O envio de foto foi bloqueado nesta conta.</p>' : ''
     }`;
-    const redes = enviada ? '' : `${vinculados
-      .map((p) => `<button class="conta-op" type="button" data-oauth="${p}" data-foto="1"><span aria-hidden="true">${ICONE[p]}</span><span>${vinculados.length > 1 || !foto.has ? 'Usar a foto' : 'Atualizar a foto'} do ${PROVIDER_NAME[p]}</span></button>`)
-      .join('')}${meu ? `<button class="conta-op" type="button" data-av-tirar><span aria-hidden="true">↩</span><span>${foto.has ? 'Voltar para a foto das redes' : 'Tirar o avatar'}</span></button>` : ''}`;
+    // Foto do login vinculado: usa a que já está guardada, sem abrir o login do provedor. Só quem está vinculado mas
+    // sem foto guardada (vínculo antigo, ou o provedor não informou) precisa entrar de novo para o site buscar a foto.
+    const comFoto = new Set(foto.linkPhotos ?? []);
+    const daRede = !meu && !enviada && !!foto.url && vinculados.some((p) => p === foto.source) ? (foto.source as Provider) : null;
+    const semFoto = vinculados.filter((p) => !comFoto.has(p));
+    const redes = `${vinculados
+      .map((p) =>
+        comFoto.has(p)
+          ? `<button class="conta-op" type="button" data-foto-usar="${p}"${daRede === p ? ' disabled' : ''}><span aria-hidden="true">${daRede === p ? '✓' : ICONE[p]}</span><span>${daRede === p ? 'Usando' : 'Usar'} a foto do ${PROVIDER_NAME[p]}</span></button>`
+          : `<button class="conta-op" type="button" data-oauth="${p}" data-foto="1"><span aria-hidden="true">${ICONE[p]}</span><span>Buscar a foto do ${PROVIDER_NAME[p]}</span></button>`,
+      )
+      .join('')}${
+      semFoto.length
+        ? `<p class="fine">O site ainda não tem a foto do ${semFoto.map((p) => PROVIDER_NAME[p]).join(' nem do ')}: para buscar, é preciso entrar nele de novo (só desta vez).</p>`
+        : ''
+    }${meu ? `<button class="conta-op" type="button" data-av-tirar><span aria-hidden="true">↩</span><span>${foto.has ? 'Voltar para a foto das redes' : 'Tirar o avatar'}</span></button>` : ''}`;
     // A foto fica ao lado do apelido. Colado nela: o lápis (abre o mini modal de trocar) e os atalhos de avatar, borda e esconder.
     // Borda: em volta da foto do login vinculado ou, com o avatar do site (o montado ou o sorteado pelo apelido), como peça dele.
     const bordaNaFoto = !!foto.url && /^https:/.test(foto.url) && !meu;
     const bordaNoAvatar = !bordaNaFoto && (!!lerPessoa(foto.custom) || (!foto.url && !meu));
-    const pessoaAtual = lerPessoa(foto.custom) ?? pessoaDoNick(info.nickname);
-    const skinAtual = lerSkin(foto.custom) ?? { fundo: 0, acessorio: 0, moldura: 0, mascote: 0, borda: 0 };
     const fotoHtml = `<p class="conta-foto-acoes"><button class="conta-chip" type="button" data-av-abrir>🎨 ${temAvatar ? 'Editar avatar' : 'Montar avatar'}</button>${
-      bordaNaFoto || bordaNoAvatar ? `<button class="conta-chip" type="button" data-foto-borda-abrir aria-expanded="false">🖼️ Borda</button>` : ''
+      bordaNaFoto || bordaNoAvatar ? `<button class="conta-chip" type="button" data-foto-borda-abrir aria-haspopup="dialog">🖼️ Borda</button>` : ''
     }${foto.has && !meu ? `<button class="conta-chip" type="button" data-foto-esconder="${foto.hidden ? '0' : '1'}">${foto.hidden ? '👁 Mostrar a foto' : '🙈 Esconder'}</button>` : ''}</p>
       <div class="conta-foto-menu" data-foto-menu role="dialog" aria-label="Foto de perfil" hidden>
         <p class="conta-foto-menu-tit">📷 Foto de perfil</p>
@@ -663,18 +674,17 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
             : enviada
               ? foto.hidden
                 ? 'A sua foto está escondida: os outros veem um boneco sorteado pelo apelido.'
-                : 'Aparece ao lado do seu apelido. É a foto que você enviou (vale no lugar da do Discord ou Google).'
+                : 'Aparece ao lado do seu apelido. É a foto que você enviou.'
             : !vinculados.length
               ? `Você está com um boneco sorteado pelo apelido. Para usar uma foto, ${podeEnviar ? 'envie uma ou ' : ''}vincule o Discord ou o Google.`
               : foto.hidden
                 ? 'A sua foto está escondida: os outros veem um boneco sorteado pelo apelido.'
                 : foto.url
-                  ? 'Aparece ao lado do seu apelido. É a foto do seu Discord ou Google.'
+                  ? `Aparece ao lado do seu apelido. É a foto do seu ${daRede ? PROVIDER_NAME[daRede] : 'Discord ou Google'}.`
                   : 'Você está com um boneco sorteado pelo apelido. Dá para buscar a foto do login vinculado.'
         }</p>
         ${envio}${redes}${vinculados.length || enviada ? '' : '<button class="conta-op" type="button" data-foto-ir-login><span aria-hidden="true">🔐</span><span>Vincular Discord ou Google</span></button>'}
       </div>
-      <div class="conta-bordas" data-foto-bordas hidden></div>
       <p class="feedback" role="status" data-oauth-msg></p>`;
     guardarFoto(foto.url);
     const h1Foto = main.querySelector<HTMLElement>('[data-conta-h1-foto]');
@@ -778,44 +788,26 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
         fotoMsg(erroFrase(r.error));
       }
     });
+    // Foto de um login já vinculado: troca na hora, com a foto guardada (mostra de novo se estava escondida).
+    fotoEl.querySelectorAll<HTMLButtonElement>('[data-foto-usar]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        b.disabled = true;
+        fotoMsg('');
+        const r = await setAvatarSource(b.dataset.fotoUsar as Provider);
+        if (!alive) return;
+        if (r.ok) drawFormas(el, { ...info, avatar: r.data.avatar });
+        else {
+          b.disabled = false;
+          fotoMsg(r.status === 0 ? 'Sem conexão com o servidor agora.' : erroFrase(r.error));
+        }
+      }),
+    );
     fotoEl.querySelector<HTMLButtonElement>('[data-av-tirar]')?.addEventListener('click', (e) => void gravarAvatar(e.currentTarget as HTMLButtonElement, null));
-    // Borda na foto: as bordas que a conta já ganhou, cada uma já em volta da foto.
-    fotoEl.querySelector<HTMLButtonElement>('[data-foto-borda-abrir]')?.addEventListener('click', async (e) => {
-      const b = e.currentTarget as HTMLButtonElement;
-      const caixa = fotoEl.querySelector<HTMLElement>('[data-foto-bordas]');
-      if (!caixa) return;
-      if (!caixa.hidden) {
-        caixa.hidden = true;
-        b.setAttribute('aria-expanded', 'false');
-        return;
-      }
-      b.disabled = true;
-      const sk = await getMinhasSkins();
-      b.disabled = false;
-      if (!alive) return;
-      const base = (foto.url ?? '').split('#')[0];
-      const tenho = new Set(sk.ok ? sk.data.owned : []);
-      const atual = bordaNoAvatar ? skinAtual.borda : (foto.photoBorder ?? 0);
-      const desenho = (i: number) => (bordaNoAvatar ? codigoPessoa(pessoaAtual, { ...skinAtual, borda: i }) : i ? `${base}#borda=${i}` : base);
-      const item = (i: number, nome: string) =>
-        `<button type="button" class="conta-borda${i === atual ? ' conta-borda-atual' : ''}" data-foto-borda="${i}" aria-pressed="${i === atual}"><span class="conta-borda-av">${avatarHtml(desenho(i), info.nickname)}</span><small>${esc(nome)}</small></button>`;
-      const minhas = SKINS.borda.map((x, i) => ({ x, i })).filter(({ i }) => i > 0 && tenho.has(idSkin('borda', i)));
-      caixa.innerHTML = `${item(0, 'Sem borda')}${minhas.map(({ x, i }) => item(i, x.nome)).join('')}${
-        minhas.length ? '' : '<p class="fine">Você ainda não ganhou nenhuma borda. Elas vêm do competitivo, da sequência de dias e de indicar amigos.</p>'
-      }`;
-      caixa.hidden = false;
-      b.setAttribute('aria-expanded', 'true');
-    });
-    fotoEl.querySelector<HTMLElement>('[data-foto-bordas]')?.addEventListener('click', async (e) => {
-      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-foto-borda]');
-      if (!b) return;
-      b.disabled = true;
-      // No avatar do site a borda é uma peça dele: grava o avatar de novo, só com a borda trocada.
-      if (bordaNoAvatar) return void gravarAvatar(b, codigoPessoa(pessoaAtual, { ...skinAtual, borda: Number(b.dataset.fotoBorda) }));
-      const r = await setPhotoBorder(Number(b.dataset.fotoBorda));
-      if (!alive) return;
-      if (r.ok) drawFormas(el, { ...info, avatar: r.data.avatar });
-      else b.disabled = false;
+    // Borda: a mesma janela do competitivo (prévia grande de um lado, as bordas ganhas do outro, e "Salvar").
+    fotoEl.querySelector<HTMLButtonElement>('[data-foto-borda-abrir]')?.addEventListener('click', async () => {
+      if (!(await abrirTrocaBorda(info.nickname)) || !alive) return;
+      const r = await getLoginInfo();
+      if (alive && r.ok) drawFormas(el, r.data);
     });
     fotoEl.querySelector<HTMLButtonElement>('[data-foto-esconder]')?.addEventListener('click', async (e) => {
       const b = e.currentTarget as HTMLButtonElement;

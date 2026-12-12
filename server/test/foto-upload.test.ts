@@ -1,3 +1,6 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
 import { FOTO_ENVIOS_POR_DIA, FOTO_MAX_BYTES, chaveDaFoto, tipoPelosBytes } from '../src/routes/foto';
@@ -193,6 +196,110 @@ describe('foto de perfil enviada', () => {
     expect(d.json.avatar).toMatchObject({ url: 'https://cdn.discordapp.com/avatars/1/a.png#borda=5' });
     expect(d.json.avatar.upload).toBeUndefined();
     expect(r2.objs.size).toBe(0);
+  });
+
+  describe('vale a última escolha (avatar_source)', () => {
+    const DISCORD = 'https://cdn.discordapp.com/avatars/1/a.png';
+    const GOOGLE = 'https://lh3.googleusercontent.com/a/g';
+    const vincularGoogle = (id: string, url: string | null, quando = 2) => {
+      db.raw.prepare("INSERT INTO player_links (player_id, provider, external_id, name, linked_at) VALUES (?, 'google', ?, 'x', 1)").run(id, `g-${id.slice(0, 8)}`);
+      if (url) db.raw.prepare("INSERT INTO link_avatars (provider, external_id, url, updated_at) VALUES ('google', ?, ?, ?)").run(`g-${id.slice(0, 8)}`, url, quando);
+    };
+    const fonte = (id: string) => (db.raw.prepare('SELECT avatar_source AS s FROM players WHERE id = ?').get(id) as any).s;
+    const usar = (token: string, source: unknown) => call('POST', '/api/me/avatar', { token, body: { source } });
+    const publico = (id: string) => (db.raw.prepare(`SELECT ${avatarSql('?')} AS a`).get(id, id) as any).a;
+
+    it('usar a foto do Discord vale mesmo para quem já montou um avatar, sem abrir o login', async () => {
+      const a = await novo('Gabi Nunes');
+      vincularDiscord(a.playerId, DISCORD);
+      await call('POST', '/api/me/avatar', { token: a.token, body: { custom: 'av:1:2' } });
+      expect(fonte(a.playerId)).toBe('custom');
+      expect(publico(a.playerId)).toBe('av:1:2');
+
+      const r = await usar(a.token, 'discord');
+      expect(r.status).toBe(200);
+      expect(r.json.avatar).toMatchObject({ url: DISCORD, custom: null, hidden: false, source: 'discord', linkPhotos: ['discord'] });
+      expect(publico(a.playerId)).toBe(DISCORD);
+      // O chat fica sabendo da troca.
+      expect(sala.at(-1)).toMatchObject({ path: '/perfil', body: { pid: a.playerId, avatar: DISCORD } });
+
+      // Montar de novo passa a valer o avatar (a última escolha).
+      await call('POST', '/api/me/avatar', { token: a.token, body: { custom: 'av:3:4' } });
+      expect(fonte(a.playerId)).toBe('custom');
+      expect(publico(a.playerId)).toBe('av:3:4');
+    });
+
+    it('com dois logins, vale o escolhido (não o atualizado por último); sem escolha, o mais recente', async () => {
+      const a = await novo('Hugo Lima');
+      vincularDiscord(a.playerId, DISCORD); // atualizado em 1
+      vincularGoogle(a.playerId, GOOGLE); // atualizado em 2
+      expect(publico(a.playerId)).toBe(GOOGLE);
+      expect((await usar(a.token, 'discord')).json.avatar.url).toBe(DISCORD);
+      expect((await call('GET', '/api/me/login', { token: a.token })).json.avatar).toMatchObject({ source: 'discord', linkPhotos: ['discord', 'google'] });
+      expect((await usar(a.token, 'google')).json.avatar).toMatchObject({ url: GOOGLE, source: 'google' });
+      expect((await usar(a.token, 'discord')).json.avatar.url).toBe(DISCORD);
+      // A borda acompanha a foto escolhida.
+      db.raw.prepare('UPDATE players SET photo_border = 3 WHERE id = ?').run(a.playerId);
+      expect(publico(a.playerId)).toBe(`${DISCORD}#borda=3`);
+      // Desvinculou o escolhido: cai na foto do outro login.
+      db.raw.prepare("DELETE FROM player_links WHERE player_id = ? AND provider = 'discord'").run(a.playerId);
+      expect(publico(a.playerId)).toBe(`${GOOGLE}#borda=3`);
+    });
+
+    it('escolher a foto de um login apaga a foto enviada (R2) e volta a mostrar a que estava escondida', async () => {
+      const a = await novo('Iara Souza');
+      vincularDiscord(a.playerId, DISCORD);
+      const up = (await enviar(a.token, webp())).json.avatar.upload as string;
+      expect(fonte(a.playerId)).toBe('upload');
+      expect(publico(a.playerId)).toBe(up);
+      await call('POST', '/api/me/avatar', { token: a.token, body: { hidden: true } });
+      expect(publico(a.playerId)).toBeNull();
+
+      const r = await usar(a.token, 'discord');
+      expect(r.json.avatar).toMatchObject({ url: DISCORD, hidden: false, source: 'discord' });
+      expect(r.json.avatar.upload).toBeUndefined();
+      expect(coluna(a.playerId)).toMatchObject({ up: null, hidden: 0 });
+      expect(r2.objs.size).toBe(0);
+
+      // Enviar outra foto volta a valer a enviada; removê-la devolve a do login.
+      const up2 = (await enviar(a.token, webp())).json.avatar.upload as string;
+      expect(fonte(a.playerId)).toBe('upload');
+      expect(publico(a.playerId)).toBe(up2);
+      expect((await call('DELETE', '/api/me/avatar/upload', { token: a.token })).json.avatar).toMatchObject({ url: DISCORD });
+      expect(fonte(a.playerId)).toBeNull();
+    });
+
+    it('recusa sem vínculo, sem foto guardada e fonte desconhecida, sem mexer na foto atual', async () => {
+      const a = await novo('Joca Reis');
+      await call('POST', '/api/me/avatar', { token: a.token, body: { custom: 'av:1:2' } });
+      expect((await usar(a.token, 'twitch')).status).toBe(400);
+      expect((await usar(a.token, 5)).status).toBe(400);
+      const semVinculo = await usar(a.token, 'discord');
+      expect(semVinculo.status).toBe(409);
+      expect(semVinculo.json.error).toMatch(/vincule o Discord/);
+      vincularGoogle(a.playerId, null); // vinculado, mas o provedor não informou foto
+      const semFoto = await usar(a.token, 'google');
+      expect(semFoto.status).toBe(409);
+      expect(semFoto.json.error).toMatch(/não tem foto guardada/);
+      expect((await call('GET', '/api/me/login', { token: a.token })).json.avatar).toEqual({ url: 'av:1:2', has: false, hidden: false, custom: 'av:1:2', source: 'custom' });
+    });
+
+    it('a migração marca a escolha de quem já tinha foto enviada ou avatar montado', () => {
+      const raw = new DatabaseSync(':memory:');
+      const dir = join(import.meta.dirname, '..', 'migrations');
+      const files = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort();
+      for (const f of files.filter((f) => f < '0031')) raw.exec(readFileSync(join(dir, f), 'utf8'));
+      const ins = raw.prepare('INSERT INTO players (id, nickname, nickname_key, token_hash, created_at, avatar_upload, avatar_custom) VALUES (?, ?, ?, ?, 1, ?, ?)');
+      ins.run('p1', 'A', 'a', 'h1', 'https://x/api/avatars/p1/1.webp', null);
+      ins.run('p2', 'B', 'b', 'h2', null, 'av:1:2');
+      ins.run('p3', 'C', 'c', 'h3', null, null);
+      for (const f of files.filter((f) => f >= '0031')) raw.exec(readFileSync(join(dir, f), 'utf8'));
+      expect(raw.prepare('SELECT id, avatar_source AS s FROM players ORDER BY id').all()).toEqual([
+        { id: 'p1', s: 'upload' },
+        { id: 'p2', s: 'custom' },
+        { id: 'p3', s: null },
+      ]);
+    });
   });
 
   it('montar um avatar do site apaga a foto enviada', async () => {

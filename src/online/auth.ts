@@ -59,6 +59,10 @@ export interface AvatarInfo {
   upload?: string | null;
   /** O dono do site bloqueou novos envios de foto desta conta. */
   uploadBlocked?: boolean;
+  /** A última escolha do jogador: 'upload', 'custom' ou o provedor do login cuja foto ele usa; null = nunca escolheu. */
+  source?: string | null;
+  /** Os logins vinculados com foto guardada: dá para usar a foto sem abrir o login do provedor. */
+  linkPhotos?: string[];
 }
 /** Envia a foto de perfil já recortada (256x256, WebP ou JPEG). Uma troca a cada envio: até 5 por dia. */
 export async function uploadAvatar(foto: Blob): Promise<ApiResponse<{ avatar: AvatarInfo }>> {
@@ -92,6 +96,8 @@ export const setAvatarCustom = (custom: string | null) => api<{ avatar: AvatarIn
 export const getMinhasSkins = () => api<{ progress: import('../game/skins').ProgressoSkins; owned: string[]; novas: string[] }>('/api/me/skins');
 /** Põe (ou tira, com 0) uma borda em volta da foto do login vinculado. */
 export const setPhotoBorder = (photoBorder: number) => api<{ avatar: AvatarInfo }>('/api/me/avatar', { method: 'POST', body: { photoBorder } });
+/** Passa a usar a foto guardada de um login já vinculado (não abre o login do provedor). */
+export const setAvatarSource = (source: Provider) => api<{ avatar: AvatarInfo }>('/api/me/avatar', { method: 'POST', body: { source } });
 export const setAvatarHidden = (hidden: boolean) => api<{ avatar: AvatarInfo }>('/api/me/avatar', { method: 'POST', body: { hidden } });
 export const getLoginInfo = () => api<LoginInfo>('/api/me/login');
 

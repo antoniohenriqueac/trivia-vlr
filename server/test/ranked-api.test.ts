@@ -489,7 +489,7 @@ describe('ranking das ligas', () => {
     expect((await call('GET', '/api/ranked/leaderboard?league=3')).json.rows[0]).toMatchObject({ nickname: 'Com Foto', avatar: url });
     expect((await call('GET', '/api/ranked/top')).json.rows[0].avatar).toBe(url);
     expect((await call('GET', '/api/ranked/profile/comfoto')).json.avatar).toBe(url);
-    expect((await call('GET', '/api/me/login', { token: p.token })).json.avatar).toEqual({ url, has: true, hidden: false, custom: null });
+    expect((await call('GET', '/api/me/login', { token: p.token })).json.avatar).toEqual({ url, has: true, hidden: false, custom: null, linkPhotos: ['discord'] });
 
     // Já vinculado: só com `photo` o login recomeça, e a volta troca a foto (avatar inválido = sem foto).
     expect((await vincular(p.token, '333333')).status).toBe(409);
@@ -503,7 +503,7 @@ describe('ranking das ligas', () => {
     // Esconder: some para todo mundo; mostrar de novo: volta.
     expect((await call('POST', '/api/me/avatar', { body: { hidden: true } })).status).toBe(401);
     expect((await call('POST', '/api/me/avatar', { token: p.token, body: {} })).status).toBe(400);
-    expect((await call('POST', '/api/me/avatar', { token: p.token, body: { hidden: true } })).json.avatar).toEqual({ url: null, has: true, hidden: true, custom: null });
+    expect((await call('POST', '/api/me/avatar', { token: p.token, body: { hidden: true } })).json.avatar).toEqual({ url: null, has: true, hidden: true, custom: null, source: 'discord', linkPhotos: ['discord'] });
     expect((await call('GET', '/api/ranked/leaderboard?league=3')).json.rows[0].avatar).toBeNull();
     expect((await call('POST', '/api/me/avatar', { token: p.token, body: { hidden: false } })).json.avatar.url).toBe(url.replace(hash, novo));
 
@@ -511,7 +511,7 @@ describe('ranking das ligas', () => {
     const foto = url.replace(hash, novo);
     expect((await call('POST', '/api/me/avatar', { token: p.token, body: { photoBorder: 99 } })).status).toBe(400);
     expect((await call('POST', '/api/me/avatar', { token: p.token, body: { photoBorder: 28 } })).status).toBe(403);
-    expect((await call('POST', '/api/me/avatar', { token: p.token, body: { photoBorder: 13 } })).json.avatar).toEqual({ url: `${foto}#borda=13`, has: true, hidden: false, custom: null, photoBorder: 13 });
+    expect((await call('POST', '/api/me/avatar', { token: p.token, body: { photoBorder: 13 } })).json.avatar).toEqual({ url: `${foto}#borda=13`, has: true, hidden: false, custom: null, photoBorder: 13, source: 'discord', linkPhotos: ['discord'] });
     expect((await call('GET', '/api/ranked/profile/comfoto')).json.avatar).toBe(`${foto}#borda=13`);
     expect((await call('GET', '/api/ranked/leaderboard?league=3')).json.rows[0].avatar).toBe(`${foto}#borda=13`);
     expect((await call('POST', '/api/me/avatar', { token: p.token, body: { photoBorder: 0 } })).json.avatar.url).toBe(foto);

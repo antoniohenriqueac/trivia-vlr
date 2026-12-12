@@ -72,7 +72,8 @@ export function abrirTrocaBorda(nick: string): Promise<boolean> {
           minhas.length ? '' : '<p class="fine">Você ainda não ganhou nenhuma borda. Elas vêm do competitivo, da sequência de dias e de indicar amigos.</p>'
         }<p class="feedback" role="status" data-msg></p>`;
       const msg = corpo.querySelector<HTMLElement>('[data-msg]')!;
-      const botoes = [...corpo.querySelectorAll<HTMLButtonElement>('[data-borda]')];
+      // Só os botões: o desenho de um avatar com borda também leva `data-borda`.
+      const botoes = [...corpo.querySelectorAll<HTMLButtonElement>('button[data-borda]')];
 
       /** Só a prévia e a marca da escolhida mudam: a grade não é redesenhada (não pisca nem perde a rolagem). */
       const mostrar = () => {

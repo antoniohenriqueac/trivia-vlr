@@ -52,7 +52,7 @@ export function chaveDaFoto(url: string | null | undefined): string | null {
 export async function apagarFotoEnviada(db: D1Database, bucket: R2Bucket | undefined, playerId: string): Promise<boolean> {
   const atual = await db.prepare('SELECT avatar_upload AS url FROM players WHERE id = ?').bind(playerId).first<{ url: string | null }>();
   if (!atual?.url) return false;
-  await db.prepare('UPDATE players SET avatar_upload = NULL WHERE id = ? AND avatar_upload = ?').bind(playerId, atual.url).run();
+  await db.prepare(`UPDATE players SET avatar_upload = NULL, avatar_source = CASE WHEN avatar_source = 'upload' THEN NULL ELSE avatar_source END WHERE id = ? AND avatar_upload = ?`).bind(playerId, atual.url).run();
   const chave = chaveDaFoto(atual.url);
   if (bucket && chave) await bucket.delete(chave).catch(() => undefined);
   return true;
@@ -130,7 +130,7 @@ export function fotoRoutes(app: Hono<{ Bindings: FotoEnv; Variables: Vars }>, de
     await bucket.put(chave, bytes, { httpMetadata: { contentType: tipo, cacheControl: CACHE_IMUTAVEL } });
     const url = `${new URL(c.req.url).origin}/api/${chave}`;
     // A foto enviada substitui o avatar montado no site e volta a aparecer (se estava escondida).
-    await c.env.DB.prepare('UPDATE players SET avatar_upload = ?, avatar_custom = NULL, avatar_hidden = 0 WHERE id = ?').bind(url, player.id).run();
+    await c.env.DB.prepare(`UPDATE players SET avatar_upload = ?, avatar_custom = NULL, avatar_hidden = 0, avatar_source = 'upload' WHERE id = ?`).bind(url, player.id).run();
     const antiga = chaveDaFoto(conta.url);
     if (antiga && antiga !== chave) await bucket.delete(antiga).catch(() => undefined);
     return responder(c, player.id);
