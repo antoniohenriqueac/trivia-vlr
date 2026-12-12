@@ -7,7 +7,8 @@ import { esc } from './html';
 /**
  * Momentos animados do competitivo:
  *   - fim de partida: o grupo da semana com a posição do jogador mudando e os pontos que a partida valeu;
- *   - virada da semana: na primeira entrada depois dela, a tela com o brasão grande da liga nova.
+ *   - virada da semana: na primeira entrada depois dela, a tela com o brasão grande da liga nova;
+ *   - fim da colocação: a tela inteira com o brasão da liga em que o jogador caiu.
  */
 
 const semMovimento = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -25,14 +26,27 @@ const TROCA_MS = 900;
  * estava antes da partida e mostra o jogador indo para o lugar novo, com os pontos contando.
  * Devolve a função que cancela a animação (a tela foi trocada).
  */
+/**
+ * As barrinhas das partidas de colocação: cada partida jogada na cor do resultado
+ * (verde vitória, vermelho derrota, cinza empate).
+ */
+export function pipsColocacaoHtml(m: RankedMe): string {
+  const jogadas = m.form.slice(-m.placement.played);
+  const nome = { win: 'vitória', loss: 'derrota', draw: 'empate' } as const;
+  const pips = Array.from({ length: m.placement.total }, (_, i) => {
+    const r = i < m.placement.played ? jogadas[i - (m.placement.played - jogadas.length)] : undefined;
+    return `<i class="rk-pip${i < m.placement.played ? ` rk-pip-ok${r ? ` rk-pip-${r}` : ''}` : ''}"${r ? ` title="Partida ${i + 1}: ${nome[r]}"` : ''}></i>`;
+  }).join('');
+  return `<p class="rk-pips" aria-hidden="true">${pips}</p>`;
+}
+
 export function montarSubida(el: HTMLElement, m: RankedMe, animar: boolean): () => void {
   const lm = m.lastMatch;
   if (m.league === null) {
     const falta = m.placement.total - m.placement.played;
-    const pips = Array.from({ length: m.placement.total }, (_, i) => `<i class="rk-pip${i < m.placement.played ? ' rk-pip-ok' : ''}"></i>`).join('');
     el.innerHTML = `<div class="rkf rkf-colocacao">
         <p class="rkf-tit">${emblemaHtml(null)} Partidas de colocação <span>${m.placement.played} de ${m.placement.total}</span></p>
-        <p class="rk-pips" aria-hidden="true">${pips}</p>
+        ${pipsColocacaoHtml(m)}
         <p class="muted">${falta > 0 ? `Faltam ${falta} para descobrir a sua liga.` : 'Colocação concluída!'}</p>
       </div>`;
     return () => {};
@@ -164,7 +178,7 @@ export function mostrarVirada(m: RankedMe): boolean {
       <p class="rkv-selo">${selo}</p>
       <div class="rkv-brasao">${
         l.result === 'ficou' ? '' : `<span class="rkv-antes">${emblemaHtml(l.league, '', l.division)}</span>`
-      }${emblemaHtml(l.newLeague, 'rkv-emblema', l.newDivision)}</div>
+      }${emblemaHtml(l.newLeague, 'rkv-emblema', l.newDivision, true)}</div>
       <h2 id="rkv-titulo">${titulo}</h2>
       <p class="rkv-frase">${frase}</p>
       <p class="rkv-resumo">${resumo}</p>
@@ -175,6 +189,63 @@ export function mostrarVirada(m: RankedMe): boolean {
     dlg.remove();
   };
   dlg.querySelector('[data-rkv-ok]')!.addEventListener('click', fechar);
+  dlg.addEventListener('cancel', () => dlg.remove());
+  document.body.appendChild(dlg);
+  dlg.showModal();
+  return true;
+}
+
+// ------------------------------------------------------------------ fim da colocação
+
+const COLOCACAO_KEY = 'triviavlr:colocacao';
+
+/**
+ * O jogador acabou de fechar as partidas de colocação e este aparelho ainda não mostrou a liga dele?
+ * Só vale enquanto ele não jogou mais nada depois delas: quem já tem liga há tempos não vê a tela.
+ */
+export function colocacaoPendente(m: RankedMe): boolean {
+  const acc = getAccount();
+  if (!acc || m.league === null || m.record.games > m.placement.total) return false;
+  try {
+    return localStorage.getItem(COLOCACAO_KEY) !== acc.playerId;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Tela do fim da colocação: toma a tela toda, com o brasão da liga bem grande e o "Parabéns! Você pegou …".
+ * Aparece uma vez por conta neste aparelho; clique, Esc ou o botão fecham. `true` se mostrou.
+ */
+export function mostrarColocacao(m: RankedMe): boolean {
+  if (!colocacaoPendente(m) || m.league === null || document.querySelector('.rkc')) return false;
+  const dlg = document.createElement('dialog');
+  if (typeof dlg.showModal !== 'function') return false;
+  try {
+    localStorage.setItem(COLOCACAO_KEY, getAccount()!.playerId);
+  } catch {
+    /* modo privado */
+  }
+  const jogadas = m.form.slice(-m.placement.total);
+  const v = jogadas.filter((r) => r === 'win').length;
+  const d = jogadas.filter((r) => r === 'loss').length;
+  const e = jogadas.length - v - d;
+  const partes = [v ? `${v} vitória${v === 1 ? '' : 's'}` : '', d ? `${d} derrota${d === 1 ? '' : 's'}` : '', e ? `${e} empate${e === 1 ? '' : 's'}` : ''].filter(Boolean);
+  dlg.className = `rkc ${classeLiga(m.league)}`;
+  dlg.setAttribute('aria-labelledby', 'rkc-titulo');
+  dlg.innerHTML = `<div class="rkc-caixa">
+      <p class="rkc-selo">Colocação concluída</p>
+      <div class="rkc-brasao"><i class="rkc-raios" aria-hidden="true"></i>${emblemaHtml(m.league, 'rkc-emblema', m.division, true)}</div>
+      <h2 id="rkc-titulo"><span>Parabéns! Você pegou</span><b>${esc(nomeLiga(m.league, m.division))}</b></h2>
+      ${partes.length ? `<p class="rkc-frase">${partes.join(' · ')} nas partidas de colocação</p>` : ''}
+      <p class="rkc-sub">A partir de agora você disputa um grupo por semana: os primeiros sobem de divisão.</p>
+      <button type="button" class="btn primary big" data-rkc-ok>Continuar</button>
+    </div>`;
+  const fechar = () => {
+    if (dlg.open) dlg.close();
+    dlg.remove();
+  };
+  dlg.querySelector('[data-rkc-ok]')!.addEventListener('click', fechar);
   dlg.addEventListener('cancel', () => dlg.remove());
   document.body.appendChild(dlg);
   dlg.showModal();

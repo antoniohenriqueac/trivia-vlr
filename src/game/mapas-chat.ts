@@ -227,7 +227,7 @@ export interface EstadoLive {
   rodada: number;
   total: number;
   /** Foto da rodada (mapa + nome neutro do arquivo); `dif` + `sal` reproduzem o mesmo recorte da página. */
-  atual: { mapa: string; foto?: string; dif?: DificuldadeChat; sal?: string } | null;
+  atual: { mapa: string; foto?: string; dif?: DificuldadeChat; sal?: string; foco?: [number, number] } | null;
   /** Relógio parado por um moderador (ou pelo streamer). */
   pausado?: boolean;
   /** Fim do relógio (ms, relógio de quem publica); null = sem relógio. */

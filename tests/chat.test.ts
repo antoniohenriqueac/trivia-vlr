@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { listaHtml, msgHtml, rodapeHtml } from '../src/ui/chat';
+import { listaHtml, mencaoInicial, menuHtml, msgHtml, rodapeHtml } from '../src/ui/chat';
 import { adminChatHtml } from '../src/ui/admin-chat';
 
 const m = (id: number, nick: string, text: string, extra = {}) => ({ id, nick, avatar: null, liga: null, text, at: Date.parse('2026-12-10T18:00:00Z'), ...extra });
@@ -14,20 +14,44 @@ describe('chat geral', () => {
     expect(h).toContain('#/perfil/Beto');
   });
 
-  it('nas mensagens dos outros dá para denunciar e esconder; na minha, não', () => {
-    const outro = msgHtml(m(1, 'Beto', 'oi'), { ...base, menu: 1 });
-    expect(outro).toContain('data-papo-denunciar="1"');
-    expect(outro).toContain('data-papo-bloquear="Beto"');
-    expect(outro).not.toContain('data-papo-mudo');
-    const minha = msgHtml(m(2, 'ana', 'oi'), { ...base, menu: 2 });
+  it('nas mensagens dos outros dá para responder, denunciar e esconder; na minha, não', () => {
+    const outro = msgHtml(m(1, 'Beto', 'oi'), base);
+    expect(outro).toContain('data-papo-responder="Beto"');
+    expect(outro).toContain('data-papo-menu="1"');
+    const op = menuHtml(m(1, 'Beto', 'oi'), base);
+    expect(op).toContain('data-papo-responder="Beto"');
+    expect(op).toContain('data-papo-denunciar="1"');
+    expect(op).toContain('data-papo-bloquear="Beto"');
+    expect(op).not.toContain('data-papo-mudo');
+    expect(op).not.toContain('data-papo-apagar');
+    const minha = msgHtml(m(2, 'ana', 'oi'), base);
     expect(minha).not.toContain('data-papo-menu');
+    expect(minha).not.toContain('data-papo-responder');
+  });
+
+  it('o dono apaga e silencia pelo menu', () => {
+    const v = { meuNick: 'OpalaTV', dono: true };
+    const h = menuHtml(m(1, 'Beto', 'oi'), v);
+    expect(h).toContain('data-papo-apagar="1"');
+    expect(h.match(/data-papo-mudo=/g)).toHaveLength(3);
+    // Na própria mensagem o dono só apaga.
+    expect(msgHtml(m(2, 'OpalaTV', 'oi'), { ...v, menu: null })).toContain('data-papo-menu="2"');
+    const minha = menuHtml(m(2, 'OpalaTV', 'oi'), v);
+    expect(minha).toContain('data-papo-apagar="2"');
+    expect(minha).not.toContain('data-papo-mudo');
     expect(minha).not.toContain('data-papo-denunciar');
   });
 
-  it('o dono apaga e silencia', () => {
-    const h = msgHtml(m(1, 'Beto', 'oi'), { meuNick: 'OpalaTV', dono: true, menu: 1 });
-    expect(h).toContain('data-papo-apagar="1"');
-    expect(h.match(/data-papo-mudo=/g)).toHaveLength(3);
+  it('resposta é menção a um apelido conhecido, mesmo com espaço', () => {
+    const nicks = ['Beto', 'Beto Silva', 'Caio'];
+    expect(mencaoInicial('@Beto Silva boa!', nicks)).toBe('Beto Silva');
+    expect(mencaoInicial('@beto, valeu', nicks)).toBe('Beto');
+    expect(mencaoInicial('@Betinho oi', nicks)).toBeNull();
+    expect(mencaoInicial('oi @Beto', nicks)).toBeNull();
+    const h = msgHtml(m(3, 'Caio', '@Ana <b>oi</b>'), { ...base, nicks });
+    expect(h).toContain('<span class="papo-arroba">@Ana</span> &lt;b&gt;oi');
+    expect(h).toContain('papo-para-mim');
+    expect(msgHtml(m(4, 'Caio', '@Beto oi'), { ...base, nicks })).not.toContain('papo-para-mim');
   });
 
   it('quem eu escondi some da lista', () => {

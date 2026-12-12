@@ -1256,7 +1256,7 @@
       "question": "Cite um jogador russo que já disputou um Masters, o LOCK//IN ou um Champions (Masters até 2025, Champions até 2026)",
       "hint": "Vale quem esteve na lista de titulares de algum desses eventos.",
       "rarity_estimated": true,
-      "note": "Lista = titulares (p1–p5) de 16 eventos internacionais (Masters 2021–2025, LOCK//IN 2023, Champions 2021–2026; Masters 2026 sem elenco no wikitext) cujo país no infobox do jogador na Liquipedia é Russia. Dupla nacionalidade: só vale o 'country' principal. Fonte: https://liquipedia.net/valorant/Category:Russian_Players (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026.",
+      "note": "Lista = titulares (p1–p5) de 16 eventos internacionais (Masters 2021–2025, LOCK//IN 2023, Champions 2021–2026; Masters 2026 sem elenco no wikitext) cujo país no infobox do jogador na Liquipedia é Russia. Dupla nacionalidade: só vale o 'country' principal. Fonte: https://liquipedia.net/valorant/Category:Russian_Players (Liquipedia CC BY-SA 3.0 / valorant-api.com / VLR.gg). Rarity provisória por heurística editorial, revisar. Checado em dez/2026. Revisão dez/2026: faltavam Shao e SUYGETSU (russos; titulares da FunPlus Phoenix no Masters Copenhague e no Champions 2022 e da Natus Vincere no Masters Tóquio e no Champions 2023, conferido no VLR.gg). Meiy (Japão) não entra na nacionalidades-04: no LOCK//IN 2023 ele estava na Crazy Raccoon, fora do evento.",
       "answers": [
         {
           "id": "d3ffo",
@@ -1329,6 +1329,18 @@
           "name": "Kr1stal",
           "aliases": [],
           "rarity": 3.4
+        },
+        {
+          "id": "shao",
+          "name": "Shao",
+          "aliases": [],
+          "rarity": 6
+        },
+        {
+          "id": "suygetsu",
+          "name": "SUYGETSU",
+          "aliases": [],
+          "rarity": 4
         }
       ]
     },

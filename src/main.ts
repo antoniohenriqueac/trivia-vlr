@@ -1,5 +1,6 @@
 import { abrirDica } from './ui/dica';
 import './style.css';
+import { abertura } from './ui/intro';
 import {
   archiveDates,
   dailyNumber,
@@ -84,6 +85,9 @@ import {
   type PublicPrompt,
 } from './online/play';
 import { confirmar } from './ui/confirmar';
+
+// Abertura do site (a marca grande que encolhe até o topo): começa já, antes de montar a página.
+abertura();
 
 const main = document.getElementById('main')!;
 let store: Store = loadStore();
@@ -1115,7 +1119,7 @@ function viewHelp(secao?: string) {
             <tr><td><b>Fácil</b></td><td>Foto inteira</td><td>sem tempo</td><td>×1</td></tr>
             <tr><td><b>Médio</b></td><td>Zoom de 2× num recorte</td><td>60 s</td><td>×1,25</td></tr>
             <tr><td><b>Difícil</b></td><td>Zoom de 3,5× num detalhe, que começa desfocado</td><td>30 s</td><td>×1,5</td></tr>
-            <tr><td><b>Extrema</b> <small>(só Fotos)</small></td><td>Zoom de 3,5× e o nome do mapa escondido: você escolhe o mapa e marca o lugar (mapa errado vale 0)</td><td>45 s</td><td>×2</td></tr>
+            <tr><td><b>Extrema</b> <small>(só Fotos)</small></td><td>Zoom de 3,5× e o nome do mapa escondido: você escolhe o mapa e marca o lugar (mapa errado vale 0). A foto começa desfocada e depois fica pixelada até o fim</td><td>45 s</td><td>×2</td></tr>
           </tbody></table></div></li>
       <li>O solo evita repetir as fotos que você já viu (as últimas 240, guardadas neste navegador). A foto não pode ser
         ampliada nem arrastada; no minimapa dá para dar zoom (+/−, roda do mouse ou pinça) e arrastar.</li>
@@ -1262,6 +1266,11 @@ function route() {
   } else if (a === 'assistir' && /^[A-Za-z0-9]{6}$/.test(b ?? '') && !c) {
     setTitle('Assistir partida');
     cleanup = mountAssistir(main, b!.toUpperCase());
+  } else if (a === 'perfil' && b && c === 'partida' && d && (!parts[4] || parts[4] === 'replay') && !parts[5]) {
+    // A partida de um jogador, aberta do perfil dele. No próprio perfil é a tela de sempre (com "Você" e a denúncia).
+    setTitle(`Partida de ${b}`);
+    const minha = getAccount()?.nickname.toLowerCase() === b.toLowerCase();
+    cleanup = mountRankedPartida(main, d, parts[4] === 'replay', undefined, minha ? undefined : b);
   } else if (a === 'perfil' && b && !c) {
     setTitle(`Perfil de ${b}`);
     cleanup = mountRankedPerfil(main, b);
@@ -1325,10 +1334,14 @@ function route() {
     // A partida de uma denúncia, vista por quem denunciou.
     setTitle('Admin · denúncia');
     cleanup = mountRankedPartida(main, '', false, Number(c));
-  } else if (isOwner() && ((a === 'admin' && !c && (!b || isAbaAdmin(b))) || (isAbaAdmin(a) && !b))) {
+  } else if (isOwner() && a === 'admin' && b === 'usuarios' && c && !d) {
+    // A ficha de uma conta, com as ações do dono.
+    setTitle('Admin · usuário');
+    cleanup = mountAdminPage(main, 'usuarios', c);
+  } else if (isOwner() && ((a === 'admin' && !c && (!b || isAbaAdmin(b))) || (isAbaAdmin(a) && !b && a !== 'usuarios'))) {
     // #/admin (detalhes) e #/admin/cameras; #/detalhes e #/cameras (endereços antigos) abrem a mesma página.
     const aba = a === 'admin' ? (isAbaAdmin(b) ? b : 'detalhes') : (a as AbaAdmin);
-    setTitle(aba === 'cameras' ? 'Admin · câmeras' : aba === 'denuncias' ? 'Admin · denúncias' : 'Admin · detalhes');
+    setTitle(aba === 'usuarios' ? 'Admin · usuários' : aba === 'cameras' ? 'Admin · câmeras' : aba === 'denuncias' ? 'Admin · denúncias' : 'Admin · detalhes');
     cleanup = mountAdminPage(main, aba);
   } else if (a === 'estatisticas') viewStats();
   else if (a === 'como-jogar') viewHelp(b);

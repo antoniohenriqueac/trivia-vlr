@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ordemDaBarra, type Friend, type FriendsList } from '../src/online/friends';
-import { barraHtml, pilulaHtml, statusAmigo } from '../src/ui/amigos-barra';
+import { barraHtml, chamarHtml, pilulaHtml, statusAmigo } from '../src/ui/amigos-barra';
 
 const f = (nickname: string, over: Partial<Friend> = {}): Friend => ({ nickname, avatar: null, league: 3, division: 1, rating: null, games: 0, wins: 0, weekPoints: 0, online: false, state: null, lastSeen: null, ...over });
 const lista = (over: Partial<FriendsList> = {}): FriendsList => ({ max: 100, friends: [], incoming: [], outgoing: [], invites: [], ...over });
@@ -34,9 +34,17 @@ describe('barra de amigos', () => {
     expect(rec).toMatch(/data-ab-sec="offline" aria-expanded="true"/);
     expect(fechado.indexOf('data-ab-chamar="On"')).toBeLessThan(fechado.indexOf('Offline <span>'));
     expect(fechado).toContain('data-ab-gerir');
-    const aberto = barraHtml(l, { meuNick: 'Eu', chamando: 'On' });
+    // Os jogos ficam no cartão ao lado, não dentro da lista: a linha do amigo só fica marcada.
+    const marcado = barraHtml(l, { meuNick: 'Eu', chamando: 'On' });
+    expect(marcado).not.toContain('data-ab-jogo=');
+    expect(marcado).toContain('data-ab-linha-chamando');
+    const aberto = chamarHtml(f('On'));
     expect(aberto).toContain('data-ab-jogo="mapas"');
     expect(aberto).toContain('data-ab-para="On"');
+    // O competitivo (a fila Duo) vem antes dos amistosos.
+    expect(aberto.indexOf('data-ab-fila="On"')).toBeLessThan(aberto.indexOf('data-ab-jogo='));
+    expect(aberto).toMatch(/Competitivo[^]*vale rating[^]*Amistoso[^]*não vale rating/);
+    expect(chamarHtml(f('<i>x'))).not.toContain('<i>x');
   });
   it('mostra convites e pedidos, e escapa os apelidos', () => {
     const l = lista({ friends: [f('<i>x', { online: true })], incoming: [f('Pedinte')], invites: [{ nickname: '"><b>y', avatar: null, code: 'ABCD', mode: 'mapas', at: AGORA, expiresAt: AGORA + 1000 }] });
@@ -52,7 +60,8 @@ describe('barra de amigos', () => {
   });
   it('botão recolhido conta os online e os avisos', () => {
     const p = pilulaHtml(lista({ friends: [f('a', { online: true }), f('b', { online: true }), f('c')], incoming: [f('d')], invites: [{ nickname: 'e', avatar: null, code: 'ABCD', mode: 'mapas', at: AGORA, expiresAt: AGORA + 1 }] }));
-    expect(p).toContain('<b class="ab-pil-on">2</b>');
+    expect(p).toContain('title="2 amigos online"');
+    expect(p).toMatch(/<b class="ab-pil-on"[^>]*><i aria-hidden="true"><\/i>2</);
     expect(p).toContain('2 avisos');
     expect(pilulaHtml(lista())).not.toContain('ab-pil');
   });
@@ -60,13 +69,11 @@ describe('barra de amigos', () => {
     expect(barraHtml(lista(), { meuNick: 'Eu' })).toContain('Convidar amigo');
   });
   it('chamar para o Duelo abre a escolha: misturado, só fotos ou só callouts', () => {
-    const l = lista({ friends: [f('On', { online: true, state: 'online' })] });
-    const h = barraHtml(l, { meuNick: 'Eu', chamando: 'On', duelo: true });
-    for (const t of ['misto', 'foto', 'nome']) expect(h).toContain(`data-ab-jogo="duelo" data-ab-tipo="${t}"`);
+    const h = chamarHtml(f('On'), { duelo: true });
+    for (const t of ['misto', 'detalhe', 'foto', 'nome']) expect(h).toContain(`data-ab-jogo="duelo" data-ab-tipo="${t}"`);
   });
   it('chamar para Mapas abre a escolha de fotos ou callouts e do nível', () => {
-    const l = lista({ friends: [f('On', { online: true, state: 'online' })] });
-    const h = barraHtml(l, { meuNick: 'Eu', chamando: 'On', mapas: true });
+    const h = chamarHtml(f('On'), { mapas: true });
     expect(h).toContain('data-ab-var="foto" data-ab-dif="extrema"');
     expect(h).toContain('data-ab-var="nome" data-ab-dif="dificil"');
     // A Extrema (mapa escondido) só existe com fotos.

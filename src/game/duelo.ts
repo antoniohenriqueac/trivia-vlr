@@ -29,15 +29,13 @@ export const RODADAS_SEM_ESCALADA = 5;
 export const PASSO_RODADA = 0.5;
 export const PASSO_SEQUENCIA = 0.5;
 export const TETO_SEQUENCIA = 3;
-/** Zoom das rodadas de "detalhe" (recorte da foto). */
-export const ZOOM_DETALHE = 2.5;
 /**
- * Zoom das rodadas em que o alvo é o DETALHE marcado na foto (o lugar do que aparece no recorte,
- * não o da câmera). Só nas fotos que já têm detalhe marcado; as outras seguem com `ZOOM_DETALHE`.
+ * Zoom das rodadas de detalhe: o alvo é o DETALHE marcado na foto (o lugar do que aparece no
+ * recorte, não o da câmera). Só nas fotos com detalhe publicado; as outras vêm inteiras.
  */
 export const ZOOM_ALVO = 3.5;
 /** A partir desta rodada (0-based) as fotos vêm com o mapa escondido. */
-export const RODADA_MAPA_OCULTO = 5;
+export const RODADA_MAPA_OCULTO = 9;
 
 /** Multiplicador pela sequência: `vitorias` = rodadas seguidas que o jogador JÁ tinha vencido antes desta. */
 export const multSequencia = (vitorias: number) => Math.min(TETO_SEQUENCIA, 1 + PASSO_SEQUENCIA * Math.max(0, vitorias));
@@ -83,9 +81,14 @@ export const baseDuelo = (vencedor: PalpiteDoDuelo, perdedor: PalpiteDoDuelo) =>
  * dos pontos, "225 px mais perto ×2" quando veio da distância.
  */
 export function contaDuelo(dano: number, mult: number, diferencaDePontos: number): string {
+  const { base, porPontos } = baseDaConta(dano, mult, diferencaDePontos);
+  return `${base.toLocaleString('pt-BR')} ${porPontos ? 'de diferença' : 'px mais perto'} ${fmtMult(mult)}`;
+}
+
+/** De onde o dano gravado saiu: a base (antes do multiplicador) e se ela foi a diferença de pontos ou a de distância. */
+export function baseDaConta(dano: number, mult: number, diferencaDePontos: number): { base: number; porPontos: boolean } {
   const porPontos = Math.abs(Math.abs(diferencaDePontos) * mult - dano) < 1;
-  const n = (porPontos ? Math.abs(diferencaDePontos) : Math.round(dano / (mult || 1))).toLocaleString('pt-BR');
-  return `${n} ${porPontos ? 'de diferença' : 'px mais perto'} ${fmtMult(mult)}`;
+  return { base: porPontos ? Math.abs(diferencaDePontos) : Math.round(dano / (mult || 1)), porPontos };
 }
 
 /** "×1,5" */
@@ -115,6 +118,8 @@ export interface DueloRodada extends RodadaRevelada {
 }
 
 export interface DueloView {
+  /** O servidor aceita o ponto marcado sem confirmar (rascunho), que vale se o tempo acabar. Ausente em servidor antigo. */
+  rascunhos?: boolean;
   total: number;
   /** Rodada atual (0-based). */
   round: number;
@@ -138,26 +143,27 @@ export type PalpiteDuelo = PalpiteRede;
 
 /**
  * Opção da sala de Duelo (só entre amigos; a fila do competitivo é sempre misturada):
- * só fotos ou só nomes de callout. Sem opção, fotos e callouts misturados.
+ * só fotos com zoom 3,5× (sem mapa escondido), só fotos inteiras ou só nomes de callout. Sem opção, igual ao competitivo.
  */
 export interface OpcoesDuelo {
-  tipo: 'foto' | 'nome';
+  tipo: 'foto' | 'detalhe' | 'nome';
 }
 
 /** Lê a opção vinda da rede: undefined/null = misturado; 'erro' = inválida. */
 export function lerOpcoesDuelo(raw: unknown): OpcoesDuelo | null | 'erro' {
   if (raw === undefined || raw === null) return null;
   const t = (raw as { tipo?: unknown }).tipo;
-  return typeof raw === 'object' && (t === 'foto' || t === 'nome') ? { tipo: t } : 'erro';
+  return typeof raw === 'object' && (t === 'foto' || t === 'detalhe' || t === 'nome') ? { tipo: t } : 'erro';
 }
 
-export const ESCOLHAS_DUELO: { tipo: 'misto' | 'foto' | 'nome'; nome: string; desc: string }[] = [
-  { tipo: 'misto', nome: '🔀 Misturado', desc: 'fotos e callouts, como no competitivo' },
-  { tipo: 'foto', nome: '📷 Só fotos', desc: 'de onde a foto foi tirada?' },
+export const ESCOLHAS_DUELO: { tipo: 'misto' | OpcoesDuelo['tipo']; nome: string; desc: string }[] = [
+  { tipo: 'misto', nome: '🏆 Como no competitivo', desc: 'fotos com zoom 3,5×; da rodada 10 em diante, mapa escondido' },
+  { tipo: 'detalhe', nome: '🔍 Só fotos com zoom 3,5×', desc: 'um pedaço ampliado da foto: onde fica o que aparece nele?' },
+  { tipo: 'foto', nome: '📷 Só fotos inteiras', desc: 'a foto sem zoom: de onde ela foi tirada?' },
   { tipo: 'nome', nome: '🏷️ Só callouts', desc: 'onde fica o lugar com esse nome?' },
 ];
 
-export const nomeOpcoesDuelo = (o: OpcoesDuelo | null | undefined) => (!o ? '' : o.tipo === 'nome' ? 'Só callouts' : 'Só fotos');
+export const nomeOpcoesDuelo = (o: OpcoesDuelo | null | undefined) => (!o ? '' : o.tipo === 'nome' ? 'Só callouts' : o.tipo === 'detalhe' ? 'Só fotos com zoom 3,5×' : 'Só fotos inteiras');
 
 /** Opções de uma sala, conforme o modo: o Mapas e o Duelo têm; os outros, não. */
 export type OpcoesSala = OpcoesMapas1x1 | OpcoesDuelo;

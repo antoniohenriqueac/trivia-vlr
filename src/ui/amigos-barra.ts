@@ -57,8 +57,8 @@ export function statusAmigo(f: Friend, now = Date.now()): string {
   return f.lastSeen ? `visto ${fmtQuando(f.lastSeen, now)}` : 'offline';
 }
 
-/** O que diferencia os dois jogos de mapa no menu de chamar. */
-const DICA_JOGO: Partial<Record<LiveMode, string>> = { mapas: 'pontos · você escolhe fotos ou callouts e o nível', duelo: 'vida e dano · misturado, só fotos ou só callouts' };
+/** O que diferencia cada jogo no cartão de chamar (uma linha curta embaixo do nome). */
+const DICA_JOGO: Partial<Record<LiveMode, string>> = { mapas: 'pontos · fotos ou callouts', duelo: 'vida e dano, como no competitivo' };
 
 /** Mapas: fotos ou callouts, e o nível (um clique já cria a sala). */
 function escolhaMapasHtml(para: string): string {
@@ -80,9 +80,29 @@ function escolhaDueloHtml(para: string): string {
       <button type="button" class="btn small ghost" data-ab-voltar>← Outros jogos</button></div>`;
 }
 
+/**
+ * O cartão de chamar um amigo, que abre ao lado da lista (no celular, sobe de baixo): o que vale rating
+ * em destaque, em cima; os amistosos em quadradinhos, embaixo. Mapas e Duelo têm uma segunda etapa aqui dentro.
+ */
+export function chamarHtml(f: Pick<Friend, 'nickname' | 'avatar'>, o: { mapas?: boolean; duelo?: boolean } = {}): string {
+  const para = esc(f.nickname);
+  const corpo = o.mapas
+    ? escolhaMapasHtml(f.nickname)
+    : o.duelo
+      ? escolhaDueloHtml(f.nickname)
+      : `<p class="ab-jogos-tit ab-jogos-comp">🏅 Competitivo <small>vale rating</small></p>
+      <button type="button" class="ab-comp" data-ab-fila="${para}"><i aria-hidden="true">👥</i><span class="ab-comp-txt"><b>Fila Duo (2v2)</b><small>vocês dois juntos contra outra dupla da fila</small></span><span class="ab-comp-ir">Entrar na fila</span></button>
+      <p class="ab-jogos-tit">🎮 Amistoso <small>só entre vocês, não vale rating</small></p>
+      <div class="ab-grade" role="group" aria-label="Jogos amistosos">${LIVE_MODES.map(
+        (m) => `<button type="button" class="ab-jogo" data-ab-jogo="${m}" data-ab-para="${para}"><i aria-hidden="true">${LIVE_MODE_EMOJI[m]}</i><b>${esc(LIVE_MODE_LABEL[m])}</b>${DICA_JOGO[m] ? `<small>${esc(DICA_JOGO[m]!)}</small>` : ''}</button>`,
+      ).join('')}<button type="button" class="ab-jogo" data-ab-jogo="duplas" data-ab-para="${para}"><i aria-hidden="true">👥</i><b>Sala Duo (2v2)</b><small>vocês dois numa dupla · faltam 2 para a outra</small></button></div>`;
+  return `<div class="ab-cartao-topo">${avatarHtml(f.avatar, f.nickname)}<b>Chamar ${para}</b>
+      <button type="button" class="ab-x" data-ab-chamar-fechar aria-label="Fechar" title="Fechar">×</button></div>${corpo}`;
+}
+
 export type SecaoAmigos = 'online' | 'offline';
 
-export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; mapas?: boolean; duelo?: boolean; aviso?: string; meuNick: string; fechadas?: SecaoAmigos[] }): string {
+export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; aviso?: string; meuNick: string; fechadas?: SecaoAmigos[] }): string {
   const amigos = l ? ordemDaBarra(l.friends) : [];
   const online = amigos.filter((f) => f.online).length;
   const convites = (l?.invites ?? [])
@@ -102,18 +122,7 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
     )
     .join('');
   const linha = (f: Friend) => {
-    const menu =
-      o.chamando === f.nickname
-        ? o.mapas
-          ? escolhaMapasHtml(f.nickname)
-          : o.duelo
-            ? escolhaDueloHtml(f.nickname)
-            : `<div class="ab-jogos" role="group" aria-label="Chamar ${esc(f.nickname)} para qual jogo?">${LIVE_MODES.map(
-              (m) =>
-                `<button type="button" class="btn small" data-ab-jogo="${m}" data-ab-para="${esc(f.nickname)}">${LIVE_MODE_EMOJI[m]} ${esc(LIVE_MODE_LABEL[m])}${DICA_JOGO[m] ? ` <small>${esc(DICA_JOGO[m]!)}</small>` : ''}</button>`,
-            ).join('')}<button type="button" class="btn small ab-duo" data-ab-fila="${esc(f.nickname)}">👥 Fila Duo (2v2), juntos</button><button type="button" class="btn small" data-ab-jogo="duplas" data-ab-para="${esc(f.nickname)}">👥 Sala Duo, amistoso</button></div>`
-        : '';
-    return `<li class="ab-amigo${f.online ? ' ab-online' : ''}${f.unread ? ' ab-com-nova' : ''}">
+    return `<li class="ab-amigo${f.online ? ' ab-online' : ''}${f.unread ? ' ab-com-nova' : ''}${o.chamando === f.nickname ? ' ab-chamando' : ''}"${o.chamando === f.nickname ? ' data-ab-linha-chamando' : ''}>
         <a class="ab-foto" href="${hrefPerfil(f.nickname)}" title="Ver o perfil de ${esc(f.nickname)}">${avatarHtml(f.avatar, f.nickname)}<i class="ab-ponto" aria-hidden="true"></i></a>
         <span class="ab-txt"><b>${esc(f.nickname)}</b><small>${esc(statusAmigo(f))}</small></span>
         ${f.league === null ? '' : emblemaHtml(f.league, 'ab-liga', f.division)}
@@ -122,11 +131,10 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
           f.online && f.state === 'partida' && f.room && /^[A-Z0-9]{6}$/.test(f.room)
             ? `<a class="btn small ab-chamar ab-assistir" href="#/assistir/${f.room}" title="Assistir à partida de ${esc(f.nickname)}">👁 Assistir</a>`
             : f.online
-              ? `<button type="button" class="btn small ab-chamar" data-ab-chamar="${esc(f.nickname)}" aria-expanded="${o.chamando === f.nickname}">Chamar</button>`
+              ? `<button type="button" class="btn small ab-chamar" data-ab-chamar="${esc(f.nickname)}" aria-haspopup="dialog" aria-expanded="${o.chamando === f.nickname}">Chamar</button>`
               : ''
         }
-        <button type="button" class="ab-x ab-desfazer" data-ab-desfazer="${esc(f.nickname)}" aria-label="Desfazer a amizade com ${esc(f.nickname)}" title="Desfazer a amizade">×</button>
-        ${menu}</li>`;
+        <button type="button" class="ab-x ab-desfazer" data-ab-desfazer="${esc(f.nickname)}" aria-label="Desfazer a amizade com ${esc(f.nickname)}" title="Desfazer a amizade">×</button></li>`;
   };
   // Online e offline em seções separadas, cada uma com o seu contador.
   // O título de cada seção é um botão: clicar recolhe ou mostra a lista dela. Recolhida, avisa se há mensagem nova lá dentro.
@@ -157,7 +165,8 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
 export function pilulaHtml(l: FriendsList | null): string {
   const online = l ? l.friends.filter((f) => f.online).length : 0;
   const avisos = (l?.invites?.length ?? 0) + (l?.incoming.length ?? 0) + mensagensNovas(l);
-  return `<span aria-hidden="true">👥</span> Amigos${online ? ` <b class="ab-pil-on">${online}</b>` : ''}${avisos ? `<i class="ab-pil-aviso" aria-label="${avisos} aviso${avisos === 1 ? '' : 's'}">${avisos}</i>` : ''}`;
+  const ico = '<svg class="pil-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M2.5 19.5c.4-3.6 3-5.6 6.5-5.6s6.1 2 6.5 5.6"/><circle cx="17" cy="9" r="2.6"/><path d="M17.3 13.9c2.400.200 4 1.700 4.3 4.3"/></svg>';
+  return `${ico}<span class="pil-txt">Amigos</span>${online ? `<b class="ab-pil-on" title="${online} amigo${online === 1 ? '' : 's'} online"><i aria-hidden="true"></i>${online}<span class="sr-only"> online</span></b>` : ''}${avisos ? `<i class="ab-pil-aviso" aria-label="${avisos} aviso${avisos === 1 ? '' : 's'}">${avisos}</i>` : ''}`;
 }
 
 export function iniciarBarraAmigos() {
@@ -170,7 +179,12 @@ export function iniciarBarraAmigos() {
   pilula.type = 'button';
   pilula.className = 'ab-pilula';
   pilula.setAttribute('aria-controls', 'amigos-barra');
-  document.body.append(barra, pilula);
+  /** O cartão de chamar: fora da janela (que corta o que passa dela), colado ao lado dela. */
+  const cartao = document.createElement('div');
+  cartao.className = 'ab-cartao';
+  cartao.setAttribute('role', 'dialog');
+  cartao.hidden = true;
+  document.body.append(barra, pilula, cartao);
 
   let lista: FriendsList | null = null;
   let chamando: string | null = null;
@@ -214,7 +228,41 @@ export function iniciarBarraAmigos() {
     }
   };
 
+  /** Põe o cartão ao lado da linha do amigo (a seta aponta para ela); sem espaço ao lado, ele sobe de baixo. */
+  function posicionarCartao() {
+    if (cartao.hidden) return;
+    const b = barra.getBoundingClientRect();
+    const folha = b.left < cartao.offsetWidth + 24;
+    cartao.classList.toggle('ab-cartao-folha', folha);
+    if (folha) return void cartao.removeAttribute('style');
+    const linha = barra.querySelector<HTMLElement>('[data-ab-linha-chamando]')?.getBoundingClientRect();
+    const meio = linha ? Math.min(Math.max(linha.top + linha.height / 2, b.top + 20), b.bottom - 20) : b.top + 40;
+    const h = cartao.offsetHeight;
+    const top = Math.max(12, Math.min(meio - h / 2, window.innerHeight - h - 14));
+    cartao.style.top = `${top}px`;
+    cartao.style.right = `${window.innerWidth - b.left + 10}px`;
+    cartao.style.setProperty('--seta', `${Math.max(16, Math.min(meio - top, h - 16))}px`);
+  }
+  function drawCartao() {
+    const f = chamando && aberta && !conversa && getAccount() ? lista?.friends.find((x) => x.nickname === chamando) : undefined;
+    cartao.hidden = !f;
+    if (!f) return void (cartao.innerHTML = '');
+    cartao.setAttribute('aria-label', `Chamar ${f.nickname} para jogar`);
+    // O conteúdo rola dentro de uma caixa própria: a seta do cartão fica do lado de fora e não pode ser cortada.
+    cartao.innerHTML = `<div class="ab-cartao-rolo">${chamarHtml(f, { mapas: escolhendoMapas, duelo: escolhendoDuelo })}</div>`;
+    posicionarCartao();
+  }
+  const fecharCartao = () => {
+    if (!chamando) return;
+    chamando = null;
+    escolhendoMapas = escolhendoDuelo = false;
+    draw();
+  };
   function draw() {
+    drawBarra();
+    drawCartao();
+  }
+  function drawBarra() {
     const tem = !!getAccount();
     barra.hidden = !tem || !aberta;
     pilula.hidden = !tem || aberta;
@@ -235,7 +283,7 @@ export function iniciarBarraAmigos() {
     }
     // A lista é redesenhada a cada atualização: guarda onde o jogador estava na rolagem.
     const rolagem = barra.querySelector<HTMLElement>('[data-ab-meio]')?.scrollTop ?? 0;
-    barra.innerHTML = barraHtml(lista, { chamando, mapas: escolhendoMapas, duelo: escolhendoDuelo, aviso, meuNick: getAccount()!.nickname, fechadas });
+    barra.innerHTML = barraHtml(lista, { chamando, aviso, meuNick: getAccount()!.nickname, fechadas });
     const meio = barra.querySelector<HTMLElement>('[data-ab-meio]');
     if (meio && rolagem) meio.scrollTop = rolagem;
   }
@@ -294,10 +342,11 @@ export function iniciarBarraAmigos() {
     draw();
   });
 
-  barra.addEventListener('click', async (e) => {
+  const clique = async (e: MouseEvent) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
-    if (!b || !barra.contains(b)) return;
+    if (!b || !(e.currentTarget as HTMLElement).contains(b)) return;
     const d = b.dataset;
+    if ('abChamarFechar' in d) return fecharCartao();
     if ('abGerir' in d) return abrirAmigosModal(lista, () => void carregar());
     if (d.abSec === 'online' || d.abSec === 'offline') {
       const id = d.abSec;
@@ -380,7 +429,7 @@ export function iniciarBarraAmigos() {
         }
         opts = o;
       }
-      barra.querySelectorAll<HTMLButtonElement>('[data-ab-jogo]').forEach((x) => (x.disabled = true));
+      cartao.querySelectorAll<HTMLButtonElement>('[data-ab-jogo], [data-ab-fila]').forEach((x) => (x.disabled = true));
       fb('Criando a sala…');
       // Duplas: quem cria e o primeiro a entrar ficam na mesma dupla.
       const sala = duplas ? await createDuplasRoom() : await createRoom(modo, 'live', opts);
@@ -439,7 +488,19 @@ export function iniciarBarraAmigos() {
         draw();
       }
     }
+  };
+  barra.addEventListener('click', (e) => void clique(e));
+  cartao.addEventListener('click', (e) => void clique(e));
+  // Clicar fora do cartão (ou Esc) fecha; rolar a lista ou mudar o tamanho da tela leva o cartão junto.
+  document.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    if (chamando && t.isConnected && !cartao.contains(t) && !t.closest('[data-ab-chamar]')) fecharCartao();
   });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') fecharCartao();
+  });
+  barra.addEventListener('scroll', posicionarCartao, true);
+  window.addEventListener('resize', posicionarCartao);
 
   barra.addEventListener('change', async (e) => {
     const chave = (e.target as HTMLElement).closest<HTMLInputElement>('[data-ab-receber]');

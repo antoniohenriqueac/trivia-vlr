@@ -179,6 +179,22 @@ describe('fila', () => {
     now = 40_000;
     expect(await host.beat(p('a'))).toMatchObject({ status: 'waiting', waitedMs: 0 });
   });
+  it('duas batidas ao mesmo tempo, com a sala demorando para criar: uma sala só para o par', async () => {
+    let salas = 0;
+    const host = new QueueHost({
+      now: () => 0,
+      createRoom: async () => {
+        const code = `SALA${++salas}`;
+        await new Promise((r) => setTimeout(r, 20));
+        return { code, tickets: ['ta', 'tb'] };
+      },
+    });
+    await host.beat(p('a'));
+    const [rb, ra] = await Promise.all([host.beat(p('b')), host.beat(p('a'))]);
+    expect(salas).toBe(1);
+    expect(rb).toMatchObject({ status: 'matched', code: 'SALA1' });
+    expect(ra).toMatchObject({ status: 'matched', code: 'SALA1' });
+  });
   it('se criar a sala falhar, os dois continuam na fila', async () => {
     let ok = false;
     const host = new QueueHost({ now: () => 0, createRoom: async () => (ok ? { code: 'X', tickets: ['1', '2'] } : null) });

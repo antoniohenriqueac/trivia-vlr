@@ -47,14 +47,14 @@ import { criarContagem } from './contagem';
 import { pararMusica } from './som';
 import { criarDuelo } from './duelo';
 import { animarPista, escolhaMapaHtml, mapaDe, pistaHtml, pistaInteira, pontinhos, revelaHtml, urlAsset } from './mapas';
-import { minimapaHtml, montarMinimapa } from './minimapa';
+import { minimapaHtml, montarMinimapa, rascunhoAdiado } from './minimapa';
 import { ESCOLHAS_MAPAS_1X1, lerOpcoesMapas1x1, nomeExibido, regras1x1, type Ponto, type RodadaRevelada } from '../game/mapas';
 import { answersTable, copyLinkRow, esc, shareOrCopy, tierBadge, wireCopyLink } from './html';
 import { bandeira, linhaHtml, resumoJogador } from './jogador';
 import { nickForm, wireNickForm } from './ranking';
 import { avatarHtml, emblemaHtml, getRankedMe, type RankedMe } from '../online/ranked';
 import { setEstadoPresenca } from './amigos-barra';
-import { montarSubida } from './ranked-fx';
+import { montarSubida, mostrarColocacao } from './ranked-fx';
 
 /**
  * Telas do 1x1 (ao vivo e por link):
@@ -79,13 +79,13 @@ const RULE: Record<LiveMode, string> = {
 /** A regra da sala: no Mapas com opções, o texto fala do que foi escolhido. */
 function regraDe(mode: LiveMode, sala?: OpcoesSala | null): string {
   const d = mode === 'duelo' ? opcoesDuelo(sala) : null;
-  if (d) return `${RULE.duelo} Nesta sala: ${d.tipo === 'nome' ? 'só nomes de callout' : 'só fotos'}.`;
+  if (d) return `${RULE.duelo} Nesta sala: ${d.tipo === 'nome' ? 'só nomes de callout' : d.tipo === 'detalhe' ? 'só fotos com zoom de 3,5× (marque o lugar do que aparece no pedaço ampliado)' : 'só fotos inteiras'}.`;
   const opts = mode === 'mapas' ? opcoesMapas(sala) : null;
   if (!opts) return RULE[mode];
   const r = regras1x1(opts);
   const fim = 'Mais pontos vence; empate, o mais rápido.';
   if (opts.variante === 'nome') return `Os mesmos 5 callouts para os dois: aparece só o nome do lugar, marque no minimapa onde ele fica (${r.tempo} s por callout). ${fim}`;
-  const como = r.mapaOculto ? `mapa escondido e zoom de ${String(r.zoom).replace('.', ',')}×: descubra o mapa e o lugar` : r.zoom > 1 ? `zoom de ${String(r.zoom).replace('.', ',')}× num detalhe${r.blur ? ', que começa desfocado' : ''}` : 'foto inteira';
+  const como = r.mapaOculto ? `mapa escondido e zoom de ${String(r.zoom).replace('.', ',')}×${r.pixel ? ', com a foto desfocada e depois pixelada' : ''}: descubra o mapa e o lugar` : r.zoom > 1 ? `zoom de ${String(r.zoom).replace('.', ',')}× num detalhe${r.blur ? ', que começa desfocado' : ''}` : 'foto inteira';
   return `As mesmas 5 fotos para os dois (${como}): marque no minimapa onde cada uma foi tirada (${r.tempo} s por foto). ${fim}`;
 }
 
@@ -147,9 +147,25 @@ export function mountLiveLobby(main: HTMLElement): () => void {
     </div></div>`,
   ).join('');
   main.innerHTML = `<section class="card live-lobby">
-    <p class="eyebrow">1x1</p>
-    <h1>⚔️ Desafie alguém no 1x1</h1>
-    <p class="lead">O mesmo desafio para os dois, conferido pelo servidor. Escolha o jogo e como jogar:</p>
+    <div class="live-topo">
+      <div class="live-topo-txt">
+        <p class="eyebrow">1x1</p>
+        <h1>⚔️ Desafie alguém no 1x1</h1>
+        <p class="lead">O mesmo desafio para os dois, conferido pelo servidor. Escolha o jogo e como jogar:</p>
+      </div>
+      <details class="live-entrar">
+        <summary class="btn small">🔑 Tenho um código</summary>
+        <div class="live-entrar-cx">
+        <label class="live-code-rot" for="live-code">Código da sala que te mandaram</label>
+        <form class="guess live-code-form" autocomplete="off">
+          <input id="live-code" type="text" placeholder="Ex.: K7M2QX" maxlength="8" autocapitalize="characters"
+            autocomplete="off" spellcheck="false" enterkeyhint="go" />
+          <button class="btn primary" type="submit">Entrar</button>
+        </form>
+        <p class="feedback" role="status" data-fb></p>
+        </div>
+      </details>
+    </div>
     <ul class="live-kinds">
       <li><b>⚔️ Ao vivo</b> — vocês entram na mesma sala, largam juntos e veem o progresso um do outro na hora.</li>
       <li><b>⏳ Por link</b> — mande o link e <b>cada um joga quando puder</b> (até ${LINK_DAYS} dias). O resultado aparece
@@ -157,19 +173,16 @@ export function mountLiveLobby(main: HTMLElement): () => void {
     </ul>
     <nav class="modes live-modes" aria-label="Escolha o jogo do 1x1">${cards}</nav>
     <div data-mine></div>
-    <form class="guess live-code-form" autocomplete="off">
-      <label class="sr-only" for="live-code">Código da sala</label>
-      <input id="live-code" type="text" placeholder="Tem um código? Ex.: K7M2QX" maxlength="8" autocapitalize="characters"
-        autocomplete="off" spellcheck="false" enterkeyhint="go" />
-      <button class="btn" type="submit">Entrar</button>
-    </form>
-    <p class="feedback" role="status" data-fb></p>
     <p class="fine">${acc ? `Você joga como <b>${esc(acc.nickname)}</b>. ` : 'Precisa só de um apelido (sem cadastro nem e-mail). '}
       Ao vivo, ficar mais de 45 s fora (2 min no Duelo de Mapas) ou desistir conta como derrota. As partidas dos dois tipos entram no
       <a href="#/ranking/1x1">ranking do 1x1</a> (vitórias e taxa de vitória), separado do ranking das diárias.</p>
     <p class="fine stream-entry">🎥 Faz live? Experimente o <a href="#/stream">modo streamer</a>: você joga a Trivia e o chat vota nas respostas.</p>
   </section>`;
   const form = main.querySelector<HTMLFormElement>('.live-code-form')!;
+  // Abriu a caixinha do código: o cursor já vai para o campo.
+  main.querySelector<HTMLDetailsElement>('.live-entrar')!.addEventListener('toggle', (e) => {
+    if ((e.currentTarget as HTMLDetailsElement).open) main.querySelector<HTMLInputElement>('#live-code')?.focus();
+  });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const code = normalizeCode(form.querySelector('input')!.value);
@@ -217,7 +230,8 @@ async function drawMine(box: HTMLElement, alive: () => boolean) {
       const left = info.kind === 'link' && info.expiresAt ? ` · vale por mais ${fmtLeft(info.expiresAt - Date.now())}` : '';
       return `<li><a class="live-mine${st.turn ? ' turn' : ''}${st.done ? ' done' : ''}" href="#/1x1/${esc(info.code)}">
         <span class="live-mine-emoji" aria-hidden="true">${LIVE_MODE_EMOJI[info.mode]}</span>
-        <span class="live-mine-body"><b>${esc(rotuloModo(info.mode, info.opts))}</b>${opp ? ` × ${avatarHtml(info.avatars?.[oppSeat] ?? null, opp, 'rk-mini-foto')}${esc(opp)}` : ''}
+        <span class="live-mine-body">
+          <span class="live-mine-tit"><b>${esc(rotuloModo(info.mode, info.opts))}</b>${opp ? `<span class="live-mine-opp">contra ${avatarHtml(info.avatars?.[oppSeat] ?? null, opp, 'rk-mini-foto')}<span>${esc(opp)}</span></span>` : ''}</span>
           <span class="live-mine-kind">${esc(KIND_LABEL[info.kind])} · ${esc(info.code)}${left}</span></span>
         <span class="live-mine-st">${esc(st.text)}</span></a></li>`;
     });
@@ -304,6 +318,9 @@ export function mountLiveCreate(main: HTMLElement, mode: string, kind: RoomKind 
   };
 }
 
+/** Quanto tempo o golpe final do Duelo fica na tela antes do resultado. */
+const GOLPE_FINAL_MS = 7000;
+
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // ------------------------------------------------------------------ sala
@@ -342,6 +359,15 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
   let mpMapa: string | null = null;
   let jdFb = '';
   let confirmForfeit = false;
+  // Duelo: quando a vida de alguém zera, a última rodada (o golpe final) fica na tela antes do resultado.
+  let golpeFinalAte = 0;
+  let golpeFinalTimer: ReturnType<typeof setTimeout> | undefined;
+  const noGolpeFinal = () => !!v && v.phase === 'finished' && v.mode === 'duelo' && !!v.game && Date.now() < golpeFinalAte;
+  const verResultado = () => {
+    golpeFinalAte = 0;
+    clearTimeout(golpeFinalTimer);
+    draw(true);
+  };
   /** Duelo de Mapas: a tela mora em ./duelo (criada depois de `mainEl`). */
   let duelo: ReturnType<typeof criarDuelo>;
   let lastSync = 0;
@@ -469,6 +495,13 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
   }
 
   function onState(next: RoomView) {
+    // Partida de Duelo que acabou diante do jogador com a vida de alguém zerada: mostra o golpe final.
+    const g = next.mode === 'duelo' ? (next.game as DueloView | undefined) : undefined;
+    if (v?.phase === 'playing' && next.phase === 'finished' && g?.rodadas.length && (g.vida.me <= 0 || g.vida.opp <= 0) && next.result?.reason === 'vida') {
+      golpeFinalAte = Date.now() + GOLPE_FINAL_MS;
+      clearTimeout(golpeFinalTimer);
+      golpeFinalTimer = setTimeout(verResultado, GOLPE_FINAL_MS);
+    }
     v = next;
     // Para os amigos: "em partida" só com a partida ao vivo rolando (não na espera nem no resultado).
     // No Duelo de Mapas vai também a sala, para o botão de assistir.
@@ -574,7 +607,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     const s = v!;
     const base = `${s.phase}|${s.matchNo}|${s.players.length}${s.link ? `|${s.link.me.status}|${s.link.opp?.status}` : ''}`;
     if (s.phase === 'waiting') return `${base}|${s.players.map((p) => `${p.ready}${p.connected}`).join()}`;
-    if (s.phase === 'finished') return `${base}|${s.rematch.join()}|${s.players.map((p) => p.connected).join()}`;
+    if (s.phase === 'finished') return `${base}|${noGolpeFinal()}|${s.rematch.join()}|${s.players.map((p) => p.connected).join()}`;
     if (s.phase !== 'playing' || !s.game) return base;
     if (s.mode === 'trivia') {
       const g = s.game as TriviaView;
@@ -742,7 +775,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       case 'playing':
         return `${s.mode === 'trivia' ? triviaHtml() : s.mode === 'jogador' ? jogadorHtml() : s.mode === 'mapas' ? mapasLiveHtml() : s.mode === 'duelo' ? duelo.html(s.game as DueloView) : top5Html()}${forfeitHtml()}`;
       case 'finished':
-        return finishedHtml();
+        return noGolpeFinal() ? duelo.html(s.game as DueloView) : finishedHtml();
     }
   }
 
@@ -1211,7 +1244,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     if (!g.me.atual) {
       const r = g.me.rodadas[n - 1];
       const mapa = mapaDe(r.mapa);
-      const pista = r.foto ? { mapa: r.mapa, foto: r.foto } : { mapa: r.mapa, nome: r.nome, ...(r.nomePt ? { nomePt: r.nomePt } : {}) };
+      const pista = r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det } : { mapa: r.mapa, nome: r.nome, ...(r.nomePt ? { nomePt: r.nomePt } : {}) };
       return `<div class="mapas live-mapas">${placar}
         <div class="mp-jogo"><div class="mp-pista">${pistaHtml(pista, regras, sal)}</div>
           <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
@@ -1226,7 +1259,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       : `<p class="mp-mapa">${escondido ? 'Seu palpite: ' : 'Mapa: '}<b>${esc(mapaDe(idMapa).nome)}</b>${
           escondido ? ' <button type="button" class="btn small ghost mp-trocar" data-mp-trocar>Trocar mapa</button>' : ''
         }</p>${minimapaHtml(mapaDe(idMapa), urlAsset(mapaDe(idMapa).minimapa))}
-          <div class="mp-acoes"><button class="btn primary big mp-confirmar" data-act="mp-pin" disabled>Clique no minimapa</button></div>`;
+          <div class="mp-acoes"><button class="btn primary big mp-confirmar" data-act="mp-pin" disabled>Clique no minimapa</button></div>${g.rascunhos ? '<p class="fine mp-vale-marcado">Não precisa confirmar: se o tempo acabar, vale o ponto marcado.</p>' : ''}`;
     return `<div class="mapas live-mapas">${placar}
       <div class="mp-jogo"><div class="mp-pista">${pistaHtml(g.me.atual, regras, sal)}
           <div class="mp-tempo"><span class="mp-tempo-barra"><span data-mp-bar></span></span><b data-mp-sec></b></div></div>
@@ -1267,10 +1300,18 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       if (escondido && !mpMapa) return void (mpEnviando = false);
       if (!move({ t: 'pin', round: g.me.rodadas.length, p: escondido ? [mpPalpite.x, mpPalpite.y, mpMapa] : [mpPalpite.x, mpPalpite.y] })) mpEnviando = false;
     };
+    // O ponto marcado vai para o servidor mesmo sem confirmar: se o tempo acabar, é ele que vale.
+    const rodada = g.me.rodadas.length;
+    const mapaEscondido = g.me.atual?.mapa === '';
+    const rascunho = rascunhoAdiado(() => {
+      if (!g.rascunhos || !mpPalpite || mpEnviando || (mapaEscondido && !mpMapa)) return;
+      move({ t: 'pin', round: rodada, rascunho: true, p: mapaEscondido ? [mpPalpite.x, mpPalpite.y, mpMapa] : [mpPalpite.x, mpPalpite.y] });
+    });
     const mm = montarMinimapa(el, {
       onPalpite: g.me.atual
         ? (p) => {
             mpPalpite = p;
+            rascunho();
             if (btn && !mpEnviando) {
               btn.disabled = false;
               btn.textContent = 'Confirmar palpite';
@@ -1299,6 +1340,18 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
   }
 
   // ---------------------------------------------------------- resultado
+
+  /** Duelo decidido por vida zerada: diz quem zerou quem, em qual rodada e com quanto de dano. */
+  function motivoDuelo(): string | null {
+    const s = v!;
+    const g = s.mode === 'duelo' ? (s.game as DueloView | undefined) : undefined;
+    const r = g?.rodadas[g.rodadas.length - 1];
+    if (!g || !r || s.result?.reason !== 'vida' || !r.alvo || (g.vida.me > 0 && g.vida.opp > 0)) return null;
+    const n = g.rodadas.length;
+    return r.alvo === 'opp'
+      ? `Você zerou a vida de ${oppName()} na rodada ${n}, com um golpe de ${formatPoints(r.dano)}.`
+      : `${oppName()} zerou a sua vida na rodada ${n}, com um golpe de ${formatPoints(r.dano)}.`;
+  }
 
   function finishedHtml(): string {
     const s = v!;
@@ -1339,7 +1392,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     return `<div class="live-result">
       <h1 class="lv-fim lv-fim-${tom}">${headline}</h1>
       ${confrontoHtml()}
-      <p class="lv-motivo">${esc(reasonText(res.reason, s.mode, winnerName, loserName))}</p>
+      <p class="lv-motivo">${esc(motivoDuelo() ?? reasonText(res.reason, s.mode, winnerName, loserName))}</p>
       ${s.ranked ? '<div data-rk-fim></div>' : ''}
       <div class="live-rematch">${rematch}</div>
       <div class="lv-acoes" data-share-box>
@@ -1383,6 +1436,8 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       else {
         pararSubida = montarSubida(alvo, fimRanked, true);
         fimAnimado = true;
+        // Era a última partida de colocação: a tela inteira com a liga em que o jogador caiu.
+        mostrarColocacao(fimRanked);
       }
     };
     void buscar(0);
@@ -1488,6 +1543,10 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       confirmForfeit = false;
       send({ t: 'forfeit' });
     });
+    if (noGolpeFinal()) {
+      duelo.wire(s.game as DueloView);
+      mainEl.querySelector('[data-du-resultado]')?.addEventListener('click', verResultado);
+    }
     if (s.phase === 'playing' && s.game) {
       if (s.mode === 'trivia') wireTrivia();
       else if (s.mode === 'jogador') wireJogador();
@@ -1613,6 +1672,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     window.clearInterval(timer);
     pararSubida();
     duelo.destroy();
+    clearTimeout(golpeFinalTimer);
     largada.destroy();
     conn?.close();
     setEstadoPresenca('online');

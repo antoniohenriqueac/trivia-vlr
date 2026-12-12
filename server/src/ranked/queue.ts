@@ -15,7 +15,7 @@ export const JANELA_INICIAL = 100;
 export const JANELA_PASSO = 50;
 export const JANELA_PASSO_MS = 5_000;
 /** Depois disso, vale até repetir o adversário da última partida. */
-export const REPETE_APOS_MS = 20_000;
+export const REPETE_APOS_MS = 10_000;
 /** Por quanto tempo a partida encontrada continua sendo devolvida a quem bater de novo. */
 export const MATCH_TTL_MS = 30_000;
 
@@ -109,7 +109,19 @@ export class QueueHost {
   readonly q: Queue = new Map();
   constructor(private p: QueuePlatform) {}
 
-  async beat(player: QueuePlayer): Promise<QueueStatus> {
+  /**
+   * Uma batida por vez. Criar a sala espera a rede, e nesse meio-tempo o Durable Object atende
+   * outra batida: sem a fila, a batida do outro jogador formava o MESMO par de novo, em outra
+   * sala, e cada um ia para uma sala diferente (os dois "ganhavam" por abandono).
+   */
+  private vez: Promise<unknown> = Promise.resolve();
+  beat(player: QueuePlayer): Promise<QueueStatus> {
+    const r = this.vez.then(() => this.bater(player));
+    this.vez = r.catch(() => undefined);
+    return r;
+  }
+
+  private async bater(player: QueuePlayer): Promise<QueueStatus> {
     const now = this.p.now();
     prune(this.q, now);
     const me = beat(this.q, player, now);

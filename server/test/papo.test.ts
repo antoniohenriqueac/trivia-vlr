@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
-import { PapoHost, PAPO_INTERVALO_MS, PAPO_MAX_HISTORICO, PAPO_MAX_JANELA, PAPO_TETO_DIA, type PapoAtt, type PapoState } from '../src/papo/host';
+import { PapoHost, PAPO_INTERVALO_MS, PAPO_LIGAS_MS, PAPO_MAX_HISTORICO, PAPO_MAX_JANELA, PAPO_TETO_DIA, type PapoAtt, type PapoState } from '../src/papo/host';
 import { filtrar } from '../src/papo/filtro';
 import { createTestDb } from './d1-sqlite';
 
@@ -28,6 +28,9 @@ class Sock {
 
 let clock = Date.parse('2026-12-10T18:00:00Z');
 
+/** A liga de cada conta "no banco" (o que a sala lê para conferir quem mudou de liga). */
+const ligasNoBanco = new Map<string, number>();
+
 function sala() {
   let stored: PapoState | undefined;
   const socks: Sock[] = [];
@@ -36,6 +39,7 @@ function sala() {
     save: async (s) => void (stored = structuredClone(s)),
     sockets: (role) => socks.filter((s) => s.open && (!role || s.att.role === role)).map((s) => ({ ws: s as any, att: s.att })),
     now: () => clock,
+    ligas: async () => new Map(ligasNoBanco),
   });
   const f = {
     host,
@@ -62,6 +66,7 @@ function sala() {
 const jog = (pid: string, extra: Partial<PapoAtt> = {}): PapoAtt => ({ role: 'jogador', pid, nick: pid.toUpperCase(), avatar: null, liga: null, pode: true, ...extra });
 
 beforeEach(() => {
+  ligasNoBanco.clear();
   clock = Date.parse('2026-12-10T18:00:00Z');
 });
 
@@ -172,6 +177,57 @@ describe('sala do chat', () => {
     expect(a.closeCode).toBe(4403);
     expect(d.last('apaga')).toEqual({ t: 'apaga', ids: [2] });
   });
+
+  it('trocou a foto: as mensagens dele no chat e as próximas saem com a foto nova, para todos', async () => {
+    const f = sala();
+    const a = (await f.connect(jog('ana', { avatar: 'foto#borda=1' })))!;
+    const b = (await f.connect(jog('bia')))!;
+    await f.say(a, 'antes');
+    await f.say(b, 'oi');
+    const r = await f.host.handle(new Request('https://papo/perfil', { method: 'POST', body: JSON.stringify({ pid: 'ana', avatar: 'foto#borda=2' }) }));
+    expect(await r.json()).toEqual({ ok: true });
+    expect(b.last('perfil')).toEqual({ t: 'perfil', nick: 'ANA', avatar: 'foto#borda=2' });
+    expect(f.stored.hist.map((m) => m.avatar)).toEqual(['foto#borda=2', null]);
+    clock += PAPO_INTERVALO_MS;
+    await f.say(a, 'depois');
+    expect(b.last('msg').m).toMatchObject({ text: 'depois', avatar: 'foto#borda=2' });
+    // Quem chega depois já recebe o histórico com a foto nova.
+    const c = (await f.connect({ role: 'leitor' }))!;
+    expect(c.last('oi').msgs.map((m: any) => m.avatar)).toEqual(['foto#borda=2', null, 'foto#borda=2']);
+  });
+});
+
+describe('liga no chat', () => {
+  it('mudou de liga: as mensagens dele no chat e as próximas saem com o emblema novo; o dono não muda', async () => {
+    const f = sala();
+    ligasNoBanco.set('ana', 1);
+    const a = (await f.connect(jog('ana', { liga: 1 })))!;
+    const d = (await f.connect(jog('dono', { dono: true, liga: 8 })))!;
+    await f.say(a, 'no bronze');
+    await f.say(d, 'oi');
+    ligasNoBanco.set('ana', 2);
+    // Dentro do mesmo minuto a sala não confere de novo.
+    clock += PAPO_INTERVALO_MS;
+    await f.say(a, 'ainda bronze');
+    expect(d.last('msg').m).toMatchObject({ text: 'ainda bronze', liga: 1 });
+    expect(d.last('perfil')).toBeUndefined();
+    clock += PAPO_LIGAS_MS;
+    await f.say(a, 'subi');
+    expect(d.last('perfil')).toEqual({ t: 'perfil', nick: 'ANA', liga: 2 });
+    expect(d.last('msg').m).toMatchObject({ text: 'subi', liga: 2 });
+    expect(f.stored.hist.map((m) => m.liga)).toEqual([2, 8, 2, 2]);
+  });
+
+  it('quem abre o chat já recebe o histórico com a liga de agora, mesmo de quem saiu', async () => {
+    const f = sala();
+    const a = (await f.connect(jog('ana')))!;
+    await f.say(a, 'na colocação');
+    a.open = false;
+    ligasNoBanco.set('ana', 3);
+    clock += PAPO_LIGAS_MS;
+    const l = (await f.connect({ role: 'leitor' }))!;
+    expect(l.last('oi').msgs[0]).toMatchObject({ text: 'na colocação', liga: 3 });
+  });
 });
 
 describe('rotas do chat', () => {
@@ -213,18 +269,11 @@ describe('rotas do chat', () => {
     return s;
   }
 
-  it('sem conta só lê; conta nova espera 1 dia e 3 diários', async () => {
+  it('sem conta só lê; conta nova já escreve desde o cadastro', async () => {
     expect((await entra()).att).toEqual({ role: 'leitor' });
     const a = await novo('Ana Clara');
-    let s = await entra(a.token);
-    expect(s.att).toMatchObject({ role: 'jogador', nick: 'Ana Clara', pode: false });
-    expect(s.att.motivo).toMatch(/depois de 1 dia/);
-    clock += 25 * 3_600_000;
-    s = await entra(a.token);
-    expect(s.att.motivo).toMatch(/Jogue 3 dias.*você tem 0/);
-    jogou(a.playerId, 3);
-    s = await entra(a.token);
-    expect(s.att).toMatchObject({ pode: true, dono: false });
+    const s = await entra(a.token);
+    expect(s.att).toMatchObject({ role: 'jogador', nick: 'Ana Clara', pode: true, dono: false });
     expect(s.att.motivo).toBeUndefined();
   });
 

@@ -136,7 +136,15 @@ export class DuoQueueHost {
   readonly q: DuoQueue = new Map();
   constructor(private p: DuoPlatform) {}
 
-  async beat(player: DuoPlayer): Promise<DuoStatus> {
+  /** Uma batida por vez (ver `QueueHost.beat`): criar a sala espera a rede e outra batida formaria o mesmo jogo de novo. */
+  private vez: Promise<unknown> = Promise.resolve();
+  beat(player: DuoPlayer): Promise<DuoStatus> {
+    const r = this.vez.then(() => this.bater(player));
+    this.vez = r.catch(() => undefined);
+    return r;
+  }
+
+  private async bater(player: DuoPlayer): Promise<DuoStatus> {
     const now = this.p.now();
     pruneDuo(this.q, now);
     const me = beatDuo(this.q, player, now);

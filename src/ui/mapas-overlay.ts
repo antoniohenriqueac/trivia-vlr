@@ -78,7 +78,7 @@ export function overlayMapasHtml(e: EstadoLive | null, agora = Date.now()): stri
     // O mesmo recorte da página do streamer: mesma dificuldade e mesmo sal.
     const regras = e.atual.dif ? DIFICULDADES[e.atual.dif] : REGRAS_DUELO;
     return `<div class="mpo-card mpo-rodada">${topo}
-      <div class="mpo-foto">${pistaHtml({ mapa: e.atual.mapa, foto: e.atual.foto }, regras, typeof e.atual.sal === 'string' ? e.atual.sal : '')}</div>
+      <div class="mpo-foto">${pistaHtml({ mapa: e.atual.mapa, foto: e.atual.foto, ...(Array.isArray(e.atual.foco) && e.atual.foco.length === 2 ? { foco: e.atual.foco } : {}) }, regras, typeof e.atual.sal === 'string' ? e.atual.sal : '')}</div>
       <div class="mpo-rodape"><span><b>${e.respostas}</b> ${e.respostas === 1 ? 'respondeu' : 'responderam'}</span>${
         e.vs ? `<span class="${e.streamerMarcou ? 'mpo-ok' : 'muted'}">${e.streamerMarcou ? 'Streamer já marcou ✓' : 'Streamer pensando…'}</span>` : ''
       }${relogio}</div></div>`;

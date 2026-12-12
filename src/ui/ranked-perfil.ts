@@ -2,10 +2,13 @@ import { formatPoints } from '../game/scoring';
 import { getAccount, onlineEnabled } from '../online/api';
 import { acceptFriend, addFriend, estadoAmizade, getFriends, removeFriend } from '../online/friends';
 import { confirmar } from './confirmar';
-import { avatarHtml, classeLiga, emblemaHtml, fmtQuando, getRankedProfile, hrefPerfil, nomeLiga, type RankedOutcome, type RankedProfile, LIGAS } from '../online/ranked';
+import { avatarHtml, classeLiga, emblemaHtml, fmtQuando, getRankedProfile, hrefPartidaDe, hrefPerfil, nomeLiga, type DailyPeriodPoints, type RankedOutcome, type RankedProfile, LIGAS } from '../online/ranked';
 import { FUNDADOR_ATE, diaMesBR } from '../game/temporada';
 import { esc } from './html';
 import { withAccount } from './live';
+import { buscaJogadorHtml, wireBuscaJogador } from './busca-jogador';
+import { hrefAdminUser } from '../online/admin';
+import { isOwner } from './numeros';
 
 /**
  * Perfil público de um jogador no competitivo (#/perfil/<apelido>): foto, liga, números, a curva do
@@ -55,50 +58,106 @@ export function graficoRating(series: number[]): string {
     </figure>`;
 }
 
+/** Os pontos das diárias (ranking Geral): hoje, na semana e desde sempre, com a posição em cada um. */
+export function diariasPerfilHtml(d: NonNullable<RankedProfile['daily']>): string {
+  const per = (p: DailyPeriodPoints, rot: string, slug: string) =>
+    `<a class="stat rkp-diaria" href="#/ranking/geral/${slug}"><b>${p.rank === null ? '—' : formatPoints(p.score)}</b><span>${rot}${
+      p.rank === null ? '' : ` · <strong>#${p.rank}</strong> de ${formatPoints(p.totalPlayers)}`
+    }</span></a>`;
+  const nada = d.all.rank === null;
+  return `<section class="pf-bloco pf-diarias"><h2 class="rk-perfil-h2">Diárias</h2>
+      ${
+        nada
+          ? '<p class="muted">Ainda não fez pontos nas diárias.</p>'
+          : `<div class="pf-stats">
+        ${per(d.day, 'Hoje', 'hoje')}
+        ${per(d.week, 'Semana', 'semana')}
+        ${per(d.all, 'Desde sempre', 'sempre')}
+        ${`<div class="stat"><b>${formatPoints(d.all.days)}</b><span>Dia${d.all.days === 1 ? '' : 's'} jogado${d.all.days === 1 ? '' : 's'}</span></div>`}
+      </div>`
+      }</section>`;
+}
+
+/**
+ * As últimas partidas do perfil: resultado, adversário, quantas rodadas e o replay (de quem tem a partida
+ * gravada). No próprio perfil o replay abre a tela de sempre, com "Você" e a denúncia.
+ */
+export function partidasPerfilHtml(p: Pick<RankedProfile, 'nickname' | 'matches'>, meu: boolean): string {
+  if (!p.matches.length) return '<p class="muted">Nenhuma partida competitiva ainda.</p>';
+  const linha = (m: RankedProfile['matches'][number]) => {
+    const rodadas = m.rounds ?? 0;
+    const replay =
+      m.matchId && rodadas
+        ? `<a class="btn small pf-replay" href="${meu ? `#/ranked/partida/${encodeURIComponent(m.matchId)}/replay` : hrefPartidaDe(p.nickname, m.matchId, true)}" aria-label="Replay da partida contra ${esc(m.opponent)}">▶<span class="pf-so-pc"> Replay</span></a>`
+        : '';
+    return `<li>${resHtml(m.outcome)}<span class="pf-adv"><span class="pf-so-pc">contra </span>${avatarHtml(m.opponentAvatar ?? null, m.opponent, 'rk-mini-foto')}<a href="${hrefPerfil(m.opponent)}">${esc(m.opponent)}</a></span><span class="pf-quando muted">${
+      rodadas ? `<span class="pf-rodadas">${rodadas} rodada${rodadas === 1 ? '' : 's'} · </span>` : ''
+    }${esc(fmtQuando(m.at))}</span>${replay}</li>`;
+  };
+  return `<ul class="rk-perfil-partidas">${p.matches.map(linha).join('')}</ul>`;
+}
+
 export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
   let alive = true;
-  const casca = (corpo: string) => `<section class="card ranked rk-perfil-pg"><p class="eyebrow">Competitivo · Perfil</p>${corpo}
+  const cascaHtml = (corpo: string) => `<section class="card ranked rk-perfil-pg"><div class="rk-perfil-cab"><p class="eyebrow">Perfil</p>${onlineEnabled() ? buscaJogadorHtml() : ''}</div>${corpo}
       <p class="rkp-voltar"><a class="btn" href="#/ranked">← Competitivo</a><span data-perfil-convidar></span></p></section>`;
+  /** A busca é redesenhada junto com a tela: desliga a anterior e liga a nova. */
+  let soltarBusca = () => {};
+  const pintar = (corpo: string) => {
+    soltarBusca();
+    main.innerHTML = cascaHtml(corpo);
+    soltarBusca = wireBuscaJogador(main);
+  };
 
   if (!onlineEnabled()) {
-    main.innerHTML = casca('<h1>Perfil</h1><p class="muted">Os perfis não estão ativos nesta versão do site.</p>');
+    pintar('<h1>Perfil</h1><p class="muted">Os perfis não estão ativos nesta versão do site.</p>');
     return () => {};
   }
 
   function draw(p: RankedProfile) {
     const r = p.record;
-    const taxa = r.games ? Math.round((100 * r.wins) / r.games) : 0;
-    const stat = (v: string, rot: string) => `<div class="stat"><b>${v}</b><span>${rot}</span></div>`;
     const liga =
       p.league === null
         ? r.games
           ? `Em colocação <small>${p.placement.played} de ${p.placement.total}</small>`
           : 'Ainda não jogou o competitivo'
         : `${esc(nomeLiga(p.league, p.division))}${p.rating ? ` <small title="Rating">${formatPoints(p.rating.value)}</small>` : ''}`;
-    const partidas = p.matches.length
-      ? `<ul class="rk-perfil-partidas">${p.matches
-          .map((m) => `<li>${resHtml(m.outcome)}<span>contra ${avatarHtml(m.opponentAvatar ?? null, m.opponent, 'rk-mini-foto')}<a href="${hrefPerfil(m.opponent)}">${esc(m.opponent)}</a></span><span class="muted">${esc(fmtQuando(m.at))}</span></li>`)
-          .join('')}</ul>`
-      : '<p class="muted">Nenhuma partida competitiva ainda.</p>';
-    main.innerHTML = casca(`<div class="rk-perfil-topo ${p.league === null ? '' : classeLiga(p.league)}">
+    const meu = getAccount()?.nickname === p.nickname;
+    const diarias = p.daily ? diariasPerfilHtml(p.daily) : '';
+    // Com competitivo: os números à esquerda (competitivo em cima, diárias embaixo) e as partidas à direita.
+    const corpo = r.games
+      ? `<div class="pf-grade">${competitivoHtml(p)}
+          <section class="pf-bloco pf-partidas"><h2 class="rk-perfil-h2">Últimas partidas</h2>${partidasPerfilHtml(p, meu)}</section>
+          ${diarias}</div>`
+      : diarias;
+    pintar(`<div class="rk-perfil-topo ${p.league === null ? '' : classeLiga(p.league)}">
         <div class="rk-retrato">${avatarHtml(p.avatar, p.nickname, 'rk-retrato-foto')}${emblemaHtml(p.league, 'rk-retrato-brasao', p.division)}</div>
         <div><h1>${esc(p.nickname)}</h1><p class="rk-perfil-liga">${liga}</p>
           ${p.form.length ? `<p class="rk-forma" aria-label="Últimos resultados, do mais antigo para o mais novo">${p.form.map(resHtml).join('')}</p>` : ''}
-          <p class="rk-perfil-amigo" data-perfil-amigo></p></div>
+          <p class="rk-perfil-amigo" data-perfil-amigo></p>
+          ${isOwner() ? `<p class="rk-perfil-amigo"><a class="btn small" href="${hrefAdminUser(p.nickname)}">🛠 Administrar a conta</a></p>` : ''}</div>
       </div>
       ${selosHtml(p)}
-      <div class="stat-grid rk-numeros">
-        ${stat(formatPoints(r.games), 'Partidas')}
-        ${stat(`${taxa}%`, 'Taxa de vitória')}
-        ${stat(r.draws ? `${r.wins} / ${r.losses} / ${r.draws}` : `${r.wins} / ${r.losses}`, r.draws ? 'V / D / E' : 'V / D')}
+      ${corpo}`);
+    void amizade(p.nickname);
+  }
+
+  /** Os números do competitivo (só de quem já jogou: o bloco todo zerado não diz nada). */
+  function competitivoHtml(p: RankedProfile): string {
+    const r = p.record;
+    const taxa = r.games ? Math.round((100 * r.wins) / r.games) : 0;
+    const stat = (v: string, rot: string) => `<div class="stat"><b>${v}</b><span>${rot}</span></div>`;
+    const placar = `${r.wins}V · ${r.losses}D${r.draws ? ` · ${r.draws}E` : ''}`;
+    // A barra de vitórias, empates e derrotas repete o que o placar ao lado já diz em texto.
+    const barra = `<span class="pf-barra" aria-hidden="true"><i class="pf-barra-v" style="flex-grow:${r.wins}"></i><i class="pf-barra-e" style="flex-grow:${r.draws}"></i><i class="pf-barra-d" style="flex-grow:${r.losses}"></i></span>`;
+    return `<section class="pf-bloco pf-comp"><h2 class="rk-perfil-h2">Competitivo</h2>
+      <div class="pf-stats">
+        <div class="stat"><b>${taxa}%</b><span>Taxa de vitória</span>${barra}</div>
+        ${stat(formatPoints(r.games), `Partida${r.games === 1 ? '' : 's'} · <strong>${placar}</strong>`)}
         ${stat(String(p.streak.current), 'Sequência de vitórias')}
         ${stat(String(p.streak.best), 'Melhor sequência')}
-        ${p.rating ? stat(formatPoints(p.rating.peak), 'Pico de rating') : ''}
       </div>
-      ${p.rating ? `<div class="rk-rating"><div class="rk-rating-num"><b>${formatPoints(p.rating.value)}</b><span>Rating</span></div>${graficoRating(p.rating.series)}</div>` : ''}
-      <h2 class="rk-perfil-h2">Últimas partidas</h2>
-      ${partidas}`);
-    void amizade(p.nickname);
+      ${p.rating ? `<div class="rk-rating"><div class="rk-rating-num"><b>${formatPoints(p.rating.value)}</b><span>Rating</span><small>pico ${formatPoints(p.rating.peak)}</small></div>${graficoRating(p.rating.series)}</div>` : ''}</section>`;
   }
 
   /**
@@ -164,11 +223,11 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
   }
 
   async function load() {
-    main.innerHTML = casca('<h1>Perfil</h1><p class="muted">Carregando…</p>');
+    pintar('<h1>Perfil</h1><p class="muted">Carregando…</p>');
     const r = await getRankedProfile(nick);
     if (!alive) return;
     if (!r.ok) {
-      main.innerHTML = casca(`<h1>Perfil</h1><p class="muted">${esc(r.status === 404 ? 'Não achamos nenhum jogador com esse apelido.' : r.status === 0 ? 'Sem conexão com o servidor agora.' : r.error)}</p>`);
+      pintar(`<h1>Perfil</h1><p class="muted">${esc(r.status === 404 ? 'Não achamos nenhum jogador com esse apelido.' : r.status === 0 ? 'Sem conexão com o servidor agora.' : r.error)}</p>`);
       return;
     }
     draw(r.data);
@@ -177,5 +236,6 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
   void load();
   return () => {
     alive = false;
+    soltarBusca();
   };
 }

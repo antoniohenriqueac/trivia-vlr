@@ -30,9 +30,11 @@ export interface ChatDeps {
   isOwner: (nickname: string) => boolean;
 }
 
-/** Conta nova espera um dia e joga 3 diários antes de escrever (segura quem cria conta só para xingar). */
-export const CHAT_IDADE_MS = 24 * 3_600_000;
-export const CHAT_DIARIOS = 3;
+/** Travas de conta nova (tempo de conta e diários jogados): hoje desligadas; quem abusar é silenciado pelo dono. */
+/** Tempo mínimo de conta para escrever (0 = liberado desde o cadastro). */
+export const CHAT_IDADE_MS = 0;
+/** Dias de diários jogados para escrever (0 = liberado desde o cadastro). */
+export const CHAT_DIARIOS = 0;
 /** "Para sempre" = um instante que não chega. */
 export const CHAT_SEMPRE = 9_999_999_999_999;
 

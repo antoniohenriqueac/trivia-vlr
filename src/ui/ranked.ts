@@ -29,10 +29,12 @@ import {
   type RankedOutcome,
   slugLiga,
 } from '../online/ranked';
+import { buscaJogadorHtml, wireBuscaJogador } from './busca-jogador';
 import { esc } from './html';
 import { withAccount } from './live';
 import { confirmar } from './confirmar';
-import { mostrarVirada } from './ranked-fx';
+import { mostrarColocacao, mostrarVirada, pipsColocacaoHtml } from './ranked-fx';
+import { abrirTrocaBorda } from './trocar-borda';
 import { graficoRating } from './ranked-perfil';
 import { bordasHtml, proximaBordaHtml } from './ranked-bordas';
 import { setEstadoPresenca } from './amigos-barra';
@@ -116,6 +118,8 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   let poll: number | undefined;
   let relogio: number | undefined;
   let buscando = false;
+  /** Desliga a caixa "Procurar jogador" da tela anterior (ela é redesenhada junto). */
+  let soltarBusca = () => {};
   let me: RankedMe | null = null;
   let aba: Aba = 'grupo';
   /** Histórico e ranking da liga: carregados só quando a aba abre. `'erro'` = falhou (a aba oferece tentar de novo). */
@@ -157,9 +161,10 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   }
 
   /** Com foto: a foto grande com o brasão da liga no canto. Sem foto: só o brasão. */
+  /** O retrato do painel; o lápis no canto abre a troca de borda sem ir até "Minha conta". */
   const retratoHtml = (m: RankedMe, nick: string) =>
     m.avatar
-      ? `<div class="rk-retrato">${avatarHtml(m.avatar, nick, 'rk-retrato-foto')}${emblemaHtml(m.league, 'rk-retrato-brasao', m.division)}</div>`
+      ? `<div class="rk-retrato">${avatarHtml(m.avatar, nick, 'rk-retrato-foto')}${emblemaHtml(m.league, 'rk-retrato-brasao', m.division)}<button type="button" class="conta-lapis rk-retrato-lapis" data-rk-trocar-borda aria-haspopup="dialog" aria-label="Trocar a borda" title="Trocar a borda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" /></svg></button></div>`
       : emblemaHtml(m.league, 'rk-brasao', m.division);
 
   /** Jogador numa tabela: foto pequena (ou inicial) e o apelido, com link para o perfil. */
@@ -170,12 +175,11 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   function perfilHtml(m: RankedMe, nick: string): string {
     if (m.league === null) {
       const falta = m.placement.total - m.placement.played;
-      const pips = Array.from({ length: m.placement.total }, (_, i) => `<i class="rk-pip${i < m.placement.played ? ' rk-pip-ok' : ''}"></i>`).join('');
       return `<div class="rk-perfil rk-colocacao">
           ${retratoHtml(m, nick)}
           <p class="rk-perfil-nick"><a href="${hrefPerfil(nick)}">${esc(nick)}</a></p>
           <p class="rk-perfil-liga">Colocação <small>${m.placement.played} de ${m.placement.total}</small></p>
-          <p class="rk-pips" aria-hidden="true">${pips}</p>
+          ${pipsColocacaoHtml(m)}
           <p class="rk-perfil-sub">${falta === 1 ? 'Falta 1 partida' : `Faltam ${falta} partidas`} para descobrir a sua liga.</p>
           ${proximaBordaHtml(m, nick)}
         </div>`;
@@ -249,6 +253,24 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
         <p class="muted rk-aba-sub">Por rating, de ${esc(nomeLiga(top.visibleFrom))} para cima.</p>
         <div class="rk-tabela-wrap rk-rolagem"><table class="rk-tabela"><thead><tr><th>#</th><th>Jogador</th><th class="rk-num">Liga</th><th class="rk-num">Rating</th></tr></thead>
           <tbody>${linhas}</tbody></table></div>`;
+    }
+    // Ninguém com rating visível ainda: todas as ligas juntas, da mais alta para a mais baixa.
+    if (top?.all?.length) {
+      const linhas = top.all
+        .map(
+          (r) => `<tr class="${r.nickname === eu ? 'rk-eu' : ''}">
+          <td class="rk-pos">${r.rank}º</td>
+          <td class="rk-nick">${jogadorHtml(r.nickname, r.avatar, r.nickname === eu)}</td>
+          <td class="rk-num rk-liga-col" title="${esc(nomeLiga(r.league))}">${emblemaHtml(r.league, '', r.division)}</td>
+          <td class="rk-num rk-col-partidas">${r.wins}/${r.games}</td>
+          <td class="rk-num"><b>${formatPoints(r.points)}</b></td></tr>`,
+        )
+        .join('');
+      return `<div class="rk-aba-topo rk-ligas-topo"><h2>Ranking geral</h2><a class="btn small" href="#/ranked/ligas">🏅 Ranking completo, liga por liga →</a></div>
+        <p class="muted rk-aba-sub">Todas as ligas juntas: primeiro quem está na liga mais alta e, na mesma divisão, quem fez mais pontos nesta semana.</p>
+        <div class="rk-tabela-wrap rk-rolagem"><table class="rk-tabela"><thead><tr><th>#</th><th>Jogador</th><th class="rk-num">Liga</th><th class="rk-num rk-col-partidas">Vitórias / Partidas</th><th class="rk-num">Pontos</th></tr></thead>
+          <tbody>${linhas}</tbody></table></div>
+        <p class="fine">Quando houver jogadores de ${esc(nomeLiga(top.visibleFrom))} para cima, este ranking passa a ser por rating, só entre eles.</p>`;
     }
     if (board === null) return '<p class="muted">Carregando o ranking…</p>';
     const b = board;
@@ -381,11 +403,11 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       const t = await getRankedTop();
       if (!alive) return;
       top = t.ok ? t.data : { visibleFrom: me.ratingVisibleFrom ?? 3, rows: [] };
-      if (top.rows.length) {
+      if (top.rows.length || top.all?.length) {
         if (aba === 'melhores') drawAba();
         return;
       }
-      // Ninguém com rating visível ainda: o ranking da liga do jogador (na colocação, a mais alta que tem gente).
+      // Servidor antigo (sem o ranking de todas as ligas): o ranking da liga do jogador (na colocação, a mais alta que tem gente).
       let r = await getLeagueBoard(me.league ?? LIGAS.length - 1);
       if (r.ok && me.league === null && r.data.total === 0) {
         const alta = r.data.counts.reduce((acc, n, i) => (n > 0 ? i : acc), -1);
@@ -398,6 +420,11 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   }
 
   function wireAbas() {
+    main.querySelector<HTMLButtonElement>('[data-rk-trocar-borda]')?.addEventListener('click', async () => {
+      const acc = getAccount();
+      // Trocou: busca o perfil de novo, para a foto do painel (e das tabelas) já vir com a borda nova.
+      if (acc && (await abrirTrocaBorda(acc.nickname)) && alive) void load();
+    });
     main.querySelectorAll<HTMLButtonElement>('[data-rk-tab]').forEach((b) =>
       b.addEventListener('click', () => {
         aba = b.dataset.rkTab as Aba;
@@ -454,6 +481,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
             </div>
           </aside>
           <div class="card rk-cartao">
+            ${buscaJogadorHtml()}
             ${abasHtml()}
             <div class="rk-aba" data-rk-aba>${abaHtml(me)}</div>
           </div>
@@ -462,6 +490,8 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       </section>`;
     wireFila();
     wireAbas();
+    soltarBusca();
+    soltarBusca = wireBuscaJogador(main);
     drawAba();
     void carregarAba();
   }
@@ -596,13 +626,15 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
     me = r.data;
     draw();
     // Primeira entrada depois da virada da semana: o brasão grande com o resultado.
-    if (me.open && !buscando) mostrarVirada(me);
+    // Acabou a colocação e este aparelho ainda não mostrou a liga (fechou a partida antes): mostra agora.
+    if (me.open && !buscando && !mostrarColocacao(me)) mostrarVirada(me);
   }
 
   if (motivoDiscord) void voltaDoDiscord(motivoDiscord);
   else void load();
   return () => {
     alive = false;
+    soltarBusca();
     window.clearInterval(relogio);
     sairDaFila();
   };

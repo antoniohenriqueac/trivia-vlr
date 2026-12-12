@@ -188,11 +188,74 @@ describe('detalhes das fotos do modo Mapas', () => {
   });
 });
 
+describe('publicação dos detalhes', () => {
+  /** Banco sem a publicação inicial da migração, para o teste mandar no relógio. */
+  const semPublicacao = () => {
+    const t = createTestDb();
+    t.raw.exec('DELETE FROM map_details_publish');
+    env = { DB: t.db, EXTRA_ORIGINS: '' };
+  };
+  const ok = { estado: 'ok', fx: 0.5, fy: 0.5, x: 0.2, y: 0.3 };
+
+  it('a migração já começa com uma publicação (o que estava marcado continua valendo)', async () => {
+    const dono = await newPlayer('OPALATV');
+    expect((await call('GET', '/api/admin/detalhes', { token: dono })).json.publicadoEm).toBeGreaterThan(0);
+  });
+
+  it('só o dono publica', async () => {
+    const outro = await newPlayer('Fulano');
+    expect((await call('POST', '/api/admin/detalhes/publicar')).status).toBe(401);
+    expect((await call('POST', '/api/admin/detalhes/publicar', { token: outro, body: {} })).status).toBe(403);
+  });
+
+  it('marcado fica esperando; publicar põe no ar; mexer depois volta a esperar', async () => {
+    semPublicacao();
+    const dono = await newPlayer('OPALATV');
+    const [a, b] = dadosMapas.fotos;
+    const ler = async () => {
+      const r = (await call('GET', '/api/admin/detalhes', { token: dono })).json;
+      const f = (id: string) => r.fotos.find((x: any) => x.id === id);
+      return { pub: r.publicadoEm as number | null, a: f(a.id), b: f(b.id) };
+    };
+    await marcar(dono, { id: a.id, ...ok });
+    tick();
+    let v = await ler();
+    expect(v.pub).toBeNull();
+    expect(v.a).toMatchObject({ noAr: 0, aPublicar: true });
+    expect(v.b).toMatchObject({ noAr: 0, aPublicar: false });
+
+    const p = await call('POST', '/api/admin/detalhes/publicar', { token: dono, body: {} });
+    expect(p.status).toBe(200);
+    tick();
+    v = await ler();
+    expect(v.pub).toBe(p.json.publicadoEm);
+    expect(v.a).toMatchObject({ noAr: 1, aPublicar: false });
+
+    // Um detalhe novo e um apagado depois da publicação: o jogo segue com o que estava no ar.
+    await marcar(dono, { id: a.id, slot: 1, ...ok, x: 0.9 });
+    tick();
+    await marcar(dono, { id: b.id, ...ok });
+    tick();
+    v = await ler();
+    expect(v.a).toMatchObject({ noAr: 1, aPublicar: true });
+    expect(v.b).toMatchObject({ noAr: 0, aPublicar: true });
+    await marcar(dono, { id: a.id, slot: 1, estado: 'apagada' });
+    tick();
+    expect((await ler()).a).toMatchObject({ noAr: 1, aPublicar: false });
+
+    await call('POST', '/api/admin/detalhes/publicar', { token: dono, body: {} });
+    tick();
+    v = await ler();
+    expect(v.a).toMatchObject({ noAr: 1, aPublicar: false });
+    expect(v.b).toMatchObject({ noAr: 1, aPublicar: false });
+  });
+});
+
 // ---------------------------------------------------------------- detalhes no Duelo de Mapas
-import { detalhesAte, zerarCacheDetalhes, type Linha } from '../src/core/detalhes';
+import { corteDetalhes, detalhesAte, zerarCacheDetalhes, type Linha } from '../src/core/detalhes';
 import { FOLGA_FOCO, dueloItens, dueloRules, focoDoItem, localDoItem, publicaDoItem, detDoItem } from '../src/live/modes/duelo';
 import { dadosMapas as dadosJogo } from '../src/core/mapas';
-import { ZOOM_ALVO, ZOOM_DETALHE } from '../../src/game/duelo';
+import { ZOOM_ALVO } from '../../src/game/duelo';
 import { afterEach as depois } from 'vitest';
 
 describe('detalhes no Duelo de Mapas', () => {
@@ -208,20 +271,31 @@ describe('detalhes no Duelo de Mapas', () => {
     expect(m.get('a')).toEqual([{ fx: 0.9, fy: 0.1, x: 0.25, y: 0.75 }]);
   });
 
-  it('sem detalhes marcados o duelo fica como era: recorte sorteado, valendo a câmera', () => {
+  it('sem detalhes publicados o duelo não tem recorte: toda foto vem inteira, valendo a câmera', () => {
     const itens = Array.from({ length: 8 }, (_, i) => dueloItens(`s${i}`, dia, null)).flat();
-    expect(itens.some((it) => it.zoom === ZOOM_DETALHE)).toBe(true);
-    expect(itens.every((it) => !it.det && it.zoom !== ZOOM_ALVO)).toBe(true);
+    expect(itens.every((it) => !it.det && it.zoom === 1)).toBe(true);
+  });
+
+  it('sala só de detalhes: toda rodada é foto com detalhe publicado, em 3,5×, sem mapa escondido', () => {
+    const com = dadosJogo.fotos.filter((_, i) => i % 2 === 0);
+    zerarCacheDetalhes(com.map((f) => linha(f.id, ontem)));
+    const ids = new Set(com.map((f) => f.id));
+    const itens = dueloItens('s1', dia, null, [], 1, 'detalhe');
+    expect(itens.length).toBeGreaterThan(10);
+    expect(itens.every((it) => it.tipo === 'foto' && ids.has(it.id) && it.zoom === ZOOM_ALVO && it.det && !it.oculto)).toBe(true);
+    expect(dueloItens('s1', dia, null, [], 1, 'foto').every((it) => it.tipo === 'foto' && it.zoom === 1 && !it.det)).toBe(true);
   });
 
   it('foto com detalhe: recorte de 3,5× em volta dele e o lugar certo passa a ser o do detalhe', () => {
     zerarCacheDetalhes(dadosJogo.fotos.map((f) => linha(f.id, ontem)));
     const itens = Array.from({ length: 8 }, (_, i) => dueloItens(`s${i}`, dia, null)).flat();
-    const recortes = itens.filter((it) => it.tipo === 'foto' && it.zoom > 1);
-    expect(recortes.length).toBeGreaterThan(0);
-    for (const it of recortes) {
-      expect(it.zoom).toBe(ZOOM_ALVO);
-      expect(it.oculto).toBe(false);
+    // Competitivo: toda rodada é foto com zoom de 3,5×; da rodada 10 em diante, com o mapa escondido.
+    expect(itens.every((it) => it.tipo === 'foto' && it.zoom === ZOOM_ALVO)).toBe(true);
+    dueloItens('s0', dia, null).forEach((it, i) => expect(it.oculto).toBe(i >= 9));
+    const comMapa = itens.find((it) => it.oculto)!;
+    expect(publicaDoItem(comMapa, 'sal')).toMatchObject({ foco: focoDoItem(comMapa, 'sal') });
+    expect(publicaDoItem(comMapa, 'sal')).toMatchObject({ mapa: '' });
+    for (const it of itens) {
       expect(it.det).toEqual({ fx: 0.9, fy: 0.1, x: 0.25, y: 0.75 });
       expect(localDoItem(it)).toMatchObject({ x: 0.25, y: 0.75 });
       const foco = focoDoItem(it, 'sal')!;
@@ -235,8 +309,19 @@ describe('detalhes no Duelo de Mapas', () => {
       expect(pub).not.toHaveProperty('det');
       expect(detDoItem(it)).toEqual({ det: [0.9, 0.1] });
     }
-    // Foto inteira e mapa escondido continuam valendo a câmera.
-    for (const it of itens.filter((x) => x.tipo === 'foto' && x.zoom === 1)) expect(it.det).toBeUndefined();
+  });
+
+  it('com publicação, o duelo só usa o que foi marcado antes dela (mesmo marcado hoje)', () => {
+    const hoje = dia - 60_000;
+    // Publicado antes da marcação: nada vale ainda.
+    zerarCacheDetalhes(dadosJogo.fotos.map((f) => linha(f.id, hoje)), hoje - 1000);
+    expect(corteDetalhes(0)).toBe(hoje - 1000);
+    let itens = Array.from({ length: 8 }, (_, i) => dueloItens(`s${i}`, dia, null)).flat();
+    expect(itens.every((it) => !it.det)).toBe(true);
+    // Publicado depois: vale na hora, sem esperar o dia seguinte.
+    zerarCacheDetalhes(dadosJogo.fotos.map((f) => linha(f.id, hoje)), hoje + 1000);
+    itens = Array.from({ length: 8 }, (_, i) => dueloItens(`s${i}`, dia, null)).flat();
+    expect(itens.some((it) => it.det)).toBe(true);
   });
 
   it('a partida pontua contra o detalhe e mostra o ponto dele quando a rodada fecha', () => {
@@ -253,5 +338,123 @@ describe('detalhes no Duelo de Mapas', () => {
     const v = dueloRules.view(g, 0, false, dia + 3000) as any;
     expect(v.rodadas[0]).toMatchObject({ x: 0.25, y: 0.75, pontos: 1000, det: [0.9, 0.1] });
     expect(v.rodadas[0].opp.pontos).toBeLessThan(1000);
+  });
+});
+
+// ---------------------------------------------------------------- detalhes nos outros modos de zoom 3,5×
+import { comDetalhe, detalhesNoArEm, publicacaoAntesDe, FOLGA_FOCO_DETALHE } from '../src/core/detalhes';
+import { mapasDoDiaJogo, mapasDoDiaServer, mapasDaSemanaJogo, mapasDaSemana } from '../src/core/mapas';
+import { mapasRules } from '../src/live/modes/mapas';
+import { revelar as revelarRodada, rodadaPublica as publicaRodada } from '../../src/game/mapas';
+
+describe('detalhes nos modos de zoom 3,5×', () => {
+  const t0 = Date.parse('2026-12-08T15:00:00Z');
+  const pub = t0 + 60_000;
+  const linhaDe = (foto_id: string, at: number, slot = 0, x = 0.25): Linha => ({ foto_id, slot, estado: 'ok', fx: 0.9, fy: 0.1, x, y: 0.75, at });
+  const todas = (at: number) => dadosJogo.fotos.map((f) => linhaDe(f.id, at));
+  depois(() => zerarCacheDetalhes());
+
+  it('só entra o que foi publicado antes do momento da partida', () => {
+    zerarCacheDetalhes(todas(t0), pub);
+    expect(publicacaoAntesDe(pub)).toBe(0);
+    expect(publicacaoAntesDe(pub + 1)).toBe(pub);
+    const f = dadosJogo.fotos[0];
+    expect(comDetalhe(f, 's', pub)).toBe(f);
+    const d = comDetalhe(f, 's', pub + 1);
+    expect(d).toMatchObject({ id: f.id, x: 0.25, y: 0.75, det: [0.9, 0.1] });
+    expect(Math.abs(d.foco![0] - 0.9)).toBeLessThanOrEqual(FOLGA_FOCO_DETALHE + 1e-9);
+    expect(comDetalhe(f, 's', pub + 1)).toEqual(d);
+    // O que foi marcado depois da publicação não vale.
+    zerarCacheDetalhes(todas(pub + 5), pub);
+    expect(detalhesNoArEm(pub + 10).size).toBe(0);
+  });
+
+  it('a rodada aberta leva só o centro do recorte; a fechada, o lugar e o ponto do detalhe', () => {
+    zerarCacheDetalhes(todas(t0), pub);
+    const d = comDetalhe(dadosJogo.fotos[0], 's', pub + 1);
+    const aberta = publicaRodada(d, true) as unknown as Record<string, unknown>;
+    expect(aberta.foco).toEqual(d.foco);
+    expect(aberta).not.toHaveProperty('x');
+    expect(aberta).not.toHaveProperty('det');
+    expect(revelarRodada(d, [0.25, 0.75])).toMatchObject({ x: 0.25, y: 0.75, pontos: 1000, det: [0.9, 0.1] });
+    expect(revelarRodada(dadosJogo.fotos[0], null)).not.toHaveProperty('det');
+  });
+
+  it('diária e semanal: o publicado vale na hora, inclusive no dia e na semana em andamento', () => {
+    zerarCacheDetalhes(todas(t0), null);
+    expect(mapasDoDiaJogo('2026-12-08', null)).toEqual(mapasDoDiaServer('2026-12-08', null));
+    expect(mapasDaSemanaJogo('2026-12-07', null)).toEqual(mapasDaSemana('2026-12-07', null));
+    zerarCacheDetalhes(todas(t0), pub);
+    const hoje = mapasDoDiaJogo('2026-12-08', null);
+    expect(hoje.map((l) => l.id)).toEqual(mapasDoDiaServer('2026-12-08', null).map((l) => l.id));
+    expect(hoje.every((l) => l.det && l.x === 0.25)).toBe(true);
+    expect(mapasDoDiaJogo('2026-12-08', null)).toEqual(hoje);
+    expect(mapasDaSemanaJogo('2026-12-07', null).every((l) => l.det)).toBe(true);
+  });
+
+  it('1x1 ao vivo de Mapas: Difícil e Extrema valem o detalhe; Fácil e Médio, a câmera', () => {
+    zerarCacheDetalhes(todas(t0), pub);
+    const criar = (dificuldade: string, startsAt = pub + 1000) => mapasRules.create({ seed: 'x', startsAt, seats: 2, cal: null, opts: { variante: 'foto', dificuldade } as never });
+    for (const dif of ['dificil', 'extrema']) {
+      const g = criar(dif);
+      const v = mapasRules.view(g, 0, false, g.startsAt + 500) as any;
+      expect(v.me.atual.foco).toHaveLength(2);
+      const palpite = dif === 'extrema' ? [0.25, 0.75, dadosJogo.fotos.find((f) => f.id === g.ids[0])!.mapa] : [0.25, 0.75];
+      mapasRules.move(g, 0, { t: 'pin', round: 0, p: palpite } as never, g.startsAt + 1000);
+      const r = (mapasRules.view(g, 0, false, g.startsAt + 1500) as any).me.rodadas[0];
+      expect(r).toMatchObject({ x: 0.25, y: 0.75, pontos: 1000, det: [0.9, 0.1] });
+    }
+    for (const dif of ['facil', 'medio']) {
+      const g = criar(dif);
+      expect((mapasRules.view(g, 0, false, g.startsAt + 500) as any).me.atual.foco).toBeUndefined();
+    }
+    // Partida que começou antes da publicação segue valendo a câmera.
+    expect((mapasRules.view(criar('dificil', pub - 1000), 0, false, pub) as any).me.atual.foco).toBeUndefined();
+  });
+});
+
+// ---------------------------------------------------------------- sorteio só de fotos com detalhe
+import { soComDetalhe } from '../src/core/detalhes';
+import { liveMapasIds } from '../src/live/modes/mapas';
+
+describe('modos de zoom 3,5×: o sorteio só usa fotos com detalhe publicado', () => {
+  const marcado = Date.parse('2026-12-20T15:00:00Z');
+  const pub = marcado + 60_000;
+  const metade = dadosJogo.fotos.filter((_, i) => i % 2 === 0);
+  const ids = new Set(metade.map((f) => f.id));
+  const linhas = metade.map((f): Linha => ({ foto_id: f.id, slot: 0, estado: 'ok', fx: 0.5, fy: 0.5, x: 0.3, y: 0.3, at: marcado }));
+  depois(() => zerarCacheDetalhes());
+
+  it('vale o publicado antes de o dia começar; com poucas fotos assim, ficam todas', () => {
+    zerarCacheDetalhes(linhas, pub);
+    expect(soComDetalhe(dadosJogo.fotos, '2026-12-20', 30)).toHaveLength(dadosJogo.fotos.length);
+    expect(soComDetalhe(dadosJogo.fotos, '2026-12-21', 30).every((f) => ids.has(f.id))).toBe(true);
+    expect(soComDetalhe(dadosJogo.fotos, '2026-12-21', dadosJogo.fotos.length)).toHaveLength(dadosJogo.fotos.length);
+  });
+
+  it('diária: no dia da publicação fica como era; do dia seguinte em diante, só fotos com detalhe', () => {
+    zerarCacheDetalhes([], null);
+    const antes = mapasDoDiaServer('2026-12-20', null).map((l) => l.id);
+    zerarCacheDetalhes(linhas, pub);
+    expect(mapasDoDiaServer('2026-12-20', null).map((l) => l.id)).toEqual(antes);
+    for (const d of ['2026-12-21', '2026-12-22', '2026-12-23']) expect(mapasDoDiaJogo(d, null).every((l) => ids.has(l.id) && l.det)).toBe(true);
+  });
+
+  it('semanal: a semana seguinte à publicação só tem fotos com detalhe', () => {
+    zerarCacheDetalhes(linhas, pub);
+    expect(mapasDaSemanaJogo('2026-12-21', null).every((l) => ids.has(l.id) && l.det)).toBe(true);
+  });
+
+  it('solo e 1x1 ao vivo: só quando a partida é de zoom 3,5×', async () => {
+    zerarCacheDetalhes(linhas, pub);
+    const cal = { salt: 's', since: '2026-01-01' } as never;
+    const amanha = Date.parse('2026-12-21T15:00:00Z');
+    let fora = 0;
+    for (let i = 0; i < 10; i++) {
+      expect(mapasLivre(`s${i}`, cal, '2026-12-21', 'foto', 5, false, [], [], true).every((l) => ids.has(l.id))).toBe(true);
+      expect(liveMapasIds(`s${i}`, amanha, null, 1, true).every((id) => ids.has(id))).toBe(true);
+      fora += mapasLivre(`s${i}`, cal, '2026-12-21', 'foto').filter((l) => !ids.has(l.id)).length + liveMapasIds(`s${i}`, amanha, null).filter((id) => !ids.has(id)).length;
+    }
+    expect(fora).toBeGreaterThan(0);
   });
 });

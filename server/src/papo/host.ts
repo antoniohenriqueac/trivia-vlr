@@ -53,6 +53,10 @@ export interface PapoPlatform {
   load(): Promise<PapoState | undefined>;
   save(s: PapoState): Promise<void>;
   sockets(role?: PapoRole): { ws: HostSocket; att: PapoAtt }[];
+  /** Regrava o crachá de uma conexão aberta (a foto mudou). */
+  attach?(ws: HostSocket, att: PapoAtt): void;
+  /** A liga de cada conta agora (sem liga = fora do mapa); null se não deu para ler. */
+  ligas?(pids: string[]): Promise<Map<string, number> | null>;
   now(): number;
 }
 
@@ -66,6 +70,8 @@ export const PAPO_TETO_DIA = 5_000;
 export const PAPO_TICKET_MS = 60_000;
 /** No máximo 4 abas por conta. */
 export const PAPO_MAX_ABAS = 4;
+/** De quanto em quanto tempo, no máximo, a sala confere se alguém mudou de liga. */
+export const PAPO_LIGAS_MS = 60_000;
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
 const safeSend = (ws: HostSocket, data: string) => {
@@ -89,6 +95,8 @@ export class PapoHost {
   private signer = new Signer();
   /** Ritmo de cada pessoa (só na memória: se a sala dormir, ninguém estava falando). */
   private ritmo = new Map<string, { vezes: number[]; ultima: string }>();
+  /** Quando as ligas foram conferidas pela última vez (só na memória). */
+  private ligasEm = 0;
   constructor(private p: PapoPlatform) {}
 
   private async sala(): Promise<PapoState> {
@@ -111,6 +119,36 @@ export class PapoHost {
   private todos(data: unknown) {
     const s = JSON.stringify(data);
     for (const { ws } of this.p.sockets()) safeSend(ws, s);
+  }
+
+  /**
+   * Quem subiu ou caiu de liga (ou saiu da colocação) aparece com o emblema novo nas mensagens que já
+   * estão no chat e nas próximas. Confere quem falou e quem está conectado, no máximo uma vez por minuto.
+   * O dono fica de fora: o emblema dele é sempre o da liga mais alta.
+   */
+  private async sincronizarLigas(s: PapoState): Promise<void> {
+    const now = this.p.now();
+    if (!this.p.ligas || now - this.ligasEm < PAPO_LIGAS_MS) return;
+    this.ligasEm = now;
+    const abertos = this.p.sockets('jogador').filter((x) => x.att.pid && !x.att.dono);
+    const pids = [...new Set([...s.hist.filter((m) => !m.dono).map((m) => m.pid), ...abertos.map((x) => x.att.pid!)])];
+    if (!pids.length) return;
+    const ligas = await this.p.ligas(pids).catch(() => null);
+    if (!ligas) return;
+    const liga = (pid: string) => ligas.get(pid) ?? null;
+    const mudou = new Map<string, number | null>();
+    for (const m of s.hist) {
+      if (m.dono || m.liga === liga(m.pid)) continue;
+      m.liga = liga(m.pid);
+      mudou.set(m.nick, m.liga);
+    }
+    if (mudou.size) await this.p.save(s);
+    for (const { ws, att } of abertos) {
+      if ((att.liga ?? null) === liga(att.pid!)) continue;
+      att.liga = liga(att.pid!);
+      this.p.attach?.(ws, att);
+    }
+    for (const [nick, l] of mudou) this.todos({ t: 'perfil', nick, liga: l });
   }
 
   async handle(req: Request): Promise<Response> {
@@ -142,6 +180,27 @@ export class PapoHost {
       for (const { ws, att } of this.p.sockets('jogador')) if (att.pid === pid) ws.close(4403, 'silenciado');
       return json({ ok: true, apagadas: ids.length });
     }
+    // Trocou a foto ou a borda: as mensagens dele que estão no chat e as próximas saem com a foto nova, para todos.
+    if (req.method === 'POST' && url.pathname === '/perfil') {
+      const pid = typeof body?.pid === 'string' ? body.pid : '';
+      if (!pid) return json({ error: 'pedido inválido' }, 400);
+      const avatar = typeof body?.avatar === 'string' ? body.avatar : null;
+      let nick: string | undefined;
+      for (const { ws, att } of this.p.sockets('jogador')) {
+        if (att.pid !== pid) continue;
+        nick = att.nick;
+        att.avatar = avatar;
+        this.p.attach?.(ws, att);
+      }
+      const dele = s.hist.filter((m) => m.pid === pid);
+      if (dele.some((m) => m.avatar !== avatar)) {
+        for (const m of dele) m.avatar = avatar;
+        await this.p.save(s);
+      }
+      nick ??= dele[dele.length - 1]?.nick;
+      if (nick !== undefined) this.todos({ t: 'perfil', nick, avatar });
+      return json({ ok: true });
+    }
     if (req.method === 'GET' && url.pathname === '/msg') {
       const m = s.hist.find((x) => x.id === Number(url.searchParams.get('id')));
       return m ? json({ msg: m }) : json({ error: 'essa mensagem já saiu do chat' }, 404);
@@ -166,6 +225,7 @@ export class PapoHost {
 
   async connected(ws: HostSocket, att: PapoAtt): Promise<void> {
     const s = await this.sala();
+    await this.sincronizarLigas(s);
     safeSend(
       ws,
       JSON.stringify({
@@ -216,6 +276,7 @@ export class PapoHost {
     r.vezes.push(now);
     r.ultima = text.toLowerCase();
     this.ritmo.set(att.pid, r);
+    await this.sincronizarLigas(s);
     const msg: PapoMsg = { id: ++s.seq, pid: att.pid, nick: att.nick, avatar: att.avatar ?? null, liga: att.liga ?? null, ...(att.dono ? { dono: true } : {}), text: filtrar(text), at: now };
     s.hist.push(msg);
     if (s.hist.length > PAPO_MAX_HISTORICO) s.hist = s.hist.slice(-PAPO_MAX_HISTORICO);

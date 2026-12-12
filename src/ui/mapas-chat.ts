@@ -373,7 +373,7 @@ export function mountMapasChat(root: HTMLElement): () => void {
   async function abrirRodada(i: number) {
     fim();
     root.innerHTML = loadingHtml(`Rodada ${i + 1}…`);
-    const r = await mapasChatRodada(seed, i, pref.mapas);
+    const r = await mapasChatRodada(seed, i, pref.mapas, pref.dif);
     if (!vivo) return;
     if (!r.ok) return telaConfig(r.error || 'Não deu para carregar a rodada.');
     rodada = r.data;
@@ -428,7 +428,7 @@ export function mountMapasChat(root: HTMLElement): () => void {
       fase: 'rodada',
       rodada: i,
       total: r.data.total,
-      atual: { mapa: r.data.atual.mapa, foto: r.data.atual.foto, dif: pref.dif, sal: seed },
+      atual: { mapa: r.data.atual.mapa, foto: r.data.atual.foto, dif: pref.dif, sal: seed, ...(r.data.atual.foco ? { foco: r.data.atual.foco } : {}) },
       fimEm: relogio.fimEm(),
       pausado: false,
       respostas: 0,
@@ -519,7 +519,7 @@ export function mountMapasChat(root: HTMLElement): () => void {
     const bp = root.querySelector<HTMLButtonElement>('[data-pausar]');
     if (bp) bp.disabled = true;
     mm?.travar(true);
-    const r = await mapasChatRevelar(seed, i, nomes, pref.vs && palpiteStreamer ? [palpiteStreamer.x, palpiteStreamer.y] : null, pref.mapas);
+    const r = await mapasChatRevelar(seed, i, nomes, pref.vs && palpiteStreamer ? [palpiteStreamer.x, palpiteStreamer.y] : null, pref.mapas, pref.dif);
     if (!vivo) return;
     if (!r.ok) {
       aberta = true;
@@ -566,7 +566,7 @@ export function mountMapasChat(root: HTMLElement): () => void {
     pausado = false;
     const tempo = root.querySelector<HTMLElement>('[data-tempo]');
     if (tempo) tempo.innerHTML = '';
-    pistaInteira(root);
+    pistaInteira(root, rev.det);
     const votos = new Map(respostas.contagem().map((c) => [c.callout, c.votos]));
     const pt = calloutsPt(rev.mapa);
     const nomePt = (en: string) => pt[en] ?? en;

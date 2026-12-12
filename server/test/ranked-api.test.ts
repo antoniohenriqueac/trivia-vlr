@@ -316,8 +316,50 @@ describe('fila e partida ranked', () => {
     expect(perfA.json).toMatchObject({ nickname: 'Ana Clara', league: 3, rating: { value: 1020 }, record: { games: 1, wins: 1 }, form: ['win'], matches: [{ opponent: 'Beto Vlr', outcome: 'win' }] });
     const perfB = await call('GET', '/api/ranked/profile/Beto%20Vlr');
     expect(perfB.json).toMatchObject({ league: null, rating: null, placement: { played: 1, done: false }, matches: [{ opponent: 'Ana Clara', outcome: 'loss' }] });
-    expect(JSON.stringify(perfB.json)).not.toMatch(/980|matchId/);
+    // O rating escondido (980) não aparece como valor em lugar nenhum (o id da partida é sorteado e pode ter esses dígitos).
+    expect(JSON.stringify(perfB.json)).not.toMatch(/[:[,]980[,}\]]/);
+    // Replay público: o perfil diz qual é a partida e qualquer um a revê, do lado do dono do perfil.
+    expect(perfA.json.matches[0]).toMatchObject({ matchId: ha[0].matchId, rounds: pa.rounds.length, life: { opp: 0 } });
+    const pub = await call('GET', `/api/ranked/profile/beto%20vlr/match/${ha[0].matchId}`);
+    expect(pub.status).toBe(200);
+    expect(pub.json).toMatchObject({ player: 'Beto Vlr', opponent: 'Ana Clara', outcome: 'loss', startLife: 6000 });
+    expect(pub.json.rounds).toEqual(pb.rounds);
+    expect(JSON.stringify(pub.json)).not.toMatch(/[:[,]980[,}\]]|delta|reported/);
+    expect((await call('GET', `/api/ranked/profile/curioso/match/${ha[0].matchId}`)).status).toBe(404);
+    expect((await call('GET', '/api/ranked/profile/ana%20clara/match/nao-existe')).status).toBe(404);
     expect((await call('GET', '/api/ranked/profile/ninguem')).status).toBe(404);
+  });
+
+  it('perfil traz os pontos das diárias (Geral): hoje, semana e desde sempre, com a posição', async () => {
+    const a = await newPlayer('Ana Clara');
+    const b = await newPlayer('Beto Vlr');
+    const c = await newPlayer('Caio');
+    clock = Date.parse('2026-12-03T18:00:00Z'); // outro dia: o ranking em cache (30 s) dos testes anteriores não vale
+    const hoje = '2026-12-03';
+    const ins = db.raw.prepare("INSERT INTO results (player_id, mode, date, score, data, final, created_at) VALUES (?, ?, ?, ?, '{}', 1, 1)");
+    ins.run(a.playerId, 'top5', hoje, 700);
+    ins.run(a.playerId, 'jogador_do_dia', hoje, 200);
+    ins.run(b.playerId, 'top5', hoje, 950);
+    ins.run(a.playerId, 'top5', '2026-12-01', 400);
+    const perf = (await call('GET', '/api/ranked/profile/ana%20clara')).json;
+    expect(perf.daily.day).toEqual({ score: 900, days: 1, rank: 2, totalPlayers: 2 });
+    expect(perf.daily.all).toEqual({ score: 1300, days: 2, rank: 1, totalPlayers: 2 });
+    expect((await call('GET', '/api/ranked/profile/caio')).json.daily.all).toEqual({ score: 0, days: 0, rank: null, totalPlayers: 2 });
+    void c;
+  });
+
+  it('busca de jogadores: pelo começo do apelido, sem caixa nem acento, em ordem e com limite', async () => {
+    for (const n of ['Ana Clara', 'Anabel', 'Mariana', 'Ánakin']) await newPlayer(n);
+    const busca = async (q: string) => (await call('GET', `/api/ranked/search?q=${encodeURIComponent(q)}`)).json.players as { nickname: string; league: number | null; avatar: string | null }[];
+    expect((await busca('ANA')).map((p) => p.nickname)).toEqual(['Anabel', 'Ana Clara', 'Ánakin']);
+    expect(await busca('ana c')).toEqual([{ nickname: 'Ana Clara', avatar: null, league: null, division: null }]);
+    expect(await busca('zzz')).toEqual([]);
+    // Curto demais (ou só pontuação): não procura.
+    expect(await busca('a')).toEqual([]);
+    expect(await busca('%_')).toEqual([]);
+    expect((await call('GET', '/api/ranked/search')).json).toEqual({ players: [] });
+    for (let i = 0; i < 10; i++) await newPlayer(`Fila ${i}`);
+    expect(await busca('fila')).toHaveLength(8);
   });
 
   it('depois da virada, /me traz o resultado da semana passada com a posição final no grupo', async () => {
@@ -402,6 +444,25 @@ describe('ranking das ligas', () => {
     // O rating não sai na resposta.
     expect(JSON.stringify(r.json)).not.toMatch(/rating|1300/);
     expect((await call('GET', '/api/ranked/leaderboard?league=0')).json).toMatchObject({ total: 0, rows: [] });
+  });
+
+  it('ranking global sem ninguém de Ouro para cima: todas as ligas juntas, pela liga, divisão e pontos da semana', async () => {
+    await naLiga('Bronze Forte', 1, { points: 300, games: 9, wins: 9 });
+    await naLiga('Prata Parado', 2, undefined, 1400);
+    await naLiga('Prata Forte', 2, { points: 40, games: 2, wins: 2 });
+    const d3 = await naLiga('Prata Tres', 2);
+    db.raw.prepare('UPDATE ranked_players SET division = 3 WHERE player_id = ?').run(d3.playerId);
+    await newPlayer('Sem Liga');
+    const r = await call('GET', '/api/ranked/top');
+    expect(r.json.rows).toEqual([]);
+    expect(r.json.all).toEqual([
+      { rank: 1, nickname: 'Prata Tres', avatar: null, league: 2, division: 3, points: 0, games: 0, wins: 0 },
+      { rank: 2, nickname: 'Prata Forte', avatar: null, league: 2, division: 1, points: 40, games: 2, wins: 2 },
+      { rank: 3, nickname: 'Prata Parado', avatar: null, league: 2, division: 1, points: 0, games: 0, wins: 0 },
+      { rank: 4, nickname: 'Bronze Forte', avatar: null, league: 1, division: 1, points: 300, games: 9, wins: 9 },
+    ]);
+    // O rating não sai na resposta.
+    expect(JSON.stringify(r.json)).not.toMatch(/rating|1400/);
   });
 
   it('ranking global: só de Ouro para cima, por rating', async () => {

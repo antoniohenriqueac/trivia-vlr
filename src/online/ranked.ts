@@ -28,13 +28,14 @@ export const classeLiga = (i: number) => `liga-${(LIGAS[i] ?? 'Ferro').toLowerCa
  */
 export const slugLiga = (i: number) => SLUG_LIGA[i] ?? 'ferro';
 const SLUG_LIGA = ['ferro', 'bronze', 'prata', 'ouro', 'platina', 'diamante', 'ascendente', 'imortal', 'radiante'] as const;
-export function urlEmblema(i: number | null | undefined, div?: number | null): string {
+export function urlEmblema(i: number | null | undefined, div?: number | null, grande = false): string {
   const slug = i === null || i === undefined ? undefined : SLUG_LIGA[i];
   // Com a divisão, o emblema daquele nível (ouro-1, ouro-2, ouro-3); sem ela, o da liga.
-  return `${import.meta.env.BASE_URL}ranked/ligas/${slug ? (temDivisao(i!, div) ? `${slug}-${div}` : slug) : 'sem-liga'}.webp`;
+  // `grande`: a versão de 256 px (pasta g/), para as telas em que o emblema aparece bem grande.
+  return `${import.meta.env.BASE_URL}ranked/ligas/${slug && grande ? 'g/' : ''}${slug ? (temDivisao(i!, div) ? `${slug}-${div}` : slug) : 'sem-liga'}.webp`;
 }
-export const emblemaHtml = (i: number | null | undefined, cls = '', div?: number | null) =>
-  `<img class="liga-emblema${cls ? ` ${cls}` : ''}" src="${urlEmblema(i, div)}" alt="${nomeLiga(i, div)}" title="${nomeLiga(i, div)}" width="128" height="128" loading="lazy" decoding="async" />`;
+export const emblemaHtml = (i: number | null | undefined, cls = '', div?: number | null, grande = false) =>
+  `<img class="liga-emblema${cls ? ` ${cls}` : ''}" src="${urlEmblema(i, div, grande)}" alt="${nomeLiga(i, div)}" title="${nomeLiga(i, div)}" width="128" height="128" loading="lazy" decoding="async" />`;
 
 /** Última liga vista deste aparelho (o topo do site mostra o emblema sem chamar a API). */
 const LIGA_KEY = 'triviavlr:liga';
@@ -277,9 +278,16 @@ export interface RankedMatch extends Omit<RankedHistoryMatch, 'rounds' | 'delta'
   rounds: RankedMatchRound[];
   /** O jogador já denunciou o adversário desta partida? */
   reported?: boolean;
+  /** Na partida vista pelo perfil de alguém: de quem é o lado "me" e a foto dele. */
+  player?: string;
+  playerAvatar?: string | null;
 }
 /** Uma partida do jogador, rodada a rodada (resultados e replay). */
 export const getRankedMatch = (id: string) => api<RankedMatch>(`/api/ranked/match/${encodeURIComponent(id)}`);
+/** Público: uma partida de outro jogador, vista do lado dele (o replay no perfil). */
+export const getRankedMatchOf = (nick: string, id: string) => api<RankedMatch>(`/api/ranked/profile/${encodeURIComponent(nick)}/match/${encodeURIComponent(id)}`, { auth: false });
+/** A partida de um jogador aberta a partir do perfil dele. */
+export const hrefPartidaDe = (nick: string, id: string, replay = false) => `#/perfil/${encodeURIComponent(nick)}/partida/${encodeURIComponent(id)}${replay ? '/replay' : ''}`;
 
 // ------------------------------------------------------------------ denúncia e revisão
 
@@ -327,6 +335,11 @@ export const judgeReport = (id: number, status: StatusDenuncia, suspendDays?: nu
 export interface RankedTop {
   visibleFrom: number;
   rows: { rank: number; nickname: string; avatar: string | null; league: number; division?: number; rating: number; games: number; wins: number }[];
+  /**
+   * Só quando `rows` está vazio: todos os que têm liga, da mais alta para a mais baixa e, na mesma
+   * divisão, pelos pontos da semana. Ausente em servidor antigo.
+   */
+  all?: { rank: number; nickname: string; avatar: string | null; league: number; division: number; points: number; games: number; wins: number }[];
 }
 /** Ranking global por rating (público): só quem já tem o rating visível. */
 export const getRankedTop = () => api<RankedTop>('/api/ranked/top', { auth: false });
@@ -341,12 +354,32 @@ export interface RankedProfile {
   record: { games: number; wins: number; losses: number; draws: number };
   form: RankedOutcome[];
   streak: { current: number; best: number };
-  matches: { at: number; opponent: string; opponentAvatar?: string | null; outcome: RankedOutcome }[];
+  /** `matchId`, `rounds` (quantas rodadas dá para rever) e `life` (vida no fim) faltam em servidor antigo. */
+  matches: { matchId?: string; at: number; opponent: string; opponentAvatar?: string | null; outcome: RankedOutcome; rounds?: number; life?: { me: number; opp: number } | null }[];
   /** Ausente em servidor antigo. */
   badges?: RankedBadges;
+  /** Pontos das diárias (Geral) hoje, na semana e desde sempre. Ausente em servidor antigo. */
+  daily?: { day: DailyPeriodPoints; week: DailyPeriodPoints; all: DailyPeriodPoints };
+}
+export interface DailyPeriodPoints {
+  score: number;
+  days: number;
+  /** Posição no ranking Geral do período; null = sem pontos nele. */
+  rank: number | null;
+  totalPlayers: number;
 }
 /** Perfil público de um jogador no competitivo. */
 export const getRankedProfile = (nick: string) => api<RankedProfile>(`/api/ranked/profile/${encodeURIComponent(nick)}`, { auth: false });
+
+/** Um jogador achado pela busca de apelidos. */
+export interface PlayerFound {
+  nickname: string;
+  avatar: string | null;
+  league: number | null;
+  division?: number | null;
+}
+/** Jogadores cujo apelido começa com `q` (público; até 8, em ordem alfabética). */
+export const searchPlayers = (q: string) => api<{ players: PlayerFound[] }>(`/api/ranked/search?q=${encodeURIComponent(q)}`, { auth: false });
 
 /** As últimas partidas competitivas do jogador, da mais nova para a mais antiga. */
 export const getRankedHistory = () => api<{ matches: RankedHistoryMatch[] }>('/api/ranked/history');

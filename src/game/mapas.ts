@@ -104,6 +104,12 @@ export interface LocalFoto extends Ponto {
   foto: string;
   /** true = x/y é onde a câmera estava (marcado à mão); sem isso, x/y é o marcador do callout na wiki. */
   camera?: true;
+  /**
+   * Rodada que vale pelo DETALHE (só o servidor preenche, nos modos de zoom 3,5×): o ponto do detalhe
+   * na foto e o centro do recorte. Com eles, `x`/`y` já são o lugar do detalhe, não o da câmera.
+   */
+  det?: [number, number];
+  foco?: [number, number];
 }
 
 /** Mínimo de fotos marcadas para o diário passar a usar só elas (abaixo disso, repetiria demais). */
@@ -298,7 +304,7 @@ export interface MapasView {
 }
 
 export const rodadaPublica = (l: Local, oculto = false): RodadaPublica =>
-  temFoto(l) ? { mapa: oculto ? '' : l.mapa, foto: l.foto } : { mapa: l.mapa, nome: l.nome, ...(l.nomePt ? { nomePt: l.nomePt } : {}) };
+  temFoto(l) ? { mapa: oculto ? '' : l.mapa, foto: l.foto, ...(l.foco ? { foco: l.foco } : {}) } : { mapa: l.mapa, nome: l.nome, ...(l.nomePt ? { nomePt: l.nomePt } : {}) };
 
 export function revelar(l: Local, p: PalpiteRede): RodadaRevelada {
   // Mapa escondido: o palpite traz o mapa escolhido; mapa errado vale 0, sem distância.
@@ -315,6 +321,7 @@ export function revelar(l: Local, p: PalpiteRede): RodadaRevelada {
     dist: d === null ? null : Math.round(d),
     pontos: d === null ? 0 : pontosPorDistancia(d),
     ...(errado ? { mapaErrado: errado } : {}),
+    ...(temFoto(l) && l.det ? { det: l.det } : {}),
   };
 }
 
@@ -369,6 +376,8 @@ export interface RegrasDificuldade {
   /** Desfoque inicial da foto (px), que some em `nitidezMs`. */
   blur: number;
   nitidezMs: number;
+  /** Largura (em blocos) da foto pixelada que fica depois do desfoque; sem isto, a foto fica nítida. */
+  pixel?: number;
   /** Multiplicador dos pontos no solo. */
   mult: number;
   /** Extrema: o nome do mapa não aparece; o jogador escolhe o mapa antes de marcar (mapa errado = 0). */
@@ -379,8 +388,9 @@ export const DIFICULDADES: Record<Dificuldade, RegrasDificuldade> = {
   facil: { nome: 'Fácil', desc: 'Foto inteira, sem tempo', tempo: 0, zoom: 1, blur: 0, nitidezMs: 0, mult: 1 },
   medio: { nome: 'Médio', desc: 'Zoom de 2× num recorte da foto, 60 s por rodada', tempo: 60, zoom: 2, blur: 0, nitidezMs: 0, mult: 1.25 },
   dificil: { nome: 'Difícil', desc: 'Zoom de 3,5× num detalhe da foto, que começa desfocado, 30 s por rodada', tempo: 30, zoom: 3.5, blur: 10, nitidezMs: 12_000, mult: 1.5 },
-  // Mais difícil que o Difícil: o mesmo zoom de 3,5× e o mapa escondido (sem desfoque; 15 s a mais pela escolha do mapa).
-  extrema: { nome: 'Extrema', desc: 'Mapa escondido: descubra o mapa e o lugar. Zoom de 3,5× num detalhe da foto, 45 s por rodada', tempo: 45, zoom: 3.5, blur: 0, nitidezMs: 0, mult: 2, mapaOculto: true },
+  // Mais difícil que o Difícil: o mesmo zoom de 3,5×, o mapa escondido e a foto nunca fica nítida —
+  // começa desfocada e, em 20 s, fica pixelada até o fim (15 s a mais pela escolha do mapa).
+  extrema: { nome: 'Extrema', desc: 'Mapa escondido: descubra o mapa e o lugar. Zoom de 3,5× num detalhe da foto, que começa desfocado e fica pixelado, 45 s por rodada', tempo: 45, zoom: 3.5, blur: 16, nitidezMs: 20_000, pixel: 110, mult: 2, mapaOculto: true },
 };
 
 /**

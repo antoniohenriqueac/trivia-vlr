@@ -7,10 +7,10 @@ import {
   RODADA_MAPA_OCULTO,
   VIDA_INICIAL,
   ZOOM_ALVO,
-  ZOOM_DETALHE,
   baseDuelo,
   danoDuelo,
   lerOpcoesDuelo,
+  type OpcoesDuelo,
   vencedorDuelo,
   multDuelo,
   type DueloRodada,
@@ -20,7 +20,7 @@ import { lerPalpites, prng, revelar, rodadaPublica, rodadasAleatorias, temFoto, 
 import { calloutById, dadosMapas, fotoById, fotosDasDiarias, idsMapas } from '../../core/mapas';
 import { todayBRT } from '../../core/dates';
 import { inicioDoDiaBRT } from '../../core/cameras';
-import { detalhesAte, type DetalheJogo } from '../../core/detalhes';
+import { corteDetalhes, detalhesAte, type DetalheJogo } from '../../core/detalhes';
 import type { LiveRules } from '../engine';
 import { LATE_GRACE_MS } from './trivia';
 
@@ -105,28 +105,34 @@ export function focoDoItem(it: Pick<DueloItem, 'id' | 'det'>, sal: string): [num
 
 /** O que os jogadores veem do item com a rodada aberta (sem posição; na rodada de detalhe, o centro do recorte). */
 export function publicaDoItem(it: DueloItem, sal: string) {
-  const foco = it.oculto ? undefined : focoDoItem(it, sal);
+  const foco = focoDoItem(it, sal);
   return { ...rodadaPublica(localDoItem(it), it.oculto), ...(foco ? { foco } : {}) };
 }
+
+/** Com menos fotos com detalhe publicado do que isto, o sorteio usa todas as fotos (as sem detalhe vêm inteiras). */
+const MIN_FOTOS_COM_DETALHE = 15;
 
 /** Rodada fechada de detalhe: o ponto do detalhe na foto, para marcar na foto inteira. */
 export const detDoItem = (it: Pick<DueloItem, 'det'>): { det?: [number, number] } => (it.det ? { det: [it.det.fx, it.det.fy] } : {});
 
 /**
- * Sorteio da partida: fotos e callouts misturados (ou só um dos dois, se a sala pediu), mapas diferentes enquanto houver, fora das
+ * Sorteio da partida: fotos com detalhe em zoom de 3,5× (ou o que a sala pediu), mapas diferentes enquanto houver, fora das
  * diárias de mapas e de `evitar` (chaves de `chaveItem`: o que os dois viram em partidas recentes).
  * O mesmo lugar não aparece duas vezes (como foto e como callout) na mesma partida.
  */
-export function dueloItens(seed: string, now: number, cal: Parameters<typeof fotosDasDiarias>[1], evitar: string[] = [], horizonDays = 1, so?: 'foto' | 'nome'): DueloItem[] {
+export function dueloItens(seed: string, now: number, cal: Parameters<typeof fotosDasDiarias>[1], evitar: string[] = [], horizonDays = 1, so?: OpcoesDuelo['tipo']): DueloItem[] {
   const fora = [...fotosDasDiarias(todayBRT(new Date(now)), cal, horizonDays).map((id) => `f:${id}`), ...evitar];
   const rand = prng(hashString(`duelo|${seed}`));
-  // Como as câmeras, valem os detalhes marcados antes de o dia começar.
-  const detalhes = detalhesAte(inicioDoDiaBRT(todayBRT(new Date(now))));
+  // Valem os detalhes que o dono publicou (sem publicação conhecida: os marcados antes de o dia começar).
+  const detalhes = detalhesAte(corteDetalhes(inicioDoDiaBRT(todayBRT(new Date(now)))));
   // O sorteio trabalha com ids únicos ("f:"/"c:"); o id de verdade volta no item.
-  // `so`: a sala pediu só fotos ou só callouts.
-  const pool: Local[] = [...(so === 'nome' ? [] : dadosMapas.fotos.map((l) => ({ ...l, id: `f:${l.id}` }))), ...(so === 'foto' ? [] : dadosMapas.callouts.map((l) => ({ ...l, id: `c:${l.id}` })))];
+  // Sem `so` (competitivo, Duo e sala "como no competitivo") e na sala só de zoom: só fotos com
+  // detalhe publicado. `so`: a sala pediu só fotos inteiras ou só callouts.
+  const comDetalhe = dadosMapas.fotos.filter((l) => detalhes.has(l.id));
+  const fotos = so !== 'foto' && comDetalhe.length >= MIN_FOTOS_COM_DETALHE ? comDetalhe : dadosMapas.fotos;
+  const pool: Local[] = so === 'nome' ? dadosMapas.callouts.map((l) => ({ ...l, id: `c:${l.id}` })) : fotos.map((l) => ({ ...l, id: `f:${l.id}` }));
   const vistos = new Set<string>();
-  const locais = rodadasAleatorias(pool, MAX_RODADAS * 2, fora, rand)
+  const locais = rodadasAleatorias(pool, MAX_RODADAS, fora, rand)
     .filter((l) => {
       const base = l.id.slice(2);
       if (vistos.has(base)) return false;
@@ -137,15 +143,14 @@ export function dueloItens(seed: string, now: number, cal: Parameters<typeof fot
   return locais.map((l, i) => {
     const id = l.id.slice(2);
     if (!temFoto(l)) return { id, tipo: 'nome', zoom: 1, oculto: false };
-    const oculto = i >= RODADA_MAPA_OCULTO;
-    // Metade das fotos vem como detalhe (recorte); com o mapa escondido, sempre a foto inteira.
-    const detalhe = rand() < 0.5;
-    if (oculto || !detalhe) return { id, tipo: 'foto', zoom: 1, oculto };
-    // Foto com detalhe marcado: recorte de 3,5× em volta dele, e vale o lugar do DETALHE.
-    // Sem detalhe marcado ainda: o recorte sorteado de antes, valendo a câmera.
-    const ds = detalhes.get(id);
+    // Mapa escondido só no sorteio do competitivo, da rodada 10 em diante.
+    const oculto = !so && i >= RODADA_MAPA_OCULTO;
+    // Recorte de 3,5× em volta de um detalhe publicado, valendo o lugar do DETALHE (também com o
+    // mapa escondido). Foto sem detalhe publicado, ou sala de fotos inteiras: a foto toda, valendo a câmera.
+    const ds = so === 'foto' ? undefined : detalhes.get(id);
     const sorteio = rand();
-    return ds?.length ? { id, tipo: 'foto', zoom: ZOOM_ALVO, oculto, det: ds[Math.floor(sorteio * ds.length) % ds.length] } : { id, tipo: 'foto', zoom: ZOOM_DETALHE, oculto };
+    if (!ds?.length) return { id, tipo: 'foto', zoom: 1, oculto };
+    return { id, tipo: 'foto', zoom: ZOOM_ALVO, oculto, det: ds[Math.floor(sorteio * ds.length) % ds.length] };
   });
 }
 
@@ -203,6 +208,15 @@ export const dueloRules: LiveRules<DueloGame> = {
   move(g, seat, msg, now) {
     if (msg.t !== 'pin') return { ok: false, error: 'jogada desconhecida' };
     const e = g.entries[g.round]?.[seat];
+    // Rascunho: o ponto que o jogador marcou no mapa, sem confirmar. Não trava o palpite nem aperta o relógio
+    // de ninguém; se a rodada fechar sem ele confirmar, vale o último ponto marcado. Fora de hora, é só ignorado.
+    if (msg.rascunho === true) {
+      if (!e || g.over || e.done || msg.round !== g.round || g.revealUntil !== null || now < g.roundStart || now > g.roundEnd + LATE_GRACE_MS) return { ok: true, changed: false };
+      const r = lerPalpites([msg.p ?? null], 1, g.itens[g.round].oculto && msg.p != null ? idsMapas : undefined);
+      if (typeof r === 'string') return { ok: true, changed: false };
+      e.p = r[0];
+      return { ok: true, changed: true };
+    }
     if (!e || g.over) return { ok: false, error: 'a partida já acabou' };
     if (msg.round !== g.round || g.revealUntil !== null || now < g.roundStart || now > g.roundEnd + LATE_GRACE_MS) {
       return { ok: false, error: 'essa rodada já fechou' };
@@ -291,6 +305,7 @@ export const dueloRules: LiveRules<DueloGame> = {
       // Com a rodada fechada, o que interessa é o multiplicador da PRÓXIMA.
       mult: { me: multDuelo(g.round + (closed ? 1 : 0), g.sequencia[seat] ?? 0), opp: multDuelo(g.round + (closed ? 1 : 0), g.sequencia[other] ?? 0) },
       sal: g.sal,
+      rascunhos: true,
       // Do oponente, com a rodada aberta: só se já palpitou. O palpite aparece quando ela fecha.
       atual: closed
         ? null

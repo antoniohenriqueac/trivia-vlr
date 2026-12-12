@@ -402,11 +402,15 @@ export interface FotoDetalhes {
   callout: { x: number; y: number } | null;
   camera: { x: number; y: number } | null;
   detalhes: DetalheFoto[];
+  /** Os detalhes desta foto que já valem para os jogadores (a última publicação). */
+  publicados?: { fx: number; fy: number; x: number; y: number }[];
 }
 
 export interface DetalhesView {
   mapas: { id: string; nome: string; minimapa: string }[];
   slots: number;
+  /** Quando foi a última publicação (ms); null = nunca. */
+  publicadoEm?: number | null;
   fotos: FotoDetalhes[];
 }
 
@@ -414,5 +418,7 @@ export type MarcacaoDetalhe = { estado: 'ok'; fx: number; fy: number; x: number;
 
 /** Fotos, câmeras e detalhes (o servidor confere se a conta é a do dono). */
 export const getDetalhes = () => api<DetalhesView>('/api/admin/detalhes');
+/** Publica: tudo o que está marcado agora passa a valer no Duelo de Mapas. */
+export const publicarDetalhes = () => api<{ ok: true; publicadoEm: number }>('/api/admin/detalhes/publicar', { method: 'POST', body: {} });
 /** Marca (ou apaga) o detalhe de uma foto. O jogo ainda não usa. */
 export const setDetalhe = (id: string, slot: number, m: MarcacaoDetalhe) => api<{ ok: true }>('/api/admin/detalhes', { method: 'POST', body: { id, slot, ...m } });

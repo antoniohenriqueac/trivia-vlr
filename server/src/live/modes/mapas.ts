@@ -13,6 +13,7 @@ import {
 } from '../../../../src/game/mapas';
 import { calloutById, dadosMapas, fotoById, fotosDasDiarias, idsMapas } from '../../core/mapas';
 import { todayBRT } from '../../core/dates';
+import { ZOOM_COM_DETALHE, comDetalhe, soComDetalhe } from '../../core/detalhes';
 import type { LiveRules } from '../engine';
 
 /**
@@ -49,33 +50,46 @@ export interface MapasGame {
   opts?: OpcoesMapas1x1;
   /** Sal do recorte com zoom (o mesmo pedaço da foto para os dois). */
   sal?: string;
+  /** Por assento: o ponto marcado (sem confirmar) na rodada `r`. Se o tempo dela acabar, é ele que vale. */
+  rasc?: ({ r: number; p: PalpiteRede } | null)[];
 }
 
 const opcoes = (g: MapasGame) => g.opts ?? null;
 const rodadaMs = (g: MapasGame) => regras1x1(opcoes(g)).tempo * 1000;
 const oculto = (g: MapasGame) => !!regras1x1(opcoes(g)).mapaOculto;
 /** O lugar da rodada: fotos e callouts têm ids próprios. */
-const local = (g: MapasGame, id: string): Local => (g.opts?.variante === 'nome' ? calloutById(id) : fotoById(id))!;
+const local = (g: MapasGame, id: string): Local => {
+  if (g.opts?.variante === 'nome') return calloutById(id)!;
+  const f = fotoById(id)!;
+  // Zoom 3,5× (Difícil e Extrema): a foto com detalhe publicado vale pelo detalhe. Vale o que estava
+  // no ar quando a partida começou, então nada muda no meio dela.
+  return regras1x1(opcoes(g)).zoom >= ZOOM_COM_DETALHE ? comDetalhe(f, g.sal ?? '', g.startsAt) : f;
+};
 
 /** Os callouts de uma sala de callouts (não passam pelas diárias, que são de fotos). */
 export function liveCalloutIds(seed: string): string[] {
   return rodadasAleatorias(dadosMapas.callouts, RODADAS_1X1, [], prng(hashString(`1x1-callouts|${seed}`))).map((l) => l.id);
 }
 
-export function liveMapasIds(seed: string, now: number, cal: Parameters<typeof fotosDasDiarias>[1], horizonDays = 1): string[] {
-  const evitar = fotosDasDiarias(todayBRT(new Date(now)), cal, horizonDays);
-  return rodadasAleatorias(dadosMapas.fotos, RODADAS_1X1, evitar, prng(hashString(`1x1-mapas|${seed}`))).map((l) => l.id);
+/** `detalhe`: sala de zoom 3,5× (Difícil e Extrema), só fotos com detalhe publicado. */
+export function liveMapasIds(seed: string, now: number, cal: Parameters<typeof fotosDasDiarias>[1], horizonDays = 1, detalhe = false): string[] {
+  const hoje = todayBRT(new Date(now));
+  const evitar = fotosDasDiarias(hoje, cal, horizonDays);
+  return rodadasAleatorias(detalhe ? soComDetalhe(dadosMapas.fotos, hoje, RODADAS_1X1 * 3) : dadosMapas.fotos, RODADAS_1X1, evitar, prng(hashString(`1x1-mapas|${seed}`))).map((l) => l.id);
 }
 
 const pontos = (g: MapasGame, seat: number) =>
   (g.palpites[seat] ?? []).reduce((s, p, i) => s + revelar(local(g, g.ids[i]), p).pontos, 0);
 
-/** Rodadas cujo tempo acabou sem palpite viram `null` (0 pontos). */
+/** Rodadas cujo tempo acabou: vale o ponto marcado sem confirmar; sem nenhum, viram `null` (0 pontos). */
 function vencer(g: MapasGame, seat: number, now: number): boolean {
   const at = g.roundAt[seat];
   const ms = rodadaMs(g);
   if (g.doneAt[seat] !== null || at === null || now < at + ms) return false;
-  g.palpites[seat].push(null);
+  // Vale o ponto que ficou marcado no mapa (sem confirmar), se houver.
+  const rasc = g.rasc?.[seat];
+  g.palpites[seat].push(rasc && rasc.r === g.palpites[seat].length ? rasc.p : null);
+  if (g.rasc) g.rasc[seat] = null;
   if (g.palpites[seat].length >= g.ids.length) g.doneAt[seat] = at + ms;
   g.roundAt[seat] = null;
   return true;
@@ -90,7 +104,7 @@ export const mapasRules: LiveRules<MapasGame> = {
     const escolha = o && o !== 'erro' ? o : null;
     return {
       ...(escolha ? { opts: escolha, sal: hashString(`1x1-mapas-sal|${seed}`).toString(36) } : {}),
-      ids: escolha?.variante === 'nome' ? liveCalloutIds(seed) : liveMapasIds(seed, pickAt ?? startsAt, cal, horizonDays),
+      ids: escolha?.variante === 'nome' ? liveCalloutIds(seed) : liveMapasIds(seed, pickAt ?? startsAt, cal, horizonDays, regras1x1(escolha).zoom >= ZOOM_COM_DETALHE),
       startsAt,
       palpites: Array.from({ length: seats }, () => []),
       roundAt: Array.from({ length: seats }, () => startsAt),
@@ -100,17 +114,25 @@ export const mapasRules: LiveRules<MapasGame> = {
 
   move(g, seat, msg, now) {
     vencer(g, seat, now);
-    if (g.doneAt[seat] !== null) return { ok: false, error: 'você já terminou' };
+    if (g.doneAt[seat] !== null) return msg.rascunho === true ? { ok: true, changed: false } : { ok: false, error: 'você já terminou' };
     if (msg.t === 'next') {
       if (g.roundAt[seat] !== null) return { ok: true, changed: false, reply: { kind: 'ok' } };
       g.roundAt[seat] = now;
       return { ok: true, changed: true, reply: { kind: 'ok' } };
     }
     if (msg.t !== 'pin') return { ok: false, error: 'jogada desconhecida' };
+    if (msg.rascunho === true && (g.roundAt[seat] === null || msg.round !== g.palpites[seat].length)) return { ok: true, changed: false };
     if (g.roundAt[seat] === null) return { ok: false, error: 'abra a próxima rodada primeiro' };
     if (msg.round !== g.palpites[seat].length) return { ok: false, error: 'essa rodada já passou' };
     const lido = lerPalpites([msg.p ?? null], 1, oculto(g) && msg.p != null ? idsMapas : undefined);
+    // Rascunho: o ponto marcado sem confirmar. Não fecha a rodada; fora de hora ou inválido, é só ignorado.
+    if (msg.rascunho === true) {
+      if (typeof lido === 'string') return { ok: true, changed: false };
+      (g.rasc ??= g.palpites.map(() => null))[seat] = { r: g.palpites[seat].length, p: lido[0] };
+      return { ok: true, changed: true };
+    }
     if (typeof lido === 'string') return { ok: false, error: lido };
+    if (g.rasc) g.rasc[seat] = null;
     g.palpites[seat].push(lido[0]);
     g.roundAt[seat] = null;
     if (g.palpites[seat].length >= g.ids.length) g.doneAt[seat] = now;
@@ -130,6 +152,7 @@ export const mapasRules: LiveRules<MapasGame> = {
 
   combine: (games, base) => ({
     ...games[base]!,
+    rasc: undefined,
     palpites: [0, 1].map((i) => games[i]?.palpites[0] ?? []),
     roundAt: [0, 1].map((i) => (games[i] ? games[i]!.roundAt[0] : null)),
     doneAt: [0, 1].map((i) => games[i]?.doneAt[0] ?? null),
@@ -152,6 +175,7 @@ export const mapasRules: LiveRules<MapasGame> = {
     return {
       total: g.ids.length,
       rodadaMs: rodadaMs(g),
+      rascunhos: true,
       ...(g.opts ? { opts: g.opts, sal: g.sal ?? '' } : {}),
       me: {
         rodadas: mine,

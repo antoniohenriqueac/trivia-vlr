@@ -13,7 +13,7 @@ import { detDoItem, localDoItem, type DueloItem } from '../live/modes/duelo';
 import { DIAS_SUSPENSAO, MAX_NOTA_DENUNCIA, contarAbertas, denunciaPorId, denunciar, isMotivoDenuncia, isStatusDenuncia, jaDenunciou, julgarDenuncia, listarDenuncias, suspender, suspensoAte } from '../ranked/reports';
 import { MIN_PARTIDAS_RANKING_DUPLAS, duplasHistory, duplasPlayer, duplasRank, duplasTop } from '../ranked/duplas-store';
 import { amizade } from '../ranked/friends';
-import { avatarOf, entryOf, groupRows, lastClosedEntry, leagueCounts, divisionCounts, leagueRows, linksOf, primeirosDasLigas, selosDe, subiramDeLiga, topDaSemana, rankedHistory, rankedLog, rankedMatchOf, rankedPlayer, rankedTop, type RankedHistoryRow } from '../ranked/store';
+import { avatarOf, buscarPorApelido, entryOf, groupRows, lastClosedEntry, leagueCounts, divisionCounts, leagueRows, linksOf, primeirosDasLigas, selosDe, subiramDeLiga, topDaSemana, rankedHistory, rankedLog, rankedMatchOf, rankedGeral, rankedPlayer, rankedTop, type RankedHistoryRow } from '../ranked/store';
 
 /**
  * Rotas do ranked (o login com o Discord fica em routes/auth.ts, junto do Google e da senha):
@@ -22,8 +22,10 @@ import { avatarOf, entryOf, groupRows, lastClosedEntry, leagueCounts, divisionCo
  *   GET    /api/ranked/me              situação do jogador: liga, colocação, grupo da semana, forma e sequências
  *   GET    /api/ranked/history         as últimas partidas do jogador, com o resumo rodada a rodada
  *   GET    /api/ranked/match/:id       uma partida do jogador, rodada a rodada, com os dois palpites (tela de resultados e replay)
- *   GET    /api/ranked/top             público: ranking global por rating (só quem já tem rating visível, de Ouro para cima)
+ *   GET    /api/ranked/top             público: ranking global por rating (só quem já tem rating visível, de Ouro para cima); sem ninguém lá, `all` traz todas as ligas juntas
  *   GET    /api/ranked/profile/:nick   público: perfil de um jogador no competitivo (com os selos)
+ *   GET    /api/ranked/profile/:nick/match/:id   público: uma partida dele, rodada a rodada (replay no perfil)
+ *   GET    /api/ranked/search?q=       público: jogadores cujo apelido começa com o texto (para achar um perfil)
  *   GET    /api/ranked/destaques       público: temporada, top da semana, quem subiu de liga e os 1º a chegar
  *   POST   /api/ranked/report          denuncia o adversário de uma partida do jogador (uma vez por partida)
  *   GET    /api/admin/reports          só o dono: a fila de denúncias (?done=1 para as já julgadas)
@@ -56,7 +58,26 @@ export interface RankedDeps {
   isOwner?: (nickname: string) => boolean;
   /** Limite de escritas por IP (o mesmo das outras rotas): false quando estoura. */
   writeLimit?: (c: C, route: string, limit: number, windowSec: number) => Promise<boolean>;
+  /** Pontos das diárias (Geral) do jogador: hoje, na semana e desde sempre, com a posição em cada ranking. */
+  dailyPoints?: (db: D1Database, playerId: string) => Promise<DailyPoints>;
 }
+
+export interface DailyPeriodPoints {
+  score: number;
+  days: number;
+  /** Posição no ranking Geral do período; null = sem pontos nele. */
+  rank: number | null;
+  totalPlayers: number;
+}
+export interface DailyPoints {
+  day: DailyPeriodPoints;
+  week: DailyPeriodPoints;
+  all: DailyPeriodPoints;
+}
+
+/** Busca de jogadores: o mínimo de letras/números para procurar e quantos voltam. */
+const BUSCA_MIN = 2;
+const BUSCA_MAX = 8;
 
 const discordOn = (env: RankedEnv) => !!env.DISCORD_CLIENT_ID && !!env.DISCORD_CLIENT_SECRET;
 const rankedOn = (env: RankedEnv) => !!env.QUEUE && !!env.ROOMS;
@@ -92,7 +113,7 @@ const ratingVisivel = (league: number | null) => league !== null && league >= LI
 
 /**
  * Uma partida inteira para a tela de resultados e o replay: em cada rodada, o lugar certo, os dois
- * palpites, os pontos, o dano e a vida dos dois depois dela. Só para quem jogou a partida.
+ * palpites, os pontos, o dano e a vida dos dois depois dela, do lado de um dos dois jogadores.
  */
 export function partidaCompleta(r: RankedHistoryRow) {
   const d = lerPartida(r);
@@ -384,10 +405,33 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
   /** Público: os melhores por rating, entre quem já tem o rating visível (de Ouro para cima). */
   app.get('/api/ranked/top', async (c) => {
     const rows = await rankedTop(c.env.DB, LIGA_RATING_VISIVEL);
+    // Ninguém com rating visível ainda: todos os que têm liga, juntos, pela liga e pelos pontos da semana.
+    const geral = rows.length ? null : await rankedGeral(c.env.DB, semanaDe(deps.now()));
     c.header('Cache-Control', 'public, max-age=60');
     return c.json({
       visibleFrom: LIGA_RATING_VISIVEL,
       rows: rows.map((r, i) => ({ rank: i + 1, nickname: r.nickname, avatar: r.avatar ?? null, league: r.league, division: r.division, rating: r.rating, games: r.games, wins: r.wins })),
+      ...(geral
+        ? { all: geral.map((r, i) => ({ rank: i + 1, nickname: r.nickname, avatar: r.avatar ?? null, league: r.league, division: r.division, points: r.points, games: r.games, wins: r.wins })) }
+        : {}),
+    });
+  });
+
+  /**
+   * Público: procura jogadores pelo começo do apelido (sem caixa, acento ou pontuação), para abrir o perfil.
+   * Com menos de 2 letras ou números não procura nada.
+   */
+  app.get('/api/ranked/search', async (c) => {
+    const key = nicknameKey((c.req.query('q') ?? '').slice(0, 64));
+    const rows = key.length >= BUSCA_MIN ? await buscarPorApelido(c.env.DB, key, BUSCA_MAX) : [];
+    c.header('Cache-Control', 'public, max-age=60');
+    return c.json({
+      players: rows.map((r) => {
+        // O dono do site aparece como no perfil dele (a vitrine de Radiante).
+        const vitrine = deps.isOwner?.(r.nickname) === true;
+        const league = vitrine ? LIGA_MAX : r.league;
+        return { nickname: r.nickname, avatar: r.avatar ?? null, league, division: league === null ? null : vitrine ? 1 : r.division };
+      }),
     });
   });
 
@@ -403,6 +447,7 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       rankedHistory(c.env.DB, p.id, 10),
       selosDe(c.env.DB, p.id),
     ]);
+    const diarias = deps.dailyPoints ? await deps.dailyPoints(c.env.DB, p.id) : undefined;
     const resultados = log.map((r) => r.outcome);
     const serie = ratingVisivel(rp.league) ? serieRating(log.map((r) => r.delta), RATING_INICIAL) : null;
     // Vitrine do dono do site: o perfil dele aparece como Radiante e com todos os selos, só aqui.
@@ -421,9 +466,30 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       record: { games: rp.games, wins: rp.wins, losses: rp.losses, draws: rp.draws },
       form: formaRecente(resultados),
       streak: sequencias(resultados),
-      matches: partidas.map((m) => ({ at: m.at, opponent: m.opponent, opponentAvatar: m.opponentAvatar ?? null, outcome: m.outcome })),
+      // `rounds` e `life` saem do resultado do 1x1: com rodadas, a partida pode ser revista por qualquer um (replay público).
+      matches: partidas.map((m) => {
+        const h = partidaDoHistorico(m);
+        return { matchId: m.matchId, at: m.at, opponent: m.opponent, opponentAvatar: m.opponentAvatar ?? null, outcome: m.outcome, rounds: h.rounds.length, life: h.life };
+      }),
       badges: selosMostrados,
+      ...(diarias ? { daily: diarias } : {}),
     });
+  });
+
+  /**
+   * Público: uma partida do jogador do perfil, rodada a rodada, vista do lado dele (o replay no perfil).
+   * Não leva o rating nem a variação dele, que só aparecem para quem já os vê.
+   */
+  app.get('/api/ranked/profile/:nick/match/:id', async (c) => {
+    const key = nicknameKey(c.req.param('nick').slice(0, 64));
+    const id = c.req.param('id');
+    const p = key && /^[\w-]{1,80}$/.test(id) ? await c.env.DB.prepare('SELECT id, nickname FROM players WHERE nickname_key = ?').bind(key).first<{ id: string; nickname: string }>() : null;
+    const r = p ? await rankedMatchOf(c.env.DB, id, p.id) : null;
+    if (!p || !r) return err(c, 404, 'partida não encontrada');
+    const foto = await avatarOf(c.env.DB, p.id);
+    // A partida acabada não muda mais.
+    c.header('Cache-Control', 'public, max-age=300');
+    return c.json({ ...partidaCompleta(r), player: p.nickname, playerAvatar: foto.url });
   });
 
   app.get('/api/ranked/destaques', async (c) => {

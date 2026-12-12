@@ -1,5 +1,7 @@
-import { getDetalhes, onlineEnabled, setCamera, setDetalhe, type DetalheFoto, type DetalhesView, type FotoDetalhes } from '../online/api';
+import { getDetalhes, onlineEnabled, publicarDetalhes, setCamera, setDetalhe, type DetalheFoto, type DetalhesView, type FotoDetalhes } from '../online/api';
 import { DIFICULDADES, type Ponto } from '../game/mapas';
+import { sugerirLugar } from '../game/detalhe-sugestao';
+import { confirmar as confirmarCaixa } from './confirmar';
 import { esc } from './html';
 import { urlAsset } from './mapas';
 import { minimapaHtml, montarMinimapa, type Minimapa } from './minimapa';
@@ -25,6 +27,8 @@ const ZOOM = DIFICULDADES.dificil.zoom;
 type Alvo = 'detalhe' | 'camera';
 type Tipo = '' | 'jogo' | 'novas';
 
+type Situacao = 'pendentes' | 'apublicar' | 'noar' | 'todas';
+
 export function mountDetalhesPage(main: HTMLElement): () => void {
   main.innerHTML = `<section class="card cam-page det-page">
     <p class="eyebrow">Mapas · só para você</p>
@@ -43,7 +47,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
   let filtroMapa = '';
   let tipo: Tipo = '';
   /** Quais fotos aparecem: as que faltam marcar, as que já têm detalhe (para voltar e marcar mais) ou todas. */
-  let situacao: 'pendentes' | 'marcadas' | 'todas' = 'pendentes';
+  let situacao: Situacao = 'pendentes';
   let slot = 0;
   /** true = um detalhe já salvo foi aberto pelo número para corrigir: clicar na foto move a mira dele. */
   let editando = false;
@@ -54,6 +58,10 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
   let mira: Ponto = { x: 0.5, y: 0.5 };
   let lugar: Ponto | null = null;
   let sugerido = false;
+  /** A mira do detalhe aberto foi escolhida com um clique na foto (o S só salva assim, para não criar detalhe no centro por engano). */
+  let miraClicada = false;
+  /** Área jogável de cada minimapa (canal alfa), para a sugestão de lugar não atravessar parede. */
+  const chaos = new Map<string, Promise<((x: number, y: number) => boolean) | undefined>>();
   let salvarDepois: number | undefined;
   /** Fotos mexidas nesta visita: continuam na lista mesmo com "só pendentes", para dar para voltar nelas. */
   const mexidas = new Set<string>();
@@ -67,6 +75,11 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
   const slotNovo = (f: FotoDetalhes) => (oks(f).length ? Math.max(...oks(f).map((d) => d.slot)) + 1 : 0);
   /** Resolvida = tem algum detalhe, ou foi dada como sem detalhe / descartada. */
   const resolvida = (f: FotoDetalhes) => f.detalhes.length > 0;
+  /** A foto tem detalhe marcado diferente do que está no ar: publicar mudaria algo nela. */
+  const aPublicar = (f: FotoDetalhes) => JSON.stringify(oks(f).map((d) => ({ fx: d.fx, fy: d.fy, x: d.x, y: d.y }))) !== JSON.stringify(f.publicados ?? []);
+  /** A foto tem detalhe valendo para os jogadores, e nada esperando publicação. */
+  const noAr = (f: FotoDetalhes) => (f.publicados?.length ?? 0) > 0 && !aPublicar(f);
+  const naSituacao = (f: FotoDetalhes, v: Situacao) => v === 'todas' || (v === 'noar' ? noAr(f) : v === 'apublicar' ? aPublicar(f) : !resolvida(f));
   const descartada = (f: FotoDetalhes) => f.detalhes.some((d) => d.estado === 'descartada');
   const estadoTxt = (f: FotoDetalhes) => {
     if (descartada(f)) return `${f.nova ? '<b class="det-nova">foto nova</b>' : 'foto do jogo'} · <b class="cam-pend">descartada${f.nova ? '' : ' (fora do jogo a partir do dia seguinte)'}</b>`;
@@ -80,7 +93,8 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
         : d0.estado === 'sem'
           ? '<b class="cam-pend">sem detalhe bom (vale a câmera)</b>'
           : '<b class="cam-pend">descartada</b>';
-    return `${base} · ${st}${f.camera ? '' : ' · <span>sem câmera</span>'}`;
+    const ar = aPublicar(f) ? ' · <b class="det-espera">esperando publicar</b>' : noAr(f) ? ' · <b class="cam-ok">no ar</b>' : '';
+    return `${base} · ${st}${ar}${f.camera ? '' : ' · <span>sem câmera</span>'}`;
   };
   const resumoTxt = () => {
     const fs = view!.fotos;
@@ -88,10 +102,13 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
     const novas = fs.filter((f) => f.nova);
     const ok = (l: FotoDetalhes[]) => l.filter((f) => oks(f).length).length;
     const total = fs.reduce((t, f) => t + oks(f).length, 0);
-    return `<b>${total}</b> detalhe${total === 1 ? '' : 's'} marcado${total === 1 ? '' : 's'} ao todo ·
+    const ar = fs.reduce((t, f) => t + (f.publicados?.length ?? 0), 0);
+    const quando = view!.publicadoEm ? new Date(view!.publicadoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : null;
+    return `<b class="cam-ok">${ar}</b> detalhe${ar === 1 ? '' : 's'} no ar para os jogadores${quando ? ` (última publicação: ${quando})` : ' (nada publicado ainda)'} ·
+      <b>${total}</b> marcado${total === 1 ? '' : 's'} ao todo ·
       Fotos do jogo: <b>${ok(jogo)}</b> de ${jogo.length} com detalhe · Fotos novas: <b>${ok(novas)}</b> de ${novas.length} com detalhe,
       ${novas.filter(descartada).length} descartadas${jogo.some(descartada) ? ` · Fotos do jogo descartadas: <b>${jogo.filter(descartada).length}</b>` : ''}.
-      <b>No Duelo de Mapas (competitivo e Duo), a foto com detalhe marcado vira rodada de recorte 3,5× valendo o lugar do detalhe, a partir do dia seguinte à marcação.</b> Nos outros modos os detalhes ainda não valem. Foto nova com câmera marcada entra no jogo no dia seguinte, valendo a câmera.`;
+      <b>Em todo modo com zoom de 3,5×, a foto com detalhe publicado vira recorte em volta dele, valendo o lugar do detalhe. O que você marca só vai para os jogadores quando você clica em Publicar.</b> Vale na hora: na diária e no semanal já em andamento, e nas próximas partidas do Duelo, do 1x1 ao vivo, do modo livre e do chat. Foto nova com câmera marcada entra no jogo no dia seguinte, valendo a câmera.`;
   };
 
   /** Recorte que o jogador veria (zoom do Difícil), centrado na mira e preso dentro da foto. */
@@ -149,6 +166,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
     abrir(true);
     if (em) {
       mira = em;
+      miraClicada = true;
       desenharFoto();
     }
   }
@@ -160,6 +178,14 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
     };
     set('[data-det-resumo]', resumoTxt());
     if (f) set('[data-det-estado]', estadoTxt(f));
+    // Contadores dos filtros e do botão de publicar acompanham cada marcação.
+    for (const v of ['pendentes', 'apublicar', 'noar', 'todas'] as const) set(`[data-det-sit="${v}"] b`, String(contar(v)));
+    const pub = box.querySelector<HTMLButtonElement>('[data-det-publicar]');
+    if (pub) {
+      const n = nPublicar();
+      pub.disabled = !n;
+      pub.innerHTML = `🚀 Publicar${n ? ` <b>${n}</b>` : ''}`;
+    }
     set('[data-det-msg]', esc(msg));
     set(
       '[data-det-dica]',
@@ -170,7 +196,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
           : lugar && editando
             ? 'Corrigindo este detalhe: clique na foto para mover a mira ou no mapa para mudar o lugar. <kbd>N</kbd> começa um detalhe novo.'
             : lugar
-              ? 'Detalhe salvo. <b>Clique em outro ponto da foto para marcar mais um</b>, clique no mapa para corrigir o lugar, ou <kbd>Enter</kbd> para a próxima foto.'
+              ? 'Detalhe salvo. <b>Clique em outro ponto da foto e aperte <kbd>S</kbd> para marcar mais um</b>, clique no mapa para corrigir o lugar, ou <kbd>D</kbd> para a próxima foto.'
               : f && oks(f).length
                 ? 'Detalhe novo: clique na foto no ponto que quer marcar e depois no mapa onde ele fica.'
                 : 'Clique no mapa <b>onde fica o que a mira está apontando</b>.',
@@ -181,13 +207,14 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
   }
 
   /** Quantas fotos há em cada situação, dentro do mapa e do tipo escolhidos. */
-  function contar(v: 'pendentes' | 'marcadas' | 'todas'): number {
+  const nPublicar = () => view!.fotos.filter(aPublicar).length;
+  function contar(v: Situacao): number {
     const l = view!.fotos.filter((f) => (!filtroMapa || f.mapa === filtroMapa) && (!tipo || (tipo === 'novas') === f.nova));
-    return v === 'todas' ? l.length : l.filter((f) => (v === 'marcadas' ? oks(f).length > 0 : !resolvida(f))).length;
+    return l.filter((f) => naSituacao(f, v)).length;
   }
   function filtrar(manterId?: string) {
     visiveis = view!.fotos.filter(
-      (f) => (!filtroMapa || f.mapa === filtroMapa) && (!tipo || (tipo === 'novas') === f.nova) && (situacao === 'todas' || f.id === manterId || (situacao === 'marcadas' ? oks(f).length > 0 : !resolvida(f) || mexidas.has(f.id))),
+      (f) => (!filtroMapa || f.mapa === filtroMapa) && (!tipo || (tipo === 'novas') === f.nova) && (f.id === manterId || naSituacao(f, situacao) || mexidas.has(f.id)),
     );
     const k = manterId ? visiveis.findIndex((f) => f.id === manterId) : -1;
     i = k >= 0 ? k : Math.min(i, Math.max(0, visiveis.length - 1));
@@ -203,6 +230,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       editando = false;
       alvo = 'detalhe';
     }
+    miraClicada = false;
     const d = f ? det(f) : undefined;
     if (d?.estado === 'ok') {
       mira = { x: d.fx!, y: d.fy! };
@@ -231,17 +259,19 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       <select data-det-tipo aria-label="Quais fotos"><option value="">Todas as fotos</option><option value="jogo"${sel('jogo', tipo)}>Só as do jogo</option><option value="novas"${sel('novas', tipo)}>Só as novas</option></select>
       <span class="det-sit" role="group" aria-label="Situação das fotos">${(
         [
-          ['pendentes', 'Não marcadas'],
-          ['marcadas', 'Marcadas'],
+          ['pendentes', 'Falta marcar'],
+          ['apublicar', 'Para publicar'],
+          ['noar', 'No ar'],
           ['todas', 'Todas'],
         ] as const
       )
         .map(([v, r]) => `<button type="button" class="btn small det-slot${v === situacao ? ' det-slot-atual' : ''}" data-det-sit="${v}"${v === situacao ? ' aria-pressed="true"' : ''}>${r} <b>${contar(v)}</b></button>`)
         .join('')}</span>
       <span class="muted">${visiveis.length ? `foto ${i + 1} de ${visiveis.length}` : ''}</span>
+      <button type="button" class="btn small det-publicar" data-det-publicar${nPublicar() ? '' : ' disabled'} title="Manda para os jogadores tudo o que está marcado agora">🚀 Publicar${nPublicar() ? ` <b>${nPublicar()}</b>` : ''}</button>
     </div>`;
     if (!f) {
-      box.innerHTML = `${resumo}${filtros}<p class="lead">${situacao === 'marcadas' ? 'Nenhuma foto marcada neste filtro ainda.' : 'Nada pendente neste filtro 🎉'}</p>`;
+      box.innerHTML = `${resumo}${filtros}<p class="lead">${situacao === 'pendentes' ? 'Nada pendente neste filtro 🎉' : situacao === 'apublicar' ? 'Nada esperando publicação neste filtro.' : 'Nenhuma foto neste filtro ainda.'}</p>`;
       wire();
       return;
     }
@@ -270,16 +300,23 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
           <div class="det-slots det-slots-baixo"><span class="fine muted">Detalhes desta foto:</span><span class="det-lista" data-det-lista></span></div>
           <p class="fine" data-det-dica></p>
           <p class="fine" role="status" data-det-msg></p>
-          <div class="cam-acoes">
-            <button class="btn primary" data-det-ok>✓ Confirmar e próxima</button>
-            <button class="btn" data-det-ficar title="Salva e continua nesta foto para marcar outro detalhe (Q)">✓ Confirmar e ficar nesta foto <kbd>Q</kbd></button>
-            <button class="btn" data-det-ant${i === 0 ? ' disabled' : ''}>← Anterior <kbd>A</kbd></button>
-            <button class="btn" data-det-pular>Próxima → <kbd>D</kbd></button>
-            <button class="btn" data-det-sem>${f.nova ? '🗑 Descartar foto' : 'Sem detalhe bom'}</button>
-            ${f.nova ? '' : descartada(f) ? '<button class="btn" data-det-voltar title="A foto volta para o jogo (a partir de amanhã)">↩ Desfazer descarte</button>' : '<button class="btn" data-det-descartar title="Tira a foto do jogo a partir de amanhã (ex.: versão antiga do mapa)">🗑 Descartar foto</button>'}
-            <button class="btn" data-det-apagar hidden>Apagar este detalhe</button>
+          <div class="det-acoes">
+            <div class="det-acoes-linha det-acoes-salvar">
+              <button class="btn primary" data-det-ok title="Salva e vai para a próxima foto (Enter)">✓ Confirmar e próxima <kbd>Enter</kbd></button>
+              <button class="btn" data-det-ficar title="Salva e continua nesta foto para marcar outro detalhe (W)">✓ Confirmar e ficar <kbd>W</kbd></button>
+            </div>
+            <div class="det-acoes-linha det-acoes-nav">
+              <button class="btn small" data-det-ant${i === 0 ? ' disabled' : ''}>← Anterior <kbd>A</kbd></button>
+              <button type="button" class="btn small det-acoes-sugerir" data-det-sugerir title="Calcula o lugar pela câmera e pelo ponto clicado na foto e já salva o detalhe. (S)">🧭 Sugerir lugar <kbd>S</kbd></button>
+              <button class="btn small" data-det-pular>Próxima → <kbd>D</kbd></button>
+            </div>
+            <div class="det-acoes-linha det-acoes-tirar">
+              <button class="btn small" data-det-sem>${f.nova ? '🗑 Descartar foto' : 'Sem detalhe bom'}</button>
+              ${f.nova ? '' : descartada(f) ? '<button class="btn small" data-det-voltar title="A foto volta para o jogo (a partir de amanhã)">↩ Desfazer descarte</button>' : '<button class="btn small" data-det-descartar title="Tira a foto do jogo a partir de amanhã (ex.: versão antiga do mapa)">🗑 Descartar foto</button>'}
+              <button class="btn small" data-det-apagar hidden>Apagar este detalhe <kbd>Del</kbd></button>
+            </div>
           </div>
-          <p class="fine muted"><b>Atalhos:</b> <kbd>Q</kbd> salva e fica nesta foto para mais um detalhe · <kbd>A</kbd> foto anterior · <kbd>D</kbd> próxima foto.
+          <p class="fine muted"><b>Atalhos:</b> <kbd>W</kbd> salva e fica nesta foto para mais um detalhe · <kbd>S</kbd> sugere o lugar do ponto clicado na foto e já salva · <kbd>A</kbd> foto anterior · <kbd>D</kbd> próxima foto.
             O clique no mapa já salva na hora. <kbd>Enter</kbd> confirma e vai para a próxima · <kbd>N</kbd> detalhe novo · <kbd>Delete</kbd> apaga o detalhe aberto.
             No mapa: <kbd>+</kbd>/<kbd>−</kbd> ou roda do mouse dão zoom, e com zoom dá para arrastar.</p>
         </div>
@@ -315,6 +352,95 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       salvarDepois = undefined;
       void (a === 'camera' ? salvarCamera(f, p) : salvarDetalhe(f));
     }, 350);
+  }
+
+  /** Área jogável do minimapa (pixels opacos). Se a imagem não puder ser lida, a sugestão sai sem o limite da parede. */
+  function chaoDe(mapa: string) {
+    let c = chaos.get(mapa);
+    if (!c) {
+      c = new Promise((ok) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          try {
+            const cv = document.createElement('canvas');
+            cv.width = cv.height = 1024;
+            const ctx = cv.getContext('2d', { willReadFrequently: true })!;
+            ctx.drawImage(img, 0, 0, 1024, 1024);
+            const px = ctx.getImageData(0, 0, 1024, 1024).data;
+            ok((x, y) => px[(y * 1024 + x) * 4 + 3] >= 40);
+          } catch {
+            ok(undefined);
+          }
+        };
+        img.onerror = () => ok(undefined);
+        img.src = urlAsset(mapaDe(mapa).minimapa);
+      });
+      chaos.set(mapa, c);
+    }
+    return c;
+  }
+  /**
+   * Botão "Sugerir lugar" / tecla S: calcula o lugar pela câmera e pelo ponto clicado na foto e JÁ SALVA o detalhe.
+   * Fluxo rápido: clica na foto, S, clica em outro ponto, S… Se o ponto ficou errado, um clique no mapa corrige.
+   */
+  async function sugerirBeta() {
+    const f = visiveis[i];
+    if (!f || alvo !== 'detalhe') {
+      msg = 'A sugestão é só para o detalhe: desmarque "marcar a câmera".';
+      return atualizarTextos();
+    }
+    if (!f.camera) {
+      msg = 'Sem sugestão: esta foto ainda não tem a câmera marcada.';
+      return atualizarTextos();
+    }
+    // Detalhe já salvo e aberto (sem estar corrigindo): o S não mexe nele; falta escolher o ponto do próximo na foto.
+    if (!editando && (det(f)?.estado === 'ok' || !miraClicada)) {
+      msg = 'Clique primeiro na foto, no ponto do próximo detalhe, e aí aperte S.';
+      return atualizarTextos();
+    }
+    const miraAgora = mira;
+    const slotAgora = slot;
+    const chao = await chaoDe(f.mapa);
+    if (!alive || visiveis[i] !== f || mira !== miraAgora || slot !== slotAgora) return;
+    const marcas = oks(f)
+      .filter((d) => d.slot !== slot)
+      .map((d) => ({ fx: d.fx!, fy: d.fy!, x: d.x!, y: d.y! }));
+    // Sem nenhum detalhe marcado, a direção da câmera teria de vir do callout, e esse chute erra demais: não sugere.
+    const s = sugerirLugar({ camera: f.camera, callout: null, marcas, mira, chao });
+    if (!s) {
+      msg = 'Sem sugestão ainda: marque o primeiro detalhe desta foto à mão. A sugestão usa os detalhes já marcados para saber para onde a câmera olha.';
+      return atualizarTextos();
+    }
+    clearTimeout(salvarDepois);
+    salvarDepois = undefined;
+    lugar = s.p;
+    sugerido = false;
+    mm?.setPalpite(lugar);
+    void salvarDetalhe(f);
+    msg = `Detalhe ${numero(f, slot)} salvo pela sugestão${chao ? '' : ' (sem o limite das paredes)'}. Se o ponto ficou errado, clique no lugar certo no mapa.`;
+    atualizarTextos();
+  }
+
+  /** Publica tudo o que está marcado agora (depois de confirmar): passa a valer para os jogadores. */
+  async function publicar() {
+    const n = nPublicar();
+    if (!n) return;
+    if (!(await confirmarCaixa(`Publicar os detalhes de ${n} foto${n === 1 ? '' : 's'}? Eles passam a valer para os jogadores na hora, inclusive na diária e no semanal de hoje.`, { ok: 'Publicar' }))) return;
+    // Um clique no mapa que ainda ia ser gravado entra na publicação.
+    flush();
+    await new Promise((r) => setTimeout(r, 400));
+    const r = await publicarDetalhes();
+    if (!alive || !view) return;
+    if (!r.ok) {
+      msg = `Não publicou: ${r.error}. Tente de novo.`;
+      return atualizarTextos();
+    }
+    view.publicadoEm = r.data.publicadoEm;
+    for (const f of view.fotos) f.publicados = oks(f).map((d) => ({ fx: d.fx!, fy: d.fy!, x: d.x!, y: d.y! }));
+    msg = `Publicado: os detalhes de ${n} foto${n === 1 ? '' : 's'} já estão indo para os jogadores.`;
+    mexidas.clear();
+    filtrar(visiveis[i]?.id);
   }
 
   const erro = (e: string) => `Não salvou: ${e}. Tente de novo.`;
@@ -422,6 +548,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       // Com o detalhe aberto já salvo (e sem estar corrigindo), o clique começa OUTRO detalhe ali.
       if (f && alvo === 'detalhe' && det(f)?.estado === 'ok' && !editando) return novoDetalhe(p);
       mira = p;
+      miraClicada = true;
       desenharFoto();
     });
     on<HTMLInputElement>('[data-det-camera]', 'change', (el) => {
@@ -429,8 +556,10 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       alvo = el.checked ? 'camera' : 'detalhe';
       render();
     });
-    on('[data-det-ok]', 'click', () => confirmar());
+    on('[data-det-publicar]', 'click', () => void publicar());
+    on('[data-det-ok]', 'click', () => confirmar(false));
     on('[data-det-ficar]', 'click', () => confirmar(true));
+    on('[data-det-sugerir]', 'click', () => void sugerirBeta());
     on('[data-det-ant]', 'click', () => ir(i - 1));
     on('[data-det-pular]', 'click', () => ir(i + 1));
     on('[data-det-sem]', 'click', () => {
@@ -462,11 +591,12 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
 
   const onKey = (e: KeyboardEvent) => {
     if (!view || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement) return;
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
     const k = e.key.toLowerCase();
-    // Q / A / D valem em qualquer lugar da página, mesmo com o minimapa selecionado (depois de clicar nele).
-    if (k === 'q' || k === 'a' || k === 'd') {
-      if (k === 'q') confirmar(true);
+    // W / S / A / D valem em qualquer lugar da página, mesmo com o minimapa selecionado (depois de clicar nele).
+    if (k === 'w' || k === 's' || k === 'a' || k === 'd') {
+      if (k === 'w') confirmar(true);
+      else if (k === 's') void sugerirBeta();
       else ir(i + (k === 'a' ? -1 : 1));
       e.preventDefault();
       return;

@@ -130,7 +130,7 @@ export function pistaHtml(r: RodadaPublica & { det?: [number, number] }, regras:
   const varsDesfoque = regras.blur ? ` style="--blur:${regras.blur}px;--nitidez:${regras.nitidezMs}ms"` : '';
   // Avisos: o desfoque é de propósito (não é a internet) e o zoom mostra só um detalhe da foto.
   const avisoDesfoque = regras.blur
-    ? `<span class="mp-foto-aviso" data-aviso-desfoque>⏳ Desfocada de propósito · fica nítida em ${Math.round(regras.nitidezMs / 1000)} s</span>`
+    ? `<span class="mp-foto-aviso" data-aviso-desfoque>⏳ Desfocada de propósito · ${regras.pixel ? 'fica pixelada' : 'fica nítida'} em ${Math.round(regras.nitidezMs / 1000)} s</span>`
     : '';
   const dicaZoom = zoom && r.foco
     ? `<p class="mp-foto-dica mp-foto-dica-det" data-dica-zoom><span aria-hidden="true">🎯</span> <span>Isto é um <b>pedaço ampliado</b> da foto (zoom ${fmtX(rec.zoom)}).
@@ -141,23 +141,46 @@ export function pistaHtml(r: RodadaPublica & { det?: [number, number] }, regras:
         Marque no mapa <b>de onde a foto foi tirada</b> — onde a câmera estava —, não o detalhe que você está vendo.
         No fim da rodada a foto aparece inteira.</span></p>`
     : '';
-  return `<figure class="mp-foto${regras.blur ? ' mp-desfoque' : ''}${zoom ? ' mp-foto-zoom' : ''}"${varsDesfoque}><img src="${esc(urlAsset(r.foto))}" width="1280" height="720" draggable="false"
-      alt="Foto${zoom ? ` (recorte com zoom ${fmtX(rec.zoom)})` : ''} de um lugar ${r.mapa ? `do mapa ${esc(mapa.nome)}` : 'de um mapa escondido'} — ${r.foco ? 'onde fica o que aparece nela?' : 'onde ela foi tirada?'}" decoding="async"${estilo ? ` style="${estilo}"` : ''} data-foto />${
+  // Pixelado: um canvas pequeno por cima da foto, com o mesmo recorte (desenhado em `animarPista`).
+  const pixelado = regras.pixel ? `<canvas class="mp-foto-px" data-pixel="${regras.pixel}" data-rec="${rec.x},${rec.y},${rec.zoom}" aria-hidden="true"></canvas>` : '';
+  return `<figure class="mp-foto${regras.blur ? ' mp-desfoque' : ''}${regras.pixel ? ' mp-pixelada' : ''}${zoom ? ' mp-foto-zoom' : ''}"${varsDesfoque}><img src="${esc(urlAsset(r.foto))}" width="1280" height="720" draggable="false"
+      alt="Foto${zoom ? ` (recorte com zoom ${fmtX(rec.zoom)})` : ''} de um lugar ${r.mapa ? `do mapa ${esc(mapa.nome)}` : 'de um mapa escondido'} — ${r.foco ? 'onde fica o que aparece nela?' : 'onde ela foi tirada?'}" decoding="async"${estilo ? ` style="${estilo}"` : ''} data-foto />${pixelado}${
         zoom ? `<figcaption class="mp-foto-zoom-tag">${esc(regras.nome)} · zoom ${fmtX(rec.zoom)}</figcaption>` : ''
       }${avisoDesfoque}${
-        r.det && !zoom ? `<i class="mp-foto-det" style="left:${Math.round(r.det[0] * 1e4) / 1e2}%;top:${Math.round(r.det[1] * 1e4) / 1e2}%" title="O detalhe que valia nesta rodada" aria-hidden="true"></i>` : ''
-      }</figure>${r.det && !zoom ? '<p class="mp-foto-dica mp-foto-dica-det"><span aria-hidden="true">🎯</span> <span>Nesta rodada valia o lugar do <b>ponto marcado na foto</b>, não o da câmera.</span></p>' : ''}${dicaZoom}`;
+        r.det ? `<i class="mp-foto-det${zoom ? ' mp-foto-det-zoom' : ''}" style="left:${Math.round(r.det[0] * 1e4) / 1e2}%;top:${Math.round(r.det[1] * 1e4) / 1e2}%" title="O detalhe que valia nesta rodada" aria-hidden="true"></i>` : ''
+      }</figure>${r.det ? `<p class="mp-foto-dica mp-foto-dica-det${zoom ? ' mp-foto-nota-det' : ''}"><span aria-hidden="true">🎯</span> <span>Nesta rodada valia o lugar do <b>ponto marcado na foto</b>, não o da câmera.</span></p>` : ''}${dicaZoom}`;
 }
 
 /** Depois de montar a pista: dispara o "desfoque que some" e, ao revelar, mostra a foto inteira. */
 export function animarPista(root: HTMLElement) {
   const fig = root.querySelector<HTMLElement>('.mp-desfoque');
+  const cv = root.querySelector<HTMLCanvasElement>('canvas[data-pixel]');
+  const img = root.querySelector<HTMLImageElement>('[data-foto]');
+  if (cv && img) {
+    const desenhar = () => {
+      const [x, y, z] = (cv.dataset.rec ?? '').split(',').map(Number);
+      const ctx = cv.getContext('2d');
+      if (!ctx || !img.naturalWidth || !(z > 0)) return;
+      cv.width = Number(cv.dataset.pixel) || 110;
+      cv.height = Math.round((cv.width * 9) / 16);
+      ctx.drawImage(img, x * img.naturalWidth, y * img.naturalHeight, img.naturalWidth / z, img.naturalHeight / z, 0, 0, cv.width, cv.height);
+      cv.classList.add('mp-foto-px-ok');
+    };
+    if (img.complete && img.naturalWidth) desenhar();
+    else img.addEventListener('load', desenhar, { once: true });
+  }
   if (fig) requestAnimationFrame(() => requestAnimationFrame(() => fig.classList.add('mp-nitido')));
 }
-export function pistaInteira(root: HTMLElement) {
+export function pistaInteira(root: HTMLElement, det?: [number, number]) {
   const img = root.querySelector<HTMLElement>('[data-foto]');
   if (!img) return;
-  img.closest('figure')?.classList.add('mp-nitido', 'mp-inteira');
+  const fig = img.closest('figure');
+  fig?.classList.add('mp-nitido', 'mp-inteira');
+  // Rodada que valia pelo detalhe e foi desenhada sem ele (a resposta chegou depois): marca o ponto agora.
+  if (det && fig && !fig.querySelector('.mp-foto-det')) {
+    const pct = (n: number) => `${Math.round(n * 1e4) / 1e2}%`;
+    fig.insertAdjacentHTML('beforeend', `<i class="mp-foto-det" style="left:${pct(det[0])};top:${pct(det[1])}" title="O detalhe que valia nesta rodada" aria-hidden="true"></i>`);
+  }
 }
 
 /** Relógio da rodada (barra + segundos). `aoAcabar` roda uma vez. Retorna o "parar". */
@@ -303,7 +326,7 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
   const ref = (): MapasRef =>
     modo === 'diario'
       ? { date: dia }
-      : { seed: seed!, variante, ...(oculto ? { oculto: true } : {}), ...(variante === 'foto' && vistasPartida.length ? { vistas: vistasPartida } : {}) };
+      : { seed: seed!, variante, ...(oculto ? { oculto: true } : {}), ...(variante === 'foto' ? { dif: difSolo } : {}), ...(variante === 'foto' && vistasPartida.length ? { vistas: vistasPartida } : {}) };
   /** Sal do recorte: a semente da partida (cada partida sorteia recortes novos). */
   const sal = () => (modo === 'diario' ? dia : (seed ?? ''));
 
@@ -395,7 +418,7 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
       st.vistas = registrarVista(st.vistas ?? [], view.atual.foto);
       persist();
     }
-    const publica: RodadaPublica = revelada ? { mapa: rodadaAtual!.mapa, foto: rodadaAtual!.foto, nome: rodadaAtual!.foto ? undefined : rodadaAtual!.nome } : view.atual!;
+    const publica: RodadaPublica & { det?: [number, number] } = revelada ? { mapa: rodadaAtual!.mapa, foto: rodadaAtual!.foto, nome: rodadaAtual!.foto ? undefined : rodadaAtual!.nome, det: rodadaAtual!.det } : view.atual!;
     root.innerHTML = `<section class="card mapas">
         ${cabecalho()}
         ${subtitulo()}

@@ -5,7 +5,7 @@ import { addDays } from '../../../src/game/daily';
 import { DIFICULDADES, estadoMapas, revelar, rodadaPublica } from '../../../src/game/mapas';
 import { loadCalendar } from '../core/calendar';
 import { GRACE_HOURS, isDateKey, msSinceMidnightBRT, todayBRT, weekRange } from '../core/dates';
-import { SEMANAL_INICIO, idsMapas, mapasDaSemana } from '../core/mapas';
+import { SEMANAL_INICIO, idsMapas, mapasDaSemanaJogo } from '../core/mapas';
 import { insertResult, isUniqueViolation } from '../db';
 import { avatarSql } from '../ranked/store';
 
@@ -89,7 +89,7 @@ export function semanalRoutes(app: Hono<Env>, deps: SemanalDeps) {
     const semana = typeof body.semana === 'string' ? body.semana : '';
     const sit = situacaoSemana(semana, deps.now());
     if (sit !== 'aberta') return err(c, sit === 'fechada' ? 422 : 404, sit === 'fechada' ? 'essa semana já fechou' : 'semana inexistente');
-    const locais = mapasDaSemana(semana, await cal(c));
+    const locais = mapasDaSemanaJogo(semana, await cal(c));
     const i = typeof body.rodada === 'number' && Number.isInteger(body.rodada) ? body.rodada : -1;
     if (i < 0 || i >= locais.length) return err(c, 404, 'rodada inexistente');
     return c.json({ semana, total: locais.length, rodada: i, atual: rodadaPublica(locais[i], true) });
@@ -107,7 +107,7 @@ export function semanalRoutes(app: Hono<Env>, deps: SemanalDeps) {
     const db = c.env.DB;
     if (await meu(db, player, semana)) return err(c, 409, 'você já jogou o desafio desta semana');
     const body = (await c.req.json().catch(() => null)) as { palpites?: unknown } | null;
-    const locais = mapasDaSemana(semana, await cal(c));
+    const locais = mapasDaSemanaJogo(semana, await cal(c));
     const v = estadoMapas(locais, 'foto', body?.palpites, idsMapas);
     if (!v.ok) return err(c, 422, v.error);
     if (!v.view.done) return err(c, 422, `envie os ${locais.length} palpites`);
@@ -165,7 +165,7 @@ export function semanalRoutes(app: Hono<Env>, deps: SemanalDeps) {
     if (sit === 'invalida' || sit === 'futura') return err(c, 404, 'semana inexistente');
     if (sit !== 'fechada') return err(c, 403, 'a revelação sai quando a semana fechar');
     const db = c.env.DB;
-    const locais = mapasDaSemana(semana, await cal(c));
+    const locais = mapasDaSemanaJogo(semana, await cal(c));
     const ids = locais.map((l) => l.id).join();
     const linhas = await db
       .prepare('SELECT data FROM results WHERE mode = ? AND date = ? ORDER BY id DESC LIMIT 300')

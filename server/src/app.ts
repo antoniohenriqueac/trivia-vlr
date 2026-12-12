@@ -6,8 +6,8 @@ import { serverPromptById } from './catalog';
 import type { PromptWithCategory } from '../../src/data/catalog';
 import { acceptsSubmissions, isClosed, isDateKey, periodRange, todayBRT, type Period } from './core/dates';
 import { MODES, MODE_NAMES, isMode, type GameMode } from './core/modes';
-import { candidataById, candidatasMapas, dadosMapas, fotoBaseById, fotoById, fotosNoDia, mapasDoDiaServer, prepararCameras } from './core/mapas';
-import { SLOTS_DETALHE, isEstadoDetalhe, lerDetalhes, marcarDetalhe } from './core/detalhes';
+import { candidataById, candidatasMapas, dadosMapas, fotoBaseById, fotoById, fotosNoDia, mapasDoDiaJogo, prepararCameras } from './core/mapas';
+import { SLOTS_DETALHE, detalhesAte, ultimosDetalhes, isEstadoDetalhe, lerDetalhes, lerLinhasDetalhes, lerPublicacao, marcarDetalhe, publicarDetalhes } from './core/detalhes';
 import { camerasAte, historicoCameras, inicioDoDiaBRT, marcarCamera, sincronizarCameras } from './core/cameras';
 import { MIN_FOTOS_CAMERA_DIARIO } from '../../src/game/mapas';
 import { estadoMapas, normalizarMapas } from '../../src/game/mapas';
@@ -15,7 +15,7 @@ import { lerOpcoesSala } from '../../src/game/duelo';
 import { DICAS_POR_DIA, lerDica } from '../../src/game/dicas';
 import { DONO_KEY, validateNickname, withSuffix } from './core/nickname';
 import { checkJogador, checkTop5 } from './core/puzzles';
-import { leaderboardView } from './core/ranking';
+import { leaderboardView, rankStandings } from './core/ranking';
 import { duelBoardView } from './core/duels';
 import { buildPublicStats, statsRanges, type PublicStats } from './core/stats';
 import { LIVE_MODE_NAMES, LIVE_RESULT_MODE, isLiveMode, isRoomKind, type LiveMode } from './live/engine';
@@ -71,6 +71,7 @@ import { hashPassword, iterationsFrom, validateEmail, validatePassword } from '.
 import { avatarSql, closePendingRankedWeeks } from './ranked/store';
 import { semanalRoutes } from './routes/mapas-semanal';
 import { chatRoutes } from './routes/chat';
+import { BAN_SEMPRE, adminUsersRoutes } from './routes/admin-users';
 import { sequenciaDe } from '../../src/game/streak';
 
 export interface Env {
@@ -240,7 +241,21 @@ export function createApp(opts: AppOptions = {}) {
   app.use('/api/*', async (c, next) => {
     const h = c.req.header('Authorization') ?? '';
     const m = /^Bearer\s+([A-Za-z0-9_-]{20,100})$/.exec(h);
-    c.set('player', m ? await playerByTokenHash(c.env.DB, await sha256(m[1])) : null);
+    const player = m ? await playerByTokenHash(c.env.DB, await sha256(m[1])) : null;
+    c.set('player', player);
+    // Conta banida: dá para ver o site, mas nada que escreve (jogar, chat, fila, amigos) passa.
+    if (player?.bannedUntil) {
+      const t = now().getTime();
+      if (player.bannedUntil <= t) {
+        // O prazo venceu: a conta volta (e reaparece nos rankings).
+        await c.env.DB.prepare('UPDATE players SET banned_until = NULL WHERE id = ? AND banned_until <= ?').bind(player.id, t).run();
+        player.bannedUntil = null;
+      } else if (!['GET', 'HEAD', 'OPTIONS'].includes(c.req.method)) {
+        const sempre = player.bannedUntil >= BAN_SEMPRE;
+        const ate = new Date(player.bannedUntil).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric' });
+        return err(c, 403, sempre ? 'Esta conta foi banida do site.' : `Esta conta está banida do site até ${ate}.`, { bannedUntil: sempre ? null : player.bannedUntil, banned: true });
+      }
+    }
     return next();
   });
 
@@ -464,7 +479,7 @@ export function createApp(opts: AppOptions = {}) {
     return c.json({ ok: true, id: body.id, camera: p });
   });
 
-  // ---------------------------------------------------------------- detalhes das fotos (só o dono; o jogo ainda não usa)
+  // ---------------------------------------------------------------- detalhes das fotos (só o dono; vale no Duelo o que foi publicado)
 
   /** Todas as fotos (as do jogo e as novas, ainda fora dele) com a câmera e os detalhes marcados. */
   app.get('/api/admin/detalhes', async (c) => {
@@ -473,16 +488,40 @@ export function createApp(opts: AppOptions = {}) {
     if (!isStatsOwner(player.nickname)) return err(c, 403, 'só o dono do site marca os detalhes');
     await sincronizarCameras(c.env.DB, now().getTime(), true);
     const cameras = camerasAte(historicoCameras(), Infinity);
-    const detalhes = await lerDetalhes(c.env.DB);
+    const linhas = await lerLinhasDetalhes(c.env.DB);
+    const detalhes = ultimosDetalhes(linhas);
+    // O que está no ar (publicado) e o que valeria se publicasse agora, por foto.
+    const publicadoEm = await lerPublicacao(c.env.DB);
+    const noAr = detalhesAte(publicadoEm ?? 0, linhas);
+    const marcado = detalhesAte(Infinity, linhas);
     c.header('Cache-Control', 'private, no-store');
     return c.json({
       mapas: dadosMapas.mapas,
       slots: SLOTS_DETALHE,
+      publicadoEm,
       fotos: [
         ...fotosNoDia('1970-01-01').map((f) => ({ id: f.id, mapa: f.mapa, nome: f.nomePt ?? f.nome, foto: f.foto, nova: false, callout: { x: f.x, y: f.y } })),
         ...candidatasMapas.map((f) => ({ id: f.id, mapa: f.mapa, nome: f.nome, foto: f.foto, nova: true, callout: null })),
-      ].map((f) => ({ ...f, camera: cameras.get(f.id) ?? null, detalhes: detalhes.get(f.id) ?? [] })),
+      ].map((f) => ({
+        ...f,
+        camera: cameras.get(f.id) ?? null,
+        detalhes: detalhes.get(f.id) ?? [],
+        // Quantos detalhes desta foto os jogadores já recebem, e se publicar agora mudaria algo nela.
+        publicados: noAr.get(f.id) ?? [],
+        noAr: noAr.get(f.id)?.length ?? 0,
+        aPublicar: JSON.stringify(noAr.get(f.id) ?? []) !== JSON.stringify(marcado.get(f.id) ?? []),
+      })),
     });
+  });
+
+  /** Publica os detalhes: tudo o que está marcado agora passa a valer no jogo (Duelo de Mapas). */
+  app.post('/api/admin/detalhes/publicar', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'entre com o seu apelido');
+    if (!isStatsOwner(player.nickname)) return err(c, 403, 'só o dono do site publica os detalhes');
+    if (!c.env.DB) return err(c, 503, 'banco indisponível');
+    const publicadoEm = await publicarDetalhes(c.env.DB, now().getTime());
+    return c.json({ ok: true, publicadoEm });
   });
 
   /** Marca um detalhe: `estado: 'ok'` com o ponto na foto (fx, fy) e o lugar no minimapa (x, y); ou 'sem' / 'descartada' / 'apagada'. */
@@ -553,7 +592,7 @@ export function createApp(opts: AppOptions = {}) {
         );
       } else if (mode === 'mapas_daily') {
         // Mapas: o envio são só os 5 palpites; o servidor recalcula distâncias e pontos com o gabarito.
-        const locais = mapasDoDiaServer(date, cal);
+        const locais = mapasDoDiaJogo(date, cal);
         const raw = (body as { palpites?: unknown }).palpites;
         const v = estadoMapas(locais, 'foto', raw);
         if (!v.ok) return err(c, 422, v.error);
@@ -1112,7 +1151,7 @@ export function createApp(opts: AppOptions = {}) {
     if (modeQ !== 'all' && !isLiveMode(modeQ)) return err(c, 400, 'modo inválido');
     if (!['day', 'week', 'all'].includes(period)) return err(c, 400, 'período inválido (day, week ou all)');
     const { from, to } = periodRange(period, todayBRT(t));
-    const rows = await duelStandings(c.env.DB, modeQ === 'all' ? [] : [LIVE_RESULT_MODE[modeQ as LiveMode]], from, to);
+    const rows = await duelStandings(c.env.DB, modeQ === 'all' ? [] : [LIVE_RESULT_MODE[modeQ as LiveMode]], from, to, t);
     const me = c.get('player');
     const v = duelBoardView(rows, me?.id ?? null);
     const fotos = await fotosDe(c.env.DB, [...v.entries, ...(v.me ? [v.me] : [])].map((e) => e.playerId));
@@ -1140,13 +1179,37 @@ export function createApp(opts: AppOptions = {}) {
     originAllowed,
     writeLimit: (c, route, limit, windowSec) => writeLimit(c as never, route, limit, windowSec),
     onAccountsChanged: () => boardCache.clear(),
+    // O chat guarda a foto em cada mensagem: troca nas que já estão lá e nas conexões abertas.
+    onAvatarChanged: async (c, playerId, url) => {
+      const papo = (c.env as Env).PAPO;
+      if (!papo) return;
+      await papo.get(papo.idFromName('global')).fetch('https://papo/perfil', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pid: playerId, avatar: url }) });
+    },
     isOwner: isStatsOwner,
   });
 
-  rankedRoutes(app as never, { now, isOwner: isStatsOwner, writeLimit: (c, route, limit, windowSec) => writeLimit(c as never, route, limit, windowSec) });
+  rankedRoutes(app as never, {
+    now,
+    isOwner: isStatsOwner,
+    dailyPoints: async (db, playerId) => {
+      const t = now();
+      const hoje = todayBRT(t);
+      const umPeriodo = async (period: Period) => {
+        const { from, to } = periodRange(period, hoje);
+        const rows = rankStandings(await cachedStandings(db, 'all', from, to > hoje ? hoje : to, t));
+        const eu = rows.find((r) => r.playerId === playerId);
+        return { score: eu?.score ?? 0, days: eu?.days ?? 0, rank: eu?.rank ?? null, totalPlayers: rows.length };
+      };
+      const [day, week, all] = await Promise.all([umPeriodo('day'), umPeriodo('week'), umPeriodo('all')]);
+      return { day, week, all };
+    },
+    writeLimit: (c, route, limit, windowSec) => writeLimit(c as never, route, limit, windowSec),
+  });
   friendsRoutes(app as never, { now, writeLimit: (c, route, limit, windowSec) => writeLimit(c as never, route, limit, windowSec) });
 
   chatRoutes(app as never, { now, writeLimit: (c, route, limit, windowSec) => writeLimit(c as never, route, limit, windowSec), fotoDe, isOwner: isStatsOwner });
+
+  adminUsersRoutes(app as never, { now, isOwner: isStatsOwner, fotoDe, onChanged: () => boardCache.clear() });
 
   // ---------------------------------------------------------------- jogos (conteúdo só no servidor)
 

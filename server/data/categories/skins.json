@@ -2362,9 +2362,19 @@
             "Snowfall"
           ],
           "rarity": 0.4
+        },
+        {
+          "id": "arcane",
+          "name": "Arcane",
+          "aliases": [
+            "Arcane 2.0",
+            "Conjunto de Colecionador Arcane",
+            "Arcane Collector's Set"
+          ],
+          "rarity": 1.5
         }
       ],
-      "note": "Conferido por script contra o dump oficial do cliente (valorant-api.com: weapons/skins + themes + contenttiers, pt-BR e en-US) em dez/2026: vale a coleção que aparece no cliente em mais de um conjunto/tema com armas diferentes (2.0, 3.0, V25/V26, Vol. 2/3, Prism II/III) — 24 coleções. Nevada (Snowfall) entrou por ter dois conjuntos no cliente. Pacotes 'Renascimento' (Run It Back) e 'Retribuição' (Give Back) são relançamentos e não contam."
+      "note": "Conferido por script contra o dump oficial do cliente (valorant-api.com: weapons/skins + themes + contenttiers, pt-BR e en-US) em dez/2026: vale a coleção que aparece no cliente em mais de um conjunto/tema com armas diferentes (2.0, 3.0, V25/V26, Vol. 2/3, Prism II/III) — 24 coleções. Nevada (Snowfall) entrou por ter dois conjuntos no cliente. Pacotes 'Renascimento' (Run It Back) e 'Retribuição' (Give Back) são relançamentos e não contam. Revisão dez/2026: Arcane também vale: a Sheriff de 2021 ganhou continuação no Conjunto de Colecionador Arcane (Vandal e Manoplas, 2024), os dois temas estão na valorant-api.com."
     },
     {
       "id": "skins-06",
@@ -4452,7 +4462,8 @@
           "aliases": [
             "Knife",
             "Faca comum",
-            "Faca tática"
+            "Faca tática",
+            "Peixeira"
           ],
           "rarity": 8.2
         },
@@ -4474,7 +4485,8 @@
             "Balisong",
             "Borboleta",
             "Butterfly Knife",
-            "Canivete Balisong"
+            "Canivete Balisong",
+            "Canivete"
           ],
           "rarity": 13.2
         },
@@ -4557,7 +4569,8 @@
           "aliases": [
             "Fan",
             "Leques",
-            "Fanblade"
+            "Fanblade",
+            "Leque laminado"
           ],
           "rarity": 2.7
         },
@@ -4748,9 +4761,19 @@
             "Comb"
           ],
           "rarity": 0.3
+        },
+        {
+          "id": "martelo-pneumatico",
+          "name": "Martelo pneumático",
+          "aliases": [
+            "Impact Drill",
+            "Furadeira",
+            "Britadeira"
+          ],
+          "rarity": 0.5
         }
       ],
-      "note": "Formatos conferidos nos nomes oficiais das armas corpo a corpo (valorant-api.com, pt-BR/en-US, dez/2026): faca (várias), Karambit (Saqueador, Champions 2021, Íon), canivete-borboleta (Champions 2022/2025, Singularidade), machado (Sublime/Prime, Glitchpop), espada (Soberania, Íon), katana (EX.O), adaga (Ancifogo/Elderflame), garra (Oni), kunai (Champions 2023, Floretérea), luvas (SplashX; manoplas de Arcane/Cromatec), soqueira/soco-inglês (Nanopoder, Altitude), leque (Celestial, Champions 2026), martelo (Relâmpago/Smite), foice (Ceifador, Nocturnum), bastão (ATLAS // CMD, Hi-DR0), taco (Crise Radiante 001, SEM LIMITES), pé de cabra (Devaneios, Desolação), cajado (Divergência, Ruyi), clava/maça (Titânica), motosserra (Chiclete Mortífero), lança-chamas (Marcha Solar), laço (Neo Oeste), âncora e gancho (Netuno), mangual (do Caos), estilete (Aperture Stiletto), bengala doce (Paraíso Invernal), varinha (Nevada), faca de chef (Cafeteria Verdejante), light stick (Bubble Pop), florete (Artesã), piolet (Travessia/Switchback), cetro (Cartomancia), pente-borboleta (VALORANT GO! Vol. 2)."
+      "note": "Formatos conferidos nos nomes oficiais das armas corpo a corpo (valorant-api.com, pt-BR/en-US, dez/2026): faca (várias), Karambit (Saqueador, Champions 2021, Íon), canivete-borboleta (Champions 2022/2025, Singularidade), machado (Sublime/Prime, Glitchpop), espada (Soberania, Íon), katana (EX.O), adaga (Ancifogo/Elderflame), garra (Oni), kunai (Champions 2023, Floretérea), luvas (SplashX; manoplas de Arcane/Cromatec), soqueira/soco-inglês (Nanopoder, Altitude), leque (Celestial, Champions 2026), martelo (Relâmpago/Smite), foice (Ceifador, Nocturnum), bastão (ATLAS // CMD, Hi-DR0), taco (Crise Radiante 001, SEM LIMITES), pé de cabra (Devaneios, Desolação), cajado (Divergência, Ruyi), clava/maça (Titânica), motosserra (Chiclete Mortífero), lança-chamas (Marcha Solar), laço (Neo Oeste), âncora e gancho (Netuno), mangual (do Caos), estilete (Aperture Stiletto), bengala doce (Paraíso Invernal), varinha (Nevada), faca de chef (Cafeteria Verdejante), light stick (Bubble Pop), florete (Artesã), piolet (Travessia/Switchback), cetro (Cartomancia), pente-borboleta (VALORANT GO! Vol. 2). Revisão dez/2026: entram o Martelo Pneumático (Criostase) e os nomes do cliente \"Canivete\", \"Leque Laminado\" e \"Peixeira\" (valorant-api.com, pt-BR)."
     },
     {
       "id": "skins-11",
@@ -4823,7 +4846,7 @@
             "Chaveirinho",
             "Chaveiro de Arma"
           ],
-          "rarity": 32
+          "rarity": 34
         },
         {
           "id": "spray",
@@ -4832,7 +4855,7 @@
             "Grafite",
             "Pichação"
           ],
-          "rarity": 28
+          "rarity": 30
         },
         {
           "id": "cartao",
@@ -4844,20 +4867,21 @@
             "Banner",
             "Card de Jogador"
           ],
-          "rarity": 24
+          "rarity": 26
         },
         {
-          "id": "corpo-a-corpo",
-          "name": "Arma corpo a corpo",
+          "id": "gesto",
+          "name": "Gesto",
           "aliases": [
-            "Faca",
-            "Melee",
-            "Knife"
+            "Flex",
+            "Flexes",
+            "Gestos",
+            "Item Flex"
           ],
-          "rarity": 16
+          "rarity": 10
         }
       ],
-      "note": "Itens cosméticos que acompanham pacotes: chaveiro de arma, spray, card de jogador e arma corpo a corpo. Conhecimento geral do jogo (revisto em dez/2026); a API de pacotes não lista o conteúdo, então não foi conferido por script. Títulos às vezes vêm em passes, mas raramente em pacotes; não incluído."
+      "note": "Itens cosméticos que acompanham pacotes além das skins de arma: chaveiro de arma, spray, card de jogador e, desde 2025, o gesto (\"Flex\" em inglês; nome PT-BR conferido na valorant-api.com /v1/flex, dez/2026). A arma corpo a corpo saiu da lista: ela é uma skin de arma, que a pergunta exclui. Conhecimento geral do jogo; a API de pacotes não lista o conteúdo, então não foi conferido por script. Títulos às vezes vêm em passes, mas raramente em pacotes; não incluído."
     },
     {
       "id": "skins-13",
@@ -6202,7 +6226,9 @@
         {
           "id": "exe",
           "name": ".EXE",
-          "aliases": [],
+          "aliases": [
+            "dot EXE"
+          ],
           "rarity": 0.3
         },
         {
@@ -6210,7 +6236,8 @@
           "name": "Lycan's Bane (Licantropo)",
           "aliases": [
             "Lycan's Bane",
-            "Licantropo"
+            "Licantropo",
+            "Lycan"
           ],
           "rarity": 0.4
         },
@@ -6219,7 +6246,10 @@
           "name": "Reaver (Saqueador)",
           "aliases": [
             "Reaver",
-            "Saqueador"
+            "Saqueador",
+            "Riva",
+            "Saqueadora",
+            "Borboleta Reaver"
           ],
           "rarity": 15.1
         },
@@ -6228,7 +6258,8 @@
           "name": "Evori Dreamwings (Asas Oníricas de Evori)",
           "aliases": [
             "Evori Dreamwings",
-            "Asas Oníricas de Evori"
+            "Asas Oníricas de Evori",
+            "Evori"
           ],
           "rarity": 1.7
         },
@@ -6315,7 +6346,18 @@
           "name": "Prism (Prismático)",
           "aliases": [
             "Prism",
-            "Prismático"
+            "Prismático",
+            "Prisma",
+            "Prism II",
+            "Prism 2",
+            "Prismática II",
+            "Prism III",
+            "Prism 3",
+            "Prismática III",
+            "Prism Reloaded",
+            "Prism//Reloaded Outlaw",
+            "Outlaw Prismática//Repaginada",
+            "Prismática"
           ],
           "rarity": 0.7
         },
@@ -6324,7 +6366,9 @@
           "name": "Valiant Hero (Herói Valoroso)",
           "aliases": [
             "Valiant Hero",
-            "Herói Valoroso"
+            "Herói Valoroso",
+            "Herói Valente",
+            "Valiant"
           ],
           "rarity": 0.6
         },
@@ -6360,7 +6404,12 @@
           "name": "Gaia's Vengeance (Vingança de Gaia)",
           "aliases": [
             "Gaia's Vengeance",
-            "Vingança de Gaia"
+            "Vingança de Gaia",
+            "Gaia",
+            "Gaia's Wrath",
+            "Gaia's Fury",
+            "Ira de Gaia",
+            "Fúria de Gaia"
           ],
           "rarity": 1.4
         },
@@ -6369,7 +6418,9 @@
           "name": "Phaseguard (Proteção Fásica)",
           "aliases": [
             "Phaseguard",
-            "Proteção Fásica"
+            "Proteção Fásica",
+            "Phaseguard Splitter",
+            "Esfoladora Proteção Fásica"
           ],
           "rarity": 0.9
         },
@@ -6405,7 +6456,9 @@
           "name": "XERØFANG (Presa ZERØFANG)",
           "aliases": [
             "XERØFANG",
-            "Presa ZERØFANG"
+            "Presa ZERØFANG",
+            "Xerofang",
+            "Xerofan"
           ],
           "rarity": 0.8
         },
@@ -6459,7 +6512,8 @@
           "name": "Tethered Realms (Reinos Vinculados)",
           "aliases": [
             "Tethered Realms",
-            "Reinos Vinculados"
+            "Reinos Vinculados",
+            "Tethered"
           ],
           "rarity": 0.6
         },
@@ -6475,7 +6529,9 @@
         {
           "id": "cyrax",
           "name": "CYRAX",
-          "aliases": [],
+          "aliases": [
+            "Ciraxx"
+          ],
           "rarity": 0.8
         },
         {
@@ -6483,7 +6539,8 @@
           "name": "NO LIMITS (SEM LIMITES)",
           "aliases": [
             "NO LIMITS",
-            "SEM LIMITES"
+            "SEM LIMITES",
+            "No Limit"
           ],
           "rarity": 0.4
         },
@@ -6492,7 +6549,8 @@
           "name": "Depths (Oceânica)",
           "aliases": [
             "Depths",
-            "Oceânica"
+            "Oceânica",
+            "Profundezas"
           ],
           "rarity": 0.3
         },
@@ -6522,7 +6580,8 @@
           "name": "Prime (Sublime)",
           "aliases": [
             "Prime",
-            "Sublime"
+            "Sublime",
+            "Praime"
           ],
           "rarity": 17.1
         },
@@ -6538,7 +6597,11 @@
         {
           "id": "radiantentertainmentsystem",
           "name": "Radiant Entertainment System",
-          "aliases": [],
+          "aliases": [
+            "RES",
+            "Power Fist",
+            "Radiant Entertainment"
+          ],
           "rarity": 3.8
         },
         {
@@ -6574,7 +6637,14 @@
         {
           "id": "valorantgovol1",
           "name": "VALORANT GO! Vol. 1",
-          "aliases": [],
+          "aliases": [
+            "VALORANT GO!",
+            "GO Vol 2",
+            "Valorant GO Vol 2",
+            "GO Vol 1",
+            "GO Vol 3",
+            "GO"
+          ],
           "rarity": 1.2
         },
         {
@@ -6586,7 +6656,9 @@
         {
           "id": "piedradelsol",
           "name": "Piedra del Sol",
-          "aliases": [],
+          "aliases": [
+            "Pedra do Sol"
+          ],
           "rarity": 0.3
         },
         {
@@ -6612,14 +6684,22 @@
           "name": "Ruination (Ruína)",
           "aliases": [
             "Ruination",
-            "Ruína"
+            "Ruína",
+            "Ruinação"
           ],
           "rarity": 17.0
         },
         {
           "id": "kuronami",
           "name": "Kuronami",
-          "aliases": [],
+          "aliases": [
+            "Kuronami no Yaiba",
+            "Kuro",
+            "Curonami",
+            "Naru-Kami",
+            "Kuronami Naru-Kami",
+            "Naru-Kami Kuronami"
+          ],
           "rarity": 15.6
         },
         {
@@ -6660,7 +6740,9 @@
           "name": "Magepunk (Magipunk)",
           "aliases": [
             "Magepunk",
-            "Magipunk"
+            "Magipunk",
+            "Sparkswitch",
+            "Magepunk Sparkswitch"
           ],
           "rarity": 5.7
         },
@@ -6684,7 +6766,11 @@
           "name": "Sovereign (Soberania)",
           "aliases": [
             "Sovereign",
-            "Soberania"
+            "Soberania",
+            "Soberano",
+            "Soberana",
+            "Eternal Sovereign",
+            "Soberania Eterna"
           ],
           "rarity": 1.9
         }
@@ -6708,7 +6794,8 @@
           "name": "Dolmir's Revenge (Vingança de Dolmir)",
           "aliases": [
             "Dolmir's Revenge",
-            "Vingança de Dolmir"
+            "Vingança de Dolmir",
+            "Dolmir"
           ],
           "rarity": 1.1
         },
@@ -6777,7 +6864,9 @@
           "name": "Magepunk (Magipunk)",
           "aliases": [
             "Magepunk",
-            "Magipunk"
+            "Magipunk",
+            "Sparkswitch",
+            "Magepunk Sparkswitch"
           ],
           "rarity": 5.5
         },
@@ -6822,14 +6911,19 @@
           "name": "Immortalized (Imortalizados)",
           "aliases": [
             "Immortalized",
-            "Imortalizados"
+            "Imortalizados",
+            "Imortalizado",
+            "Imortalizada"
           ],
           "rarity": 0.3
         },
         {
           "id": "rgx11zpro",
           "name": "RGX 11z Pro",
-          "aliases": [],
+          "aliases": [
+            "RGX",
+            "RGX 11z"
+          ],
           "rarity": 10.0
         },
         {
@@ -6837,7 +6931,12 @@
           "name": "Neptune (Netuno)",
           "aliases": [
             "Neptune",
-            "Netuno"
+            "Netuno",
+            "Neptune Anchor",
+            "Âncora",
+            "Neptune Hook",
+            "Gancho Netuno",
+            "Âncora Netuno"
           ],
           "rarity": 1.4
         },
@@ -6846,14 +6945,23 @@
           "name": "Gaia's Vengeance (Vingança de Gaia)",
           "aliases": [
             "Gaia's Vengeance",
-            "Vingança de Gaia"
+            "Vingança de Gaia",
+            "Gaia",
+            "Gaia's Wrath",
+            "Gaia's Fury",
+            "Ira de Gaia",
+            "Fúria de Gaia"
           ],
           "rarity": 1.4
         },
         {
           "id": "mkviiliberty",
           "name": "MK.VII Liberty",
-          "aliases": [],
+          "aliases": [
+            "MK7 Liberty",
+            "Liberty",
+            "MK.VII"
+          ],
           "rarity": 0.4
         },
         {
@@ -6879,7 +6987,8 @@
           "name": "Prime (Sublime)",
           "aliases": [
             "Prime",
-            "Sublime"
+            "Sublime",
+            "Praime"
           ],
           "rarity": 16.5
         },
@@ -6903,7 +7012,10 @@
           "name": "Solarstride (Marcha Solar)",
           "aliases": [
             "Solarstride",
-            "Marcha Solar"
+            "Marcha Solar",
+            "Solarstride Flamethrower",
+            "Lança-chamas",
+            "Lança-Chamas Marcha Solar"
           ],
           "rarity": 0.5
         },
@@ -6919,7 +7031,10 @@
         {
           "id": "aeris",
           "name": "Aeris",
-          "aliases": [],
+          "aliases": [
+            "Suit of Aeris",
+            "Naipe de Aeris"
+          ],
           "rarity": 0.7
         },
         {
@@ -6927,7 +7042,10 @@
           "name": "Reaver (Saqueador)",
           "aliases": [
             "Reaver",
-            "Saqueador"
+            "Saqueador",
+            "Riva",
+            "Saqueadora",
+            "Borboleta Reaver"
           ],
           "rarity": 14.6
         },
@@ -6936,7 +7054,8 @@
           "name": "Tethered Realms (Reinos Vinculados)",
           "aliases": [
             "Tethered Realms",
-            "Reinos Vinculados"
+            "Reinos Vinculados",
+            "Tethered"
           ],
           "rarity": 0.5
         },
@@ -6952,7 +7071,9 @@
         {
           "id": "cyrax",
           "name": "CYRAX",
-          "aliases": [],
+          "aliases": [
+            "Ciraxx"
+          ],
           "rarity": 0.7
         },
         {
@@ -6975,7 +7096,10 @@
           "name": "Spectrum (Espectro)",
           "aliases": [
             "Spectrum",
-            "Espectro"
+            "Espectro",
+            "Zedd",
+            "Waveform",
+            "Ondulação"
           ],
           "rarity": 18.3
         },
@@ -7015,13 +7139,30 @@
         {
           "id": "valorantgovol1",
           "name": "VALORANT GO! Vol. 1",
-          "aliases": [],
+          "aliases": [
+            "VALORANT GO!",
+            "GO Vol 2",
+            "Valorant GO Vol 2",
+            "GO Vol 1",
+            "GO Vol 3",
+            "Valorant GO Vol 3",
+            "GO"
+          ],
           "rarity": 1.2
         },
         {
           "id": "araxys",
           "name": "Araxys",
-          "aliases": [],
+          "aliases": [
+            "Araxis",
+            "Aracnis",
+            "Bio Harvester",
+            "Bio-Atomizers",
+            "Araxys Bio Harvester",
+            "Biocoletora Araxys",
+            "Araxys Bio-Atomizers",
+            "Bioatomizadoras Araxys"
+          ],
           "rarity": 4.6
         },
         {
@@ -7065,7 +7206,8 @@
           "name": "Ruination (Ruína)",
           "aliases": [
             "Ruination",
-            "Ruína"
+            "Ruína",
+            "Ruinação"
           ],
           "rarity": 16.4
         },
@@ -7081,7 +7223,14 @@
         {
           "id": "kuronami",
           "name": "Kuronami",
-          "aliases": [],
+          "aliases": [
+            "Kuronami no Yaiba",
+            "Kuro",
+            "Curonami",
+            "Naru-Kami",
+            "Kuronami Naru-Kami",
+            "Naru-Kami Kuronami"
+          ],
           "rarity": 15.1
         },
         {
@@ -7233,7 +7382,11 @@
           "name": "Sovereign (Soberania)",
           "aliases": [
             "Sovereign",
-            "Soberania"
+            "Soberania",
+            "Soberano",
+            "Soberana",
+            "Eternal Sovereign",
+            "Soberania Eterna"
           ],
           "rarity": 1.8
         },
@@ -7257,7 +7410,12 @@
           "name": "Neptune (Netuno)",
           "aliases": [
             "Neptune",
-            "Netuno"
+            "Netuno",
+            "Neptune Anchor",
+            "Âncora",
+            "Neptune Hook",
+            "Gancho Netuno",
+            "Âncora Netuno"
           ],
           "rarity": 1.5
         },
@@ -7291,7 +7449,9 @@
         {
           "id": "glitchpop",
           "name": "Glitchpop",
-          "aliases": [],
+          "aliases": [
+            "Glitch"
+          ],
           "rarity": 14.0
         },
         {
@@ -7369,7 +7529,16 @@
         {
           "id": "araxys",
           "name": "Araxys",
-          "aliases": [],
+          "aliases": [
+            "Araxis",
+            "Aracnis",
+            "Bio Harvester",
+            "Bio-Atomizers",
+            "Araxys Bio Harvester",
+            "Biocoletora Araxys",
+            "Araxys Bio-Atomizers",
+            "Bioatomizadoras Araxys"
+          ],
           "rarity": 5.0
         },
         {
@@ -7377,7 +7546,9 @@
           "name": "Phaseguard (Proteção Fásica)",
           "aliases": [
             "Phaseguard",
-            "Proteção Fásica"
+            "Proteção Fásica",
+            "Phaseguard Splitter",
+            "Esfoladora Proteção Fásica"
           ],
           "rarity": 1
         },
@@ -7404,7 +7575,8 @@
           "name": "Black.Market (Mercado.Clandestino)",
           "aliases": [
             "Black.Market",
-            "Mercado.Clandestino"
+            "Mercado.Clandestino",
+            "Mercado Negro"
           ],
           "rarity": 3.6
         },
@@ -7449,7 +7621,8 @@
           "name": "NO LIMITS (SEM LIMITES)",
           "aliases": [
             "NO LIMITS",
-            "SEM LIMITES"
+            "SEM LIMITES",
+            "No Limit"
           ],
           "rarity": 0.4
         },
@@ -7458,7 +7631,8 @@
           "name": "Depths (Oceânica)",
           "aliases": [
             "Depths",
-            "Oceânica"
+            "Oceânica",
+            "Profundezas"
           ],
           "rarity": 0.3
         },
@@ -7479,7 +7653,8 @@
           "name": "Prime (Sublime)",
           "aliases": [
             "Prime",
-            "Sublime"
+            "Sublime",
+            "Praime"
           ],
           "rarity": 18.1
         },
@@ -7495,7 +7670,11 @@
         {
           "id": "radiantentertainmentsystem",
           "name": "Radiant Entertainment System",
-          "aliases": [],
+          "aliases": [
+            "RES",
+            "Power Fist",
+            "Radiant Entertainment"
+          ],
           "rarity": 4.0
         },
         {
@@ -7503,7 +7682,10 @@
           "name": "Spectrum (Espectro)",
           "aliases": [
             "Spectrum",
-            "Espectro"
+            "Espectro",
+            "Zedd",
+            "Waveform",
+            "Ondulação"
           ],
           "rarity": 20
         },
@@ -7563,7 +7745,11 @@
           "name": "Prelude to Chaos (Prelúdio do Caos)",
           "aliases": [
             "Prelude to Chaos",
-            "Prelúdio do Caos"
+            "Prelúdio do Caos",
+            "Prelude",
+            "Prelúdio",
+            "Flail of Chaos",
+            "Mangual do Caos"
           ],
           "rarity": 3.0
         },
@@ -7689,7 +7875,10 @@
           "name": "Protocol 781-A (Protocolo 781-A)",
           "aliases": [
             "Protocol 781-A",
-            "Protocolo 781-A"
+            "Protocolo 781-A",
+            "Protocol",
+            "Protocolo",
+            "781-A"
           ],
           "rarity": 4.5
         },
@@ -7783,7 +7972,9 @@
         {
           "id": "glitchpop",
           "name": "Glitchpop",
-          "aliases": [],
+          "aliases": [
+            "Glitch"
+          ],
           "rarity": 14.0
         },
         {
@@ -7807,7 +7998,9 @@
         {
           "id": "exe",
           "name": ".EXE",
-          "aliases": [],
+          "aliases": [
+            "dot EXE"
+          ],
           "rarity": 0.3
         },
         {
@@ -7815,7 +8008,18 @@
           "name": "Prism III (Prismática III)",
           "aliases": [
             "Prism III",
-            "Prismática III"
+            "Prismática III",
+            "Prism",
+            "Prismático",
+            "Prisma",
+            "Prism II",
+            "Prism 2",
+            "Prismática II",
+            "Prism 3",
+            "Prism Reloaded",
+            "Prism//Reloaded Outlaw",
+            "Outlaw Prismática//Repaginada",
+            "Prismática"
           ],
           "rarity": 0.5
         },
@@ -7851,7 +8055,11 @@
           "name": "Sovereign (Soberania)",
           "aliases": [
             "Sovereign",
-            "Soberania"
+            "Soberania",
+            "Soberano",
+            "Soberana",
+            "Eternal Sovereign",
+            "Soberania Eterna"
           ],
           "rarity": 2.0
         },
@@ -7878,7 +8086,8 @@
           "name": "Dragon Gate (Ondulação Dracônica)",
           "aliases": [
             "Dragon Gate",
-            "Ondulação Dracônica"
+            "Ondulação Dracônica",
+            "Portão do Dragão"
           ],
           "rarity": 0.3
         },
@@ -7969,13 +8178,19 @@
         {
           "id": "mkviiliberty",
           "name": "MK.VII Liberty",
-          "aliases": [],
+          "aliases": [
+            "MK7 Liberty",
+            "Liberty",
+            "MK.VII"
+          ],
           "rarity": 0.4
         },
         {
           "id": "chronovoid",
           "name": "ChronoVoid",
-          "aliases": [],
+          "aliases": [
+            "Cronovoid"
+          ],
           "rarity": 2.0
         },
         {
@@ -7983,14 +8198,20 @@
           "name": "Elderflame (Ancifogo)",
           "aliases": [
             "Elderflame",
-            "Ancifogo"
+            "Ancifogo",
+            "Dragão",
+            "Dragon",
+            "Eldeflame",
+            "Chama Ancestral"
           ],
           "rarity": 17.5
         },
         {
           "id": "imperium",
           "name": "Imperium",
-          "aliases": [],
+          "aliases": [
+            "Império"
+          ],
           "rarity": 1.5
         },
         {
@@ -8031,7 +8252,9 @@
           "name": "Holo Meridian (Apogeu Sideral)",
           "aliases": [
             "Holo Meridian",
-            "Apogeu Sideral"
+            "Apogeu Sideral",
+            "Holoflare",
+            "Flama Sideral"
           ],
           "rarity": 0.8
         },
@@ -8146,7 +8369,9 @@
         {
           "id": "piedradelsol",
           "name": "Piedra del Sol",
-          "aliases": [],
+          "aliases": [
+            "Pedra do Sol"
+          ],
           "rarity": 0.3
         },
         {
@@ -8181,7 +8406,8 @@
           "name": "Kohaku & Matsuba (Kohaku e Matsuba)",
           "aliases": [
             "Kohaku & Matsuba",
-            "Kohaku e Matsuba"
+            "Kohaku e Matsuba",
+            "Kohaku"
           ],
           "rarity": 0.5
         },
@@ -8260,7 +8486,9 @@
         {
           "id": "glitchpop",
           "name": "Glitchpop",
-          "aliases": [],
+          "aliases": [
+            "Glitch"
+          ],
           "rarity": 14.0
         },
         {
@@ -8277,7 +8505,10 @@
           "name": "Prime//2.0 (Sublime//2.0)",
           "aliases": [
             "Prime//2.0",
-            "Sublime//2.0"
+            "Sublime//2.0",
+            "Prime",
+            "Sublime",
+            "Praime"
           ],
           "rarity": 17.0
         },
@@ -8328,7 +8559,11 @@
           "name": "Sovereign (Soberania)",
           "aliases": [
             "Sovereign",
-            "Soberania"
+            "Soberania",
+            "Soberano",
+            "Soberana",
+            "Eternal Sovereign",
+            "Soberania Eterna"
           ],
           "rarity": 2.0
         },
@@ -8428,7 +8663,10 @@
         {
           "id": "rgx11zpro",
           "name": "RGX 11z Pro",
-          "aliases": [],
+          "aliases": [
+            "RGX",
+            "RGX 11z"
+          ],
           "rarity": 10.9
         },
         {
@@ -8445,7 +8683,11 @@
           "name": "Elderflame (Ancifogo)",
           "aliases": [
             "Elderflame",
-            "Ancifogo"
+            "Ancifogo",
+            "Dragão",
+            "Dragon",
+            "Eldeflame",
+            "Chama Ancestral"
           ],
           "rarity": 17.5
         },
@@ -8559,7 +8801,9 @@
           "name": "Task Force 809 (Força-Tarefa 809)",
           "aliases": [
             "Task Force 809",
-            "Força-Tarefa 809"
+            "Força-Tarefa 809",
+            "TF 809",
+            "Task Force"
           ],
           "rarity": 0.4
         },
@@ -8670,7 +8914,8 @@
           "name": "Doom Wing (Asa Soturna)",
           "aliases": [
             "Doom Wing",
-            "Asa Soturna"
+            "Asa Soturna",
+            "Doom Wings"
           ],
           "rarity": 0.3
         },
@@ -8679,7 +8924,12 @@
           "name": "Neo Frontier (Neo Oeste)",
           "aliases": [
             "Neo Frontier",
-            "Neo Oeste"
+            "Neo Oeste",
+            "Neo Fronteira",
+            "Lasso",
+            "Laço",
+            "Neo Frontier Lasso",
+            "Laço Neo Oeste"
           ],
           "rarity": 3.0
         },
@@ -8748,7 +8998,12 @@
           "name": "Gaia's Vengeance (Vingança de Gaia)",
           "aliases": [
             "Gaia's Vengeance",
-            "Vingança de Gaia"
+            "Vingança de Gaia",
+            "Gaia",
+            "Gaia's Wrath",
+            "Gaia's Fury",
+            "Ira de Gaia",
+            "Fúria de Gaia"
           ],
           "rarity": 1.5
         },
@@ -8784,7 +9039,8 @@
           "name": "Black.Market (Mercado.Clandestino)",
           "aliases": [
             "Black.Market",
-            "Mercado.Clandestino"
+            "Mercado.Clandestino",
+            "Mercado Negro"
           ],
           "rarity": 3.6
         },
@@ -8806,7 +9062,14 @@
         {
           "id": "kuronami",
           "name": "Kuronami",
-          "aliases": [],
+          "aliases": [
+            "Kuronami no Yaiba",
+            "Kuro",
+            "Curonami",
+            "Naru-Kami",
+            "Kuronami Naru-Kami",
+            "Naru-Kami Kuronami"
+          ],
           "rarity": 16.5
         },
         {
@@ -8836,7 +9099,10 @@
         {
           "id": "aeris",
           "name": "Aeris",
-          "aliases": [],
+          "aliases": [
+            "Suit of Aeris",
+            "Naipe de Aeris"
+          ],
           "rarity": 0.8
         },
         {
@@ -8928,14 +9194,24 @@
           "name": "Task Force 809 (Força-Tarefa 809)",
           "aliases": [
             "Task Force 809",
-            "Força-Tarefa 809"
+            "Força-Tarefa 809",
+            "TF 809",
+            "Task Force"
           ],
           "rarity": 0.4
         },
         {
           "id": "valorantgovol3",
           "name": "VALORANT GO! Vol. 3",
-          "aliases": [],
+          "aliases": [
+            "VALORANT GO!",
+            "GO Vol 2",
+            "Valorant GO Vol 2",
+            "GO Vol 1",
+            "Valorant GO Vol 1",
+            "GO Vol 3",
+            "GO"
+          ],
           "rarity": 1.3
         },
         {
@@ -9024,7 +9300,9 @@
           "name": "Magepunk (Magipunk)",
           "aliases": [
             "Magepunk",
-            "Magipunk"
+            "Magipunk",
+            "Sparkswitch",
+            "Magepunk Sparkswitch"
           ],
           "rarity": 6.0
         },
@@ -9069,7 +9347,11 @@
           "name": "Sovereign (Soberania)",
           "aliases": [
             "Sovereign",
-            "Soberania"
+            "Soberania",
+            "Soberano",
+            "Soberana",
+            "Eternal Sovereign",
+            "Soberania Eterna"
           ],
           "rarity": 2.0
         },
@@ -9126,7 +9408,8 @@
           "name": "Lycan's Bane (Licantropo)",
           "aliases": [
             "Lycan's Bane",
-            "Licantropo"
+            "Licantropo",
+            "Lycan"
           ],
           "rarity": 0.6
         },
@@ -9165,14 +9448,19 @@
           "name": "Immortalized (Imortalizados)",
           "aliases": [
             "Immortalized",
-            "Imortalizados"
+            "Imortalizados",
+            "Imortalizado",
+            "Imortalizada"
           ],
           "rarity": 0.5
         },
         {
           "id": "rgx11zpro",
           "name": "RGX 11z Pro",
-          "aliases": [],
+          "aliases": [
+            "RGX",
+            "RGX 11z"
+          ],
           "rarity": 17.6
         },
         {
@@ -9189,14 +9477,20 @@
           "name": "Prelude to Chaos (Prelúdio do Caos)",
           "aliases": [
             "Prelude to Chaos",
-            "Prelúdio do Caos"
+            "Prelúdio do Caos",
+            "Prelude",
+            "Prelúdio",
+            "Flail of Chaos",
+            "Mangual do Caos"
           ],
           "rarity": 4.8
         },
         {
           "id": "sys",
           "name": ".SYS",
-          "aliases": [],
+          "aliases": [
+            "dot SYS"
+          ],
           "rarity": 0.6
         },
         {
@@ -9204,7 +9498,18 @@
           "name": "Prism II (Prismática II)",
           "aliases": [
             "Prism II",
-            "Prismática II"
+            "Prismática II",
+            "Prism",
+            "Prismático",
+            "Prisma",
+            "Prism 2",
+            "Prism III",
+            "Prism 3",
+            "Prismática III",
+            "Prism Reloaded",
+            "Prism//Reloaded Outlaw",
+            "Outlaw Prismática//Repaginada",
+            "Prismática"
           ],
           "rarity": 0.8
         },
@@ -9265,7 +9570,9 @@
         {
           "id": "cyrax",
           "name": "CYRAX",
-          "aliases": [],
+          "aliases": [
+            "Ciraxx"
+          ],
           "rarity": 1.3
         },
         {
@@ -9273,7 +9580,8 @@
           "name": "Depths (Oceânica)",
           "aliases": [
             "Depths",
-            "Oceânica"
+            "Oceânica",
+            "Profundezas"
           ],
           "rarity": 0.5
         },
@@ -9360,7 +9668,11 @@
           "name": "Bubblegum Deathwish (Chiclete Mortífero)",
           "aliases": [
             "Bubblegum Deathwish",
-            "Chiclete Mortífero"
+            "Chiclete Mortífero",
+            "Bubblegum",
+            "Chainsaw",
+            "Bubblegum Deathwish Chainsaw",
+            "Chiclete"
           ],
           "rarity": 1.3
         },
@@ -9447,7 +9759,11 @@
           "name": "Sovereign (Soberania)",
           "aliases": [
             "Sovereign",
-            "Soberania"
+            "Soberania",
+            "Soberano",
+            "Soberana",
+            "Eternal Sovereign",
+            "Soberania Eterna"
           ],
           "rarity": 3.2
         },
@@ -9487,7 +9803,15 @@
         {
           "id": "valorantgovol2",
           "name": "VALORANT GO! Vol. 2",
-          "aliases": [],
+          "aliases": [
+            "VALORANT GO!",
+            "GO Vol 2",
+            "GO Vol 1",
+            "Valorant GO Vol 1",
+            "GO Vol 3",
+            "Valorant GO Vol 3",
+            "GO"
+          ],
           "rarity": 2.6
         },
         {
@@ -9504,7 +9828,12 @@
           "name": "Gaia's Vengeance (Vingança de Gaia)",
           "aliases": [
             "Gaia's Vengeance",
-            "Vingança de Gaia"
+            "Vingança de Gaia",
+            "Gaia",
+            "Gaia's Wrath",
+            "Gaia's Fury",
+            "Ira de Gaia",
+            "Fúria de Gaia"
           ],
           "rarity": 1.5
         },
@@ -9549,7 +9878,8 @@
           "name": "Dragon Gate (Ondulação Dracônica)",
           "aliases": [
             "Dragon Gate",
-            "Ondulação Dracônica"
+            "Ondulação Dracônica",
+            "Portão do Dragão"
           ],
           "rarity": 0.3
         },
@@ -9645,7 +9975,18 @@
           "name": "Prism (Prismático)",
           "aliases": [
             "Prism",
-            "Prismático"
+            "Prismático",
+            "Prisma",
+            "Prism II",
+            "Prism 2",
+            "Prismática II",
+            "Prism III",
+            "Prism 3",
+            "Prismática III",
+            "Prism Reloaded",
+            "Prism//Reloaded Outlaw",
+            "Outlaw Prismática//Repaginada",
+            "Prismática"
           ],
           "rarity": 0.7
         },
@@ -9684,7 +10025,9 @@
           "name": "Magepunk (Magipunk)",
           "aliases": [
             "Magepunk",
-            "Magipunk"
+            "Magipunk",
+            "Sparkswitch",
+            "Magepunk Sparkswitch"
           ],
           "rarity": 6.0
         },
@@ -9699,7 +10042,9 @@
           "name": "Valiant Hero (Herói Valoroso)",
           "aliases": [
             "Valiant Hero",
-            "Herói Valoroso"
+            "Herói Valoroso",
+            "Herói Valente",
+            "Valiant"
           ],
           "rarity": 0.6
         },
@@ -9771,7 +10116,11 @@
           "name": "Sentinels of Light (Sentinelas da Luz)",
           "aliases": [
             "Sentinels of Light",
-            "Sentinelas da Luz"
+            "Sentinelas da Luz",
+            "Sentinelas",
+            "SoL",
+            "Relic of the Sentinel",
+            "Relíquia Sentinela"
           ],
           "rarity": 22
         },
@@ -9786,14 +10135,17 @@
           "name": "Keys to Elysium (Portões do Elísio)",
           "aliases": [
             "Keys to Elysium",
-            "Portões do Elísio"
+            "Portões do Elísio",
+            "Elysium"
           ],
           "rarity": 0.4
         },
         {
           "id": "hidr0",
           "name": "Hi-DR0",
-          "aliases": [],
+          "aliases": [
+            "Hi-DRO"
+          ],
           "rarity": 0.4
         },
         {
@@ -9846,7 +10198,9 @@
           "name": "Blackspyre (Pináculo Sombrio)",
           "aliases": [
             "Blackspyre",
-            "Pináculo Sombrio"
+            "Pináculo Sombrio",
+            "Blackspyre Divide",
+            "Dualidade Pináculo Sombrio"
           ],
           "rarity": 1.3
         }
@@ -9885,7 +10239,10 @@
           "name": "Prime//2.0 (Sublime//2.0)",
           "aliases": [
             "Prime//2.0",
-            "Sublime//2.0"
+            "Sublime//2.0",
+            "Prime",
+            "Sublime",
+            "Praime"
           ],
           "rarity": 17.0
         },
@@ -9912,7 +10269,12 @@
           "name": "Gaia's Vengeance (Vingança de Gaia)",
           "aliases": [
             "Gaia's Vengeance",
-            "Vingança de Gaia"
+            "Vingança de Gaia",
+            "Gaia",
+            "Gaia's Wrath",
+            "Gaia's Fury",
+            "Ira de Gaia",
+            "Fúria de Gaia"
           ],
           "rarity": 1.5
         },
@@ -9946,7 +10308,9 @@
         {
           "id": "sys",
           "name": ".SYS",
-          "aliases": [],
+          "aliases": [
+            "dot SYS"
+          ],
           "rarity": 0.4
         },
         {
@@ -9963,7 +10327,18 @@
           "name": "Prism II (Prismática II)",
           "aliases": [
             "Prism II",
-            "Prismática II"
+            "Prismática II",
+            "Prism",
+            "Prismático",
+            "Prisma",
+            "Prism 2",
+            "Prism III",
+            "Prism 3",
+            "Prismática III",
+            "Prism Reloaded",
+            "Prism//Reloaded Outlaw",
+            "Outlaw Prismática//Repaginada",
+            "Prismática"
           ],
           "rarity": 0.5
         },
@@ -10072,7 +10447,9 @@
         {
           "id": "piedradelsol",
           "name": "Piedra del Sol",
-          "aliases": [],
+          "aliases": [
+            "Pedra do Sol"
+          ],
           "rarity": 0.3
         },
         {
@@ -10080,14 +10457,17 @@
           "name": "Radiant Crisis 001 (Crise Radiante 001)",
           "aliases": [
             "Radiant Crisis 001",
-            "Crise Radiante 001"
+            "Crise Radiante 001",
+            "Radiant Crisis"
           ],
           "rarity": 2.6
         },
         {
           "id": "kingdom",
           "name": "Kingdom",
-          "aliases": [],
+          "aliases": [
+            "Reino"
+          ],
           "rarity": 1.2
         },
         {
@@ -10188,7 +10568,9 @@
           "name": "Magepunk (Magipunk)",
           "aliases": [
             "Magepunk",
-            "Magipunk"
+            "Magipunk",
+            "Sparkswitch",
+            "Magepunk Sparkswitch"
           ],
           "rarity": 6.0
         },
@@ -10197,7 +10579,10 @@
           "name": "Gravitational Uranium Neuroblaster (Anti-Radio-Matéria Atomizador)",
           "aliases": [
             "Gravitational Uranium Neuroblaster",
-            "Anti-Radio-Matéria Atomizador"
+            "Anti-Radio-Matéria Atomizador",
+            "GUN",
+            "Neuroblaster",
+            "GUN Neuroblaster"
           ],
           "rarity": 1.2
         },
@@ -10242,7 +10627,8 @@
           "name": "Doom Wing (Asa Soturna)",
           "aliases": [
             "Doom Wing",
-            "Asa Soturna"
+            "Asa Soturna",
+            "Doom Wings"
           ],
           "rarity": 0.3
         },
@@ -10260,7 +10646,11 @@
           "name": "Sentinels of Light (Sentinelas da Luz)",
           "aliases": [
             "Sentinels of Light",
-            "Sentinelas da Luz"
+            "Sentinelas da Luz",
+            "Sentinelas",
+            "SoL",
+            "Relic of the Sentinel",
+            "Relíquia Sentinela"
           ],
           "rarity": 23.1
         },
@@ -10278,7 +10668,12 @@
           "name": "Gaia's Vengeance (Vingança de Gaia)",
           "aliases": [
             "Gaia's Vengeance",
-            "Vingança de Gaia"
+            "Vingança de Gaia",
+            "Gaia",
+            "Gaia's Wrath",
+            "Gaia's Fury",
+            "Ira de Gaia",
+            "Fúria de Gaia"
           ],
           "rarity": 1.6
         },
@@ -10296,7 +10691,8 @@
           "name": "Dragon Gate (Ondulação Dracônica)",
           "aliases": [
             "Dragon Gate",
-            "Ondulação Dracônica"
+            "Ondulação Dracônica",
+            "Portão do Dragão"
           ],
           "rarity": 0.3
         },
@@ -10318,7 +10714,16 @@
         {
           "id": "araxys",
           "name": "Araxys",
-          "aliases": [],
+          "aliases": [
+            "Araxis",
+            "Aracnis",
+            "Bio Harvester",
+            "Bio-Atomizers",
+            "Araxys Bio Harvester",
+            "Biocoletora Araxys",
+            "Araxys Bio-Atomizers",
+            "Bioatomizadoras Araxys"
+          ],
           "rarity": 5.2
         },
         {
@@ -10326,7 +10731,12 @@
           "name": "Neptune (Netuno)",
           "aliases": [
             "Neptune",
-            "Netuno"
+            "Netuno",
+            "Neptune Anchor",
+            "Âncora",
+            "Neptune Hook",
+            "Gancho Netuno",
+            "Âncora Netuno"
           ],
           "rarity": 1.6
         },
@@ -10335,7 +10745,11 @@
           "name": "Prelude to Chaos (Prelúdio do Caos)",
           "aliases": [
             "Prelude to Chaos",
-            "Prelúdio do Caos"
+            "Prelúdio do Caos",
+            "Prelude",
+            "Prelúdio",
+            "Flail of Chaos",
+            "Mangual do Caos"
           ],
           "rarity": 3.1
         },
@@ -10353,14 +10767,21 @@
           "name": "Neo Frontier (Neo Oeste)",
           "aliases": [
             "Neo Frontier",
-            "Neo Oeste"
+            "Neo Oeste",
+            "Neo Fronteira",
+            "Lasso",
+            "Laço",
+            "Neo Frontier Lasso",
+            "Laço Neo Oeste"
           ],
           "rarity": 3.1
         },
         {
           "id": "primordium",
           "name": "Primordium",
-          "aliases": [],
+          "aliases": [
+            "Primordio"
+          ],
           "rarity": 1.9
         },
         {
@@ -10377,7 +10798,18 @@
           "name": "Prism II (Prismática II)",
           "aliases": [
             "Prism II",
-            "Prismática II"
+            "Prismática II",
+            "Prism",
+            "Prismático",
+            "Prisma",
+            "Prism 2",
+            "Prism III",
+            "Prism 3",
+            "Prismática III",
+            "Prism Reloaded",
+            "Prism//Reloaded Outlaw",
+            "Outlaw Prismática//Repaginada",
+            "Prismática"
           ],
           "rarity": 0.5
         },
@@ -10548,7 +10980,12 @@
           "name": "Neptune (Netuno)",
           "aliases": [
             "Neptune",
-            "Netuno"
+            "Netuno",
+            "Neptune Anchor",
+            "Âncora",
+            "Neptune Hook",
+            "Gancho Netuno",
+            "Âncora Netuno"
           ],
           "rarity": 1.5
         },
@@ -10593,7 +11030,8 @@
           "name": "Doom Wing (Asa Soturna)",
           "aliases": [
             "Doom Wing",
-            "Asa Soturna"
+            "Asa Soturna",
+            "Doom Wings"
           ],
           "rarity": 0.3
         },
@@ -10609,7 +11047,9 @@
         {
           "id": "glitchpop",
           "name": "Glitchpop",
-          "aliases": [],
+          "aliases": [
+            "Glitch"
+          ],
           "rarity": 14.0
         },
         {
@@ -10644,7 +11084,8 @@
           "name": "Dolmir's Revenge (Vingança de Dolmir)",
           "aliases": [
             "Dolmir's Revenge",
-            "Vingança de Dolmir"
+            "Vingança de Dolmir",
+            "Dolmir"
           ],
           "rarity": 1.2
         },
@@ -10660,7 +11101,9 @@
         {
           "id": "exe",
           "name": ".EXE",
-          "aliases": [],
+          "aliases": [
+            "dot EXE"
+          ],
           "rarity": 0.3
         },
         {
@@ -10668,7 +11111,12 @@
           "name": "Neo Frontier (Neo Oeste)",
           "aliases": [
             "Neo Frontier",
-            "Neo Oeste"
+            "Neo Oeste",
+            "Neo Fronteira",
+            "Lasso",
+            "Laço",
+            "Neo Frontier Lasso",
+            "Laço Neo Oeste"
           ],
           "rarity": 3.0
         },
@@ -10677,7 +11125,10 @@
           "name": "Prime//2.0 (Sublime//2.0)",
           "aliases": [
             "Prime//2.0",
-            "Sublime//2.0"
+            "Sublime//2.0",
+            "Prime",
+            "Sublime",
+            "Praime"
           ],
           "rarity": 17.0
         },
@@ -10686,7 +11137,18 @@
           "name": "Prism III (Prismática III)",
           "aliases": [
             "Prism III",
-            "Prismática III"
+            "Prismática III",
+            "Prism",
+            "Prismático",
+            "Prisma",
+            "Prism II",
+            "Prism 2",
+            "Prismática II",
+            "Prism 3",
+            "Prism Reloaded",
+            "Prism//Reloaded Outlaw",
+            "Outlaw Prismática//Repaginada",
+            "Prismática"
           ],
           "rarity": 0.5
         },
@@ -10755,7 +11217,11 @@
           "name": "Sentinels of Light (Sentinelas da Luz)",
           "aliases": [
             "Sentinels of Light",
-            "Sentinelas da Luz"
+            "Sentinelas da Luz",
+            "Sentinelas",
+            "SoL",
+            "Relic of the Sentinel",
+            "Relíquia Sentinela"
           ],
           "rarity": 22
         },
@@ -10773,7 +11239,8 @@
           "name": "Lycan's Bane (Licantropo)",
           "aliases": [
             "Lycan's Bane",
-            "Licantropo"
+            "Licantropo",
+            "Lycan"
           ],
           "rarity": 0.4
         },
@@ -10782,7 +11249,10 @@
           "name": "Reaver (Saqueador)",
           "aliases": [
             "Reaver",
-            "Saqueador"
+            "Saqueador",
+            "Riva",
+            "Saqueadora",
+            "Borboleta Reaver"
           ],
           "rarity": 16.0
         },
@@ -10791,7 +11261,11 @@
           "name": "Sovereign (Soberania)",
           "aliases": [
             "Sovereign",
-            "Soberania"
+            "Soberania",
+            "Soberano",
+            "Soberana",
+            "Eternal Sovereign",
+            "Soberania Eterna"
           ],
           "rarity": 2.0
         },
@@ -10800,7 +11274,8 @@
           "name": "Evori Dreamwings (Asas Oníricas de Evori)",
           "aliases": [
             "Evori Dreamwings",
-            "Asas Oníricas de Evori"
+            "Asas Oníricas de Evori",
+            "Evori"
           ],
           "rarity": 1.8
         },
@@ -10872,7 +11347,8 @@
           "name": "Keys to Elysium (Portões do Elísio)",
           "aliases": [
             "Keys to Elysium",
-            "Portões do Elísio"
+            "Portões do Elísio",
+            "Elysium"
           ],
           "rarity": 0.5
         },
@@ -10888,7 +11364,9 @@
         {
           "id": "atlascmd",
           "name": "ATLAS // CMD",
-          "aliases": [],
+          "aliases": [
+            "Atlas"
+          ],
           "rarity": 0.6
         },
         {
@@ -10896,14 +11374,18 @@
           "name": "Phaseguard (Proteção Fásica)",
           "aliases": [
             "Phaseguard",
-            "Proteção Fásica"
+            "Proteção Fásica",
+            "Phaseguard Splitter",
+            "Esfoladora Proteção Fásica"
           ],
           "rarity": 1.3
         },
         {
           "id": "exo",
           "name": "EX.O",
-          "aliases": [],
+          "aliases": [
+            "EX.O Edge"
+          ],
           "rarity": 2.3
         },
         {
@@ -10941,7 +11423,8 @@
           "name": "Prime (Sublime)",
           "aliases": [
             "Prime",
-            "Sublime"
+            "Sublime",
+            "Praime"
           ],
           "rarity": 23.3
         },
@@ -10975,7 +11458,16 @@
         {
           "id": "araxys",
           "name": "Araxys",
-          "aliases": [],
+          "aliases": [
+            "Araxis",
+            "Aracnis",
+            "Bio Harvester",
+            "Bio-Atomizers",
+            "Araxys Bio Harvester",
+            "Biocoletora Araxys",
+            "Araxys Bio-Atomizers",
+            "Bioatomizadoras Araxys"
+          ],
           "rarity": 6.4
         },
         {
@@ -11017,7 +11509,10 @@
         {
           "id": "rgx11zpro",
           "name": "RGX 11z Pro",
-          "aliases": [],
+          "aliases": [
+            "RGX",
+            "RGX 11z"
+          ],
           "rarity": 14.0
         },
         {
@@ -11034,7 +11529,18 @@
           "name": "Prism//Reloaded Outlaw (Outlaw Prismática//Repaginada)",
           "aliases": [
             "Prism//Reloaded Outlaw",
-            "Outlaw Prismática//Repaginada"
+            "Outlaw Prismática//Repaginada",
+            "Prism",
+            "Prismático",
+            "Prisma",
+            "Prism II",
+            "Prism 2",
+            "Prismática II",
+            "Prism III",
+            "Prism 3",
+            "Prismática III",
+            "Prism Reloaded",
+            "Prismática"
           ],
           "rarity": 1.3
         }
