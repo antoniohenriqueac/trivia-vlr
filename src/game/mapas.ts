@@ -376,6 +376,8 @@ export interface RegrasDificuldade {
   /** Desfoque inicial da foto (px), que some em `nitidezMs`. */
   blur: number;
   nitidezMs: number;
+  /** Largura (em blocos) da foto pixelada que fica depois do desfoque; sem isto, a foto fica nítida. */
+  pixel?: number;
   /** Multiplicador dos pontos no solo. */
   mult: number;
   /** Extrema: o nome do mapa não aparece; o jogador escolhe o mapa antes de marcar (mapa errado = 0). */
@@ -386,8 +388,9 @@ export const DIFICULDADES: Record<Dificuldade, RegrasDificuldade> = {
   facil: { nome: 'Fácil', desc: 'Foto inteira, sem tempo', tempo: 0, zoom: 1, blur: 0, nitidezMs: 0, mult: 1 },
   medio: { nome: 'Médio', desc: 'Zoom de 2× num recorte da foto, 60 s por rodada', tempo: 60, zoom: 2, blur: 0, nitidezMs: 0, mult: 1.25 },
   dificil: { nome: 'Difícil', desc: 'Zoom de 3,5× num detalhe da foto, que começa desfocado, 30 s por rodada', tempo: 30, zoom: 3.5, blur: 10, nitidezMs: 12_000, mult: 1.5 },
-  // Mais difícil que o Difícil: o mesmo zoom de 3,5× e o mapa escondido (sem desfoque; 15 s a mais pela escolha do mapa).
-  extrema: { nome: 'Extrema', desc: 'Mapa escondido: descubra o mapa e o lugar. Zoom de 3,5× num detalhe da foto, 45 s por rodada', tempo: 45, zoom: 3.5, blur: 0, nitidezMs: 0, mult: 2, mapaOculto: true },
+  // Mais difícil que o Difícil: o mesmo zoom de 3,5×, o mapa escondido e a foto nunca fica nítida —
+  // começa desfocada e, em 20 s, fica pixelada até o fim (15 s a mais pela escolha do mapa).
+  extrema: { nome: 'Extrema', desc: 'Mapa escondido: descubra o mapa e o lugar. Zoom de 3,5× num detalhe da foto, que começa desfocado e fica pixelado, 45 s por rodada', tempo: 45, zoom: 3.5, blur: 16, nitidezMs: 20_000, pixel: 110, mult: 2, mapaOculto: true },
 };
 
 /**

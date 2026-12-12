@@ -33,6 +33,18 @@ export interface Minimapa {
   destroy(): void;
 }
 
+/**
+ * Nos jogos ao vivo, cada ponto marcado vai para o servidor como rascunho: se o tempo acabar sem o jogador
+ * confirmar, vale o último ponto marcado. Espera um instante para não mandar um por tecla (setas do teclado).
+ */
+export function rascunhoAdiado(enviar: () => void, ms = 150): () => void {
+  let t: ReturnType<typeof setTimeout> | undefined;
+  return () => {
+    clearTimeout(t);
+    t = setTimeout(enviar, ms);
+  };
+}
+
 export function minimapaHtml(mapa: MapaInfo, src: string, extra = ''): string {
   return `<div class="mp-minimapa" data-minimapa tabindex="0" role="application" style="--z:1"
       aria-label="Minimapa de ${esc(mapa.nome)}. Clique ou toque onde fica o lugar; com zoom, arraste para mover. No teclado: setas movem o marcador, + e − dão zoom, Enter confirma.">

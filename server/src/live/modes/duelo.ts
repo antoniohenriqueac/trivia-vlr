@@ -208,6 +208,15 @@ export const dueloRules: LiveRules<DueloGame> = {
   move(g, seat, msg, now) {
     if (msg.t !== 'pin') return { ok: false, error: 'jogada desconhecida' };
     const e = g.entries[g.round]?.[seat];
+    // Rascunho: o ponto que o jogador marcou no mapa, sem confirmar. Não trava o palpite nem aperta o relógio
+    // de ninguém; se a rodada fechar sem ele confirmar, vale o último ponto marcado. Fora de hora, é só ignorado.
+    if (msg.rascunho === true) {
+      if (!e || g.over || e.done || msg.round !== g.round || g.revealUntil !== null || now < g.roundStart || now > g.roundEnd + LATE_GRACE_MS) return { ok: true, changed: false };
+      const r = lerPalpites([msg.p ?? null], 1, g.itens[g.round].oculto && msg.p != null ? idsMapas : undefined);
+      if (typeof r === 'string') return { ok: true, changed: false };
+      e.p = r[0];
+      return { ok: true, changed: true };
+    }
     if (!e || g.over) return { ok: false, error: 'a partida já acabou' };
     if (msg.round !== g.round || g.revealUntil !== null || now < g.roundStart || now > g.roundEnd + LATE_GRACE_MS) {
       return { ok: false, error: 'essa rodada já fechou' };
@@ -296,6 +305,7 @@ export const dueloRules: LiveRules<DueloGame> = {
       // Com a rodada fechada, o que interessa é o multiplicador da PRÓXIMA.
       mult: { me: multDuelo(g.round + (closed ? 1 : 0), g.sequencia[seat] ?? 0), opp: multDuelo(g.round + (closed ? 1 : 0), g.sequencia[other] ?? 0) },
       sal: g.sal,
+      rascunhos: true,
       // Do oponente, com a rodada aberta: só se já palpitou. O palpite aparece quando ela fecha.
       atual: closed
         ? null

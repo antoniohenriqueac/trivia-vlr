@@ -40,6 +40,8 @@ export interface DuplasRodada extends Omit<RodadaRevelada, 'palpite' | 'dist' | 
 }
 
 export interface DuplasView {
+  /** O servidor aceita o ponto marcado sem confirmar (rascunho), que vale se o tempo acabar. Ausente em servidor antigo. */
+  rascunhos?: boolean;
   total: number;
   round: number;
   roundStart: number;

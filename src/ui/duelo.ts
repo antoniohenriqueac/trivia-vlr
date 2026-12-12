@@ -6,7 +6,7 @@ import { esc } from './html';
 import { MAPAS, mapaDe, pistaHtml, pistaInteira, urlAsset } from './mapas';
 import { criarContagem } from './contagem';
 import { ROTULO_SOM, alternarSom, modoSom, musica, pararMusica, tocar } from './som';
-import { minimapaHtml, montarMinimapa, type Marca, type Minimapa } from './minimapa';
+import { minimapaHtml, montarMinimapa, rascunhoAdiado, type Marca, type Minimapa } from './minimapa';
 
 /**
  * Tela do Duelo de Mapas (a partida do ranked; também jogável no 1x1 por código).
@@ -325,7 +325,9 @@ export function criarDuelo(h: DueloHost) {
         : `<p class="mp-mapa">${a.oculto ? 'Seu palpite: ' : 'Mapa: '}<b>${esc(mapa.nome)}</b>${
             a.oculto ? ' <button type="button" class="btn small ghost mp-trocar" data-du-trocar>Trocar mapa</button>' : ''
           }</p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
-          <div class="mp-acoes"><button class="btn primary big mp-confirmar" data-act="du-pin" disabled>Clique no minimapa</button></div>`;
+          <div class="mp-acoes"><button class="btn primary big mp-confirmar" data-act="du-pin" disabled>Clique no minimapa</button></div>${
+            g.rascunhos ? `<p class="fine mp-vale-marcado">Não precisa confirmar: se o tempo acabar, vale o ponto marcado. Confirmar trava o palpite e deixa só ${APRESSA_MS / 1000} s para o outro.</p>` : ''
+          }`;
     return `<div class="mapas live-mapas duelo">${placar(g, null)}${avisoOcultoHtml(g)}
       <div class="mp-jogo"><div class="mp-pista">${pistaHtml(a, regras, g.sal)}
           <div class="mp-tempo"><span class="mp-tempo-barra"><span data-du-bar></span></span></div>
@@ -385,11 +387,17 @@ export function criarDuelo(h: DueloHost) {
       const p = a.oculto ? [palpite.x, palpite.y, mapaEscolhido] : [palpite.x, palpite.y];
       if (!h.move({ t: 'pin', round: g.round, p })) enviando = false;
     };
+    // O ponto marcado vai para o servidor mesmo sem confirmar: se o tempo acabar, é ele que vale.
+    const rascunho = rascunhoAdiado(() => {
+      if (!g.rascunhos || !palpite || enviando || a.euPalpitei || (a.oculto && !mapaEscolhido)) return;
+      h.move({ t: 'pin', round: g.round, rascunho: true, p: a.oculto ? [palpite.x, palpite.y, mapaEscolhido] : [palpite.x, palpite.y] });
+    });
     mm = montarMinimapa(el, {
       onPalpite: a.euPalpitei
         ? undefined
         : (p) => {
             palpite = p;
+            rascunho();
             if (btn && !enviando) {
               btn.disabled = false;
               btn.textContent = 'Confirmar palpite';

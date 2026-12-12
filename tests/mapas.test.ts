@@ -493,7 +493,7 @@ describe('mapas: dificuldade Extrema (mapa escondido)', () => {
     expect(isDificuldade('extrema')).toBe(true);
     expect(dificuldadesDe('foto')).toContain('extrema');
     expect(dificuldadesDe('nome')).not.toContain('extrema');
-    expect(DIFICULDADES.extrema).toMatchObject({ mapaOculto: true, mult: 2, tempo: 45, zoom: 3.5, blur: 0 });
+    expect(DIFICULDADES.extrema).toMatchObject({ mapaOculto: true, mult: 2, tempo: 45, zoom: 3.5, blur: 16, nitidezMs: 20_000, pixel: 110 });
     // Mais difícil que o Difícil: mesmo zoom, menos pista (sem o mapa) e só 15 s a mais pela escolha do mapa.
     expect(DIFICULDADES.extrema.zoom).toBeGreaterThanOrEqual(DIFICULDADES.dificil.zoom);
     expect(DIFICULDADES.extrema.mult).toBeGreaterThan(DIFICULDADES.dificil.mult);

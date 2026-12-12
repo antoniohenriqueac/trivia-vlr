@@ -1119,7 +1119,7 @@ function viewHelp(secao?: string) {
             <tr><td><b>Fácil</b></td><td>Foto inteira</td><td>sem tempo</td><td>×1</td></tr>
             <tr><td><b>Médio</b></td><td>Zoom de 2× num recorte</td><td>60 s</td><td>×1,25</td></tr>
             <tr><td><b>Difícil</b></td><td>Zoom de 3,5× num detalhe, que começa desfocado</td><td>30 s</td><td>×1,5</td></tr>
-            <tr><td><b>Extrema</b> <small>(só Fotos)</small></td><td>Zoom de 3,5× e o nome do mapa escondido: você escolhe o mapa e marca o lugar (mapa errado vale 0)</td><td>45 s</td><td>×2</td></tr>
+            <tr><td><b>Extrema</b> <small>(só Fotos)</small></td><td>Zoom de 3,5× e o nome do mapa escondido: você escolhe o mapa e marca o lugar (mapa errado vale 0). A foto começa desfocada e depois fica pixelada até o fim</td><td>45 s</td><td>×2</td></tr>
           </tbody></table></div></li>
       <li>O solo evita repetir as fotos que você já viu (as últimas 240, guardadas neste navegador). A foto não pode ser
         ampliada nem arrastada; no minimapa dá para dar zoom (+/−, roda do mouse ou pinça) e arrastar.</li>

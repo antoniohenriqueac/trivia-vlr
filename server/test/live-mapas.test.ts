@@ -52,6 +52,24 @@ describe('Mapas 1x1', () => {
     expect(mapasRules.move(g, 0, { t: 'pin', round: 0, p: [0.1, 0.1] }, T0 + RODADA_MS + 1)).toMatchObject({ ok: false });
   });
 
+  it('ponto marcado sem confirmar (rascunho) vale quando o tempo da rodada acaba', () => {
+    const g = novo();
+    expect(mapasRules.move(g, 0, { t: 'pin', round: 0, rascunho: true, p: [0.1, 0.1] }, T0 + 1000)).toEqual({ ok: true, changed: true });
+    expect(mapasRules.move(g, 0, { t: 'pin', round: 0, rascunho: true, p: certo(g, 0) }, T0 + 2000)).toEqual({ ok: true, changed: true });
+    // Não fecha a rodada nem aparece como palpite.
+    expect(g.palpites[0]).toEqual([]);
+    expect((mapasRules.view(g, 1, false, T0 + 2000) as any).opp).toMatchObject({ count: 0, score: 0 });
+    expect(mapasRules.tick(g, T0 + RODADA_MS)).toBe(true);
+    expect(g.palpites[0]).toEqual([certo(g, 0)]);
+    expect(g.palpites[1]).toEqual([null]);
+    expect((mapasRules.view(g, 0, false, T0 + RODADA_MS) as any).me.score).toBe(1000);
+    // Rascunho fora de hora (rodada já fechada) é ignorado em silêncio, e não vaza para a rodada seguinte.
+    expect(mapasRules.move(g, 0, { t: 'pin', round: 0, rascunho: true, p: [0.2, 0.2] }, T0 + RODADA_MS + 5)).toEqual({ ok: true, changed: false });
+    mapasRules.move(g, 0, { t: 'next' }, T0 + RODADA_MS + 1000);
+    expect(mapasRules.tick(g, T0 + 2 * RODADA_MS + 1000)).toBe(true);
+    expect(g.palpites[0][1]).toBeNull();
+  });
+
   it('mais pontos vence; empate desempata no tempo', () => {
     const g = novo();
     for (let i = 0; i < RODADAS_1X1; i++) {

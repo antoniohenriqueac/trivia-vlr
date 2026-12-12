@@ -268,6 +268,8 @@ export interface Top5View {
 
 /** Mapas 1x1: as rodadas que você já respondeu (com a posição certa) e a atual (sem posição). */
 export interface MapasLiveView {
+  /** O servidor aceita o ponto marcado sem confirmar (rascunho), que vale se o tempo acabar. Ausente em servidor antigo. */
+  rascunhos?: boolean;
   total: number;
   rodadaMs: number;
   /** Opções da sala (ausente = fotos inteiras, 60 s) e o sal do recorte com zoom. */

@@ -599,6 +599,17 @@ main { flex: 1; width: 100%; max-width: var(--page); margin: 0 auto; padding: 24
 
 .jd-end { text-align: center; outline: none; }
 .jd-end.jd-win { --tc: var(--t-comum); }
+/* A resposta do Jogador do dia, no fim: grande e numa moldura, para ninguém precisar procurar. */
+.jd-resposta {
+  display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 12px; max-width: 100%;
+  margin: 10px 0 10px; padding: 8px 26px; border-radius: 16px; font-size: clamp(2rem, 7vw, 3.1rem); line-height: 1.1; color: #fff;
+  background: color-mix(in srgb, var(--tc, var(--t-miss)) 20%, rgba(0, 0, 0, 0.35));
+  border: 2px solid color-mix(in srgb, var(--tc, var(--line-strong)) 75%, transparent);
+  box-shadow: 0 0 34px -10px var(--tc, transparent);
+}
+.jd-end.miss .jd-resposta { border-color: var(--accent-2); box-shadow: 0 0 34px -12px var(--accent); }
+.jd-resposta-sobre { color: var(--text); opacity: 0.85; }
+.jd-end .reveal-label { font-size: 0.85rem; }
 .jd-end .hero-actions { justify-content: center; align-items: center; margin-bottom: 0; }
 .jd-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
 .jd-stats .stat { padding: 10px 6px; text-align: center; }
@@ -1448,6 +1459,15 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .mp-pista { position: relative; }
 .mp-desfoque img { filter: blur(var(--blur, 0)); transition: filter var(--nitidez, 0s) linear; }
 .mp-desfoque.mp-nitido img { filter: blur(0); }
+/* Extrema: a foto nunca fica nítida em jogo. Um canvas pixelado cobre a img, perde o desfoque junto
+   com ela e fica pixelado até o fim. Na revelação, some. */
+.mp-foto-px {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none;
+  image-rendering: crisp-edges; image-rendering: pixelated;
+  filter: blur(var(--blur, 0)); transition: filter var(--nitidez, 0s) linear;
+}
+.mp-nitido .mp-foto-px { filter: blur(0); }
+.mp-inteira .mp-foto-px { display: none; }
 /* Telas de escolha (jogo e dificuldade) */
 .mp-lead { margin: 10px 0 0; }
 .mp-menu { margin-top: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1462,6 +1482,7 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .mp-tempo-fim b { color: var(--accent-2); }
 .mp-erro { margin: 0; color: var(--accent-2); font-weight: 600; }
 .mp-acoes { margin-top: 12px; display: grid; gap: 10px; }
+.mp-vale-marcado { margin: 8px 0 0; text-align: center; }
 .mp-confirmar { width: 100%; }
 .mp-revela { padding: 12px 14px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); }
 .mp-revela p { margin: 0; }
@@ -2106,6 +2127,35 @@ a.rkp-diaria:hover, a.rkp-diaria:focus-visible { border-color: var(--accent); }
 .rkv-caiu .rkv-emblema.rkv-emblema { animation-name: rkv-cai; animation-timing-function: ease-out; }
 @keyframes rkv-cai { from { opacity: 0; transform: translateY(-40px); } }
 @media (max-width: 420px) { .rkv-brasao, .rkv .rkv-emblema { width: 160px; height: 160px; } }
+/* Fim da colocação: a tela inteira, com o brasão da liga bem grande (a cor vem da classe da liga). */
+.rkc { border: 0; padding: 0; margin: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; overflow: hidden; display: grid; place-items: center;
+  background: radial-gradient(60% 50% at 50% 42%, color-mix(in srgb, currentColor 26%, #0b0d12) 0%, #0b0d12 72%); animation: rkc-fundo 0.4s ease both; }
+.rkc:not([open]) { display: none; }
+.rkc::backdrop { background: #0b0d12; }
+.rkc-caixa { display: grid; justify-items: center; gap: 8px; padding: 20px; text-align: center; max-width: 720px; }
+.rkc-selo { margin: 0; font-size: clamp(0.8rem, 2.2vw, 1rem); font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); animation: rkc-sobe 0.5s 0.15s both; }
+.rkc-brasao { position: relative; width: min(64vw, 46vh, 340px); aspect-ratio: 1; display: grid; place-items: center; margin: 4px 0; }
+.rkc-raios { position: absolute; inset: -34%; border-radius: 50%; opacity: 0.5;
+  background: repeating-conic-gradient(from 0deg, currentColor 0deg 7deg, transparent 7deg 22deg);
+  -webkit-mask: radial-gradient(circle, #000 18%, transparent 68%); mask: radial-gradient(circle, #000 18%, transparent 68%);
+  animation: rkc-gira 22s linear infinite, rkc-raios-entra 1.2s 0.5s both; }
+.rkc .rkc-emblema { position: relative; width: 100%; height: 100%; filter: drop-shadow(0 18px 50px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 40px color-mix(in srgb, currentColor 55%, transparent));
+  animation: rkc-brasao 1s cubic-bezier(0.2, 1.5, 0.35, 1) 0.35s both; }
+.rkc h2 { margin: 0; display: grid; gap: 2px; line-height: 1.05; animation: rkc-sobe 0.6s 1s both; }
+.rkc h2 span { font: 700 clamp(1.1rem, 3.6vw, 1.7rem) var(--display); color: var(--text); }
+.rkc h2 b { font: 800 clamp(2.8rem, 12vw, 6rem) var(--display); letter-spacing: -0.03em; color: currentColor; text-shadow: 0 0 50px color-mix(in srgb, currentColor 45%, transparent); }
+.rkc-frase { margin: 4px 0 0; font-weight: 700; color: var(--text); animation: rkc-sobe 0.5s 1.25s both; }
+.rkc-sub { margin: 0 0 14px; color: var(--muted); animation: rkc-sobe 0.5s 1.35s both; }
+.rkc .btn { animation: rkc-sobe 0.5s 1.5s both; }
+@keyframes rkc-fundo { from { opacity: 0; } }
+@keyframes rkc-brasao { from { opacity: 0; transform: scale(0.2) rotate(-18deg); } }
+@keyframes rkc-sobe { from { opacity: 0; transform: translateY(14px); } }
+@keyframes rkc-gira { to { transform: rotate(360deg); } }
+@keyframes rkc-raios-entra { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rkc, .rkc * { animation: none !important; } }
+.rk-trocar-borda { margin: 4px 0 2px; }
+.borda-modal { width: min(560px, calc(100vw - 24px)); max-width: none; }
+.borda-modal .conta-bordas { justify-content: center; max-height: min(52vh, 420px); margin: 0 0 12px; }
 @media (prefers-reduced-motion: reduce) {
   .rkf-linha, .rkf-delta { transition: none; }
   .rkv-caixa, .rkv .rkv-emblema, .rkv-brasao::before { animation: none; }
