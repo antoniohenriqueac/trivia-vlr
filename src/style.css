@@ -2503,6 +2503,9 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .ab-jogos .btn { justify-content: flex-start; text-align: left; flex-wrap: wrap; gap: 2px 6px; }
 .ab-jogos .btn small { font-size: 0.7rem; font-weight: 400; color: var(--muted); }
 .ab-jogos-tit { margin: 6px 0 0; font-size: 0.74rem; font-weight: 700; color: var(--muted); }
+.ab-jogos-tit small { font-weight: 400; margin-left: 4px; }
+.ab-jogos-tit.ab-jogos-comp { color: #ffc857; margin-top: 2px; }
+.ab-jogos-tit + .btn { margin-top: 2px; }
 .live-mp-escolha { display: grid; gap: 16px; margin-top: 12px; }
 .live-mp-tit { margin: 0 0 8px; font-weight: 700; }
 .live-mp-botoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
