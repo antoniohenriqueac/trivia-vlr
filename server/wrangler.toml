@@ -122,7 +122,7 @@ GOOGLE_CLIENT_ID = "311053070849-7ucdp1frcu8ct01okv89ksijbqdstm3p.apps.googleuse
 # e guarde o segredo com:
 #     npx wrangler secret put KICK_CLIENT_SECRET
 # Enquanto os dois não existirem, a Kick aparece como "em breve" no site.
-KICK_CLIENT_ID = ""
+KICK_CLIENT_ID = "01M9NRR7KD42EC8S24GZCVVV70"
 # Iterações do PBKDF2 nas senhas novas (máximo 100000, o teto do WebCrypto nos Workers).
 # Se os logins por senha estourarem o limite de CPU do plano gratuito (erro 1102), baixe este número.
 PASSWORD_ITERATIONS = "100000"
