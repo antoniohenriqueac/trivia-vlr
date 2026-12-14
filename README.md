@@ -360,7 +360,8 @@ cópia servida pelo próprio site (`public/mapas`), sem hotlink.
 **Tema pixel (prévia, só no hub):** o mascote, os ícones dos jogos e os emblemas próprios das ligas (`public/pixel/`) foram
 gerados no [PixelLab](https://www.pixellab.ai), cujos termos dão ao usuário os direitos das imagens, com uso comercial. As
 camadas do avatar em pixel art (corpo, roupas e acessórios, alinhadas pixel a pixel; ordem em `outfit.json`) ficam em
-`assets/pixellab/avatar/`, ainda sem uso no site. A fonte é a [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans)
+`assets/pixellab/avatar/`; a vista de frente de cada uma está em `public/pixel/avatar/` e forma o **avatar pixel** da conta
+(código `av:x:…`, `src/game/avatar-pixel.ts`; editor em `src/ui/avatar-pixel.ts`). A fonte é a [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans)
 (SIL Open Font License).
 
  No jogo Callouts, o nome é o oficial da API

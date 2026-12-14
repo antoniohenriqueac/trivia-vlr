@@ -1,4 +1,5 @@
 import { lerAvatar, lerPessoa, lerSkin, pessoaDoNick } from '../game/avatar';
+import { PIXEL_PADRAO, lerPixel } from '../game/avatar-pixel';
 import { avisarSkins } from './skin-nova';
 import { formatPoints } from '../game/scoring';
 import {
@@ -631,7 +632,7 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
     // Foto de perfil: a do Discord ou do Google vinculado (vale a atualizada por último). Dá para atualizar ou esconder.
     const foto = info.avatar ?? { url: null, has: false, hidden: false };
     const vinculados = PROVIDERS.filter((p) => info[p].linked);
-    const meu = lerAvatar(foto.custom) ?? lerPessoa(foto.custom);
+    const meu = lerAvatar(foto.custom) ?? lerPessoa(foto.custom) ?? lerPixel(foto.custom);
     const temAvatar = !!lerPessoa(foto.custom) || !foto.url;
     // Foto enviada pelo próprio jogador: vem na frente da do login vinculado (que só volta ao removê-la).
     const enviada = !!foto.upload;
@@ -663,7 +664,7 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
     // Borda: em volta da foto do login vinculado ou, com o avatar do site (o montado ou o sorteado pelo apelido), como peça dele.
     const bordaNaFoto = !!foto.url && /^https:/.test(foto.url) && !meu;
     const bordaNoAvatar = !bordaNaFoto && (!!lerPessoa(foto.custom) || (!foto.url && !meu));
-    const fotoHtml = `<p class="conta-foto-acoes"><button class="conta-chip" type="button" data-av-abrir>🎨 ${temAvatar ? 'Editar avatar' : 'Montar avatar'}</button>${
+    const fotoHtml = `<p class="conta-foto-acoes"><button class="conta-chip" type="button" data-av-abrir>🎨 ${temAvatar ? 'Editar avatar' : 'Montar avatar'}</button><button class="conta-chip conta-chip-px" type="button" data-px-abrir>👾 ${lerPixel(foto.custom) ? 'Editar avatar pixel' : 'Avatar pixel'}</button>${
       bordaNaFoto || bordaNoAvatar ? `<button class="conta-chip" type="button" data-foto-borda-abrir aria-haspopup="dialog">🖼️ Borda</button>` : ''
     }${foto.has && !meu ? `<button class="conta-chip" type="button" data-foto-esconder="${foto.hidden ? '0' : '1'}">${foto.hidden ? '👁 Mostrar a foto' : '🙈 Esconder'}</button>` : ''}</p>
       <div class="conta-foto-menu" data-foto-menu role="dialog" aria-label="Foto de perfil" hidden>
@@ -753,6 +754,21 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
         // Abrir o editor também descobre skins recém-ganhas: avisa do mesmo jeito.
         if (sk.ok) avisarSkins(sk.data.novas);
         const code = await m.abrirEditorAvatar(lerPessoa(foto.custom) ?? pessoaDoNick(info.nickname), { skin: lerSkin(foto.custom), skins: sk.ok ? sk.data : null });
+        if (code && alive) await gravarAvatar(b, code);
+      } catch {
+        b.disabled = false;
+        const msg = fotoEl.querySelector<HTMLElement>('[data-oauth-msg]');
+        if (msg) msg.innerHTML = '<span class="bad">Não deu para abrir o editor agora. Recarregue a página e tente de novo.</span>';
+      }
+    });
+    // Avatar em pixel art: o editor dele (as camadas do PixelLab), começando pelo salvo ou pelo padrão.
+    fotoEl.querySelector<HTMLButtonElement>('[data-px-abrir]')?.addEventListener('click', async (e) => {
+      const b = e.currentTarget as HTMLButtonElement;
+      b.disabled = true;
+      try {
+        const m = await import('./avatar-pixel');
+        b.disabled = false;
+        const code = await m.abrirEditorPixel(lerPixel(foto.custom) ?? PIXEL_PADRAO);
         if (code && alive) await gravarAvatar(b, code);
       } catch {
         b.disabled = false;

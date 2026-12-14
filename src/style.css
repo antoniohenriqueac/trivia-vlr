@@ -3571,3 +3571,16 @@ body.px .mode-emoji { font-size: 0; background: none; box-shadow: none; width: 5
 body.px .mode-px { display: block; width: 56px; height: 56px; image-rendering: pixelated; filter: drop-shadow(2px 2px 0 var(--px-tinta)); }
 body.px .ranked-ligas .liga-emblema { width: 32px; height: 32px; margin: -6px 2px -6px -6px; vertical-align: middle; }
 body.px .ranked-ligas li { display: inline-flex; align-items: center; }
+
+/* ---------- avatar em pixel art (src/ui/avatar-pixel.ts) ----------
+   As camadas têm 96x96 px. Em miniatura, o quadro mostra o rosto (x 25–69, y 5–49 do desenho);
+   com .av-px-corpo, o boneco inteiro (x 10–86, y 3–79). */
+.av-px { position: relative; display: inline-block; overflow: hidden; padding: 0; vertical-align: middle; }
+.av-px-q { position: absolute; left: -56.82%; top: -11.36%; width: 218.18%; height: 218.18%; }
+.av-px-corpo .av-px-q { left: -13.16%; top: -3.95%; width: 126.32%; height: 126.32%; }
+.av-px-q img { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+.rk-avatar.av-px { object-fit: initial; }
+.av-px-grande { width: 176px; height: 176px; border-radius: 18px; border: 3px solid var(--line-strong); }
+.av-px-mini { width: 100%; height: 100%; }
+.av-px-op { position: relative; width: 72px; height: 72px; padding: 0; overflow: hidden; }
+.conta-chip-px { font-family: 'Pixelify Sans', var(--font); }

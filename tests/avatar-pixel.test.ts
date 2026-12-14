@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { existsSync } from 'node:fs';
+import { avatarDoSite, lerPessoa, lerSkin } from '../src/game/avatar';
+import { ORDEM_PIXEL, PECAS_PIXEL, PIXEL_PADRAO, camadasPixel, codigoPixel, lerPixel, pixelAleatorio } from '../src/game/avatar-pixel';
+
+describe('avatar em pixel art', () => {
+  it('o código vai e volta', () => {
+    for (let i = 0; i < 50; i++) {
+      const b = pixelAleatorio();
+      expect(lerPixel(codigoPixel(b))).toEqual(b);
+    }
+    expect(codigoPixel(PIXEL_PADRAO)).toBe('av:x:6.0.0.0.0.0.0');
+  });
+
+  it('o servidor aceita o código, que não vira pessoa nem skin', () => {
+    const c = codigoPixel(PIXEL_PADRAO);
+    expect(avatarDoSite(c)).toBe(true);
+    expect(lerPessoa(c)).toBeNull();
+    expect(lerSkin(c)).toBeNull();
+  });
+
+  it('recusa peças fora da lista, número errado de peças e lixo', () => {
+    expect(lerPixel('av:x:99.0.0.0.0.0.0')).toBeNull();
+    expect(lerPixel(`av:x:0.${PECAS_PIXEL.cabelo.length}.0.0.0.0.0`)).toBeNull();
+    expect(lerPixel('av:x:0.0.0.0.0.0')).toBeNull();
+    expect(lerPixel('av:x:0.0.0.0.0.0.0.0')).toBeNull();
+    expect(lerPixel('av:x:0.0.0.0.0.0.0<script>')).toBeNull();
+    expect(lerPixel(null)).toBeNull();
+    expect(avatarDoSite('av:x:abc')).toBe(false);
+  });
+
+  it('o capuz de sapo esconde o cabelo; os outros chapéus não', () => {
+    const sapo = PECAS_PIXEL.cabeca.findIndex((x) => x.arq === 'cabeca-capuz-sapo');
+    const bone = PECAS_PIXEL.cabeca.findIndex((x) => x.arq === 'cabeca-bone');
+    expect(camadasPixel({ ...PIXEL_PADRAO, cabeca: sapo })).not.toContain('cabelo-castanho');
+    expect(camadasPixel({ ...PIXEL_PADRAO, cabeca: bone })).toContain('cabelo-castanho');
+    expect(camadasPixel(PIXEL_PADRAO)[0]).toBe('corpo');
+  });
+
+  it('toda peça tem o arquivo da camada', () => {
+    expect(existsSync('public/pixel/avatar/corpo.png')).toBe(true);
+    for (const k of ORDEM_PIXEL)
+      for (const it of PECAS_PIXEL[k]) if (it.arq) expect(existsSync(`public/pixel/avatar/${it.arq}.png`), it.arq).toBe(true);
+  });
+});
