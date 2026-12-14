@@ -126,8 +126,9 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
           : 'Ainda não jogou o competitivo'
         : `${esc(nomeLiga(p.league, p.division))}${p.rating ? ` <small title="Rating">${formatPoints(p.rating.value)}</small>` : ''}`;
     const meu = getAccount()?.nickname === p.nickname;
-    // Avatar pixel: o boneco inteiro girando, à direita do topo do perfil.
-    const bonecoPx = lerPixel(p.avatar);
+    // Avatar pixel: o boneco inteiro girando, à direita do topo do perfil (o último montado, mesmo se agora usa foto).
+    const pixel = lerPixel(p.pixel) ? p.pixel : p.avatar;
+    const bonecoPx = lerPixel(pixel);
     const diarias = p.daily ? diariasPerfilHtml(p.daily) : '';
     // Com competitivo: os números à esquerda (competitivo em cima, diárias embaixo) e as partidas à direita.
     const corpo = r.games
@@ -153,8 +154,8 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
       ${corpo}`);
     // O próprio boneco: clicar abre o editor pixel; salvo, o perfil se redesenha com o avatar novo.
     main.querySelector<HTMLButtonElement>('[data-pf-editar]')?.addEventListener('click', async (e) => {
-      const novo = await editarMeuPixel(e.currentTarget as HTMLButtonElement, p.avatar);
-      if (novo && alive) draw({ ...p, avatar: novo });
+      const novo = await editarMeuPixel(e.currentTarget as HTMLButtonElement, pixel);
+      if (novo && alive) draw({ ...p, avatar: novo, pixel: novo });
     });
     void amizade(p.nickname);
   }

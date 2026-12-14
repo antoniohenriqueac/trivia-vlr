@@ -446,7 +446,9 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
   /** Público: o perfil de um jogador no competitivo (liga, números e as últimas partidas). */
   app.get('/api/ranked/profile/:nick', async (c) => {
     const key = nicknameKey(c.req.param('nick').slice(0, 64));
-    const p = key ? await c.env.DB.prepare('SELECT id, nickname FROM players WHERE nickname_key = ?').bind(key).first<{ id: string; nickname: string }>() : null;
+    const p = key
+      ? await c.env.DB.prepare('SELECT id, nickname, avatar_pixel AS pixel FROM players WHERE nickname_key = ?').bind(key).first<{ id: string; nickname: string; pixel: string | null }>()
+      : null;
     if (!p) return err(c, 404, 'jogador não encontrado');
     const [rp, log, foto, partidas, selos] = await Promise.all([
       rankedPlayer(c.env.DB, p.id),
@@ -481,6 +483,8 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       }),
       badges: selosMostrados,
       ...(diarias ? { daily: diarias } : {}),
+      // O último avatar pixel montado (o boneco inteiro no topo do perfil), mesmo se ele agora usa uma foto.
+      ...(p.pixel ? { pixel: p.pixel } : {}),
     });
   });
 

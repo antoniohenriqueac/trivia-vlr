@@ -134,7 +134,11 @@ export const avatarJson = (foto: AvatarDoJogador) => ({
 /** Guarda o avatar do site (código "av:…") ou, com null, volta para a foto do login vinculado. */
 export async function setAvatarCustom(db: D1Database, playerId: string, code: string | null): Promise<void> {
   // Tirar o avatar ("null") desfaz a escolha: volta a regra sem escolha (a foto do login atualizado por último).
-  await db.prepare('UPDATE players SET avatar_custom = ?, avatar_source = ? WHERE id = ?').bind(code, code ? 'custom' : null, playerId).run();
+  // O avatar pixel também fica guardado à parte: o perfil mostra o boneco mesmo depois de a pessoa trocar para uma foto.
+  await db
+    .prepare("UPDATE players SET avatar_custom = ?1, avatar_source = ?2, avatar_pixel = CASE WHEN ?1 LIKE 'av:x:%' THEN ?1 ELSE avatar_pixel END WHERE id = ?3")
+    .bind(code, code ? 'custom' : null, playerId)
+    .run();
 }
 
 /**

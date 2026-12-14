@@ -124,6 +124,21 @@ describe('conta com senha', () => {
     expect(volta.json.avatar).toEqual({ url: null, has: false, hidden: false, custom: null });
   });
 
+  it('o perfil guarda o último avatar pixel, mesmo depois de trocar para outro avatar ou tirar', async () => {
+    const r = await call('POST', '/api/players', { body: { nickname: 'Com Pixel' } });
+    const token = r.json.token as string;
+    expect((await call('GET', '/api/ranked/profile/Com%20Pixel')).json.pixel).toBeUndefined();
+    const px = 'av:x:6.3.0.0.0.0.0.0';
+    expect((await call('POST', '/api/me/avatar', { token, body: { custom: px } })).status).toBe(200);
+    expect((await call('GET', '/api/ranked/profile/Com%20Pixel')).json.pixel).toBe(px);
+    await call('POST', '/api/me/avatar', { token, body: { custom: 'av:3:7' } });
+    const outro = await call('GET', '/api/ranked/profile/Com%20Pixel');
+    expect(outro.json.avatar).toBe('av:3:7');
+    expect(outro.json.pixel).toBe(px);
+    await call('POST', '/api/me/avatar', { token, body: { custom: null } });
+    expect((await call('GET', '/api/ranked/profile/Com%20Pixel')).json.pixel).toBe(px);
+  });
+
   it('senha errada, usuário inexistente e conta sem senha dão o mesmo erro', async () => {
     await call('POST', '/api/players', { body: { nickname: 'Ana Clara', password: 'senha-forte-1' } });
     await call('POST', '/api/players', { body: { nickname: 'Beto Vlr' } });
