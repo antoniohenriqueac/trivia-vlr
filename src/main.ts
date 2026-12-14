@@ -59,7 +59,8 @@ import { ACCOUNT_EVENT, flushQueue, getAccount, onlineEnabled, queueResult } fro
 import { triviaPayload } from './online/payload';
 import { ativarCartazRanked, rankedTeaserHtml } from './ui/ranked-teaser';
 import { avatarHtml, emblemaHtml, fotoGuardada, fotoVelha, getRankedMe, guardarFoto, ligaGuardada } from './online/ranked';
-import { lerPixel } from './game/avatar-pixel';
+import { codigoPixel } from './game/avatar-pixel';
+import { bonecoDe } from './game/avatar';
 import { pixelGiroHtml } from './ui/avatar-pixel';
 import { mostrarVirada } from './ui/ranked-fx';
 import { mountRankedLigas } from './ui/ranked-ligas';
@@ -125,12 +126,13 @@ function temaPixel(): boolean {
 }
 
 /**
- * No topo do hub (tema pixel): quem usa o avatar pixel vê o próprio boneco girando (clicar abre o editor);
- * os outros, o mascote.
+ * No topo do hub (tema pixel): quem tem conta vê o próprio boneco girando (o avatar pixel ou o sorteado pelo
+ * apelido; clicar abre o editor); quem não tem, o mascote.
  */
 function meuGiroHtml(): string {
   const acc = onlineEnabled() ? getAccount() : null;
-  const px = acc ? lerPixel(fotoGuardada()) : null;
+  // Todo mundo tem um boneco: o avatar pixel ou, sem um, o sorteado pelo apelido (até antes de buscar a foto).
+  const px = acc ? bonecoDe(fotoGuardada(), acc.nickname) : null;
   if (!acc || !px) return '<span class="px-mascote" aria-hidden="true"></span>';
   return `<button type="button" class="px-meu" data-px-meu title="Editar avatar" aria-label="Editar avatar">${pixelGiroHtml(px, 'px-meu-giro', `Avatar de ${acc.nickname}`)}</button>`;
 }
@@ -151,7 +153,10 @@ function viewHub() {
     </section>`;
   main.querySelector<HTMLButtonElement>('[data-px-meu]')?.addEventListener('click', async (e) => {
     // Salvo: o hub se redesenha com o boneco novo girando.
-    if ((await editarMeuPixel(e.currentTarget as HTMLButtonElement, fotoGuardada())) && (location.hash === '' || location.hash === '#/')) route();
+    const acc = getAccount();
+    if (!acc) return;
+    const atual = codigoPixel(bonecoDe(fotoGuardada(), acc.nickname));
+    if ((await editarMeuPixel(e.currentTarget as HTMLButtonElement, atual)) && (location.hash === '' || location.hash === '#/')) route();
   });
   main.querySelector('[data-tema-pixel]')?.addEventListener('click', () => {
     localStorage.setItem(TEMA_PIXEL_KEY, temaPixel() ? '0' : '1');

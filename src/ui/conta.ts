@@ -1,5 +1,5 @@
-import { lerAvatar, lerPessoa, lerSkin, pessoaDoNick } from '../game/avatar';
-import { PIXEL_PADRAO, lerPixel } from '../game/avatar-pixel';
+import { lerAvatar, lerPessoa, lerSkin, pixelDoNick } from '../game/avatar';
+import { lerPixel } from '../game/avatar-pixel';
 import { avisarSkins } from './skin-nova';
 import { formatPoints } from '../game/scoring';
 import {
@@ -633,7 +633,6 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
     const foto = info.avatar ?? { url: null, has: false, hidden: false };
     const vinculados = PROVIDERS.filter((p) => info[p].linked);
     const meu = lerAvatar(foto.custom) ?? lerPessoa(foto.custom) ?? lerPixel(foto.custom);
-    const temAvatar = !!lerPessoa(foto.custom) || !foto.url;
     // Foto enviada pelo próprio jogador: vem na frente da do login vinculado (que só volta ao removê-la).
     const enviada = !!foto.upload;
     const podeEnviar = !!info.photoUpload && !foto.uploadBlocked;
@@ -664,7 +663,7 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
     // Borda: em volta da foto do login vinculado ou, com o avatar do site (o montado ou o sorteado pelo apelido), como peça dele.
     const bordaNaFoto = !!foto.url && /^https:/.test(foto.url) && !meu;
     const bordaNoAvatar = !bordaNaFoto && (!!lerPessoa(foto.custom) || !!lerPixel(foto.custom) || (!foto.url && !meu));
-    const fotoHtml = `<p class="conta-foto-acoes"><button class="conta-chip" type="button" data-av-abrir>🎨 ${temAvatar ? 'Editar avatar' : 'Montar avatar'}</button><button class="conta-chip conta-chip-px" type="button" data-px-abrir>👾 ${lerPixel(foto.custom) ? 'Editar avatar pixel' : 'Avatar pixel'}</button>${
+    const fotoHtml = `<p class="conta-foto-acoes"><button class="conta-chip conta-chip-px" type="button" data-px-abrir>👾 ${lerPixel(foto.custom) || !bordaNaFoto ? 'Editar avatar' : 'Avatar pixel'}</button>${
       bordaNaFoto || bordaNoAvatar ? `<button class="conta-chip" type="button" data-foto-borda-abrir aria-haspopup="dialog">🖼️ Borda</button>` : ''
     }${foto.has && !meu ? `<button class="conta-chip" type="button" data-foto-esconder="${foto.hidden ? '0' : '1'}">${foto.hidden ? '👁 Mostrar a foto' : '🙈 Esconder'}</button>` : ''}</p>
       <div class="conta-foto-menu" data-foto-menu role="dialog" aria-label="Foto de perfil" hidden>
@@ -744,23 +743,6 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
       if (r.ok) drawFormas(el, { ...info, avatar: r.data.avatar });
       else b.disabled = false;
     };
-    // O editor abre num modal (pedaço à parte do site, com o desenho): começa pelo avatar salvo ou por um sorteado.
-    fotoEl.querySelector<HTMLButtonElement>('[data-av-abrir]')?.addEventListener('click', async (e) => {
-      const b = e.currentTarget as HTMLButtonElement;
-      b.disabled = true;
-      try {
-        const [m, sk] = await Promise.all([import('./avatar-editor'), getMinhasSkins()]);
-        b.disabled = false;
-        // Abrir o editor também descobre skins recém-ganhas: avisa do mesmo jeito.
-        if (sk.ok) avisarSkins(sk.data.novas);
-        const code = await m.abrirEditorAvatar(lerPessoa(foto.custom) ?? pessoaDoNick(info.nickname), { skin: lerSkin(foto.custom), skins: sk.ok ? sk.data : null });
-        if (code && alive) await gravarAvatar(b, code);
-      } catch {
-        b.disabled = false;
-        const msg = fotoEl.querySelector<HTMLElement>('[data-oauth-msg]');
-        if (msg) msg.innerHTML = '<span class="bad">Não deu para abrir o editor agora. Recarregue a página e tente de novo.</span>';
-      }
-    });
     // Avatar em pixel art: o editor dele (as camadas do PixelLab), começando pelo salvo ou pelo padrão.
     fotoEl.querySelector<HTMLButtonElement>('[data-px-abrir]')?.addEventListener('click', async (e) => {
       const b = e.currentTarget as HTMLButtonElement;
@@ -769,9 +751,12 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
         // As skins da conta: os personagens exclusivos (liberados pelo dono) só aparecem para quem tem.
         const [m, sk] = await Promise.all([import('./avatar-pixel'), getMinhasSkins()]);
         b.disabled = false;
+        // Abrir o editor também descobre skins recém-ganhas: avisa do mesmo jeito.
+        if (sk.ok) avisarSkins(sk.data.novas);
         // Quem já tinha borda (no avatar montado ou na foto) continua com ela no avatar pixel.
         const borda = lerSkin(foto.custom)?.borda || (bordaNaFoto ? foto.photoBorder : 0) || undefined;
-        const code = await m.abrirEditorPixel(lerPixel(foto.custom) ?? { ...PIXEL_PADRAO, borda }, sk.ok ? sk.data.owned : []);
+        // Sem avatar pixel: começa pelo boneco que já aparece para ele (o sorteado pelo apelido).
+        const code = await m.abrirEditorPixel(lerPixel(foto.custom) ?? { ...pixelDoNick(info.nickname), borda }, sk.ok ? sk.data.owned : []);
         if (code && alive) await gravarAvatar(b, code);
       } catch {
         b.disabled = false;

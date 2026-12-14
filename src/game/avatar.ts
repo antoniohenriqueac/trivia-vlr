@@ -5,7 +5,7 @@
  */
 
 import { ORDEM_SKIN, SKINS, type Skin } from './skins';
-import { lerPixel } from './avatar-pixel';
+import { lerPixel, pixelAleatorio, type BonecoPixel } from './avatar-pixel';
 
 /** Cores de fundo (duas por avatar: um degradê). */
 export const FUNDOS_AVATAR: readonly [string, string][] = [
@@ -140,6 +140,25 @@ function pessoaSorteada(rand: () => number): Pessoa {
  * em qualquer aparelho). É o ponto de partida do editor.
  */
 export const pessoaDoNick = (nick: string): Pessoa => pessoaSorteada(sorteioDe(nick.trim().toLowerCase()));
+
+/** O avatar pixel sorteado pelo apelido (sempre o mesmo para o mesmo apelido): o de quem não montou um. */
+export const pixelDoNick = (nick: string): BonecoPixel => pixelAleatorio(sorteioDe(`px:${nick.trim().toLowerCase()}`));
+
+/**
+ * O avatar pixel que aparece no lugar de um avatar salvo: o pixel dele; um boneco antigo ("av:p:…", "av:N:…") ou
+ * nenhum avatar vira o pixel sorteado pelo apelido, com a borda que o antigo tinha. null = foto (fica a foto).
+ */
+export function pixelParaMostrar(url: string | null | undefined, nick: string): BonecoPixel | null {
+  const px = lerPixel(url);
+  if (px) return px;
+  const antigo = !!lerPessoa(url) || !!lerAvatar(url);
+  if (!antigo && (url || !nick.trim() || nick.trim() === '?')) return null;
+  const borda = lerSkin(url)?.borda;
+  return { ...pixelDoNick(nick), ...(borda ? { borda } : {}) };
+}
+
+/** O boneco inteiro de alguém (perfil, partidas, hub): o pixel dele ou, sem um (até quem usa foto), o sorteado pelo apelido. */
+export const bonecoDe = (url: string | null | undefined, nick: string): BonecoPixel => pixelParaMostrar(url, nick) ?? pixelDoNick(nick);
 
 /** Algum avatar do site (figura, pessoa ou pixel)? É o que o servidor aceita como avatar montado. */
 export const avatarDoSite = (s: unknown) => !!lerAvatar(s) || !!lerPessoa(s) || !!lerPixel(s);

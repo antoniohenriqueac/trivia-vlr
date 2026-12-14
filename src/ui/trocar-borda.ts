@@ -1,5 +1,5 @@
 import { codigoPixel, lerPixel } from '../game/avatar-pixel';
-import { codigoPessoa, lerAvatar, lerPessoa, lerSkin, pessoaDoNick } from '../game/avatar';
+import { lerAvatar, lerPessoa, pixelDoNick, pixelParaMostrar } from '../game/avatar';
 import { SKINS, idSkin } from '../game/skins';
 import { getLoginInfo, getMinhasSkins, setAvatarCustom, setPhotoBorder } from '../online/auth';
 import { avatarHtml, guardarFoto } from '../online/ranked';
@@ -52,17 +52,13 @@ export function abrirTrocaBorda(nick: string): Promise<boolean> {
       // Avatar em pixel art: a borda é o final "~<borda>" do código dele.
       const px = lerPixel(foto.custom);
       const naFoto = !!foto.url && /^https:/.test(foto.url) && !figura && !pessoa && !px;
-      const noAvatar = !naFoto && (!!pessoa || !!px || (!foto.url && !figura));
-      if (!naFoto && !noAvatar) {
-        corpo.innerHTML = '<p class="muted">O avatar que você está usando não aceita borda. Monte um avatar (ou use a foto do seu login) em <a href="#/conta">Minha conta</a>.</p>';
-        return;
-      }
-      const pessoaAtual = pessoa ?? pessoaDoNick(nick);
-      const skin = lerSkin(foto.custom) ?? { fundo: 0, acessorio: 0, moldura: 0, mascote: 0, borda: 0 };
+      // Fora a foto, todo avatar aparece como avatar pixel (os antigos, como o sorteado pelo apelido): a borda vai nele.
+      const noAvatar = !naFoto;
+      // Sem avatar pixel (boneco antigo ou nenhum): a borda vai no avatar pixel sorteado pelo apelido, o que já aparece.
+      const boneco = noAvatar ? (pixelParaMostrar(foto.custom ?? foto.url, nick) ?? pixelDoNick(nick)) : null;
       const base = (foto.url ?? '').split('#')[0];
-      const atual = px ? (px.borda ?? 0) : noAvatar ? skin.borda : (foto.photoBorder ?? 0);
-      const desenho = (i: number) =>
-        px ? codigoPixel({ ...px, borda: i }) : noAvatar ? codigoPessoa(pessoaAtual, { ...skin, borda: i }) : i ? `${base}#borda=${i}` : base;
+      const atual = boneco ? (boneco.borda ?? 0) : (foto.photoBorder ?? 0);
+      const desenho = (i: number) => (boneco ? codigoPixel({ ...boneco, borda: i }) : i ? `${base}#borda=${i}` : base);
       const nomeDe = (i: number) => (i ? (SKINS.borda[i]?.nome ?? 'Borda') : 'Sem borda');
       const minhas = SKINS.borda.map((x, i) => ({ x, i })).filter(({ i }) => i > 0 && tenho.has(idSkin('borda', i)));
       let escolhida = atual;

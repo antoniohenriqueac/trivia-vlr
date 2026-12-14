@@ -121,7 +121,7 @@ export function placarDuplasHtml(v: Vista, g: DuplasView, ultima: DuplasRodada |
         <ul class="dp-jogs">${jogadores}</ul></div>`;
   };
   // Os bonecos pixel de cada dupla em cima do placar (a dupla A à esquerda, como os painéis).
-  const av = (t: number) => [t * 2, t * 2 + 1].map((s) => v.avatars?.[s] ?? null);
+  const av = (t: number) => [t * 2, t * 2 + 1].map((s) => ({ avatar: v.avatars?.[s] ?? null, nick: v.players[s]?.nickname ?? '?' }));
   const venceu = ultima && ultima.alvo !== null ? (ultima.alvo === 0 ? 'opp' : 'me') : null;
   return `${lutadoresHtml(av(0), av(1), venceu)}<div class="sb">${lado(0)}${meioPlacarHtml(`Rodada ${g.round + 1}`, ultima ? '' : relogio(g.roundEnd - Date.now()))}${lado(1)}</div>
     <div class="sb-sub sb-sub-dp">${pe(0)}<span></span>${pe(1)}</div>`;
