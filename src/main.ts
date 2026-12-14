@@ -111,18 +111,34 @@ function go(hash: string) {
 
 // ---------------------------------------------------------------- Início
 
+// Tema pixel (prévia): por enquanto só no hub. Ligado por padrão; o link no fim do hub volta ao clássico.
+const TEMA_PIXEL_KEY = 'trivia-vlr:tema-pixel';
+function temaPixel(): boolean {
+  try {
+    return localStorage.getItem(TEMA_PIXEL_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+
 function viewHub() {
   setTitle('');
   const t = today();
   main.innerHTML = `
     <section class="hero hub">
+      <span class="px-mascote" aria-hidden="true"></span>
       <h1>Escolha o seu <em>jogo</em>.</h1>
       <p class="lead">Jogos diários de Valorant e VCT, em português. Cada um tem um desafio novo por dia —
         igual para todo mundo — e modos para jogar à vontade.</p>
       ${modesMenu(store, t)}
       ${rankedTeaserHtml()}
       ${onlineEnabled() ? '<p class="hub-rank"><a class="btn" href="#/ranking">🏆 Ranking global</a></p>' : ''}
+      <p class="px-alternar"><button type="button" class="link-btn" data-tema-pixel>${temaPixel() ? 'Ver tema clássico' : 'Ver tema pixel'}</button></p>
     </section>`;
+  main.querySelector('[data-tema-pixel]')?.addEventListener('click', () => {
+    localStorage.setItem(TEMA_PIXEL_KEY, temaPixel() ? '0' : '1');
+    route();
+  });
   void ativarCartazRanked(main);
 }
 
@@ -1215,6 +1231,7 @@ function route() {
   const nav = document.querySelector<HTMLElement>('.nav')!;
   nav.innerHTML = navHtml(a, b);
   nav.querySelector<HTMLElement>('[aria-current]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  document.body.classList.toggle('px', !a && temaPixel());
   if (!a) viewHub();
   else if (a === 'trivia' && !b) viewHome();
   else if (a === 'diaria') startDaily();

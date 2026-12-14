@@ -1,0 +1,126 @@
+/**
+ * O desenho e o editor do avatar em pixel art (src/game/avatar-pixel.ts): as camadas PNG empilhadas num quadro
+ * com o fundo em degradê. Em miniatura (fotos do ranking, chat, topo) aparece só o rosto; com `corpo`, o boneco inteiro.
+ */
+import { FUNDOS_AVATAR } from '../game/avatar';
+import { PECAS_PIXEL, camadasPixel, codigoPixel, pixelAleatorio, type BonecoPixel, type ItemPixel, type PecaPixel } from '../game/avatar-pixel';
+import { esc } from './html';
+
+const base = () => `${import.meta.env.BASE_URL}pixel/avatar/`;
+
+/** O avatar como HTML (um <span>; `cls` vai nele). */
+export function pixelHtml(b: BonecoPixel, cls: string, o: { corpo?: boolean; semFundo?: boolean } = {}): string {
+  const [c1, c2] = FUNDOS_AVATAR[b.fundo] ?? FUNDOS_AVATAR[0];
+  const fundo = o.semFundo ? '' : ` style="background:linear-gradient(135deg,${c1},${c2})"`;
+  const imgs = camadasPixel(b)
+    .map((a) => `<img src="${base()}${a}.png" alt="" width="96" height="96" decoding="async" draggable="false" />`)
+    .join('');
+  return `<span class="${cls} av-px${o.corpo ? ' av-px-corpo' : ''}" aria-hidden="true"${fundo}><span class="av-px-q">${imgs}</span></span>`;
+}
+
+const TITULOS: Record<PecaPixel | 'fundo', string> = {
+  fundo: 'Fundo',
+  cabelo: 'Cabelo',
+  cabeca: 'Cabeça',
+  roupa: 'Roupa',
+  calca: 'Calça e saia',
+  tenis: 'Calçado',
+  costas: 'Costas',
+  pele: 'Pele',
+};
+type Aba = PecaPixel | 'fundo';
+const ABAS: Aba[] = ['pele', 'cabelo', 'cabeca', 'roupa', 'calca', 'tenis', 'costas', 'fundo'];
+
+/** Monta o editor em `box`; `codigo()` dá o código do boneco escolhido. */
+export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel): { codigo: () => string } {
+  let b: BonecoPixel = { ...inicial };
+  let aba: Aba = 'cabelo';
+  const opcoes = (): string => {
+    if (aba === 'fundo')
+      return FUNDOS_AVATAR.map(
+        ([c1, c2], i) =>
+          `<button type="button" class="av-ed-op av-ed-cor${b.fundo === i ? ' on' : ''}" data-px-peca="fundo" data-i="${i}" aria-pressed="${b.fundo === i}" aria-label="Fundo ${i + 1}" style="background:linear-gradient(135deg,${c1},${c2})"></button>`,
+      ).join('');
+    const k = aba;
+    return (PECAS_PIXEL[k] as readonly ItemPixel[])
+      .map((it, i) => {
+        const on = b[k] === i;
+        return `<button type="button" class="av-ed-op av-ed-boneco av-px-op${on ? ' on' : ''}" data-px-peca="${k}" data-i="${i}" aria-pressed="${on}" aria-label="${esc(it.nome)}" title="${esc(it.nome)}">${pixelHtml(
+          { ...b, [k]: i },
+          'av-px-mini',
+          { corpo: k === 'calca' || k === 'tenis' || k === 'roupa' || k === 'costas', semFundo: true },
+        )}${it.arq ? '' : '<i class="av-ed-sem" aria-hidden="true">∅</i>'}</button>`;
+      })
+      .join('');
+  };
+  const desenhar = () => {
+    box.innerHTML = `<div class="av-ed">
+      <div class="av-ed-previa">${pixelHtml(b, 'av-px-grande', { corpo: true })}
+        <button type="button" class="btn small" data-px-sortear>🎲 Aleatório</button></div>
+      <div class="av-ed-lado">
+        <div class="av-ed-cats" role="tablist">${ABAS.map(
+          (x) => `<button type="button" role="tab" class="av-ed-cat${x === aba ? ' on' : ''}" aria-selected="${x === aba}" data-px-aba="${x}">${TITULOS[x]}</button>`,
+        ).join('')}</div>
+        <p class="conta-avatar-rot">${TITULOS[aba]}</p>
+        <div class="av-ed-grade" role="group" aria-label="${TITULOS[aba]}">${opcoes()}</div>
+        <p class="fine">Peças novas chegam com o tempo. Arte em pixel gerada no PixelLab.</p>
+      </div>
+    </div>`;
+    box.querySelector('[data-px-sortear]')!.addEventListener('click', () => {
+      b = { ...pixelAleatorio(), fundo: b.fundo };
+      desenhar();
+    });
+    box.querySelectorAll<HTMLButtonElement>('[data-px-aba]').forEach((x) =>
+      x.addEventListener('click', () => {
+        aba = x.dataset.pxAba as Aba;
+        desenhar();
+      }),
+    );
+    box.querySelectorAll<HTMLButtonElement>('[data-px-peca]').forEach((x) =>
+      x.addEventListener('click', () => {
+        const k = x.dataset.pxPeca as Aba;
+        b = { ...b, [k]: Number(x.dataset.i) };
+        desenhar();
+        box.querySelector<HTMLElement>(`[data-px-peca="${k}"][data-i="${x.dataset.i}"]`)?.focus({ preventScroll: true });
+      }),
+    );
+  };
+  desenhar();
+  return { codigo: () => codigoPixel(b) };
+}
+
+/** O editor num modal: o código escolhido em "Usar este avatar", ou null se a pessoa cancelar. */
+export function abrirEditorPixel(inicial: BonecoPixel): Promise<string | null> {
+  const dlg = document.createElement('dialog');
+  dlg.className = 'confirmar-modal av-modal';
+  dlg.setAttribute('aria-labelledby', 'px-modal-tit');
+  dlg.innerHTML = `<div class="av-modal-topo"><h2 id="px-modal-tit">👾 Avatar pixel</h2>
+      <button type="button" class="creditos-fechar" data-px-fechar aria-label="Fechar">×</button></div>
+    <div data-px-monta></div>
+    <div class="confirmar-acoes"><button type="button" class="btn ghost" data-px-cancelar>Cancelar</button>
+      <button type="button" class="btn primary" data-px-usar>Usar este avatar</button></div>`;
+  document.body.append(dlg);
+  const editor = montarEditorPixel(dlg.querySelector<HTMLElement>('[data-px-monta]')!, inicial);
+  return new Promise((resolve) => {
+    let resposta: string | null = null;
+    const fechar = (v: string | null) => {
+      resposta = v;
+      dlg.close();
+    };
+    dlg.querySelector('[data-px-cancelar]')!.addEventListener('click', () => fechar(null));
+    dlg.querySelector('[data-px-fechar]')!.addEventListener('click', () => fechar(null));
+    dlg.querySelector('[data-px-usar]')!.addEventListener('click', () => fechar(editor.codigo()));
+    dlg.addEventListener('click', (e) => {
+      if (e.target !== dlg) return;
+      const r = dlg.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) fechar(null);
+    });
+    dlg.addEventListener('close', () => {
+      dlg.remove();
+      resolve(resposta);
+    });
+    if (typeof dlg.showModal === 'function') dlg.showModal();
+    else dlg.setAttribute('open', '');
+  });
+}
+

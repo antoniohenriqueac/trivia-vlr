@@ -357,6 +357,13 @@ cópia servida pelo próprio site (`public/mapas`), sem hotlink.
 **Competitivo:** os emblemas das ligas são os do Valorant (arte da Riot Games), copiados da valorant-api.com
 (`competitivetiers`, divisão 1 de cada liga) para `public/ranked/ligas`.
 
+**Tema pixel (prévia, só no hub):** o mascote, os ícones dos jogos e os emblemas próprios das ligas (`public/pixel/`) foram
+gerados no [PixelLab](https://www.pixellab.ai), cujos termos dão ao usuário os direitos das imagens, com uso comercial. As
+camadas do avatar em pixel art (corpo, roupas e acessórios, alinhadas pixel a pixel; ordem em `outfit.json`) ficam em
+`assets/pixellab/avatar/`; a vista de frente de cada uma está em `public/pixel/avatar/` e forma o **avatar pixel** da conta
+(código `av:x:…`, `src/game/avatar-pixel.ts`; editor em `src/ui/avatar-pixel.ts`). A fonte é a [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans)
+(SIL Open Font License).
+
  No jogo Callouts, o nome é o oficial da API
 (`superRegion + region`, exibido em pt-BR a partir de `scripts/mapas/nomes-pt-BR.json`, por mapa + nome em inglês) e a posição é a do marcador da wiki com o mesmo nome; quando não há, a da API (descartando
 pontos que caem fora da área visível do minimapa).

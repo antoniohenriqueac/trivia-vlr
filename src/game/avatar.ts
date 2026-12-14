@@ -5,6 +5,7 @@
  */
 
 import { ORDEM_SKIN, SKINS, type Skin } from './skins';
+import { lerPixel } from './avatar-pixel';
 
 /** Cores de fundo (duas por avatar: um degradê). */
 export const FUNDOS_AVATAR: readonly [string, string][] = [
@@ -140,8 +141,8 @@ function pessoaSorteada(rand: () => number): Pessoa {
  */
 export const pessoaDoNick = (nick: string): Pessoa => pessoaSorteada(sorteioDe(nick.trim().toLowerCase()));
 
-/** Algum avatar do site (figura ou pessoa)? É o que o servidor aceita como avatar montado. */
-export const avatarDoSite = (s: unknown) => !!lerAvatar(s) || !!lerPessoa(s);
+/** Algum avatar do site (figura, pessoa ou pixel)? É o que o servidor aceita como avatar montado. */
+export const avatarDoSite = (s: unknown) => !!lerAvatar(s) || !!lerPessoa(s) || !!lerPixel(s);
 
 /** O avatar como SVG (escala com qualquer tamanho). `cls` vai no elemento. */
 export function avatarSvg(a: { fundo: number; figura: number }, cls: string): string {
