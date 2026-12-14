@@ -97,8 +97,10 @@ describe('avatar pixel girando e nas poses', () => {
     expect(lerPixel(codigoPixel(c))).toEqual(c);
     expect(camadasPixel(c)).toEqual(['especial-marombeiro-pele-3']);
     expect(lerPixel(`av:x:6.0.0.0.0.0.0.0~0.0.${ESPECIAIS_PIXEL.length}`)).toBeNull();
+    // Um tom só (o da pessoa): a pele não muda o desenho.
+    expect(camadasPixel({ ...PIXEL_PADRAO, pele: 4, especial: 2 })).toEqual(['especial-soca-fofo']);
     for (const e of ESPECIAIS_PIXEL.slice(1))
-      for (let t = 0; t < PECAS_PIXEL.pele.length; t++)
+      for (let t = 0; t < (e.semTons ? 1 : PECAS_PIXEL.pele.length); t++)
         for (const pasta of ['', 'giro/', ...POSES_PIXEL.slice(1).map((p) => `pose-${p.id}/`)]) {
           const a = `public/pixel/avatar/${pasta}especial-${e.id}${t ? `-pele-${t + 1}` : ''}.png`;
           expect(existsSync(a), a).toBe(true);

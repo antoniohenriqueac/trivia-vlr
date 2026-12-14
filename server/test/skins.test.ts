@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
+import { EXCLUSIVOS_PIXEL } from '../../src/game/avatar-pixel';
 import { createTestDb } from './d1-sqlite';
 
 /** Skins do avatar: ganhar pelas metas, guardar o que ganhou e só usar o que tem. */
@@ -79,7 +80,10 @@ describe('skins do avatar', () => {
 
   it('o dono tem todas', async () => {
     const d = await novo('OpalaTV');
-    expect((await call('GET', '/api/me/skins', { token: d.token })).json.owned).toHaveLength(65);
+    // As 65 skins das metas e as exclusivas (de pessoas reais).
+    const owned = (await call('GET', '/api/me/skins', { token: d.token })).json.owned;
+    expect(owned).toHaveLength(65 + EXCLUSIVOS_PIXEL.length);
+    expect(owned).toContain('exclusivo:soca-fofo');
     expect((await call('POST', '/api/me/avatar', { token: d.token, body: { custom: `${BONECO}~9.9.7.7.3` } })).status).toBe(200);
   });
 });
