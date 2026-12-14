@@ -106,7 +106,7 @@
       "slot": "hair",
       "name": "cabelo-rosa",
       "description": "long pink hair tied in a high ponytail",
-      "worn": true,
+      "worn": false,
       "folder": "items/hair-cabelo-rosa-6cfe0d25",
       "covers_hair": false
     },
@@ -124,7 +124,7 @@
       "slot": "top",
       "name": "jaqueta",
       "description": "a red varsity jacket with white sleeves and gold buttons",
-      "worn": true,
+      "worn": false,
       "folder": "items/top-jaqueta-cd2c7d56",
       "covers_hair": false
     },
@@ -142,7 +142,7 @@
       "slot": "bottoms",
       "name": "bermuda",
       "description": "black cargo shorts",
-      "worn": true,
+      "worn": false,
       "folder": "items/bottoms-bermuda-2b165e4a",
       "covers_hair": false
     },
@@ -151,7 +151,7 @@
       "slot": "back",
       "name": "mochila",
       "description": "a small orange backpack",
-      "worn": true,
+      "worn": false,
       "folder": "items/back-mochila-8435d63b",
       "covers_hair": false
     },
@@ -160,7 +160,7 @@
       "slot": "shoes",
       "name": "tenis-vermelho",
       "description": "red high-top sneakers with white soles",
-      "worn": true,
+      "worn": false,
       "folder": "items/shoes-tenis-vermelho-d1c538d4",
       "covers_hair": false
     },
@@ -169,9 +169,216 @@
       "slot": "head",
       "name": "capuz-sapo",
       "description": "a green frog costume hood with two big round frog eyes on top",
-      "worn": true,
+      "worn": false,
       "folder": "items/head-capuz-sapo-768898ad",
       "covers_hair": true
+    },
+    {
+      "item_id": "47cee096-a4e1-4eb5-a8d0-4f3c3ad340c6",
+      "slot": "hair",
+      "name": "cabelo-preto-longo",
+      "description": "long straight black hair down to the shoulders",
+      "worn": false,
+      "folder": "items/hair-cabelo-preto-longo-e0e17b65",
+      "covers_hair": false
+    },
+    {
+      "item_id": "c6280239-ed3c-4fcc-b834-1c22145434cc",
+      "slot": "hair",
+      "name": "cabelo-loiro-chanel",
+      "description": "short blonde bob haircut with bangs",
+      "worn": false,
+      "folder": "items/hair-cabelo-loiro-chanel-0f310475",
+      "covers_hair": false
+    },
+    {
+      "item_id": "f257f57f-0208-40e0-891e-cece4e2d3fc1",
+      "slot": "hair",
+      "name": "cabelo-ruivo",
+      "description": "messy spiky ginger red hair",
+      "worn": false,
+      "folder": "items/hair-cabelo-ruivo-197ef445",
+      "covers_hair": false
+    },
+    {
+      "item_id": "b40459c7-2145-4ba4-b852-6c4b2cf258db",
+      "slot": "hair",
+      "name": "cabelo-verde-coques",
+      "description": "mint green hair in two space buns",
+      "worn": false,
+      "folder": "items/hair-cabelo-verde-coques-79228afb",
+      "covers_hair": false
+    },
+    {
+      "item_id": "b29e24a9-6f67-4076-a5d5-5632058d0d6c",
+      "slot": "head",
+      "name": "gorro",
+      "description": "a red knitted beanie",
+      "worn": false,
+      "folder": "items/head-gorro-b2c31c9c",
+      "covers_hair": true
+    },
+    {
+      "item_id": "c38e902f-d8f8-4c12-b6f1-297cc1dbefc6",
+      "slot": "head",
+      "name": "headset",
+      "description": "a black gaming headset with green lights on the ear cups",
+      "worn": false,
+      "folder": "items/head-headset-5fe8e40b",
+      "covers_hair": true
+    },
+    {
+      "item_id": "9a7d82fa-18f3-47b6-826e-8add408021e0",
+      "slot": "head",
+      "name": "bandana",
+      "description": "a red bandana headband tied around the forehead",
+      "worn": false,
+      "folder": "items/head-bandana-e4d124ce",
+      "covers_hair": true
+    },
+    {
+      "item_id": "07c95605-df8f-414e-9397-4dbd7533971c",
+      "slot": "head",
+      "name": "chapeu-cowboy",
+      "description": "a brown cowboy hat",
+      "worn": false,
+      "folder": "items/head-chapeu-cowboy-25a86abe",
+      "covers_hair": true
+    },
+    {
+      "item_id": "7d01eb6e-2a55-4887-831e-1c592db86456",
+      "slot": "head",
+      "name": "chapeu-mago",
+      "description": "a tall purple wizard hat with yellow stars",
+      "worn": false,
+      "folder": "items/head-chapeu-mago-18f683cb",
+      "covers_hair": true
+    },
+    {
+      "item_id": "78c0e40b-e9b2-401b-8186-62432614fe0d",
+      "slot": "head",
+      "name": "coroa",
+      "description": "a small golden crown with red gems",
+      "worn": true,
+      "folder": "items/head-coroa-c3b3c141",
+      "covers_hair": false
+    },
+    {
+      "item_id": "dd3edd8b-7c18-428c-ad6d-3567b22847a8",
+      "slot": "top",
+      "name": "jaqueta-couro",
+      "description": "a black leather biker jacket over a white shirt",
+      "worn": false,
+      "folder": "items/top-jaqueta-couro-33591eed",
+      "covers_hair": false
+    },
+    {
+      "item_id": "f4a3b653-99ad-4422-b4dc-9e03a54d06cf",
+      "slot": "top",
+      "name": "jaqueta-militar",
+      "description": "an olive green military jacket",
+      "worn": false,
+      "folder": "items/top-jaqueta-militar-f141e4aa",
+      "covers_hair": false
+    },
+    {
+      "item_id": "7767f036-d0f8-42e7-b904-56e5b36aca17",
+      "slot": "top",
+      "name": "camisa-listrada",
+      "description": "a navy and white horizontally striped long sleeve shirt",
+      "worn": false,
+      "folder": "items/top-camisa-listrada-0f5218e2",
+      "covers_hair": false
+    },
+    {
+      "item_id": "ef6a9ef1-a3c5-4dbf-b49e-d89f1b3df219",
+      "slot": "top",
+      "name": "agasalho-roxo",
+      "description": "a purple zip-up tracksuit jacket with white stripes on the sleeves",
+      "worn": false,
+      "folder": "items/top-agasalho-roxo-bf9b451d",
+      "covers_hair": false
+    },
+    {
+      "item_id": "e0895036-af13-4d62-9a88-2752eaa85895",
+      "slot": "top",
+      "name": "regata-basquete",
+      "description": "an orange basketball jersey tank top",
+      "worn": true,
+      "folder": "items/top-regata-basquete-68c19a1c",
+      "covers_hair": false
+    },
+    {
+      "item_id": "a447ef1d-11ab-41d9-a5b8-8b4133504c96",
+      "slot": "bottoms",
+      "name": "calca-caqui",
+      "description": "beige khaki pants",
+      "worn": false,
+      "folder": "items/bottoms-calca-caqui-ff567335",
+      "covers_hair": false
+    },
+    {
+      "item_id": "9eff0082-beca-46c9-b678-ca8d48d07e21",
+      "slot": "bottoms",
+      "name": "calca-moletom-vermelha",
+      "description": "red track pants with white side stripes",
+      "worn": false,
+      "folder": "items/bottoms-calca-moletom-vermelha-e1955642",
+      "covers_hair": false
+    },
+    {
+      "item_id": "3e62dcc9-2594-40a4-846b-d13d751112a5",
+      "slot": "bottoms",
+      "name": "saia-xadrez",
+      "description": "a red plaid pleated skirt",
+      "worn": true,
+      "folder": "items/bottoms-saia-xadrez-ec0b27f0",
+      "covers_hair": false
+    },
+    {
+      "item_id": "f9403d2f-69c9-44a9-91eb-a1910d12c2a9",
+      "slot": "shoes",
+      "name": "coturno",
+      "description": "black combat boots",
+      "worn": false,
+      "folder": "items/shoes-coturno-8fe30777",
+      "covers_hair": false
+    },
+    {
+      "item_id": "c70634c4-4975-4ee8-b1b2-9b79b2ed4014",
+      "slot": "shoes",
+      "name": "galocha",
+      "description": "yellow rain boots",
+      "worn": true,
+      "folder": "items/shoes-galocha-bf7af47a",
+      "covers_hair": false
+    },
+    {
+      "item_id": "b3d804d7-7c4b-4bda-b55f-cf7d235a5401",
+      "slot": "back",
+      "name": "asas-anjo",
+      "description": "small white feathered angel wings",
+      "worn": true,
+      "folder": "items/back-asas-anjo-b5c13226",
+      "covers_hair": false
+    },
+    {
+      "item_id": "f86fff0b-cc7f-4d9e-b63f-53c49a5375c5",
+      "slot": "back",
+      "name": "capa",
+      "description": "a long red cape",
+      "worn": false,
+      "folder": "items/back-capa-263aff27",
+      "covers_hair": false
+    },
+    {
+      "item_id": "1a465c03-4da2-4ac2-bf35-4cafbfb071bb",
+      "slot": "hair",
+      "name": "cabelo-black-power",
+      "description": "voluminous round curly afro hairstyle, dark brown",
+      "worn": true,
+      "folder": "items/hair-cabelo-black-power-e64f91f1",
+      "covers_hair": false
     }
   ],
   "animations": []

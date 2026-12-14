@@ -23,12 +23,13 @@ const TITULOS: Record<PecaPixel | 'fundo', string> = {
   cabelo: 'Cabelo',
   cabeca: 'Cabeça',
   roupa: 'Roupa',
-  calca: 'Calça',
-  tenis: 'Tênis',
+  calca: 'Calça e saia',
+  tenis: 'Calçado',
   costas: 'Costas',
+  pele: 'Pele',
 };
 type Aba = PecaPixel | 'fundo';
-const ABAS: Aba[] = ['cabelo', 'cabeca', 'roupa', 'calca', 'tenis', 'costas', 'fundo'];
+const ABAS: Aba[] = ['pele', 'cabelo', 'cabeca', 'roupa', 'calca', 'tenis', 'costas', 'fundo'];
 
 /** Monta o editor em `box`; `codigo()` dá o código do boneco escolhido. */
 export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel): { codigo: () => string } {

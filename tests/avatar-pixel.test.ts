@@ -9,7 +9,7 @@ describe('avatar em pixel art', () => {
       const b = pixelAleatorio();
       expect(lerPixel(codigoPixel(b))).toEqual(b);
     }
-    expect(codigoPixel(PIXEL_PADRAO)).toBe('av:x:6.0.0.0.0.0.0');
+    expect(codigoPixel(PIXEL_PADRAO)).toBe('av:x:6.0.0.0.0.0.0.0');
   });
 
   it('o servidor aceita o código, que não vira pessoa nem skin', () => {
@@ -20,11 +20,12 @@ describe('avatar em pixel art', () => {
   });
 
   it('recusa peças fora da lista, número errado de peças e lixo', () => {
-    expect(lerPixel('av:x:99.0.0.0.0.0.0')).toBeNull();
-    expect(lerPixel(`av:x:0.${PECAS_PIXEL.cabelo.length}.0.0.0.0.0`)).toBeNull();
-    expect(lerPixel('av:x:0.0.0.0.0.0')).toBeNull();
-    expect(lerPixel('av:x:0.0.0.0.0.0.0.0')).toBeNull();
-    expect(lerPixel('av:x:0.0.0.0.0.0.0<script>')).toBeNull();
+    expect(lerPixel('av:x:99.0.0.0.0.0.0.0')).toBeNull();
+    expect(lerPixel(`av:x:0.${PECAS_PIXEL.cabelo.length}.0.0.0.0.0.0`)).toBeNull();
+    expect(lerPixel(`av:x:0.0.0.0.0.0.0.${PECAS_PIXEL.pele.length}`)).toBeNull();
+    expect(lerPixel('av:x:0.0.0.0.0.0.0')).toBeNull();
+    expect(lerPixel('av:x:0.0.0.0.0.0.0.0.0')).toBeNull();
+    expect(lerPixel('av:x:0.0.0.0.0.0.0.0<script>')).toBeNull();
     expect(lerPixel(null)).toBeNull();
     expect(avatarDoSite('av:x:abc')).toBe(false);
   });
@@ -38,8 +39,7 @@ describe('avatar em pixel art', () => {
   });
 
   it('toda peça tem o arquivo da camada', () => {
-    expect(existsSync('public/pixel/avatar/corpo.png')).toBe(true);
-    for (const k of ORDEM_PIXEL)
+        for (const k of ORDEM_PIXEL)
       for (const it of PECAS_PIXEL[k]) if (it.arq) expect(existsSync(`public/pixel/avatar/${it.arq}.png`), it.arq).toBe(true);
   });
 });
