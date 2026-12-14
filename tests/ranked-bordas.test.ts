@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BORDAS_DE_LIGA, degrauDe } from '../src/game/skins';
-import { estadoBorda } from '../src/ui/ranked-bordas';
+import { bordasHtml, estadoBorda } from '../src/ui/ranked-bordas';
+import type { RankedMe } from '../src/online/ranked';
 
 describe('bordas do competitivo', () => {
   it('há uma borda por divisão, em ordem, e a Radiante é única', () => {
@@ -22,5 +23,13 @@ describe('bordas do competitivo', () => {
     expect(estadoBorda(5, 4)).toBe('proxima');
     expect(estadoBorda(9, 4)).toBe('falta');
     expect(estadoBorda(0, -1)).toBe('proxima');
+  });
+
+  it('a vitrine mostra a foto ou o avatar pixel do jogador com cada borda', () => {
+    const me = (avatar: string) => ({ league: 1, division: 1, placement: { played: 5 }, avatar }) as unknown as RankedMe;
+    const foto = bordasHtml(me('https://cdn.exemplo.com/a.png#borda=2'), 'Fulano');
+    expect(foto).toContain('https://cdn.exemplo.com/a.png');
+    const px = bordasHtml(me('av:x:6.3.0.0.0.0.0.0'), 'Fulano');
+    expect(px).toContain('/pixel/avatar/');
   });
 });

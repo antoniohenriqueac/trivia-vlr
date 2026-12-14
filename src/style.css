@@ -3601,8 +3601,9 @@ body.px .ranked-ligas li { display: inline-flex; align-items: center; }
 @media (prefers-reduced-motion: reduce) { .av-px-giro-q img { animation: none; } }
 /* No hub: o seu avatar no lugar do mascote. */
 .px-meu { display: none; }
-body.px .px-meu { display: block; position: absolute; right: 2%; top: clamp(0px, 2vw, 12px); filter: drop-shadow(3px 3px 0 var(--px-tinta)); }
+body.px .px-meu { display: block; padding: 0; border: 0; background: none; cursor: pointer; position: absolute; right: 2%; top: clamp(0px, 2vw, 12px); filter: drop-shadow(3px 3px 0 var(--px-tinta)); }
 body.px .px-meu-giro { display: block; width: 228px; height: 228px; }
+body.px .px-meu:hover, body.px .px-meu:focus-visible { filter: drop-shadow(3px 3px 0 var(--px-tinta)) brightness(1.15); }
 @media (max-width: 720px) { body.px .px-meu { top: 0; right: 0; } body.px .px-meu-giro { width: 114px; height: 114px; } }
 /* No perfil: o boneco inteiro à direita do topo. */
 .pf-boneco { margin-left: auto; filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.6)); }
