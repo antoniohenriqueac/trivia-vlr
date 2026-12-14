@@ -3610,3 +3610,10 @@ body.px .px-meu-giro { display: block; width: 228px; height: 228px; }
 @media (max-width: 600px) { .pf-boneco { margin: 0 auto; } }
 /* Avatar pixel com borda: o rosto vai recortado em círculo dentro do quadro da borda. */
 .av-px-redondo { display: block; border-radius: 50%; }
+/* Avatar pixel numa pose (de frente): a animação vai até o último quadro, segura e recomeça. */
+.av-px-pose-double-biceps .av-px-giro-q img { width: 700%; animation: av-px-pose-7 3.2s infinite; }
+@keyframes av-px-pose-7 {
+  0% { transform: translateX(0); animation-timing-function: steps(6, end); }
+  45%, 100% { transform: translateX(-85.7143%); }
+}
+@media (prefers-reduced-motion: reduce) { .av-px-pose-double-biceps .av-px-giro-q img { animation: none; transform: translateX(-85.7143%); } }
