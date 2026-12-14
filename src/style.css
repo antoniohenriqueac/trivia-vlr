@@ -3623,6 +3623,23 @@ body.px .px-meu:hover, body.px .px-meu:focus-visible { filter: drop-shadow(3px 3
 /* Corpo especial (mais alto, cabeça mais baixa no quadro): o rosto é recortado um pouco mais acima (y 6–54). */
 .av-px-esp:not(.av-px-corpo) .av-px-q { top: -12.5%; }
 
+/* Os bonecos pixel em cima do placar da partida (1x1, Duo): parados de três-quartos, um lado virado para o outro.
+   Quem venceu a rodada faz o double bíceps; o outro lado treme com o golpe. */
+.av-px-parado .av-px-giro-q img { animation: none; }
+.sb-lutadores { display: flex; justify-content: space-between; align-items: flex-end; margin: 0 6% -15px; pointer-events: none; position: relative; z-index: 1; }
+.sb-bonecos { display: flex; align-items: flex-end; gap: 0; }
+.sb-bonecos-me { margin-right: auto; }
+.sb-bonecos-opp { margin-left: auto; }
+.sb-boneco { display: block; width: 104px; height: 104px; filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.55)); }
+.sb-boneco.av-px-parado { animation: sb-respira 1.6s steps(2) infinite; }
+.sb-bonecos-opp .sb-boneco.av-px-parado { animation-delay: -0.8s; }
+.sb-bonecos + .sb-bonecos { margin-left: 0; }
+.sb-apanha .sb-boneco { animation: sb-apanha 0.5s steps(4) 2; }
+@keyframes sb-respira { 50% { transform: translateY(2px); } }
+@keyframes sb-apanha { 25% { transform: translateX(-4px); filter: brightness(1.8) sepia(1) saturate(5) hue-rotate(-40deg); } 75% { transform: translateX(4px); } }
+@media (max-width: 600px) { .sb-boneco { width: 68px; height: 68px; } .sb-lutadores { margin-bottom: -10px; } }
+@media (prefers-reduced-motion: reduce) { .sb-boneco.av-px-parado, .sb-apanha .sb-boneco { animation: none; } }
+
 /* ---------- Tema pixel no site todo ---------- */
 /* Títulos na fonte pixel e sem cantos redondos (os tokens de raio zeram). */
 body.px { --display: var(--px-fonte); --r: 0px; --r-lg: 0px; --shadow: none; }

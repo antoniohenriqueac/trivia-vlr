@@ -1,5 +1,7 @@
 import { APRESSA_MS, RODADA_DUELO_MS, RODADA_MAPA_OCULTO, baseDaConta, fmtMult, type DueloRodada, type DueloView } from '../game/duelo';
 import { avatarHtml, emblemaHtml } from '../online/ranked';
+import { lerPixel } from '../game/avatar-pixel';
+import { pixelLutadorHtml } from './avatar-pixel';
 import { REGRAS_DUELO, nomeExibido, type PalpiteRede, type Ponto } from '../game/mapas';
 import { formatPoints } from '../game/scoring';
 import { esc } from './html';
@@ -49,6 +51,23 @@ export function painelPlacarHtml(quem: 'me' | 'opp', p: { nome: string; rotulo: 
       <span class="sb-info"><span class="sb-quem"><span class="sb-nick">${p.nome}</span></span>
       <b class="du-vida-num">${p.golpe ? `<small class="du-dano">−${formatPoints(p.golpe)}</small> ` : ''}<span>${formatPoints(p.vida)}</span></b></span>
     </div>`;
+}
+/**
+ * Os bonecos pixel de quem usa avatar pixel, em pé em cima do placar, um lado virado para o outro (no Duo,
+ * os dois de cada dupla). `venceu` = o lado que ganhou a rodada (faz o double bíceps; o outro leva o golpe).
+ * '' se ninguém da partida usa avatar pixel.
+ */
+export function lutadoresHtml(me: readonly (string | null | undefined)[], opp: readonly (string | null | undefined)[], venceu: 'me' | 'opp' | null = null): string {
+  const lado = (quem: 'me' | 'opp', avatares: readonly (string | null | undefined)[]) =>
+    avatares
+      .map((a) => lerPixel(a))
+      .map((b) => (b ? pixelLutadorHtml(b, 'sb-boneco', quem === 'me' ? 'dir' : 'esq', venceu === quem) : ''))
+      .join('');
+  const esq = lado('me', me);
+  const dir = lado('opp', opp);
+  if (!esq && !dir) return '';
+  const cls = (quem: 'me' | 'opp') => `sb-bonecos sb-bonecos-${quem}${venceu && venceu !== quem ? ' sb-apanha' : ''}`;
+  return `<div class="sb-lutadores" aria-hidden="true"><span class="${cls('me')}">${esq}</span><span class="${cls('opp')}">${dir}</span></div>`;
 }
 /** O meio do placar: um rótulo pequeno em cima (a rodada) e o relógio embaixo. */
 export const meioPlacarHtml = (rotulo: string, tempo: string) => `<div class="sb-meio"><span class="sb-rod">${rotulo}</span><b class="sb-tempo" data-du-rel>${tempo}</b></div>`;
@@ -118,7 +137,11 @@ export function placarDueloHtml(
     return `<span class="sb-pe sb-pe-${quem}">${multPlacarHtml(mult, `Multiplicador do dano de ${esc(o[quem].nome)} agora${seq > 1 ? ` (${seq} rodadas seguidas vencidas)` : ''}. Dano = diferença de pontos (ou de distância em px, se for maior) × multiplicador. Cresce com rodadas seguidas vencidas e nas rodadas finais.`)}
         <span class="du-vida-st ${s.statusClass}" data-du-st="${quem}">${s.status}</span></span>`;
   };
-  return `<div class="sb">
+  // Quem venceu a rodada mostrada (o outro levou o dano); no fim, quem ficou com vida.
+  const venceu: 'me' | 'opp' | null = o.encerrada
+    ? g.vida.me > g.vida.opp ? 'me' : g.vida.opp > g.vida.me ? 'opp' : null
+    : ultima?.alvo ? (ultima.alvo === 'me' ? 'opp' : 'me') : null;
+  return `${lutadoresHtml([o.me.avatar], [o.opp.avatar], venceu)}<div class="sb">
       ${lado('me')}
       ${meioPlacarHtml(o.encerrada ? 'Fim' : `Rodada ${g.round + 1}`, ultima || o.encerrada ? '' : relogio(g.roundEnd - Date.now()))}
       ${lado('opp')}

@@ -1,5 +1,5 @@
 import { APRESSA_MS, RODADA_DUELO_MS, fmtMult } from '../game/duelo';
-import { CONTA_EMPATE_HTML, avisoOcultoHtml, contaDanoHtml, meioPlacarHtml, multPlacarHtml, painelPlacarHtml, relogio } from './duelo';
+import { CONTA_EMPATE_HTML, avisoOcultoHtml, contaDanoHtml, lutadoresHtml, meioPlacarHtml, multPlacarHtml, painelPlacarHtml, relogio } from './duelo';
 import { duplaDe, parceiroDe, type DuplasPalpite, type DuplasRodada, type DuplasView } from '../game/duplas';
 import { REGRAS_DUELO, nomeExibido, type Ponto } from '../game/mapas';
 import { formatPoints } from '../game/scoring';
@@ -120,7 +120,10 @@ export function placarDuplasHtml(v: Vista, g: DuplasView, ultima: DuplasRodada |
     return `<div class="sb-pe sb-pe-${t === 0 ? 'me' : 'opp'}">${multPlacarHtml(g.mult[t], `Multiplicador do dano da ${NOME_DUPLA[t]} agora${seq > 1 ? ` (${seq} rodadas seguidas vencidas)` : ''}. Dano = diferença entre o melhor palpite de cada dupla × multiplicador.`)}
         <ul class="dp-jogs">${jogadores}</ul></div>`;
   };
-  return `<div class="sb">${lado(0)}${meioPlacarHtml(`Rodada ${g.round + 1}`, ultima ? '' : relogio(g.roundEnd - Date.now()))}${lado(1)}</div>
+  // Os bonecos pixel de cada dupla em cima do placar (a dupla A à esquerda, como os painéis).
+  const av = (t: number) => [t * 2, t * 2 + 1].map((s) => v.avatars?.[s] ?? null);
+  const venceu = ultima && ultima.alvo !== null ? (ultima.alvo === 0 ? 'opp' : 'me') : null;
+  return `${lutadoresHtml(av(0), av(1), venceu)}<div class="sb">${lado(0)}${meioPlacarHtml(`Rodada ${g.round + 1}`, ultima ? '' : relogio(g.roundEnd - Date.now()))}${lado(1)}</div>
     <div class="sb-sub sb-sub-dp">${pe(0)}<span></span>${pe(1)}</div>`;
 }
 
