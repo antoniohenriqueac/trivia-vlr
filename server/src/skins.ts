@@ -1,6 +1,7 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import { DIAS_INDICADO, TODAS_SKINS, idSkin, skinsBatidas, type ProgressoSkins } from '../../src/game/skins';
 import { sequenciaDe } from '../../src/game/streak';
+import { EXCLUSIVOS_PIXEL } from '../../src/game/avatar-pixel';
 import { todayBRT } from './core/dates';
 import { degrau } from './core/leagues';
 
@@ -39,6 +40,7 @@ export async function skinsDe(db: D1Database, playerId: string, agora: number, t
   const tinha = new Set((r.results ?? []).map((x) => x.skin));
   const novas = skinsBatidas(progress).filter((s) => !tinha.has(s));
   if (novas.length) await db.batch(novas.map((s) => db.prepare("INSERT OR IGNORE INTO player_skins (player_id, skin, origem, created_at) VALUES (?, ?, 'meta', ?)").bind(playerId, s, agora)));
-  const owned = tudo ? TODAS_SKINS.map((x) => idSkin(x.peca, x.i)) : [...tinha, ...novas];
+  // As exclusivas (liberadas pelo dono no painel) também ficam em player_skins, com origem 'admin'.
+  const owned = tudo ? [...TODAS_SKINS.map((x) => idSkin(x.peca, x.i)), ...EXCLUSIVOS_PIXEL.map((x) => x.id)] : [...tinha, ...novas];
   return { progress, owned, novas };
 }

@@ -196,4 +196,27 @@ describe('painel de usuários', () => {
     expect(db.raw.prepare('SELECT COUNT(*) AS n FROM ranked_entries WHERE player_id = ?').get(a.playerId)).toEqual({ n: 0 });
     expect(db.raw.prepare('SELECT size FROM ranked_groups WHERE id = ?').get(g.lastInsertRowid)).toEqual({ size: 0 });
   });
+
+  it('libera e tira a skin exclusiva; só quem tem pode usar o avatar dela', async () => {
+    const d = await novo('OpalaTV');
+    const a = await novo('Ana Clara');
+    const SKIN = 'exclusivo:soca-fofo';
+    const COD = 'av:x:6.0.0.0.0.0.0.0~0.1.2';
+    const usar = (token: string) => call('POST', '/api/me/avatar', { token, body: { custom: COD } });
+    expect((await usar(a.token)).status).toBe(403);
+    // O dono tem todas.
+    expect((await usar(d.token)).status).toBe(200);
+    expect((await call('GET', '/api/admin/users/Ana Clara', { token: d.token })).json.user.exclusives).toEqual([{ id: SKIN, name: 'Soca Fofo', granted: false }]);
+    expect((await agir(d.token, { nickname: 'Ana Clara', action: 'grant-skin', skin: 'exclusivo:nada' })).status).toBe(400);
+    const g = await agir(d.token, { nickname: 'Ana Clara', action: 'grant-skin', skin: SKIN });
+    expect(g.json.user.exclusives[0].granted).toBe(true);
+    expect(g.json.log[0]).toMatchObject({ action: 'grant-skin', detail: 'Soca Fofo' });
+    expect((await call('GET', '/api/me/skins', { token: a.token })).json.owned).toContain(SKIN);
+    expect((await usar(a.token)).status).toBe(200);
+    // Tirar a skin que está em uso: o avatar volta ao boneco (pose e fundo ficam).
+    const t = await agir(d.token, { nickname: 'Ana Clara', action: 'revoke-skin', skin: SKIN });
+    expect(t.json.user.exclusives[0].granted).toBe(false);
+    expect(db.raw.prepare('SELECT avatar_custom AS c FROM players WHERE id = ?').get(a.playerId)).toEqual({ c: 'av:x:6.0.0.0.0.0.0.0~0.1' });
+    expect((await usar(a.token)).status).toBe(403);
+  });
 });

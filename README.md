@@ -357,11 +357,14 @@ cópia servida pelo próprio site (`public/mapas`), sem hotlink.
 **Competitivo:** os emblemas das ligas são os do Valorant (arte da Riot Games), copiados da valorant-api.com
 (`competitivetiers`, divisão 1 de cada liga) para `public/ranked/ligas`.
 
-**Tema pixel (prévia, só no hub):** o mascote, os ícones dos jogos e os emblemas próprios das ligas (`public/pixel/`) foram
+**Tema pixel (o site todo, menos os overlays do OBS):** o mascote, os ícones dos jogos e os emblemas próprios das ligas (`public/pixel/`) foram
 gerados no [PixelLab](https://www.pixellab.ai), cujos termos dão ao usuário os direitos das imagens, com uso comercial. As
 camadas do avatar em pixel art (corpo, roupas e acessórios, alinhadas pixel a pixel; ordem em `outfit.json`) ficam em
 `assets/pixellab/avatar/`; a vista de frente de cada uma está em `public/pixel/avatar/` e forma o **avatar pixel** da conta
-(código `av:x:…`, `src/game/avatar-pixel.ts`; editor em `src/ui/avatar-pixel.ts`). A fonte é a [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans)
+(código `av:x:…`, `src/game/avatar-pixel.ts`; editor em `src/ui/avatar-pixel.ts`). Em `giro/` ficam os 8 ângulos e em
+`pose-<id>/` os quadros de cada pose (por exemplo, o double bíceps), também do PixelLab. Os corpos inteiros (como o
+Marombeiro musculoso) vêm de `assets/pixellab/especiais/` e saem como `especial-<id>` em cada tom de pele. O Soca Fofo é o
+avatar de um streamer, feito com a autorização dele: é uma skin exclusiva, que só o dono do site libera (painel de usuários). A fonte é a [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans)
 (SIL Open Font License).
 
  No jogo Callouts, o nome é o oficial da API

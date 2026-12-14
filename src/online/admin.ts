@@ -36,6 +36,8 @@ export interface AdminUser {
   /** Foto que o próprio jogador enviou (null = não enviou) e se novos envios estão bloqueados. */
   upload?: string | null;
   uploadBlocked?: boolean;
+  /** As skins exclusivas (de pessoas reais) e se a conta tem cada uma; falta em servidor antigo. */
+  exclusives?: { id: string; name: string; granted: boolean }[];
 }
 
 /** Uma ação do dono no registro. */
@@ -52,12 +54,12 @@ export interface AdminLogRow {
 /** `log` falta em servidor antigo. */
 export type AdminUsersList = { found: AdminUserRow[] } | { punished: AdminUserRow[]; recent: AdminUserRow[]; log?: AdminLogRow[] };
 
-export type AcaoAdmin = 'ban' | 'unban' | 'suspend' | 'unsuspend' | 'rename' | 'clear-avatar' | 'remove-upload' | 'block-upload' | 'unblock-upload' | 'reset-daily' | 'reset-ranked';
+export type AcaoAdmin = 'ban' | 'unban' | 'suspend' | 'unsuspend' | 'rename' | 'clear-avatar' | 'remove-upload' | 'block-upload' | 'unblock-upload' | 'reset-daily' | 'reset-ranked' | 'grant-skin' | 'revoke-skin';
 
 export const getAdminUsers = (q = '') => api<AdminUsersList>(`/api/admin/users${q ? `?q=${encodeURIComponent(q)}` : ''}`);
 export const getAdminUser = (nick: string) => api<{ user: AdminUser; log?: AdminLogRow[] }>(`/api/admin/users/${encodeURIComponent(nick)}`);
 /** `days` 0 = para sempre (banir); suspender pede de 1 a 365. */
-export const adminAct = (nickname: string, action: AcaoAdmin, extra: { days?: number; newNickname?: string } = {}) =>
+export const adminAct = (nickname: string, action: AcaoAdmin, extra: { days?: number; newNickname?: string; skin?: string } = {}) =>
   api<{ ok: true; user: AdminUser; log?: AdminLogRow[] }>('/api/admin/users', { method: 'POST', body: { nickname, action, ...extra } });
 
 export const hrefAdminUser = (nick: string) => `#/admin/usuarios/${encodeURIComponent(nick)}`;
