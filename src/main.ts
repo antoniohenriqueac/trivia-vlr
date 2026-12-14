@@ -57,7 +57,9 @@ import { mountVsOverlay } from './ui/vs-overlay';
 import { ACCOUNT_EVENT, flushQueue, getAccount, onlineEnabled, queueResult } from './online/api';
 import { triviaPayload } from './online/payload';
 import { ativarCartazRanked, rankedTeaserHtml } from './ui/ranked-teaser';
-import { avatarHtml, emblemaHtml, fotoGuardada, fotoVelha, getRankedMe, guardarFoto, ligaGuardada } from './online/ranked';
+import { avatarHtml, emblemaHtml, fotoGuardada, fotoVelha, getRankedMe, guardarFoto, hrefPerfil, ligaGuardada } from './online/ranked';
+import { lerPixel } from './game/avatar-pixel';
+import { pixelGiroHtml } from './ui/avatar-pixel';
 import { mostrarVirada } from './ui/ranked-fx';
 import { mountRankedLigas } from './ui/ranked-ligas';
 import { iniciarBarraAmigos, setEstadoPresenca } from './ui/amigos-barra';
@@ -121,12 +123,23 @@ function temaPixel(): boolean {
   }
 }
 
+/**
+ * No topo do hub (tema pixel): quem usa o avatar pixel vê o próprio boneco girando, com link para o perfil;
+ * os outros, o mascote.
+ */
+function meuGiroHtml(): string {
+  const acc = onlineEnabled() ? getAccount() : null;
+  const px = acc ? lerPixel(fotoGuardada()) : null;
+  if (!acc || !px) return '<span class="px-mascote" aria-hidden="true"></span>';
+  return `<a class="px-meu" href="${hrefPerfil(acc.nickname)}" title="Seu perfil">${pixelGiroHtml(px, 'px-meu-giro', `Avatar de ${acc.nickname}`)}</a>`;
+}
+
 function viewHub() {
   setTitle('');
   const t = today();
   main.innerHTML = `
     <section class="hero hub">
-      <span class="px-mascote" aria-hidden="true"></span>
+      ${meuGiroHtml()}
       <h1>Escolha o seu <em>jogo</em>.</h1>
       <p class="lead">Jogos diários de Valorant e VCT, em português. Cada um tem um desafio novo por dia —
         igual para todo mundo — e modos para jogar à vontade.</p>

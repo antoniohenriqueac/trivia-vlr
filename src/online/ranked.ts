@@ -1,4 +1,4 @@
-import { lerPixel } from '../game/avatar-pixel';
+import { lerPixel, type BonecoPixel } from '../game/avatar-pixel';
 import { pixelHtml } from '../ui/avatar-pixel';
 import { avatarSvg, codigoPessoa, lerAvatar, lerPessoa, lerSkin, pessoaDoNick, type Pessoa } from '../game/avatar';
 import type { Skin } from '../game/skins';
@@ -110,6 +110,7 @@ const escAttr = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').
 /** O desenho das pessoas, depois de baixado (é um pedaço à parte do site). */
 let desenhoPessoa: ((p: Pessoa, cls: string, semFundo?: boolean, skin?: Skin) => string) | null = null;
 let desenhoFoto: ((url: string, borda: number, cls: string) => string) | null = null;
+let desenhoPixelBorda: ((b: BonecoPixel, cls: string) => string) | null = null;
 /** Foto com borda: o endereço da foto termina em "#borda=<posição da borda>". */
 const RE_FOTO_BORDA = /^(https:\/\/[^#]+)#borda=(\d{1,2})$/;
 let baixandoPessoa: Promise<void> | null = null;
@@ -118,7 +119,14 @@ export function carregarPessoas(): Promise<void> {
   baixandoPessoa ??= import('../ui/avatar-pessoa').then((m) => {
     desenhoPessoa = m.pessoaHtml;
     desenhoFoto = m.fotoComBordaHtml;
+    desenhoPixelBorda = m.pixelComBordaHtml;
     if (typeof document === 'undefined') return;
+    // Avatares em pixel art com borda (até aqui, sem a borda).
+    document.querySelectorAll<HTMLElement>('[data-av-px]').forEach((el) => {
+      const b = lerPixel(el.dataset.avPx);
+      const html = b && m.pixelComBordaHtml(b, el.dataset.avCls ?? 'rk-avatar');
+      if (html) el.outerHTML = html;
+    });
     // Fotos com borda que foram desenhadas antes de o desenho das bordas chegar.
     document.querySelectorAll<HTMLImageElement>('img[data-av-borda]').forEach((el) => {
       const html = m.fotoComBordaHtml(el.dataset.avFoto ?? '', Number(el.dataset.avBorda), el.dataset.avCls ?? 'rk-avatar');
@@ -138,7 +146,16 @@ export function avatarHtml(url: string | null | undefined, nick: string, cls = '
   // Sem foto nenhuma: o boneco sorteado pelo apelido (quem quiser, edita na conta).
   // Avatar em pixel art ("av:x:…"): as camadas PNG, só o rosto.
   const px = lerPixel(url);
-  if (px) return pixelHtml(px, `${c} rk-avatar-feito`);
+  if (px) {
+    // Com borda: a borda vem no pedaço das pessoas; até ele chegar, aparece o avatar sem ela.
+    if (px.borda) {
+      const feito = desenhoPixelBorda?.(px, `${c} rk-avatar-feito`);
+      if (feito) return feito;
+      void carregarPessoas();
+      return pixelHtml(px, `${c} rk-avatar-feito`, { attrs: `data-av-px="${escAttr(url!)}" data-av-cls="${escAttr(`${c} rk-avatar-feito`)}"` });
+    }
+    return pixelHtml(px, `${c} rk-avatar-feito`);
+  }
   const semFoto = !url && !!nick.trim() && nick.trim() !== '?';
   const pessoa = lerPessoa(url) ?? (semFoto ? pessoaDoNick(nick) : null);
   if (pessoa) {

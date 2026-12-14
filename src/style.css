@@ -3584,3 +3584,29 @@ body.px .ranked-ligas li { display: inline-flex; align-items: center; }
 .av-px-mini { width: 100%; height: 100%; }
 .av-px-op { position: relative; width: 72px; height: 72px; padding: 0; overflow: hidden; }
 .conta-chip-px { font-family: 'Pixelify Sans', var(--font); }
+/* Aba "Personagens" do editor pixel: o boneco inteiro e o nome embaixo. */
+.av-px-conj { width: 92px; height: 112px; display: flex; flex-direction: column; align-items: stretch; }
+.av-px-conj .av-px-mini { flex: 1; height: auto; }
+.av-px-conj-nome { display: block; padding: 3px 2px 5px; font: 600 0.7rem/1.15 'Pixelify Sans', var(--font); text-align: center; }
+
+/* Avatar pixel girando (pixelGiroHtml): cada camada é uma tira de 8 quadros de 96 px que anda em 8 passos.
+   O quadro mostra o boneco inteiro (x 10–86, y 3–79 de cada quadro). */
+.av-px-giro { position: relative; display: inline-block; overflow: hidden; }
+.av-px-giro-q { position: absolute; left: -13.16%; top: -3.95%; width: 126.32%; height: 126.32%; overflow: hidden; }
+.av-px-giro-q img {
+  position: absolute; left: 0; top: 0; width: 800%; height: 100%; max-width: none; image-rendering: pixelated; pointer-events: none;
+  animation: av-px-giro 2.4s steps(8) infinite;
+}
+@keyframes av-px-giro { to { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .av-px-giro-q img { animation: none; } }
+/* No hub: o seu avatar no lugar do mascote. */
+.px-meu { display: none; }
+body.px .px-meu { display: block; position: absolute; right: 2%; top: clamp(0px, 2vw, 12px); filter: drop-shadow(3px 3px 0 var(--px-tinta)); }
+body.px .px-meu-giro { display: block; width: 228px; height: 228px; }
+@media (max-width: 720px) { body.px .px-meu { top: 0; right: 0; } body.px .px-meu-giro { width: 114px; height: 114px; } }
+/* No perfil: o boneco inteiro à direita do topo. */
+.pf-boneco { margin-left: auto; filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.6)); }
+.pf-boneco-giro { display: block; width: 152px; height: 152px; }
+@media (max-width: 600px) { .pf-boneco { margin: 0 auto; } }
+/* Avatar pixel com borda: o rosto vai recortado em círculo dentro do quadro da borda. */
+.av-px-redondo { display: block; border-radius: 50%; }

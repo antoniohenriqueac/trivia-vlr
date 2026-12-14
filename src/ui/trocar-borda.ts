@@ -1,3 +1,4 @@
+import { codigoPixel, lerPixel } from '../game/avatar-pixel';
 import { codigoPessoa, lerAvatar, lerPessoa, lerSkin, pessoaDoNick } from '../game/avatar';
 import { SKINS, idSkin } from '../game/skins';
 import { getLoginInfo, getMinhasSkins, setAvatarCustom, setPhotoBorder } from '../online/auth';
@@ -48,8 +49,10 @@ export function abrirTrocaBorda(nick: string): Promise<boolean> {
       const tenho = new Set(sk.ok ? sk.data.owned : []);
       const figura = lerAvatar(foto.custom);
       const pessoa = lerPessoa(foto.custom);
-      const naFoto = !!foto.url && /^https:/.test(foto.url) && !figura && !pessoa;
-      const noAvatar = !naFoto && (!!pessoa || (!foto.url && !figura));
+      // Avatar em pixel art: a borda é o final "~<borda>" do código dele.
+      const px = lerPixel(foto.custom);
+      const naFoto = !!foto.url && /^https:/.test(foto.url) && !figura && !pessoa && !px;
+      const noAvatar = !naFoto && (!!pessoa || !!px || (!foto.url && !figura));
       if (!naFoto && !noAvatar) {
         corpo.innerHTML = '<p class="muted">O avatar que você está usando não aceita borda. Monte um avatar (ou use a foto do seu login) em <a href="#/conta">Minha conta</a>.</p>';
         return;
@@ -57,8 +60,9 @@ export function abrirTrocaBorda(nick: string): Promise<boolean> {
       const pessoaAtual = pessoa ?? pessoaDoNick(nick);
       const skin = lerSkin(foto.custom) ?? { fundo: 0, acessorio: 0, moldura: 0, mascote: 0, borda: 0 };
       const base = (foto.url ?? '').split('#')[0];
-      const atual = noAvatar ? skin.borda : (foto.photoBorder ?? 0);
-      const desenho = (i: number) => (noAvatar ? codigoPessoa(pessoaAtual, { ...skin, borda: i }) : i ? `${base}#borda=${i}` : base);
+      const atual = px ? (px.borda ?? 0) : noAvatar ? skin.borda : (foto.photoBorder ?? 0);
+      const desenho = (i: number) =>
+        px ? codigoPixel({ ...px, borda: i }) : noAvatar ? codigoPessoa(pessoaAtual, { ...skin, borda: i }) : i ? `${base}#borda=${i}` : base;
       const nomeDe = (i: number) => (i ? (SKINS.borda[i]?.nome ?? 'Borda') : 'Sem borda');
       const minhas = SKINS.borda.map((x, i) => ({ x, i })).filter(({ i }) => i > 0 && tenho.has(idSkin('borda', i)));
       let escolhida = atual;
@@ -100,7 +104,7 @@ export function abrirTrocaBorda(nick: string): Promise<boolean> {
         if (escolhida === atual) return;
         salvar.disabled = true;
         salvar.textContent = 'Salvando…';
-        const r = noAvatar ? await setAvatarCustom(codigoPessoa(pessoaAtual, { ...skin, borda: escolhida })) : await setPhotoBorder(escolhida);
+        const r = noAvatar ? await setAvatarCustom(desenho(escolhida)) : await setPhotoBorder(escolhida);
         if (!dlg.isConnected) return;
         salvar.textContent = 'Salvar borda';
         if (!r.ok) {

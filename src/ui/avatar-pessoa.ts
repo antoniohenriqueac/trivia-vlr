@@ -9,6 +9,8 @@ import { ORDEM_SKIN, type Skin } from '../game/skins';
 import { SKINS } from '../game/skins';
 import { camadasDaSkin } from './avatar-skins';
 import { QUADRO_BORDA, bordaSvg } from './avatar-bordas';
+import type { BonecoPixel } from '../game/avatar-pixel';
+import { pixelHtml } from './avatar-pixel';
 
 const cache = new Map<string, string>();
 /** O quadro do avatar (as skins são desenhadas nele); o boneco do Adventurer vem em 762 e é encaixado aqui. */
@@ -91,4 +93,13 @@ export function fotoComBordaHtml(url: string, borda: number, cls: string): strin
   const c = QUADRO_BORDA / 2;
   // A foto vai num <img> de HTML (dentro de foreignObject), para pedir a imagem sem mandar o endereço do site.
   return `<svg class="${cls} av-com-borda" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${QUADRO_BORDA} ${QUADRO_BORDA}" fill="none" data-borda="1"><circle cx="${c}" cy="${c}" r="${QUADRO / 2}" fill="#1a1e29"/><foreignObject x="${m}" y="${m}" width="${QUADRO}" height="${QUADRO}"><img xmlns="http://www.w3.org/1999/xhtml" src="${url.replace(/&/g, '&amp;')}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" style="display:block;width:100%;height:100%;border-radius:50%;object-fit:cover" onerror="this.remove()" /></foreignObject>${desenho}</svg>`;
+}
+
+/** O avatar em pixel art (só o rosto) com a borda dele em volta, no mesmo quadro de fotoComBordaHtml. '' sem borda. */
+export function pixelComBordaHtml(b: BonecoPixel, cls: string): string {
+  const desenho = bordaSvg(SKINS.borda[b.borda ?? 0]?.id ?? '');
+  if (!desenho) return '';
+  const m = (QUADRO_BORDA - QUADRO) / 2;
+  const rosto = pixelHtml(b, 'av-px-mini av-px-redondo').replace('<span ', '<span xmlns="http://www.w3.org/1999/xhtml" ');
+  return `<svg class="${cls} av-com-borda" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${QUADRO_BORDA} ${QUADRO_BORDA}" fill="none" data-borda="1"><foreignObject x="${m}" y="${m}" width="${QUADRO}" height="${QUADRO}">${rosto}</foreignObject>${desenho}</svg>`;
 }

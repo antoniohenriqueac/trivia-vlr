@@ -663,7 +663,7 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
     // A foto fica ao lado do apelido. Colado nela: o lápis (abre o mini modal de trocar) e os atalhos de avatar, borda e esconder.
     // Borda: em volta da foto do login vinculado ou, com o avatar do site (o montado ou o sorteado pelo apelido), como peça dele.
     const bordaNaFoto = !!foto.url && /^https:/.test(foto.url) && !meu;
-    const bordaNoAvatar = !bordaNaFoto && (!!lerPessoa(foto.custom) || (!foto.url && !meu));
+    const bordaNoAvatar = !bordaNaFoto && (!!lerPessoa(foto.custom) || !!lerPixel(foto.custom) || (!foto.url && !meu));
     const fotoHtml = `<p class="conta-foto-acoes"><button class="conta-chip" type="button" data-av-abrir>🎨 ${temAvatar ? 'Editar avatar' : 'Montar avatar'}</button><button class="conta-chip conta-chip-px" type="button" data-px-abrir>👾 ${lerPixel(foto.custom) ? 'Editar avatar pixel' : 'Avatar pixel'}</button>${
       bordaNaFoto || bordaNoAvatar ? `<button class="conta-chip" type="button" data-foto-borda-abrir aria-haspopup="dialog">🖼️ Borda</button>` : ''
     }${foto.has && !meu ? `<button class="conta-chip" type="button" data-foto-esconder="${foto.hidden ? '0' : '1'}">${foto.hidden ? '👁 Mostrar a foto' : '🙈 Esconder'}</button>` : ''}</p>
@@ -768,7 +768,9 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
       try {
         const m = await import('./avatar-pixel');
         b.disabled = false;
-        const code = await m.abrirEditorPixel(lerPixel(foto.custom) ?? PIXEL_PADRAO);
+        // Quem já tinha borda (no avatar montado ou na foto) continua com ela no avatar pixel.
+        const borda = lerSkin(foto.custom)?.borda || (bordaNaFoto ? foto.photoBorder : 0) || undefined;
+        const code = await m.abrirEditorPixel(lerPixel(foto.custom) ?? { ...PIXEL_PADRAO, borda });
         if (code && alive) await gravarAvatar(b, code);
       } catch {
         b.disabled = false;

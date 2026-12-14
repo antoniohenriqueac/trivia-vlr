@@ -1,4 +1,4 @@
-import { avatarDoSite, lerSkin } from '../../../src/game/avatar';
+import { avatarDoSite, skinDoAvatar } from '../../../src/game/avatar';
 import { SKINS, idSkin, skinsFaltando } from '../../../src/game/skins';
 import { skinsDe } from '../skins';
 import type { Context, Hono } from 'hono';
@@ -258,7 +258,7 @@ export function authRoutes(app: Hono<{ Bindings: AuthEnv; Variables: { player: P
     if ('custom' in b) {
       if (b.custom !== null && !avatarDoSite(b.custom)) return err(c, 400, 'avatar inválido');
       // Skin só entra no avatar de quem já ganhou cada peça.
-      const skin = lerSkin(b.custom);
+      const skin = skinDoAvatar(b.custom);
       if (skin) {
         const { owned } = await skinsDe(c.env.DB, player.id, deps.now().getTime(), deps.isOwner?.(player.nickname));
         if (skinsFaltando(skin, new Set(owned)).length) return err(c, 403, 'você ainda não ganhou essa skin');

@@ -1,3 +1,5 @@
+import { lerPixel } from '../game/avatar-pixel';
+import { pixelGiroHtml } from './avatar-pixel';
 import { formatPoints } from '../game/scoring';
 import { getAccount, onlineEnabled } from '../online/api';
 import { acceptFriend, addFriend, estadoAmizade, getFriends, removeFriend } from '../online/friends';
@@ -123,6 +125,8 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
           : 'Ainda não jogou o competitivo'
         : `${esc(nomeLiga(p.league, p.division))}${p.rating ? ` <small title="Rating">${formatPoints(p.rating.value)}</small>` : ''}`;
     const meu = getAccount()?.nickname === p.nickname;
+    // Avatar pixel: o boneco inteiro girando, à direita do topo do perfil.
+    const bonecoPx = lerPixel(p.avatar);
     const diarias = p.daily ? diariasPerfilHtml(p.daily) : '';
     // Com competitivo: os números à esquerda (competitivo em cima, diárias embaixo) e as partidas à direita.
     const corpo = r.games
@@ -136,6 +140,7 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
           ${p.form.length ? `<p class="rk-forma" aria-label="Últimos resultados, do mais antigo para o mais novo">${p.form.map(resHtml).join('')}</p>` : ''}
           <p class="rk-perfil-amigo" data-perfil-amigo></p>
           ${isOwner() ? `<p class="rk-perfil-amigo"><a class="btn small" href="${hrefAdminUser(p.nickname)}">🛠 Administrar a conta</a></p>` : ''}</div>
+        ${bonecoPx ? `<div class="pf-boneco">${pixelGiroHtml(bonecoPx, 'pf-boneco-giro', `Avatar de ${p.nickname}`)}</div>` : ''}
       </div>
       ${selosHtml(p)}
       ${corpo}`);

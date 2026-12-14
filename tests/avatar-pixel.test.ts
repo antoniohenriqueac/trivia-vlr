@@ -1,9 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
-import { avatarDoSite, lerPessoa, lerSkin } from '../src/game/avatar';
+import { avatarDoSite, lerPessoa, lerSkin, skinDoAvatar } from '../src/game/avatar';
+import { SKINS, skinsFaltando, idSkin } from '../src/game/skins';
 import { ORDEM_PIXEL, PECAS_PIXEL, PIXEL_PADRAO, camadasPixel, codigoPixel, lerPixel, pixelAleatorio } from '../src/game/avatar-pixel';
 
 describe('avatar em pixel art', () => {
+  it('guarda a borda no final do código, e o servidor confere se ela foi ganha', () => {
+    const b = { ...PIXEL_PADRAO, borda: 2 };
+    const c = codigoPixel(b);
+    expect(c).toBe('av:x:6.0.0.0.0.0.0.0~2');
+    expect(lerPixel(c)).toEqual(b);
+    expect(avatarDoSite(c)).toBe(true);
+    // ~0 é o mesmo que sem borda; borda que não existe não vale.
+    expect(lerPixel('av:x:6.0.0.0.0.0.0.0~0')).toEqual(PIXEL_PADRAO);
+    expect(lerPixel(`av:x:6.0.0.0.0.0.0.0~${SKINS.borda.length}`)).toBeNull();
+    expect(codigoPixel({ ...PIXEL_PADRAO, borda: 0 })).toBe('av:x:6.0.0.0.0.0.0.0');
+    const skin = skinDoAvatar(c)!;
+    expect(skinsFaltando(skin, new Set())).toEqual([idSkin('borda', 2)]);
+    expect(skinsFaltando(skin, new Set([idSkin('borda', 2)]))).toEqual([]);
+    expect(skinDoAvatar(codigoPixel(PIXEL_PADRAO))).toBeNull();
+  });
+
   it('o código vai e volta', () => {
     for (let i = 0; i < 50; i++) {
       const b = pixelAleatorio();
@@ -41,5 +58,29 @@ describe('avatar em pixel art', () => {
   it('toda peça tem o arquivo da camada', () => {
         for (const k of ORDEM_PIXEL)
       for (const it of PECAS_PIXEL[k]) if (it.arq) expect(existsSync(`public/pixel/avatar/${it.arq}.png`), it.arq).toBe(true);
+  });
+});
+
+describe('personagens do avatar pixel', () => {
+  it('cada peça de cada conjunto existe no catálogo', async () => {
+    const { CONJUNTOS_PIXEL } = await import('../src/game/avatar-pixel');
+    for (const c of CONJUNTOS_PIXEL)
+      for (const [k, arq] of Object.entries(c.pecas)) expect(PECAS_PIXEL[k as keyof typeof PECAS_PIXEL].some((x) => x.arq === arq), `${c.id}: ${arq}`).toBe(true);
+  });
+  it('vestir um conjunto mantém pele e fundo', async () => {
+    const { CONJUNTOS_PIXEL, vestirConjunto } = await import('../src/game/avatar-pixel');
+    const b = { ...PIXEL_PADRAO, pele: 4, fundo: 2 };
+    const v = vestirConjunto(b, CONJUNTOS_PIXEL[0]);
+    expect(v.pele).toBe(4);
+    expect(v.fundo).toBe(2);
+    expect(PECAS_PIXEL.cabeca[v.cabeca].arq).toBe(CONJUNTOS_PIXEL[0].pecas.cabeca);
+    expect(lerPixel(codigoPixel(v))).toEqual(v);
+  });
+});
+
+describe('avatar pixel girando', () => {
+  it('toda camada tem a tira de 8 ângulos', () => {
+    for (const k of ORDEM_PIXEL)
+      for (const it of PECAS_PIXEL[k]) if (it.arq) expect(existsSync(`public/pixel/avatar/giro/${it.arq}.png`), it.arq).toBe(true);
   });
 });
