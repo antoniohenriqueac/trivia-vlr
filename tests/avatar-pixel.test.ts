@@ -60,3 +60,10 @@ describe('personagens do avatar pixel', () => {
     expect(lerPixel(codigoPixel(v))).toEqual(v);
   });
 });
+
+describe('avatar pixel girando', () => {
+  it('toda camada tem a tira de 8 ângulos', () => {
+    for (const k of ORDEM_PIXEL)
+      for (const it of PECAS_PIXEL[k]) if (it.arq) expect(existsSync(`public/pixel/avatar/giro/${it.arq}.png`), it.arq).toBe(true);
+  });
+});

@@ -18,6 +18,18 @@ export function pixelHtml(b: BonecoPixel, cls: string, o: { corpo?: boolean; sem
   return `<span class="${cls} av-px${o.corpo ? ' av-px-corpo' : ''}" aria-hidden="true"${fundo}><span class="av-px-q">${imgs}</span></span>`;
 }
 
+/**
+ * O avatar inteiro girando pelos 8 ângulos (tiras de 8 quadros em public/pixel/avatar/giro/, a mesma ordem do
+ * mascote do hub). Sem fundo: fica solto na página. `cls` vai no <span>.
+ */
+export function pixelGiroHtml(b: BonecoPixel, cls: string, rotulo = ''): string {
+  const imgs = camadasPixel(b)
+    .map((a) => `<img src="${base()}giro/${a}.png" alt="" width="768" height="96" decoding="async" draggable="false" />`)
+    .join('');
+  const aria = rotulo ? `role="img" aria-label="${esc(rotulo)}"` : 'aria-hidden="true"';
+  return `<span class="${cls} av-px-giro" ${aria}><span class="av-px-giro-q">${imgs}</span></span>`;
+}
+
 const TITULOS: Record<PecaPixel | 'fundo' | 'personagens', string> = {
   fundo: 'Fundo',
   cabelo: 'Cabelo',
