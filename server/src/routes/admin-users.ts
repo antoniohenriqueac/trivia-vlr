@@ -8,6 +8,7 @@ import { suspender } from '../ranked/reports';
 import { prazoTexto, registrarAcao, ultimasAcoes } from '../core/admin-log';
 import { avatarSql } from '../ranked/store';
 import { apagarFotoEnviada } from './foto';
+import { EXCLUSIVOS_PIXEL, codigoPixel, exclusivoDoAvatar, lerPixel } from '../../../src/game/avatar-pixel';
 
 /**
  * Painel de usuários (só o dono do site): procurar qualquer conta, ver a situação dela e agir.
@@ -21,7 +22,9 @@ import { apagarFotoEnviada } from './foto';
  * suspend {days} (1–365, só o competitivo) / unsuspend · rename {newNickname} · clear-avatar (tudo: foto enviada,
  * avatar do site, borda, e esconde a do login) · remove-upload (só a foto enviada) · block-upload / unblock-upload
  * (impede ou libera novos envios de foto) ·
- * reset-daily (apaga os resultados das diárias) · reset-ranked (volta o competitivo ao começo).
+ * reset-daily (apaga os resultados das diárias) · reset-ranked (volta o competitivo ao começo) ·
+ * grant-skin / revoke-skin {skin} (libera ou tira uma skin exclusiva, de EXCLUSIVOS_PIXEL; tirar a que está em uso
+ * volta o avatar para o corpo normal).
  * Banir e suspender não valem contra o próprio dono.
  * Toda ação fica no registro (admin_log), que sai junto da lista (`log`, as últimas do site) e da ficha.
  */
@@ -45,7 +48,7 @@ export interface AdminUsersDeps {
 /** "Para sempre" = um instante que não chega. */
 export const BAN_SEMPRE = 9_999_999_999_999;
 const DIA_MS = 86_400_000;
-export const ACOES_ADMIN = ['ban', 'unban', 'suspend', 'unsuspend', 'rename', 'clear-avatar', 'remove-upload', 'block-upload', 'unblock-upload', 'reset-daily', 'reset-ranked'] as const;
+export const ACOES_ADMIN = ['ban', 'unban', 'suspend', 'unsuspend', 'rename', 'clear-avatar', 'remove-upload', 'block-upload', 'unblock-upload', 'reset-daily', 'reset-ranked', 'grant-skin', 'revoke-skin'] as const;
 export type AcaoAdmin = (typeof ACOES_ADMIN)[number];
 const isAcao = (v: unknown): v is AcaoAdmin => (ACOES_ADMIN as readonly unknown[]).includes(v);
 
@@ -102,7 +105,7 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
   /** A ficha completa de uma conta. */
   async function ficha(c: C, id: string) {
     const agora = deps.now().getTime();
-    const [p, links] = await Promise.all([
+    const [p, links, exclusivas] = await Promise.all([
       c.env.DB.prepare(
         `SELECT p.nickname AS nickname, p.created_at AS createdAt, p.banned_until AS bannedUntil, p.email IS NOT NULL AS temEmail, p.password_hash IS NOT NULL AS temSenha,
                 p.avatar_upload AS fotoEnviada, p.avatar_upload_blocked AS envioBloqueado,
@@ -117,8 +120,10 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
         .bind(id)
         .first<Record<string, number | string | null>>(),
       c.env.DB.prepare('SELECT provider, name FROM player_links WHERE player_id = ? ORDER BY provider').bind(id).all<{ provider: string; name: string | null }>(),
+      c.env.DB.prepare("SELECT skin FROM player_skins WHERE player_id = ? AND skin LIKE 'exclusivo:%'").bind(id).all<{ skin: string }>(),
     ]);
     if (!p) return null;
+    const temExclusiva = new Set((exclusivas.results ?? []).map((x) => x.skin));
     const n = (k: string) => (p[k] === null || p[k] === undefined ? null : Number(p[k]));
     return {
       nickname: String(p.nickname),
@@ -137,6 +142,8 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
       reports: { chat: n('denunciasChat') ?? 0, ranked: n('denunciasRanked') ?? 0 },
       bannedUntil: ativo(n('bannedUntil'), agora),
       suspendedUntil: ativo(n('suspendedUntil'), agora),
+      /** As skins exclusivas e se a conta tem cada uma. */
+      exclusives: EXCLUSIVOS_PIXEL.map((x) => ({ id: x.id, name: x.nome, granted: temExclusiva.has(x.id) })),
     };
   }
 
@@ -175,7 +182,7 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
   app.post('/api/admin/users', async (c) => {
     const p = dono(c);
     if (p instanceof Response) return p;
-    const b = ((await c.req.json().catch(() => null)) ?? {}) as { nickname?: unknown; action?: unknown; days?: unknown; newNickname?: unknown };
+    const b = ((await c.req.json().catch(() => null)) ?? {}) as { nickname?: unknown; action?: unknown; days?: unknown; newNickname?: unknown; skin?: unknown };
     if (!isAcao(b.action)) return err(c, 400, 'ação inválida');
     const alvo = await porApelido(c, b.nickname);
     if (!alvo) return err(c, 404, 'jogador não encontrado');
@@ -257,6 +264,26 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
           ...ZERAR_TOTAIS.map((q) => db.prepare(q)),
         ]);
         break;
+      case 'grant-skin':
+      case 'revoke-skin': {
+        const sk = EXCLUSIVOS_PIXEL.find((x) => x.id === b.skin);
+        if (!sk) return err(c, 400, 'skin inválida');
+        detalhe = sk.nome;
+        if (b.action === 'grant-skin') {
+          await db.prepare("INSERT OR IGNORE INTO player_skins (player_id, skin, origem, created_at) VALUES (?, ?, 'admin', ?)").bind(alvo.id, sk.id, agora).run();
+          break;
+        }
+        await db.prepare('DELETE FROM player_skins WHERE player_id = ? AND skin = ?').bind(alvo.id, sk.id).run();
+        // Se estava usando, o avatar volta para o boneco com as peças dele (fundo, borda e pose ficam).
+        const atual = await db.prepare('SELECT avatar_custom AS a FROM players WHERE id = ?').bind(alvo.id).first<{ a: string | null }>();
+        const px = exclusivoDoAvatar(atual?.a) === sk.id ? lerPixel(atual?.a) : null;
+        if (px) {
+          delete px.especial;
+          await db.prepare('UPDATE players SET avatar_custom = ? WHERE id = ?').bind(codigoPixel(px), alvo.id).run();
+          await naSala(c, '/perfil', { pid: alvo.id, avatar: await deps.fotoDe(db, alvo.id) });
+        }
+        break;
+      }
       case 'reset-ranked': {
         // Volta à colocação: rating, vitórias e liga zerados; os pontos desta semana saem do grupo.
         // A suspensão (se houver) e as partidas já jogadas no histórico ficam.

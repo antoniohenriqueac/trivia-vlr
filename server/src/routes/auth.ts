@@ -1,4 +1,5 @@
 import { avatarDoSite, skinDoAvatar } from '../../../src/game/avatar';
+import { exclusivoDoAvatar } from '../../../src/game/avatar-pixel';
 import { SKINS, idSkin, skinsFaltando } from '../../../src/game/skins';
 import { skinsDe } from '../skins';
 import type { Context, Hono } from 'hono';
@@ -262,6 +263,12 @@ export function authRoutes(app: Hono<{ Bindings: AuthEnv; Variables: { player: P
       if (skin) {
         const { owned } = await skinsDe(c.env.DB, player.id, deps.now().getTime(), deps.isOwner?.(player.nickname));
         if (skinsFaltando(skin, new Set(owned)).length) return err(c, 403, 'você ainda não ganhou essa skin');
+      }
+      // Skin exclusiva (a de uma pessoa real): só de quem o dono do site liberou.
+      const exclusivo = exclusivoDoAvatar(b.custom);
+      if (exclusivo) {
+        const { owned } = await skinsDe(c.env.DB, player.id, deps.now().getTime(), deps.isOwner?.(player.nickname));
+        if (!owned.includes(exclusivo)) return err(c, 403, 'essa skin é exclusiva');
       }
       await setAvatarCustom(c.env.DB, player.id, b.custom as string | null);
       // Montar um avatar do site tira a foto enviada (as duas não convivem: a enviada viria na frente).

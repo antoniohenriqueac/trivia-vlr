@@ -32,6 +32,8 @@ const ROTULO_ACAO: Record<string, string> = {
   'clear-avatar': 'Tirou a foto e a borda',
   'reset-daily': '🧨 Zerou as diárias',
   'reset-ranked': '🧨 Zerou o competitivo',
+  'grant-skin': '🎁 Liberou skin exclusiva',
+  'revoke-skin': 'Tirou skin exclusiva',
   'report-judge': '🚩 Julgou denúncia',
   'chat-report-resolve': '🚩 Arquivou denúncia',
 };
@@ -124,6 +126,21 @@ export function fichaHtml(u: AdminUser | null, erro = '', now = Date.now(), log?
           <button type="submit" class="btn small">Trocar o apelido</button></form>`
         }
         <div class="adm-papo-acoes"><button type="button" class="btn small" data-adm-acao="clear-avatar">Tirar a foto e a borda</button></div></section>
+      ${
+        u.exclusives?.length
+          ? `<section class="adm-user-bloco"><h3>🎁 Skins exclusivas</h3><p class="muted">Avatares de pessoas reais, só para quem você liberar.</p>
+        <ul class="adm-skins">${u.exclusives
+          .map(
+            (x) =>
+              `<li><span>${esc(x.name)}${x.granted ? ' <b>· liberada</b>' : ''}</span>${
+                x.granted
+                  ? `<button type="button" class="btn small" data-adm-acao="revoke-skin" data-adm-skin="${esc(x.id)}">Tirar</button>`
+                  : `<button type="button" class="btn small primary" data-adm-acao="grant-skin" data-adm-skin="${esc(x.id)}">Liberar</button>`
+              }</li>`,
+          )
+          .join('')}</ul></section>`
+          : ''
+      }
       <section class="adm-user-bloco"><h3>📷 Foto enviada</h3>
         ${
           u.upload
@@ -186,7 +203,7 @@ export function mountAdminUsuariosPage(el: HTMLElement, nick?: string): () => vo
     const fb = el.querySelector('[data-adm-fb]');
     if (fb) fb.textContent = t;
   };
-  async function agir(acao: AcaoAdmin, extra: { days?: number; newNickname?: string } = {}) {
+  async function agir(acao: AcaoAdmin, extra: { days?: number; newNickname?: string; skin?: string } = {}) {
     if (!user) return;
     const pergunta = CONFIRMA[acao]?.(user.nickname);
     if (pergunta && !(await confirmar(pergunta.msg, { ok: pergunta.ok, perigo: true }))) return;
@@ -207,7 +224,7 @@ export function mountAdminUsuariosPage(el: HTMLElement, nick?: string): () => vo
     if (!b) return;
     const acao = b.dataset.admAcao as AcaoAdmin;
     const dias = el.querySelector<HTMLSelectElement>(`[data-adm-dias="${acao}"]`);
-    void agir(acao, dias ? { days: Number(dias.value) } : {});
+    void agir(acao, dias ? { days: Number(dias.value) } : b.dataset.admSkin ? { skin: b.dataset.admSkin } : {});
   };
   const enviou = (e: Event) => {
     const f = (e.target as HTMLElement).closest<HTMLFormElement>('[data-adm-renomear]');

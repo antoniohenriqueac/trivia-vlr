@@ -766,11 +766,12 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
       const b = e.currentTarget as HTMLButtonElement;
       b.disabled = true;
       try {
-        const m = await import('./avatar-pixel');
+        // As skins da conta: os personagens exclusivos (liberados pelo dono) só aparecem para quem tem.
+        const [m, sk] = await Promise.all([import('./avatar-pixel'), getMinhasSkins()]);
         b.disabled = false;
         // Quem já tinha borda (no avatar montado ou na foto) continua com ela no avatar pixel.
         const borda = lerSkin(foto.custom)?.borda || (bordaNaFoto ? foto.photoBorder : 0) || undefined;
-        const code = await m.abrirEditorPixel(lerPixel(foto.custom) ?? { ...PIXEL_PADRAO, borda });
+        const code = await m.abrirEditorPixel(lerPixel(foto.custom) ?? { ...PIXEL_PADRAO, borda }, sk.ok ? sk.data.owned : []);
         if (code && alive) await gravarAvatar(b, code);
       } catch {
         b.disabled = false;

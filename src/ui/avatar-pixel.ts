@@ -3,7 +3,7 @@
  * com o fundo em degradê. Em miniatura (fotos do ranking, chat, topo) aparece só o rosto; com `corpo`, o boneco inteiro.
  */
 import { FUNDOS_AVATAR } from '../game/avatar';
-import { CONJUNTOS_PIXEL, PECAS_PIXEL, POSES_PIXEL, camadasPixel, codigoPixel, pixelAleatorio, vestirConjunto, type BonecoPixel, type ItemPixel, type PecaPixel } from '../game/avatar-pixel';
+import { CONJUNTOS_PIXEL, PECAS_PIXEL, POSES_PIXEL, exclusivoDoConjunto, camadasPixel, codigoPixel, pixelAleatorio, vestirConjunto, type BonecoPixel, type ItemPixel, type PecaPixel } from '../game/avatar-pixel';
 import { esc } from './html';
 
 const base = () => `${import.meta.env.BASE_URL}pixel/avatar/`;
@@ -50,12 +50,17 @@ type Aba = PecaPixel | 'fundo' | 'personagens' | 'pose';
 const ABAS: Aba[] = ['personagens', 'pele', 'cabelo', 'cabeca', 'roupa', 'calca', 'tenis', 'costas', 'fundo', 'pose'];
 
 /** Monta o editor em `box`; `codigo()` dá o código do boneco escolhido. */
-export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel): { codigo: () => string } {
+/** `tenho`: as skins da conta; os personagens exclusivos só aparecem para quem tem a skin deles. */
+export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel, tenho: readonly string[] = []): { codigo: () => string } {
+  const conjuntos = CONJUNTOS_PIXEL.filter((c) => {
+    const ex = exclusivoDoConjunto(c);
+    return !ex || tenho.includes(ex);
+  });
   let b: BonecoPixel = { ...inicial };
   let aba: Aba = 'personagens';
   const opcoes = (): string => {
     if (aba === 'personagens')
-      return CONJUNTOS_PIXEL.map((c) => {
+      return conjuntos.map((c) => {
         const vestido = vestirConjunto(b, c);
         const on = codigoPixel(vestido) === codigoPixel(b);
         return `<button type="button" class="av-ed-op av-ed-boneco av-px-op av-px-conj${on ? ' on' : ''}" data-px-conj="${c.id}" aria-pressed="${on}" aria-label="${esc(c.nome)}" title="${esc(c.nome)}">${pixelHtml(vestido, 'av-px-mini', { corpo: true, semFundo: true })}<span class="av-px-conj-nome">${esc(c.nome)}</span></button>`;
@@ -107,7 +112,7 @@ export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel): { cod
     );
     box.querySelectorAll<HTMLButtonElement>('[data-px-conj]').forEach((x) =>
       x.addEventListener('click', () => {
-        const c = CONJUNTOS_PIXEL.find((y) => y.id === x.dataset.pxConj);
+        const c = conjuntos.find((y) => y.id === x.dataset.pxConj);
         if (c) b = vestirConjunto(b, c);
         desenhar();
         box.querySelector<HTMLElement>(`[data-px-conj="${x.dataset.pxConj}"]`)?.focus({ preventScroll: true });
@@ -129,7 +134,7 @@ export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel): { cod
 }
 
 /** O editor num modal: o código escolhido em "Usar este avatar", ou null se a pessoa cancelar. */
-export function abrirEditorPixel(inicial: BonecoPixel): Promise<string | null> {
+export function abrirEditorPixel(inicial: BonecoPixel, tenho: readonly string[] = []): Promise<string | null> {
   const dlg = document.createElement('dialog');
   dlg.className = 'confirmar-modal av-modal';
   dlg.setAttribute('aria-labelledby', 'px-modal-tit');
@@ -139,7 +144,7 @@ export function abrirEditorPixel(inicial: BonecoPixel): Promise<string | null> {
     <div class="confirmar-acoes"><button type="button" class="btn ghost" data-px-cancelar>Cancelar</button>
       <button type="button" class="btn primary" data-px-usar>Usar este avatar</button></div>`;
   document.body.append(dlg);
-  const editor = montarEditorPixel(dlg.querySelector<HTMLElement>('[data-px-monta]')!, inicial);
+  const editor = montarEditorPixel(dlg.querySelector<HTMLElement>('[data-px-monta]')!, inicial, tenho);
   return new Promise((resolve) => {
     let resposta: string | null = null;
     const fechar = (v: string | null) => {

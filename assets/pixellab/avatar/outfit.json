@@ -349,7 +349,7 @@
       "slot": "shoes",
       "name": "galocha",
       "description": "yellow rain boots",
-      "worn": true,
+      "worn": false,
       "folder": "items/shoes-galocha-bf7af47a",
       "covers_hair": false
     },
@@ -556,7 +556,7 @@
       "slot": "bottoms",
       "name": "roqueiro-calca",
       "description": "tight black ripped skinny jeans with a studded belt",
-      "worn": true,
+      "worn": false,
       "folder": "items/bottoms-roqueiro-calca-f93b97b5",
       "covers_hair": false
     },
@@ -565,7 +565,7 @@
       "slot": "head",
       "name": "roqueiro-oculos",
       "description": "black round rock star sunglasses",
-      "worn": true,
+      "worn": false,
       "folder": "items/head-roqueiro-oculos-64bc4eb2",
       "covers_hair": true
     },
@@ -583,7 +583,7 @@
       "slot": "top",
       "name": "roqueiro-camiseta",
       "description": "a black band t-shirt with a white skull print and a few safety pins",
-      "worn": true,
+      "worn": false,
       "folder": "items/top-roqueiro-camiseta-33c0cd9b",
       "covers_hair": false
     },
@@ -594,6 +594,42 @@
       "description": "a tall spiky red punk mohawk with shaved sides",
       "worn": true,
       "folder": "items/hair-roqueiro-moicano-c4836e64",
+      "covers_hair": false
+    },
+    {
+      "item_id": "09fe3d3b-0678-473f-a99c-0e71ca9fc94a",
+      "slot": "top",
+      "name": "caster-blazer",
+      "description": "a navy blue blazer over a white dress shirt with a dark red tie",
+      "worn": true,
+      "folder": "items/top-caster-blazer-c44ffd13",
+      "covers_hair": false
+    },
+    {
+      "item_id": "310aad11-7f19-4508-b5d5-da4a41a1d8bc",
+      "slot": "shoes",
+      "name": "caster-sapato",
+      "description": "shiny black leather dress shoes",
+      "worn": true,
+      "folder": "items/shoes-caster-sapato-1fc7d8e7",
+      "covers_hair": false
+    },
+    {
+      "item_id": "19af8b85-14fd-480d-a31a-e34688f0a132",
+      "slot": "head",
+      "name": "caster-headset",
+      "description": "a black broadcast headset with a boom microphone in front of the mouth",
+      "worn": true,
+      "folder": "items/head-caster-headset-08438682",
+      "covers_hair": true
+    },
+    {
+      "item_id": "540a7508-88ae-45e2-813a-f83adbc1450f",
+      "slot": "bottoms",
+      "name": "caster-calca",
+      "description": "dark gray dress pants",
+      "worn": true,
+      "folder": "items/bottoms-caster-calca-eb4f7317",
       "covers_hair": false
     }
   ],
@@ -609,13 +645,16 @@
           "items_on": [
             "03d4b1d5-5c5a-4fac-b100-e8ea66f50ccf",
             "07c95605-df8f-414e-9397-4dbd7533971c",
+            "09fe3d3b-0678-473f-a99c-0e71ca9fc94a",
             "0adfdfe0-e032-4f20-bf02-5c8a9d550bcb",
             "175d4a09-76ac-41f6-bfe3-c2316b6d1abc",
+            "19af8b85-14fd-480d-a31a-e34688f0a132",
             "1a465c03-4da2-4ac2-bf35-4cafbfb071bb",
             "1a938025-7e07-4b9d-93f3-6cf8063f3206",
             "1ce3d823-7bba-4a2a-a870-7773961101c7",
             "21aef4ef-2c26-45a5-b08a-020c752235a4",
             "2e1c5747-f9bc-49d4-a29a-db5ff77a506e",
+            "310aad11-7f19-4508-b5d5-da4a41a1d8bc",
             "3c3df894-6693-41b4-8bf0-7927820bb023",
             "3e62dcc9-2594-40a4-846b-d13d751112a5",
             "4117aecd-12fe-4da5-82f6-219b8c392adc",
@@ -623,6 +662,7 @@
             "47cee096-a4e1-4eb5-a8d0-4f3c3ad340c6",
             "48255428-fd28-45dd-bd13-b4f2b1989876",
             "487ba370-402f-4e7b-8249-28bbdb2191dd",
+            "540a7508-88ae-45e2-813a-f83adbc1450f",
             "64562870-d6ee-43d1-a84a-903c83a78cc8",
             "65c6c7a1-3979-4c10-9282-61ead662f271",
             "7767f036-d0f8-42e7-b904-56e5b36aca17",

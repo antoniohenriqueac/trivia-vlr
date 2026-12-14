@@ -51,6 +51,7 @@ export const PECAS_PIXEL = {
     { arq: 'cabeca-astronauta', nome: 'Capacete de astronauta' },
     { arq: 'cabeca-faixa', nome: 'Faixa de academia' },
     { arq: 'cabeca-oculos-rock', nome: 'Óculos de roqueiro' },
+    { arq: 'cabeca-headset-caster', nome: 'Headset de caster' },
   ],
   roupa: [
     { arq: 'roupa-camiseta', nome: 'Camiseta branca' },
@@ -68,6 +69,7 @@ export const PECAS_PIXEL = {
     { arq: 'roupa-astronauta', nome: 'Traje espacial' },
     { arq: 'roupa-regata-academia', nome: 'Regata de academia' },
     { arq: 'roupa-camiseta-banda', nome: 'Camiseta de banda' },
+    { arq: 'roupa-blazer', nome: 'Blazer com gravata' },
   ],
   calca: [
     { arq: 'calca-jeans', nome: 'Calça jeans' },
@@ -77,12 +79,14 @@ export const PECAS_PIXEL = {
     { arq: 'calca-saia-xadrez', nome: 'Saia xadrez' },
     { arq: 'calca-short-academia', nome: 'Short de academia' },
     { arq: 'calca-preta-rasgada', nome: 'Calça preta rasgada' },
+    { arq: 'calca-social', nome: 'Calça social' },
   ],
   tenis: [
     { arq: 'tenis-branco', nome: 'Tênis branco' },
     { arq: 'tenis-vermelho', nome: 'Tênis vermelho' },
     { arq: 'tenis-coturno', nome: 'Coturno' },
     { arq: 'tenis-galocha', nome: 'Galocha amarela' },
+    { arq: 'tenis-sapato-social', nome: 'Sapato social' },
   ],
   costas: [
     SEM,
@@ -126,10 +130,30 @@ export const POSES_PIXEL = [
  * Corpos inteiros, desenhados de uma vez (não aceitam as peças): no lugar das camadas vai o arquivo
  * "especial-<id>" (ou "especial-<id>-pele-<n>" nos outros tons). Só acrescente no fim.
  */
-export const ESPECIAIS_PIXEL = [
+export interface EspecialPixel {
+  id: string;
+  nome: string;
+  /** Só para quem o dono do site liberar (no painel de usuários): a skin de uma pessoa real, com autorização dela. */
+  exclusivo?: boolean;
+  /** Um tom de pele só (o da pessoa): a aba Pele não muda o desenho. */
+  semTons?: boolean;
+}
+export const ESPECIAIS_PIXEL: readonly EspecialPixel[] = [
   { id: '', nome: 'Nenhum' },
   { id: 'marombeiro', nome: 'Marombeiro' },
-] as const;
+  { id: 'soca-fofo', nome: 'Soca Fofo', exclusivo: true, semTons: true },
+];
+
+/** O id da skin exclusiva (guardado em player_skins, como as outras skins ganhas). */
+export const idExclusivo = (id: string) => `exclusivo:${id}`;
+/** As skins exclusivas, para o painel do dono. */
+export const EXCLUSIVOS_PIXEL = ESPECIAIS_PIXEL.filter((e) => e.exclusivo).map((e) => ({ id: idExclusivo(e.id), nome: e.nome }));
+/** A skin exclusiva que um código de avatar usa; null se não usa nenhuma. */
+export function exclusivoDoAvatar(s: unknown): string | null {
+  const e = lerPixel(s)?.especial;
+  const esp = e ? ESPECIAIS_PIXEL[e] : null;
+  return esp?.exclusivo ? idExclusivo(esp.id) : null;
+}
 
 /**
  * `borda`: a borda em volta do avatar (posição em SKINS.borda; sem ela ou 0 = sem borda). `pose`: em POSES_PIXEL.
@@ -181,7 +205,7 @@ export function lerPixel(s: unknown): BonecoPixel | null {
 /** Os arquivos das camadas, de baixo para cima (o corpo primeiro). */
 export function camadasPixel(b: BonecoPixel): string[] {
   const esp = b.especial ? ESPECIAIS_PIXEL[b.especial] : null;
-  if (esp) return [`especial-${esp.id}${b.pele ? `-pele-${b.pele + 1}` : ''}`];
+  if (esp) return [`especial-${esp.id}${b.pele && !esp.semTons ? `-pele-${b.pele + 1}` : ''}`];
   const cabeca: ItemPixel = PECAS_PIXEL.cabeca[b.cabeca];
   return [
     PECAS_PIXEL.pele[b.pele].arq,
@@ -218,8 +242,16 @@ export const CONJUNTOS_PIXEL: readonly ConjuntoPixel[] = [
   { id: 'hacker', nome: 'Hacker', pecas: { cabelo: 'cabelo-verde-coques', cabeca: 'cabeca-visor', roupa: 'roupa-circuito', calca: 'calca-jeans', tenis: 'tenis-branco', costas: 'costas-antena' } },
   { id: 'marombeiro', nome: 'Marombeiro', pecas: { cabelo: 'cabelo-castanho', cabeca: 'cabeca-faixa', roupa: 'roupa-regata-academia', calca: 'calca-short-academia', tenis: 'tenis-branco', costas: 'costas-barra' }, pose: 1, especial: 1 },
   { id: 'roqueiro', nome: 'Roqueiro', pecas: { cabelo: 'cabelo-moicano', cabeca: 'cabeca-oculos-rock', roupa: 'roupa-camiseta-banda', calca: 'calca-preta-rasgada', tenis: 'tenis-coturno', costas: 'costas-guitarra' } },
+  { id: 'caster', nome: 'Caster', pecas: { cabelo: 'cabelo-castanho', cabeca: 'cabeca-headset-caster', roupa: 'roupa-blazer', calca: 'calca-social', tenis: 'tenis-sapato-social', costas: '' } },
+  { id: 'soca-fofo', nome: 'Soca Fofo', pecas: {}, pose: 1, especial: 2 },
   { id: 'astronauta', nome: 'Astronauta', pecas: { cabelo: 'cabelo-loiro-chanel', cabeca: 'cabeca-astronauta', roupa: 'roupa-astronauta', calca: 'calca-caqui', tenis: 'tenis-galocha', costas: 'costas-jetpack' } },
 ];
+
+/** O personagem que precisa de uma skin exclusiva (null se é de todo mundo). */
+export function exclusivoDoConjunto(c: ConjuntoPixel): string | null {
+  const esp = c.especial ? ESPECIAIS_PIXEL[c.especial] : null;
+  return esp?.exclusivo ? idExclusivo(esp.id) : null;
+}
 
 /** Veste um conjunto: cada peça dele pelo arquivo; o resto (pele, fundo) fica como está. */
 export function vestirConjunto(b: BonecoPixel, c: ConjuntoPixel): BonecoPixel {
