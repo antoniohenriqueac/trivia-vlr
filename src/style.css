@@ -3567,7 +3567,7 @@ body.px .ranked-titulo { font-family: var(--px-fonte); font-weight: 700; text-sh
 body.px .ranked-selo { box-shadow: 2px 2px 0 var(--px-tinta); }
 /* Ícones dos jogos e emblemas das ligas em pixel art (gerados no PixelLab; public/pixel/). */
 .mode-px { display: none; }
-body.px .mode-emoji { font-size: 0; background: none; box-shadow: none; width: 56px; height: 56px; }
+body.px .mode-emoji:has(.mode-px) { font-size: 0; background: none; box-shadow: none; width: 56px; height: 56px; }
 body.px .mode-px { display: block; width: 56px; height: 56px; image-rendering: pixelated; filter: drop-shadow(2px 2px 0 var(--px-tinta)); }
 body.px .ranked-ligas .liga-emblema { width: 32px; height: 32px; margin: -6px 2px -6px -6px; vertical-align: middle; }
 body.px .ranked-ligas li { display: inline-flex; align-items: center; }
