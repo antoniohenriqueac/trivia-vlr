@@ -44,7 +44,7 @@ import { navHtml } from './ui/nav';
 import { annotateTriviaRounds, annotateTriviaStats, mountRankingPage, mountRankingPanel } from './ui/ranking';
 import { mountApoie } from './ui/apoie';
 import { isAbaConta, mountConta } from './ui/conta';
-import { getLoginInfo, isProvider } from './online/auth';
+import { getLoginInfo, getMinhasSkins, isProvider, setAvatarCustom } from './online/auth';
 import { liveInviteBox, mountLiveCreate, mountLiveLobby, mountLiveRoom } from './ui/live';
 import { LINK_DAYS } from './online/live';
 import { mountStreamHost, mountStreamLobby } from './ui/stream-host';
@@ -57,7 +57,7 @@ import { mountVsOverlay } from './ui/vs-overlay';
 import { ACCOUNT_EVENT, flushQueue, getAccount, onlineEnabled, queueResult } from './online/api';
 import { triviaPayload } from './online/payload';
 import { ativarCartazRanked, rankedTeaserHtml } from './ui/ranked-teaser';
-import { avatarHtml, emblemaHtml, fotoGuardada, fotoVelha, getRankedMe, guardarFoto, hrefPerfil, ligaGuardada } from './online/ranked';
+import { avatarHtml, emblemaHtml, fotoGuardada, fotoVelha, getRankedMe, guardarFoto, ligaGuardada } from './online/ranked';
 import { lerPixel } from './game/avatar-pixel';
 import { pixelGiroHtml } from './ui/avatar-pixel';
 import { mostrarVirada } from './ui/ranked-fx';
@@ -124,14 +124,32 @@ function temaPixel(): boolean {
 }
 
 /**
- * No topo do hub (tema pixel): quem usa o avatar pixel vê o próprio boneco girando, com link para o perfil;
+ * No topo do hub (tema pixel): quem usa o avatar pixel vê o próprio boneco girando (clicar abre o editor);
  * os outros, o mascote.
  */
 function meuGiroHtml(): string {
   const acc = onlineEnabled() ? getAccount() : null;
   const px = acc ? lerPixel(fotoGuardada()) : null;
   if (!acc || !px) return '<span class="px-mascote" aria-hidden="true"></span>';
-  return `<a class="px-meu" href="${hrefPerfil(acc.nickname)}" title="Seu perfil">${pixelGiroHtml(px, 'px-meu-giro', `Avatar de ${acc.nickname}`)}</a>`;
+  return `<button type="button" class="px-meu" data-px-meu title="Editar avatar" aria-label="Editar avatar">${pixelGiroHtml(px, 'px-meu-giro', `Avatar de ${acc.nickname}`)}</button>`;
+}
+
+/** Clicar no boneco do hub abre o editor pixel; o avatar salvo já aparece girando no hub. */
+async function editarMeuPixel(b: HTMLButtonElement) {
+  const px = lerPixel(fotoGuardada());
+  if (!px || b.disabled) return;
+  b.disabled = true;
+  try {
+    const [m, sk] = await Promise.all([import('./ui/avatar-pixel'), getMinhasSkins()]);
+    const code = await m.abrirEditorPixel(px, sk.ok ? sk.data.owned : []);
+    if (code) {
+      const r = await setAvatarCustom(code);
+      if (r.ok) guardarFoto(r.data.avatar.url);
+    }
+  } finally {
+    b.disabled = false;
+  }
+  if (location.hash === '' || location.hash === '#/') route();
 }
 
 function viewHub() {
@@ -148,6 +166,7 @@ function viewHub() {
       ${onlineEnabled() ? '<p class="hub-rank"><a class="btn" href="#/ranking">🏆 Ranking global</a></p>' : ''}
       <p class="px-alternar"><button type="button" class="link-btn" data-tema-pixel>${temaPixel() ? 'Ver tema clássico' : 'Ver tema pixel'}</button></p>
     </section>`;
+  main.querySelector<HTMLButtonElement>('[data-px-meu]')?.addEventListener('click', (e) => void editarMeuPixel(e.currentTarget as HTMLButtonElement));
   main.querySelector('[data-tema-pixel]')?.addEventListener('click', () => {
     localStorage.setItem(TEMA_PIXEL_KEY, temaPixel() ? '0' : '1');
     route();

@@ -1,4 +1,5 @@
 import { codigoPessoa, lerPessoa, pessoaDoNick } from '../game/avatar';
+import { codigoPixel, lerPixel } from '../game/avatar-pixel';
 import { BORDAS_DE_LIGA, SEM_SKIN, degrauDe } from '../game/skins';
 import { LIGAS, avatarHtml, classeLiga, type RankedMe } from '../online/ranked';
 import { esc } from './html';
@@ -8,8 +9,15 @@ import { esc } from './html';
  * ganha ao subir. A borda em si é uma skin (aba ✨ Skins do editor do avatar); aqui é só a vitrine.
  */
 
-/** O avatar do jogador usando a borda `i` (sem as outras skins, para a borda aparecer limpa). */
+/**
+ * O avatar do jogador usando a borda `i`: o avatar pixel ou a foto dele, quando usa um desses; senão, o boneco
+ * desenhado (sem as outras skins, para a borda aparecer limpa).
+ */
 function comBorda(m: RankedMe, nick: string, i: number, cls: string): string {
+  const px = lerPixel(m.avatar);
+  if (px) return avatarHtml(codigoPixel({ ...px, borda: i }), nick, cls);
+  const foto = /^https:\/\/[^#]+/.exec(m.avatar ?? '')?.[0];
+  if (foto) return avatarHtml(`${foto}#borda=${i}`, nick, cls);
   const pessoa = lerPessoa(m.avatar) ?? pessoaDoNick(nick);
   return avatarHtml(codigoPessoa(pessoa, { ...SEM_SKIN, borda: i }), nick, cls);
 }
