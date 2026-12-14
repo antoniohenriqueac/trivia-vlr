@@ -34,6 +34,21 @@ export function pixelGiroHtml(b: BonecoPixel, cls: string, rotulo = ''): string 
   return `<span class="${cls} av-px-giro${pose ? ` av-px-pose av-px-pose-${pose.id}` : ''}" ${aria}><span class="av-px-giro-q">${imgs}</span></span>`;
 }
 
+/**
+ * O boneco inteiro numa partida (1x1, Duo): parado de três-quartos, virado para o meio do placar (`olha`), ou,
+ * com `comemora`, fazendo o double bíceps de frente (quem venceu a rodada). Sem fundo; `cls` vai no <span>.
+ */
+export function pixelLutadorHtml(b: BonecoPixel, cls: string, olha: 'dir' | 'esq', comemora = false): string {
+  const pose = POSES_PIXEL.find((p) => p.id === 'double-biceps');
+  if (comemora && pose) return pixelGiroHtml({ ...b, pose: POSES_PIXEL.indexOf(pose) }, `${cls} av-px-comemora`);
+  // A tira do giro (sul, sudoeste, ..., sudeste): o quadro 7 olha para a direita; o 1, para a esquerda.
+  const quadro = olha === 'dir' ? 7 : 1;
+  const imgs = camadasPixel({ ...b, pose: undefined })
+    .map((a) => `<img src="${base()}giro/${a}.png" alt="" width="768" height="96" decoding="async" draggable="false" style="transform:translateX(-${quadro * 12.5}%)" />`)
+    .join('');
+  return `<span class="${cls} av-px-giro av-px-parado" aria-hidden="true"><span class="av-px-giro-q">${imgs}</span></span>`;
+}
+
 const TITULOS: Record<PecaPixel | 'fundo' | 'personagens' | 'pose', string> = {
   pose: 'Pose',
   fundo: 'Fundo',

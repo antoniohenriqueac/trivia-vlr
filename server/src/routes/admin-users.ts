@@ -239,9 +239,9 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
         break;
       }
       case 'clear-avatar':
-        // Tira a foto enviada (apaga do R2), o avatar do site e a borda, e esconde a foto do login vinculado.
+        // Tira a foto enviada (apaga do R2), o avatar do site (e o pixel guardado para o perfil) e a borda, e esconde a foto do login vinculado.
         await apagarFotoEnviada(db, c.env.AVATARS, alvo.id);
-        await db.prepare('UPDATE players SET avatar_custom = NULL, avatar_source = NULL, avatar_hidden = 1, photo_border = 0 WHERE id = ?').bind(alvo.id).run();
+        await db.prepare('UPDATE players SET avatar_custom = NULL, avatar_pixel = NULL, avatar_source = NULL, avatar_hidden = 1, photo_border = 0 WHERE id = ?').bind(alvo.id).run();
         await naSala(c, '/perfil', { pid: alvo.id, avatar: null });
         break;
       case 'remove-upload':
@@ -275,11 +275,19 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
         }
         await db.prepare('DELETE FROM player_skins WHERE player_id = ? AND skin = ?').bind(alvo.id, sk.id).run();
         // Se estava usando, o avatar volta para o boneco com as peças dele (fundo, borda e pose ficam).
-        const atual = await db.prepare('SELECT avatar_custom AS a FROM players WHERE id = ?').bind(alvo.id).first<{ a: string | null }>();
-        const px = exclusivoDoAvatar(atual?.a) === sk.id ? lerPixel(atual?.a) : null;
-        if (px) {
+        const atual = await db.prepare('SELECT avatar_custom AS a, avatar_pixel AS g FROM players WHERE id = ?').bind(alvo.id).first<{ a: string | null; g: string | null }>();
+        const semEle = (s: string | null | undefined) => {
+          const px = exclusivoDoAvatar(s) === sk.id ? lerPixel(s) : null;
+          if (!px) return null;
           delete px.especial;
-          await db.prepare('UPDATE players SET avatar_custom = ? WHERE id = ?').bind(codigoPixel(px), alvo.id).run();
+          return codigoPixel(px);
+        };
+        // O pixel guardado para o perfil também perde o personagem.
+        const guardado = semEle(atual?.g);
+        if (guardado) await db.prepare('UPDATE players SET avatar_pixel = ? WHERE id = ?').bind(guardado, alvo.id).run();
+        const novo = semEle(atual?.a);
+        if (novo) {
+          await db.prepare('UPDATE players SET avatar_custom = ? WHERE id = ?').bind(novo, alvo.id).run();
           await naSala(c, '/perfil', { pid: alvo.id, avatar: await deps.fotoDe(db, alvo.id) });
         }
         break;

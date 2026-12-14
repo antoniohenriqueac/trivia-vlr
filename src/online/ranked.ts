@@ -385,6 +385,8 @@ export interface RankedProfile {
   badges?: RankedBadges;
   /** Pontos das diárias (Geral) hoje, na semana e desde sempre. Ausente em servidor antigo. */
   daily?: { day: DailyPeriodPoints; week: DailyPeriodPoints; all: DailyPeriodPoints };
+  /** O último avatar pixel montado ("av:x:…"), mesmo se agora usa uma foto. Ausente = nunca montou (ou servidor antigo). */
+  pixel?: string;
 }
 export interface DailyPeriodPoints {
   score: number;
