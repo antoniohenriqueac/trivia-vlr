@@ -44,7 +44,8 @@ import { navHtml } from './ui/nav';
 import { annotateTriviaRounds, annotateTriviaStats, mountRankingPage, mountRankingPanel } from './ui/ranking';
 import { mountApoie } from './ui/apoie';
 import { isAbaConta, mountConta } from './ui/conta';
-import { getLoginInfo, getMinhasSkins, isProvider, setAvatarCustom } from './online/auth';
+import { getLoginInfo, isProvider } from './online/auth';
+import { editarMeuPixel } from './ui/editar-pixel';
 import { liveInviteBox, mountLiveCreate, mountLiveLobby, mountLiveRoom } from './ui/live';
 import { LINK_DAYS } from './online/live';
 import { mountStreamHost, mountStreamLobby } from './ui/stream-host';
@@ -134,24 +135,6 @@ function meuGiroHtml(): string {
   return `<button type="button" class="px-meu" data-px-meu title="Editar avatar" aria-label="Editar avatar">${pixelGiroHtml(px, 'px-meu-giro', `Avatar de ${acc.nickname}`)}</button>`;
 }
 
-/** Clicar no boneco do hub abre o editor pixel; o avatar salvo já aparece girando no hub. */
-async function editarMeuPixel(b: HTMLButtonElement) {
-  const px = lerPixel(fotoGuardada());
-  if (!px || b.disabled) return;
-  b.disabled = true;
-  try {
-    const [m, sk] = await Promise.all([import('./ui/avatar-pixel'), getMinhasSkins()]);
-    const code = await m.abrirEditorPixel(px, sk.ok ? sk.data.owned : []);
-    if (code) {
-      const r = await setAvatarCustom(code);
-      if (r.ok) guardarFoto(r.data.avatar.url);
-    }
-  } finally {
-    b.disabled = false;
-  }
-  if (location.hash === '' || location.hash === '#/') route();
-}
-
 function viewHub() {
   setTitle('');
   const t = today();
@@ -166,7 +149,10 @@ function viewHub() {
       ${onlineEnabled() ? '<p class="hub-rank"><a class="btn" href="#/ranking">🏆 Ranking global</a></p>' : ''}
       <p class="px-alternar"><button type="button" class="link-btn" data-tema-pixel>${temaPixel() ? 'Ver tema clássico' : 'Ver tema pixel'}</button></p>
     </section>`;
-  main.querySelector<HTMLButtonElement>('[data-px-meu]')?.addEventListener('click', (e) => void editarMeuPixel(e.currentTarget as HTMLButtonElement));
+  main.querySelector<HTMLButtonElement>('[data-px-meu]')?.addEventListener('click', async (e) => {
+    // Salvo: o hub se redesenha com o boneco novo girando.
+    if ((await editarMeuPixel(e.currentTarget as HTMLButtonElement, fotoGuardada())) && (location.hash === '' || location.hash === '#/')) route();
+  });
   main.querySelector('[data-tema-pixel]')?.addEventListener('click', () => {
     localStorage.setItem(TEMA_PIXEL_KEY, temaPixel() ? '0' : '1');
     route();

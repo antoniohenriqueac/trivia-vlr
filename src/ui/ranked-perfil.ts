@@ -1,5 +1,6 @@
 import { lerPixel } from '../game/avatar-pixel';
 import { pixelGiroHtml } from './avatar-pixel';
+import { editarMeuPixel } from './editar-pixel';
 import { formatPoints } from '../game/scoring';
 import { getAccount, onlineEnabled } from '../online/api';
 import { acceptFriend, addFriend, estadoAmizade, getFriends, removeFriend } from '../online/friends';
@@ -140,10 +141,21 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
           ${p.form.length ? `<p class="rk-forma" aria-label="Últimos resultados, do mais antigo para o mais novo">${p.form.map(resHtml).join('')}</p>` : ''}
           <p class="rk-perfil-amigo" data-perfil-amigo></p>
           ${isOwner() ? `<p class="rk-perfil-amigo"><a class="btn small" href="${hrefAdminUser(p.nickname)}">🛠 Administrar a conta</a></p>` : ''}</div>
-        ${bonecoPx ? `<div class="pf-boneco">${pixelGiroHtml(bonecoPx, 'pf-boneco-giro', `Avatar de ${p.nickname}`)}</div>` : ''}
+        ${
+          !bonecoPx
+            ? ''
+            : meu
+              ? `<button type="button" class="pf-boneco pf-boneco-editar" data-pf-editar title="Editar avatar" aria-label="Editar avatar">${pixelGiroHtml(bonecoPx, 'pf-boneco-giro', `Avatar de ${p.nickname}`)}</button>`
+              : `<div class="pf-boneco">${pixelGiroHtml(bonecoPx, 'pf-boneco-giro', `Avatar de ${p.nickname}`)}</div>`
+        }
       </div>
       ${selosHtml(p)}
       ${corpo}`);
+    // O próprio boneco: clicar abre o editor pixel; salvo, o perfil se redesenha com o avatar novo.
+    main.querySelector<HTMLButtonElement>('[data-pf-editar]')?.addEventListener('click', async (e) => {
+      const novo = await editarMeuPixel(e.currentTarget as HTMLButtonElement, p.avatar);
+      if (novo && alive) draw({ ...p, avatar: novo });
+    });
     void amizade(p.nickname);
   }
 

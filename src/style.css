@@ -3608,6 +3608,8 @@ body.px .px-meu:hover, body.px .px-meu:focus-visible { filter: drop-shadow(3px 3
 /* No perfil: o boneco inteiro à direita do topo. */
 .pf-boneco { margin-left: auto; filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.6)); }
 .pf-boneco-giro { display: block; width: 152px; height: 152px; }
+.pf-boneco-editar { padding: 0; border: 0; background: none; cursor: pointer; }
+.pf-boneco-editar:hover, .pf-boneco-editar:focus-visible { filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.6)) brightness(1.15); }
 @media (max-width: 600px) { .pf-boneco { margin: 0 auto; } }
 /* Avatar pixel com borda: o rosto vai recortado em círculo dentro do quadro da borda. */
 .av-px-redondo { display: block; border-radius: 50%; }
