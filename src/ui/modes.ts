@@ -159,7 +159,7 @@ export function ctaLabel(m: Pick<Card, 'status' | 'cta'>): string {
 /** Card de um jogo no hub; com a API ativa e 1x1 no jogo, ganha a barra "Desafiar 1x1". */
 function cardHtml(m: Card, live: boolean): string {
   return `<div class="mode-wrap" style="--hue:${m.hue}"><a class="mode" href="${esc(m.direto ?? m.href)}" data-mode="${m.id}">
-      <span class="mode-emoji" aria-hidden="true">${m.emoji}</span>
+      <span class="mode-emoji" aria-hidden="true">${m.emoji}<img class="mode-px" src="${import.meta.env.BASE_URL}pixel/jogos/${m.id}.png" alt="" width="64" height="64" loading="lazy" decoding="async" /></span>
       <span class="mode-body">
         <span class="mode-name">${esc(m.name)}${m.badge ? ` <span class="mode-badge">${esc(m.badge)}</span>` : ''}</span>
         <span class="mode-desc">${esc(m.desc)}</span>
