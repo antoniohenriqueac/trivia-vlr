@@ -9,13 +9,13 @@ import { esc } from './html';
 const base = () => `${import.meta.env.BASE_URL}pixel/avatar/`;
 
 /** O avatar como HTML (um <span>; `cls` vai nele). */
-export function pixelHtml(b: BonecoPixel, cls: string, o: { corpo?: boolean; semFundo?: boolean } = {}): string {
+export function pixelHtml(b: BonecoPixel, cls: string, o: { corpo?: boolean; semFundo?: boolean; attrs?: string } = {}): string {
   const [c1, c2] = FUNDOS_AVATAR[b.fundo] ?? FUNDOS_AVATAR[0];
   const fundo = o.semFundo ? '' : ` style="background:linear-gradient(135deg,${c1},${c2})"`;
   const imgs = camadasPixel(b)
     .map((a) => `<img src="${base()}${a}.png" alt="" width="96" height="96" decoding="async" draggable="false" />`)
     .join('');
-  return `<span class="${cls} av-px${o.corpo ? ' av-px-corpo' : ''}" aria-hidden="true"${fundo}><span class="av-px-q">${imgs}</span></span>`;
+  return `<span class="${cls} av-px${o.corpo ? ' av-px-corpo' : ''}" aria-hidden="true"${fundo}${o.attrs ? ` ${o.attrs}` : ''}><span class="av-px-q">${imgs}</span></span>`;
 }
 
 /**
@@ -86,7 +86,7 @@ export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel): { cod
       </div>
     </div>`;
     box.querySelector('[data-px-sortear]')!.addEventListener('click', () => {
-      b = { ...pixelAleatorio(), fundo: b.fundo };
+      b = { ...pixelAleatorio(), fundo: b.fundo, borda: b.borda };
       desenhar();
     });
     box.querySelectorAll<HTMLButtonElement>('[data-px-aba]').forEach((x) =>

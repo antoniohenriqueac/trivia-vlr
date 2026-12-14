@@ -150,3 +150,18 @@ export function avatarSvg(a: { fundo: number; figura: number }, cls: string): st
   const id = `avg${a.fundo}`;
   return `<svg class="${cls}" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="32" height="32" fill="url(#${id})"/><text x="16" y="22.5" font-size="18" text-anchor="middle">${FIGURAS_AVATAR[a.figura]}</text></svg>`;
 }
+
+/**
+ * As skins que um avatar do site usa (para conferir se a conta já ganhou cada uma): as da pessoa, ou a borda do
+ * avatar em pixel art; null sem nenhuma.
+ */
+export function skinDoAvatar(s: unknown): Skin | null {
+  const skin = lerSkin(s);
+  if (skin) return skin;
+  const borda = lerPixel(s)?.borda ?? 0;
+  if (!borda) return null;
+  const r = {} as Skin;
+  for (const k of ORDEM_SKIN) r[k] = 0;
+  r.borda = borda;
+  return r;
+}

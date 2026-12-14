@@ -7,6 +7,7 @@
  */
 
 import { FUNDOS_AVATAR } from './avatar';
+import { SKINS } from './skins';
 
 export interface ItemPixel {
   /** Nome do arquivo em public/pixel/avatar/ (sem .png); '' = nenhum. */
@@ -103,13 +104,15 @@ export const ORDEM_PIXEL = Object.keys(PECAS_PIXEL) as PecaPixel[];
 /** Ordem de desenho (de baixo para cima), depois do corpo. */
 export const CAMADAS_PIXEL: readonly PecaPixel[] = ['calca', 'tenis', 'roupa', 'costas', 'cabelo', 'cabeca'];
 
-export type BonecoPixel = { fundo: number } & Record<PecaPixel, number>;
+/** `borda`: a borda em volta do avatar (posição em SKINS.borda; sem ela ou 0 = sem borda). */
+export type BonecoPixel = { fundo: number; borda?: number } & Record<PecaPixel, number>;
 
 export const PIXEL_PADRAO: BonecoPixel = { fundo: 6, cabelo: 0, cabeca: 0, roupa: 0, calca: 0, tenis: 0, costas: 0, pele: 0 };
 
-export const codigoPixel = (b: BonecoPixel) => `av:x:${[b.fundo, ...ORDEM_PIXEL.map((k) => b[k])].join('.')}`;
+/** O código do boneco; com borda, ganha um final "~<borda>". */
+export const codigoPixel = (b: BonecoPixel) => `av:x:${[b.fundo, ...ORDEM_PIXEL.map((k) => b[k])].join('.')}${b.borda ? `~${b.borda}` : ''}`;
 
-const RE_PIXEL = /^av:x:(\d{1,2}(?:\.\d{1,2})*)$/;
+const RE_PIXEL = /^av:x:(\d{1,2}(?:\.\d{1,2})*)(?:~(\d{1,2}))?$/;
 
 /** Lê um código de avatar em pixel art; null se não for um (ou alguma peça estiver fora da lista). */
 export function lerPixel(s: unknown): BonecoPixel | null {
@@ -122,6 +125,11 @@ export function lerPixel(s: unknown): BonecoPixel | null {
     const k = ORDEM_PIXEL[i];
     if (n[i + 1] >= PECAS_PIXEL[k].length) return null;
     b[k] = n[i + 1];
+  }
+  if (m[2]) {
+    const borda = Number(m[2]);
+    if (borda >= SKINS.borda.length) return null;
+    if (borda > 0) b.borda = borda;
   }
   return b;
 }

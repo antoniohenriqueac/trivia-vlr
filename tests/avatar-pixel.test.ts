@@ -1,9 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
-import { avatarDoSite, lerPessoa, lerSkin } from '../src/game/avatar';
+import { avatarDoSite, lerPessoa, lerSkin, skinDoAvatar } from '../src/game/avatar';
+import { SKINS, skinsFaltando, idSkin } from '../src/game/skins';
 import { ORDEM_PIXEL, PECAS_PIXEL, PIXEL_PADRAO, camadasPixel, codigoPixel, lerPixel, pixelAleatorio } from '../src/game/avatar-pixel';
 
 describe('avatar em pixel art', () => {
+  it('guarda a borda no final do código, e o servidor confere se ela foi ganha', () => {
+    const b = { ...PIXEL_PADRAO, borda: 2 };
+    const c = codigoPixel(b);
+    expect(c).toBe('av:x:6.0.0.0.0.0.0.0~2');
+    expect(lerPixel(c)).toEqual(b);
+    expect(avatarDoSite(c)).toBe(true);
+    // ~0 é o mesmo que sem borda; borda que não existe não vale.
+    expect(lerPixel('av:x:6.0.0.0.0.0.0.0~0')).toEqual(PIXEL_PADRAO);
+    expect(lerPixel(`av:x:6.0.0.0.0.0.0.0~${SKINS.borda.length}`)).toBeNull();
+    expect(codigoPixel({ ...PIXEL_PADRAO, borda: 0 })).toBe('av:x:6.0.0.0.0.0.0.0');
+    const skin = skinDoAvatar(c)!;
+    expect(skinsFaltando(skin, new Set())).toEqual([idSkin('borda', 2)]);
+    expect(skinsFaltando(skin, new Set([idSkin('borda', 2)]))).toEqual([]);
+    expect(skinDoAvatar(codigoPixel(PIXEL_PADRAO))).toBeNull();
+  });
+
   it('o código vai e volta', () => {
     for (let i = 0; i < 50; i++) {
       const b = pixelAleatorio();

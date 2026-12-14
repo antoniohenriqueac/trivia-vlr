@@ -3608,3 +3608,5 @@ body.px .px-meu-giro { display: block; width: 228px; height: 228px; }
 .pf-boneco { margin-left: auto; filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.6)); }
 .pf-boneco-giro { display: block; width: 152px; height: 152px; }
 @media (max-width: 600px) { .pf-boneco { margin: 0 auto; } }
+/* Avatar pixel com borda: o rosto vai recortado em círculo dentro do quadro da borda. */
+.av-px-redondo { display: block; border-radius: 50%; }
