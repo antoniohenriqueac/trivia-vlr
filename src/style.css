@@ -3469,3 +3469,99 @@ body.overlay .snc { display: none !important; }
   .lv-c .lv-ret:has(.av-com-borda) .lv-emb { right: -24px; bottom: -20px; }
   .live-vs .lv-ret:has(.av-com-borda) { margin: 4px 9px 6px 7px; }
 }
+
+/* ============================================================
+   Tema pixel (prévia, só no hub): body.px, ligado em main.ts (temaPixel).
+   Bordas "serrilhadas" de pixel com box-shadow, sombra dura, sem cantos redondos nem desfoque.
+   Títulos e botões na Pixelify Sans; textos corridos seguem na Inter, que lê melhor.
+   ============================================================ */
+body.px {
+  --px: 4px;
+  --px-fonte: 'Pixelify Sans', 'Space Grotesk', system-ui, sans-serif;
+  --px-tinta: #07080c;
+  background:
+    radial-gradient(#ffffff0d 1px, transparent 1.5px) 0 0 / 8px 8px,
+    linear-gradient(180deg, #1a1230 0%, #10121c 55%, #0b0d12 100%) fixed;
+}
+body.px::before { display: none; }
+body.px :focus-visible { border-radius: 0; }
+body.px .brand-text,
+body.px .nav a { font-family: var(--px-fonte); letter-spacing: 0.02em; }
+body.px .topbar { background: #0b0d12; backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom: var(--px) solid var(--px-tinta); box-shadow: 0 var(--px) 0 #ffffff12; }
+body.px .nav { border-radius: 0; border: 0; background: #ffffff0a; box-shadow: 0 0 0 2px #ffffff14; }
+body.px .nav a { border-radius: 0; }
+
+/* Herói: o título com sombra dura e o mascote girando ao lado. */
+body.px .hub { position: relative; }
+body.px .hub h1 { font-family: var(--px-fonte); font-weight: 700; letter-spacing: 0; line-height: 1.02; text-shadow: var(--px) var(--px) 0 var(--px-tinta); max-width: 12ch; }
+body.px .hub h1 em { background: none; color: var(--accent); -webkit-text-fill-color: currentColor; }
+body.px .hub .lead { max-width: 52ch; }
+.px-mascote, .px-alternar { display: none; }
+body.px .px-alternar { display: block; margin: 22px 0 0; text-align: center; font-size: 0.85rem; }
+body:not(.px) .hub .px-alternar { display: block; margin: 22px 0 0; text-align: center; font-size: 0.85rem; }
+body.px .px-mascote {
+  display: block; position: absolute; right: 2%; top: clamp(8px, 4vw, 28px);
+  width: 64px; height: 64px; transform: scale(3); transform-origin: top right;
+  background: url('/pixel/mascote-giro.png') 0 0 / 512px 64px no-repeat; image-rendering: pixelated;
+  filter: drop-shadow(2px 2px 0 var(--px-tinta));
+  animation: px-giro 2.4s steps(8) infinite;
+}
+@keyframes px-giro { to { background-position: -512px 0; } }
+@media (max-width: 720px) { body.px .px-mascote { transform: scale(1.6); top: 6px; right: 0; } }
+@media (prefers-reduced-motion: reduce) { body.px .px-mascote { animation: none; } }
+
+/* Cards dos jogos: bloco sólido com borda de pixel (cantos recortados) e sombra dura que "afunda" no clique. */
+body.px .mode,
+body.px .mode-duels,
+body.px .ranked-teaser {
+  border: 0; border-radius: 0;
+  box-shadow:
+    0 calc(var(--px) * -1) 0 0 var(--px-tinta), 0 var(--px) 0 0 var(--px-tinta),
+    calc(var(--px) * -1) 0 0 0 var(--px-tinta), var(--px) 0 0 0 var(--px-tinta),
+    calc(var(--px) * 2) calc(var(--px) * 2) 0 0 var(--px-tinta);
+}
+body.px .mode-wrap { margin: var(--px); }
+body.px .mode {
+  background: linear-gradient(180deg, hsl(var(--hue) 45% 22%), hsl(var(--hue) 35% 14%));
+  transition: transform 0.08s steps(2), box-shadow 0.08s steps(2);
+}
+body.px .mode:hover { transform: translate(calc(var(--px) * -1), calc(var(--px) * -1)); }
+body.px .mode:active {
+  transform: translate(var(--px), var(--px));
+  box-shadow:
+    0 calc(var(--px) * -1) 0 0 var(--px-tinta), 0 var(--px) 0 0 var(--px-tinta),
+    calc(var(--px) * -1) 0 0 0 var(--px-tinta), var(--px) 0 0 0 var(--px-tinta);
+}
+body.px .mode-wrap:has(.mode-duels) .mode { box-shadow:
+    0 calc(var(--px) * -1) 0 0 var(--px-tinta),
+    calc(var(--px) * -1) 0 0 0 var(--px-tinta), var(--px) 0 0 0 var(--px-tinta); }
+body.px .mode-wrap:has(.mode-duels) .mode:hover { transform: none; }
+body.px .mode-emoji { border-radius: 0; border: 0; background: hsl(var(--hue) 60% 50% / 0.25); box-shadow: inset 0 0 0 var(--px) hsl(var(--hue) 70% 60% / 0.5); }
+body.px .mode-name { font-family: var(--px-fonte); font-size: 1.3rem; font-weight: 600; letter-spacing: 0.01em; }
+body.px .mode-status { font-family: var(--px-fonte); font-size: 0.9rem; font-weight: 500; color: hsl(var(--hue) 95% 78%); }
+body.px .mode-badge { border-radius: 0; font-family: var(--px-fonte); font-weight: 600; box-shadow: 2px 2px 0 var(--px-tinta); }
+body.px .mode-cta {
+  border-radius: 0; font-family: var(--px-fonte); font-weight: 700; font-size: 0.95rem; letter-spacing: 0.03em;
+  background: hsl(var(--hue) 85% 62%);
+  box-shadow: inset 0 -3px 0 hsl(var(--hue) 70% 38%), inset 0 3px 0 hsl(var(--hue) 100% 80%), 3px 3px 0 var(--px-tinta);
+  transition: none;
+}
+body.px .mode:hover .mode-cta { transform: none; filter: brightness(1.12); }
+body.px .mode-duels { background: hsl(var(--hue) 35% 11%); }
+body.px .mode-duels-label, body.px .mode-duel { font-family: var(--px-fonte); }
+body.px .mode-duel { border-left: 2px solid var(--px-tinta); transition: none; }
+body.px .mode-duel:hover { background: hsl(var(--hue) 85% 60% / 0.25); }
+body.px .hub .modes { gap: 20px; }
+
+/* Botões e cartaz do competitivo. */
+body.px .hub .btn {
+  border-radius: 0; border: 0; font-family: var(--px-fonte); font-weight: 600; letter-spacing: 0.02em;
+  background: #2a2f3f; box-shadow: inset 0 -3px 0 #181b26, inset 0 3px 0 #3d4458, 0 0 0 var(--px) var(--px-tinta), 6px 6px 0 var(--px) var(--px-tinta);
+  transition: none;
+}
+body.px .hub .btn.primary { background: var(--accent); box-shadow: inset 0 -3px 0 #b8293a, inset 0 3px 0 #ff8f9a, 0 0 0 var(--px) var(--px-tinta), 6px 6px 0 var(--px) var(--px-tinta); }
+body.px .hub .btn:active { transform: translate(3px, 3px); }
+body.px .ranked-teaser { background: linear-gradient(180deg, #3a1420, #171320); margin-left: var(--px); margin-right: var(--px); }
+body.px .ranked-selo, body.px .ranked-ligas li { border-radius: 0; font-family: var(--px-fonte); }
+body.px .ranked-titulo { font-family: var(--px-fonte); font-weight: 700; text-shadow: 3px 3px 0 var(--px-tinta); }
+body.px .ranked-selo { box-shadow: 2px 2px 0 var(--px-tinta); }
