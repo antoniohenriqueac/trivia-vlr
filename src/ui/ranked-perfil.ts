@@ -1,4 +1,5 @@
-import { lerPixel } from '../game/avatar-pixel';
+import { codigoPixel, lerPixel } from '../game/avatar-pixel';
+import { bonecoDe } from '../game/avatar';
 import { pixelGiroHtml } from './avatar-pixel';
 import { editarMeuPixel } from './editar-pixel';
 import { formatPoints } from '../game/scoring';
@@ -127,8 +128,9 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
         : `${esc(nomeLiga(p.league, p.division))}${p.rating ? ` <small title="Rating">${formatPoints(p.rating.value)}</small>` : ''}`;
     const meu = getAccount()?.nickname === p.nickname;
     // Avatar pixel: o boneco inteiro girando, à direita do topo do perfil (o último montado, mesmo se agora usa foto).
-    const pixel = lerPixel(p.pixel) ? p.pixel : p.avatar;
-    const bonecoPx = lerPixel(pixel);
+    // Sem um avatar pixel montado, o sorteado pelo apelido: todo perfil tem o seu boneco.
+    const bonecoPx = lerPixel(p.pixel) ?? bonecoDe(p.avatar, p.nickname);
+    const pixel = codigoPixel(bonecoPx);
     const diarias = p.daily ? diariasPerfilHtml(p.daily) : '';
     // Com competitivo: os números à esquerda (competitivo em cima, diárias embaixo) e as partidas à direita.
     const corpo = r.games

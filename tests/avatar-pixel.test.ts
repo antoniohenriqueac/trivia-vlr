@@ -119,3 +119,17 @@ describe('avatar pixel girando e nas poses', () => {
     expect(skinDoAvatar('av:x:6.0.0.0.0.0.0.0~0.1')).toBeNull();
   });
 });
+
+import { bonecoDe, codigoPessoa, pessoaDoNick, pixelDoNick, pixelParaMostrar } from '../src/game/avatar';
+
+describe('avatar pixel no lugar dos antigos', () => {
+  it('boneco antigo vira o pixel do apelido com a mesma borda; foto continua foto', () => {
+    const antigo = codigoPessoa(pessoaDoNick('Bia'), { fundo: 0, acessorio: 0, moldura: 0, mascote: 0, borda: 3 });
+    expect(pixelParaMostrar(antigo, 'Ana')).toEqual({ ...pixelDoNick('Ana'), borda: 3 });
+    expect(pixelParaMostrar(null, 'Ana')).toEqual(pixelDoNick('Ana'));
+    expect(pixelParaMostrar('https://cdn.exemplo.com/a.png', 'Ana')).toBeNull();
+    expect(lerPixel(codigoPixel(pixelDoNick('Qualquer Um')))).toEqual(pixelDoNick('Qualquer Um'));
+    // O boneco inteiro: até quem usa foto tem um (o do apelido).
+    expect(bonecoDe('https://cdn.exemplo.com/a.png', 'Ana')).toEqual(pixelDoNick('Ana'));
+  });
+});

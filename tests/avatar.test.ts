@@ -13,11 +13,11 @@ describe('avatar do site', () => {
     expect(lerAvatar(null)).toBeNull();
   });
 
-  it('aparece desenhado no lugar da foto, em qualquer lista', () => {
+  it('os avatares antigos aparecem como o avatar pixel sorteado pelo apelido, em qualquer lista', () => {
     const h = avatarHtml('av:3:7', 'Ana');
-    expect(h).toContain('<svg class="rk-avatar rk-avatar-feito"');
-    expect(h).toContain(FIGURAS_AVATAR[7]);
-    expect(h).not.toContain('<img');
+    expect(h).toContain('/pixel/avatar/');
+    expect(h).not.toContain(FIGURAS_AVATAR[7]);
+    expect(h).toBe(avatarHtml(codigoPessoa(pessoaDoNick('Bia')), 'Ana'));
     // Foto das redes e "sem foto" continuam como eram.
     expect(avatarHtml('https://cdn.discordapp.com/avatars/1/a.png', 'Ana')).toContain('<img');
   });
@@ -57,9 +57,11 @@ describe('avatar do site', () => {
   it('sem foto: o boneco sorteado pelo apelido, sempre o mesmo para o mesmo apelido', () => {
     expect(pessoaDoNick('Ana')).toEqual(pessoaDoNick(' ana '));
     expect(codigoPessoa(pessoaDoNick('Ana'))).not.toBe(codigoPessoa(pessoaDoNick('Bia')));
-    // Antes do desenho chegar, a inicial com a marca para trocar; depois, o próprio boneco.
+    // Na tela, quem não tem foto aparece com o avatar pixel sorteado pelo apelido (sempre o mesmo).
     const h = avatarHtml(null, 'Ana');
-    expect(h.includes(`data-av-pessoa="${codigoPessoa(pessoaDoNick('Ana'))}"`) || h.startsWith('<svg class="rk-avatar rk-avatar-feito"')).toBe(true);
+    expect(h).toContain('/pixel/avatar/');
+    expect(h).toBe(avatarHtml(null, ' ana '));
+    expect(h).not.toBe(avatarHtml(null, 'Bia'));
   });
 
 });

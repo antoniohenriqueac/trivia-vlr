@@ -1,6 +1,6 @@
-import { lerPixel, type BonecoPixel } from '../game/avatar-pixel';
+import { codigoPixel, lerPixel, type BonecoPixel } from '../game/avatar-pixel';
 import { pixelHtml } from '../ui/avatar-pixel';
-import { avatarSvg, codigoPessoa, lerAvatar, lerPessoa, lerSkin, pessoaDoNick, type Pessoa } from '../game/avatar';
+import { avatarSvg, codigoPessoa, lerAvatar, lerPessoa, lerSkin, pessoaDoNick, pixelParaMostrar, type Pessoa } from '../game/avatar';
 import type { Skin } from '../game/skins';
 import { ACCOUNT_EVENT, api, getAccount, onlineEnabled, setAccount } from './api';
 import { saveTicket } from './live';
@@ -145,14 +145,15 @@ export function avatarHtml(url: string | null | undefined, nick: string, cls = '
   // Avatar de pessoa ("av:p:…"): desenhado na hora se o desenho já foi baixado; senão, a inicial até ele chegar.
   // Sem foto nenhuma: o boneco sorteado pelo apelido (quem quiser, edita na conta).
   // Avatar em pixel art ("av:x:…"): as camadas PNG, só o rosto.
-  const px = lerPixel(url);
+  // Um boneco antigo (ou nenhum avatar) aparece como o avatar pixel sorteado pelo apelido, com a borda que tinha.
+  const px = pixelParaMostrar(url, nick);
   if (px) {
     // Com borda: a borda vem no pedaço das pessoas; até ele chegar, aparece o avatar sem ela.
     if (px.borda) {
       const feito = desenhoPixelBorda?.(px, `${c} rk-avatar-feito`);
       if (feito) return feito;
       void carregarPessoas();
-      return pixelHtml(px, `${c} rk-avatar-feito`, { attrs: `data-av-px="${escAttr(url!)}" data-av-cls="${escAttr(`${c} rk-avatar-feito`)}"` });
+      return pixelHtml(px, `${c} rk-avatar-feito`, { attrs: `data-av-px="${escAttr(codigoPixel(px))}" data-av-cls="${escAttr(`${c} rk-avatar-feito`)}"` });
     }
     return pixelHtml(px, `${c} rk-avatar-feito`);
   }

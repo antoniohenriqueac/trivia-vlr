@@ -5,7 +5,9 @@ import { graficoRating } from '../src/ui/ranked-perfil';
 describe('foto de perfil', () => {
   it('só endereço https vira imagem; o resto mostra a inicial do apelido', () => {
     expect(avatarHtml('https://cdn.discordapp.com/avatars/1/a.png', 'opala')).toMatch(/^<img class="rk-avatar" src="https:\/\/cdn\.discordapp\.com\/avatars\/1\/a\.png"/);
-    for (const ruim of [null, undefined, '', 'javascript:alert(1)', 'http://sem-tls.example/a.png', '//cdn.example/a.png']) {
+    // Sem foto: o avatar pixel sorteado pelo apelido.
+    for (const nada of [null, undefined, '']) expect(avatarHtml(nada, 'opala')).toContain('/pixel/avatar/');
+    for (const ruim of ['javascript:alert(1)', 'http://sem-tls.example/a.png', '//cdn.example/a.png']) {
       const h = avatarHtml(ruim, 'opala');
       expect(h).not.toContain('<img');
       expect(h).toContain('>O</span>');
@@ -15,7 +17,8 @@ describe('foto de perfil', () => {
     const h = avatarHtml('https://x.example/a.png?"><script>', '<b>');
     expect(h).not.toContain('<script>');
     expect(h).toContain('&quot;&gt;&lt;script&gt;');
-    expect(avatarHtml(null, '<b>')).toContain('>&lt;</span>');
+    expect(avatarHtml('javascript:x', '<b>')).toContain('>&lt;</span>');
+    expect(avatarHtml(null, '<b>')).not.toContain('<b>');
     expect(avatarHtml(null, '  ')).toContain('>?</span>');
   });
   it('o link do perfil codifica o apelido', () => {

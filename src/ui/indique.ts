@@ -1,8 +1,8 @@
 import { api, getAccount, onlineEnabled } from '../online/api';
 import { marcarCopiado, urlDoConvite } from '../online/convite';
 import { avatarHtml, carregarPessoas, fotoGuardada, hrefPerfil } from '../online/ranked';
-import { lerPessoa, pessoaDoNick } from '../game/avatar';
-import { DIAS_INDICADO, NOME_RARIDADE, SEM_SKIN, SKINS_INDICACAO } from '../game/skins';
+import { bonecoDe } from '../game/avatar';
+import { DIAS_INDICADO, NOME_RARIDADE, SKINS_INDICACAO } from '../game/skins';
 import { esc } from './html';
 
 /**
@@ -55,11 +55,12 @@ export function mountIndique(main: HTMLElement): () => void {
   }
   main.innerHTML = casca('<p class="muted">Carregando…</p>');
   let desenho: typeof import('./avatar-pessoa') | null = null;
-  const eu = lerPessoa(fotoGuardada()) ?? pessoaDoNick(acc.nickname);
+  // O avatar pixel dele (ou o sorteado pelo apelido), com cada borda de indicação.
+  const eu = bonecoDe(fotoGuardada(), acc.nickname);
 
   function draw(d: Indicacoes) {
     const url = urlDoConvite(d.code);
-    const boneco = (i: number) => (desenho ? desenho.pessoaHtml(eu, 'ind-av', false, { ...SEM_SKIN, [SKINS_INDICACAO[i].peca]: SKINS_INDICACAO[i].i }) : '');
+    const boneco = (i: number) => (desenho ? desenho.pixelComBordaHtml({ ...eu, borda: SKINS_INDICACAO[i].i }, 'ind-av') : '');
     main.innerHTML = casca(`<p class="lead">Mande o seu link. Quando o amigo criar a conta por ele e jogar <b>${d.needDays} dias</b> de jogos diários, a indicação vale, e vocês já ficam amigos no site.</p>
       <div class="ind-link"><input type="text" readonly value="${esc(url)}" aria-label="Seu link de convite" data-ind-url />
         <button type="button" class="btn primary" data-ind-copiar>Copiar link</button>
@@ -68,7 +69,7 @@ export function mountIndique(main: HTMLElement): () => void {
       ${recompensasHtml(d.valid, boneco)}
       <h2>Quem entrou pelo seu link</h2>
       ${indicadosHtml(d)}
-      <p class="muted ind-regra">Só conta quem cria a conta agora (contas antigas viram amigas, mas não valem como indicação). A borda liberada aparece na aba ✨ Skins do editor do avatar.</p>`);
+      <p class="muted ind-regra">Só conta quem cria a conta agora (contas antigas viram amigas, mas não valem como indicação). A borda liberada aparece no botão 🖼️ Borda, na sua conta.</p>`);
     const campo = main.querySelector<HTMLInputElement>('[data-ind-url]')!;
     campo.addEventListener('focus', () => campo.select());
     main.querySelector<HTMLButtonElement>('[data-ind-copiar]')!.addEventListener('click', async (e) => {

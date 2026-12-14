@@ -1,8 +1,9 @@
 import { ACCOUNT_EVENT, RESULT_EVENT, api, getAccount, onlineEnabled } from '../online/api';
 import { dateKeyInSaoPaulo } from '../game/daily';
 import { fogoDe, type Sequencia } from '../game/streak';
-import { BORDAS_DE_FOGO, SEM_SKIN } from '../game/skins';
-import { codigoPessoa, lerPessoa, pessoaDoNick } from '../game/avatar';
+import { BORDAS_DE_FOGO } from '../game/skins';
+import { bonecoDe } from '../game/avatar';
+import { codigoPixel } from '../game/avatar-pixel';
 import { avatarHtml, fotoGuardada } from '../online/ranked';
 
 /**
@@ -43,8 +44,8 @@ function premioHtml(s: Sequencia | null): string {
   // Quem usa foto vê a própria foto com a borda; quem não usa, o seu bonequinho.
   const guardada = fotoGuardada();
   const foto = guardada?.startsWith('https://') ? guardada.split('#')[0] : null;
-  const pessoa = lerPessoa(guardada) ?? pessoaDoNick(acc.nickname);
-  const com = (borda: number, cls: string) => avatarHtml(foto ? `${foto}#borda=${borda}` : codigoPessoa(pessoa, { ...SEM_SKIN, borda }), acc.nickname, cls);
+  const boneco = bonecoDe(guardada, acc.nickname);
+  const com = (borda: number, cls: string) => avatarHtml(foto ? `${foto}#borda=${borda}` : codigoPixel({ ...boneco, borda }), acc.nickname, cls);
   const av = com(mostra.i, 'fogo-premio-av');
   const txt = prox
     ? `<span>Próxima borda</span><b>${prox.nome}</b><small>aos ${dias(prox.dias)} seguidos · falta${prox.faltam === 1 ? '' : 'm'} ${prox.faltam}</small>`

@@ -1,25 +1,20 @@
-import { codigoPessoa, lerPessoa, pessoaDoNick } from '../game/avatar';
-import { codigoPixel, lerPixel } from '../game/avatar-pixel';
-import { BORDAS_DE_LIGA, SEM_SKIN, degrauDe } from '../game/skins';
+import { pixelParaMostrar } from '../game/avatar';
+import { codigoPixel } from '../game/avatar-pixel';
+import { BORDAS_DE_LIGA, degrauDe } from '../game/skins';
 import { LIGAS, avatarHtml, classeLiga, type RankedMe } from '../online/ranked';
 import { esc } from './html';
 
 /**
  * A vitrine das bordas no competitivo: o avatar do jogador com a borda de cada divisão, para ele ver o que
- * ganha ao subir. A borda em si é uma skin (aba ✨ Skins do editor do avatar); aqui é só a vitrine.
+ * ganha ao subir. A borda em si é uma skin (botão 🖼️ Borda na conta); aqui é só a vitrine.
  */
 
-/**
- * O avatar do jogador usando a borda `i`: o avatar pixel ou a foto dele, quando usa um desses; senão, o boneco
- * desenhado (sem as outras skins, para a borda aparecer limpa).
- */
+/** O avatar do jogador usando a borda `i`: a foto dele ou o avatar pixel (o dele ou, sem um, o sorteado pelo apelido). */
 function comBorda(m: RankedMe, nick: string, i: number, cls: string): string {
-  const px = lerPixel(m.avatar);
+  const px = pixelParaMostrar(m.avatar, nick);
   if (px) return avatarHtml(codigoPixel({ ...px, borda: i }), nick, cls);
   const foto = /^https:\/\/[^#]+/.exec(m.avatar ?? '')?.[0];
-  if (foto) return avatarHtml(`${foto}#borda=${i}`, nick, cls);
-  const pessoa = lerPessoa(m.avatar) ?? pessoaDoNick(nick);
-  return avatarHtml(codigoPessoa(pessoa, { ...SEM_SKIN, borda: i }), nick, cls);
+  return avatarHtml(foto ? `${foto}#borda=${i}` : (m.avatar ?? null), nick, cls);
 }
 
 export type EstadoBorda = 'tem' | 'atual' | 'proxima' | 'falta';
@@ -57,7 +52,7 @@ export function bordasHtml(m: RankedMe, nick: string): string {
       </li>`;
   }).join('');
   return `<div class="rkb">
-      <p class="rkb-intro"><b>Cada divisão que você alcança libera uma borda para o seu avatar.</b> Ela aparece no chat, nos rankings, no perfil e nas partidas, e continua sua mesmo se você cair depois. Para vestir: <a href="#/conta">Conta</a> → editar avatar → ✨ Skins.</p>
+      <p class="rkb-intro"><b>Cada divisão que você alcança libera uma borda para o seu avatar.</b> Ela aparece no chat, nos rankings, no perfil e nas partidas, e continua sua mesmo se você cair depois. Para vestir: <a href="#/conta">Conta</a> → 🖼️ Borda.</p>
       <ol class="rkb-ligas">${ligas}</ol>
     </div>`;
 }

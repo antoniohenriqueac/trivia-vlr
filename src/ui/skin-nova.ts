@@ -1,6 +1,7 @@
 import { ACCOUNT_EVENT, RESULT_EVENT, getAccount, onlineEnabled } from '../online/api';
-import { codigoPessoa, lerAvatar, lerPessoa, lerSkin, pessoaDoNick } from '../game/avatar';
-import { NOME_RARIDADE, SEM_SKIN, SKINS, TODAS_SKINS, idSkin, type ItemSkin, type PecaSkin, type Raridade } from '../game/skins';
+import { lerAvatar, lerPessoa, pixelDoNick, pixelParaMostrar } from '../game/avatar';
+import { codigoPixel, lerPixel } from '../game/avatar-pixel';
+import { NOME_RARIDADE, SKINS, TODAS_SKINS, idSkin, type ItemSkin, type PecaSkin, type Raridade } from '../game/skins';
 import { getLoginInfo, getMinhasSkins, setAvatarCustom, setPhotoBorder } from '../online/auth';
 import { avatarHtml, guardarFoto } from '../online/ranked';
 import { esc } from './html';
@@ -119,17 +120,16 @@ async function prepararUso(d: HTMLDialogElement, s: Achada) {
   const foto = li.data.avatar;
   const figura = lerAvatar(foto.custom);
   const pessoa = lerPessoa(foto.custom);
-  const naFoto = !!foto.url && /^https:/.test(foto.url) && !figura && !pessoa;
-  const noAvatar = !naFoto && (!!pessoa || (!foto.url && !figura));
+  const naFoto = !!foto.url && /^https:/.test(foto.url) && !figura && !pessoa && !lerPixel(foto.custom);
+  // Fora a foto, todo avatar aparece como avatar pixel (os antigos, como o sorteado pelo apelido): só a borda cabe nele.
+  const noAvatar = !naFoto;
   const av = d.querySelector<HTMLElement>('[data-sn-av]');
-  const cabe = noAvatar || (naFoto && s.peca === 'borda');
-  if (!cabe) {
+  if (s.peca !== 'borda') {
     if (av) av.innerHTML = avatarHtml(foto.url, acc.nickname);
     return;
   }
-  const pessoaAtual = pessoa ?? pessoaDoNick(acc.nickname);
-  const skin = lerSkin(foto.custom) ?? { ...SEM_SKIN };
-  const desenho = noAvatar ? codigoPessoa(pessoaAtual, { ...skin, [s.peca]: s.i }) : `${(foto.url ?? '').split('#')[0]}#borda=${s.i}`;
+  const boneco = pixelParaMostrar(foto.custom ?? foto.url, acc.nickname) ?? pixelDoNick(acc.nickname);
+  const desenho = noAvatar ? codigoPixel({ ...boneco, borda: s.i }) : `${(foto.url ?? '').split('#')[0]}#borda=${s.i}`;
   if (av) av.innerHTML = avatarHtml(desenho, acc.nickname);
   const ver = d.querySelector<HTMLElement>('[data-sn-usar]');
   if (!ver) return;
