@@ -1244,7 +1244,8 @@ function route() {
   const nav = document.querySelector<HTMLElement>('.nav')!;
   nav.innerHTML = navHtml(a, b);
   nav.querySelector<HTMLElement>('[aria-current]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-  document.body.classList.toggle('px', !a && temaPixel());
+  // Tema pixel em todas as páginas (o hub tem o botão de trocar); os overlays do OBS ficam como estão.
+  document.body.classList.toggle('px', !isOverlay && temaPixel());
   if (!a) viewHub();
   else if (a === 'trivia' && !b) viewHome();
   else if (a === 'diaria') startDaily();

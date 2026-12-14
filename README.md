@@ -357,7 +357,7 @@ cópia servida pelo próprio site (`public/mapas`), sem hotlink.
 **Competitivo:** os emblemas das ligas são os do Valorant (arte da Riot Games), copiados da valorant-api.com
 (`competitivetiers`, divisão 1 de cada liga) para `public/ranked/ligas`.
 
-**Tema pixel (prévia, só no hub):** o mascote, os ícones dos jogos e os emblemas próprios das ligas (`public/pixel/`) foram
+**Tema pixel (o site todo, menos os overlays do OBS):** o mascote, os ícones dos jogos e os emblemas próprios das ligas (`public/pixel/`) foram
 gerados no [PixelLab](https://www.pixellab.ai), cujos termos dão ao usuário os direitos das imagens, com uso comercial. As
 camadas do avatar em pixel art (corpo, roupas e acessórios, alinhadas pixel a pixel; ordem em `outfit.json`) ficam em
 `assets/pixellab/avatar/`; a vista de frente de cada uma está em `public/pixel/avatar/` e forma o **avatar pixel** da conta

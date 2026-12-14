@@ -3471,7 +3471,7 @@ body.overlay .snc { display: none !important; }
 }
 
 /* ============================================================
-   Tema pixel (prévia, só no hub): body.px, ligado em main.ts (temaPixel).
+   Tema pixel: body.px, ligado em main.ts (temaPixel) em todas as páginas, menos nos overlays do OBS.
    Bordas "serrilhadas" de pixel com box-shadow, sombra dura, sem cantos redondos nem desfoque.
    Títulos e botões na Pixelify Sans; textos corridos seguem na Inter, que lê melhor.
    ============================================================ */
@@ -3554,13 +3554,13 @@ body.px .mode-duel:hover { background: hsl(var(--hue) 85% 60% / 0.25); }
 body.px .hub .modes { gap: 20px; }
 
 /* Botões e cartaz do competitivo. */
-body.px .hub .btn {
+body.px .btn {
   border-radius: 0; border: 0; font-family: var(--px-fonte); font-weight: 600; letter-spacing: 0.02em;
   background: #2a2f3f; box-shadow: inset 0 -3px 0 #181b26, inset 0 3px 0 #3d4458, 0 0 0 var(--px) var(--px-tinta), 6px 6px 0 var(--px) var(--px-tinta);
   transition: none;
 }
-body.px .hub .btn.primary { background: var(--accent); box-shadow: inset 0 -3px 0 #b8293a, inset 0 3px 0 #ff8f9a, 0 0 0 var(--px) var(--px-tinta), 6px 6px 0 var(--px) var(--px-tinta); }
-body.px .hub .btn:active { transform: translate(3px, 3px); }
+body.px .btn.primary { background: var(--accent); box-shadow: inset 0 -3px 0 #b8293a, inset 0 3px 0 #ff8f9a, 0 0 0 var(--px) var(--px-tinta), 6px 6px 0 var(--px) var(--px-tinta); }
+body.px .btn:active { transform: translate(3px, 3px); }
 body.px .ranked-teaser { background: linear-gradient(180deg, #3a1420, #171320); margin-left: var(--px); margin-right: var(--px); }
 body.px .ranked-selo, body.px .ranked-ligas li { border-radius: 0; font-family: var(--px-fonte); }
 body.px .ranked-titulo { font-family: var(--px-fonte); font-weight: 700; text-shadow: 3px 3px 0 var(--px-tinta); }
@@ -3619,3 +3619,39 @@ body.px .px-meu-giro { display: block; width: 228px; height: 228px; }
 @media (prefers-reduced-motion: reduce) { .av-px-pose-double-biceps .av-px-giro-q img { animation: none; transform: translateX(-85.7143%); } }
 /* Corpo especial (mais alto, cabeça mais baixa no quadro): o rosto é recortado um pouco mais abaixo. */
 .av-px-esp:not(.av-px-corpo) .av-px-q { top: -27.27%; }
+
+/* ---------- Tema pixel no site todo ---------- */
+/* Títulos na fonte pixel e sem cantos redondos (os tokens de raio zeram). */
+body.px { --display: var(--px-fonte); --r: 0px; --r-lg: 0px; --shadow: none; }
+body.px h1, body.px h2, body.px h3, body.px .eyebrow, body.px .pill, body.px .tag, body.px .badge { font-family: var(--px-fonte); letter-spacing: 0.01em; }
+body.px h1, body.px h2 { font-weight: 700; text-shadow: 3px 3px 0 var(--px-tinta); }
+/* Cantos retos em tudo, menos no que é redondo de propósito (fotos, avatares, pontinhos, carregando). */
+body.px *:not([class*="avatar"]):not([class*="av-"]):not([class*="foto"]):not([class*="retrato"]):not([class*="dot"]):not([class*="ponto"]):not([class*="bolinha"]):not([class*="spin"]):not([class*="carreg"]):not(input[type="radio"]):not(svg):not(svg *) {
+  border-radius: 0 !important;
+}
+/* Caixas: borda de pixel (4 lados, cantos recortados) e sombra dura. */
+body.px .card, body.px .conta-painel, body.px .rk-panel, body.px .stream-panel, body.px dialog {
+  border: 0; background: linear-gradient(180deg, #1e2233, #151826);
+  box-shadow:
+    0 calc(var(--px) * -1) 0 0 var(--px-tinta), 0 var(--px) 0 0 var(--px-tinta),
+    calc(var(--px) * -1) 0 0 0 var(--px-tinta), var(--px) 0 0 0 var(--px-tinta),
+    calc(var(--px) * 2) calc(var(--px) * 2) 0 0 var(--px-tinta),
+    inset 0 2px 0 #ffffff14;
+}
+body.px .card { margin-left: var(--px); margin-right: calc(var(--px) * 3); }
+body.px dialog::backdrop { backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* Botões menores e de link seguem o mesmo bloco, mais baixo. */
+body.px .btn.small { box-shadow: inset 0 -2px 0 #181b26, inset 0 2px 0 #3d4458, 0 0 0 2px var(--px-tinta), 3px 3px 0 2px var(--px-tinta); }
+body.px .btn.primary.small { box-shadow: inset 0 -2px 0 #b8293a, inset 0 2px 0 #ff8f9a, 0 0 0 2px var(--px-tinta), 3px 3px 0 2px var(--px-tinta); }
+body.px .btn.ghost { background: #1a1e2b; color: var(--text); }
+body.px .btn.danger { background: #3a1420; color: var(--accent-2); }
+body.px .btn:hover { filter: brightness(1.12); }
+body.px .btn:disabled { filter: grayscale(0.6); }
+/* Campos de texto: caixa funda de pixel. */
+body.px input:not([type="radio"]):not([type="checkbox"]):not([type="range"]), body.px select, body.px textarea {
+  border: 0; background: #0d0f16; box-shadow: inset 2px 2px 0 var(--px-tinta), 0 0 0 2px #ffffff1f;
+}
+body.px input:focus-visible, body.px select:focus-visible, body.px textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Rodapé e tabelas. */
+body.px footer { border-top: var(--px) solid var(--px-tinta); }
+body.px table th { font-family: var(--px-fonte); }
