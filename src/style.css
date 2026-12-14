@@ -3584,3 +3584,7 @@ body.px .ranked-ligas li { display: inline-flex; align-items: center; }
 .av-px-mini { width: 100%; height: 100%; }
 .av-px-op { position: relative; width: 72px; height: 72px; padding: 0; overflow: hidden; }
 .conta-chip-px { font-family: 'Pixelify Sans', var(--font); }
+/* Aba "Personagens" do editor pixel: o boneco inteiro e o nome embaixo. */
+.av-px-conj { width: 92px; height: 112px; display: flex; flex-direction: column; align-items: stretch; }
+.av-px-conj .av-px-mini { flex: 1; height: auto; }
+.av-px-conj-nome { display: block; padding: 3px 2px 5px; font: 600 0.7rem/1.15 'Pixelify Sans', var(--font); text-align: center; }

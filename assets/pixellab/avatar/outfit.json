@@ -259,7 +259,7 @@
       "slot": "head",
       "name": "coroa",
       "description": "a small golden crown with red gems",
-      "worn": true,
+      "worn": false,
       "folder": "items/head-coroa-c3b3c141",
       "covers_hair": false
     },
@@ -304,7 +304,7 @@
       "slot": "top",
       "name": "regata-basquete",
       "description": "an orange basketball jersey tank top",
-      "worn": true,
+      "worn": false,
       "folder": "items/top-regata-basquete-68c19a1c",
       "covers_hair": false
     },
@@ -358,7 +358,7 @@
       "slot": "back",
       "name": "asas-anjo",
       "description": "small white feathered angel wings",
-      "worn": true,
+      "worn": false,
       "folder": "items/back-asas-anjo-b5c13226",
       "covers_hair": false
     },
@@ -378,6 +378,141 @@
       "description": "voluminous round curly afro hairstyle, dark brown",
       "worn": true,
       "folder": "items/hair-cabelo-black-power-e64f91f1",
+      "covers_hair": false
+    },
+    {
+      "item_id": "ed4f5b57-5dda-4915-ba48-9d93e817a4c1",
+      "slot": "head",
+      "name": "raposa-capuz",
+      "description": "an orange fox ears hood with neon green trim",
+      "worn": false,
+      "folder": "items/head-raposa-capuz-89516c5d",
+      "covers_hair": true
+    },
+    {
+      "item_id": "1ce3d823-7bba-4a2a-a870-7773961101c7",
+      "slot": "top",
+      "name": "raposa-jaqueta",
+      "description": "a black techwear jacket with orange panels and neon green zipper",
+      "worn": false,
+      "folder": "items/top-raposa-jaqueta-d8fbaf9b",
+      "covers_hair": false
+    },
+    {
+      "item_id": "9e9d2a18-37a8-42eb-9045-c30a171b8c6c",
+      "slot": "back",
+      "name": "raposa-cauda",
+      "description": "a big fluffy orange fox tail with a white tip",
+      "worn": false,
+      "folder": "items/back-raposa-cauda-ced2db8b",
+      "covers_hair": false
+    },
+    {
+      "item_id": "65c6c7a1-3979-4c10-9282-61ead662f271",
+      "slot": "head",
+      "name": "herbalista-boina",
+      "description": "a lilac beret with a small green leaf pinned on it",
+      "worn": false,
+      "folder": "items/head-herbalista-boina-3e2000bf",
+      "covers_hair": true
+    },
+    {
+      "item_id": "b69b6755-b22f-449f-ba92-48a3d04ce07a",
+      "slot": "top",
+      "name": "herbalista-cardigan",
+      "description": "a cream knitted cardigan with small potion bottles on a brown belt strap",
+      "worn": false,
+      "folder": "items/top-herbalista-cardigan-95e10e60",
+      "covers_hair": false
+    },
+    {
+      "item_id": "c452ea1e-20b5-4c32-b4a0-3f81710a69f6",
+      "slot": "back",
+      "name": "herbalista-cesta",
+      "description": "a wicker basket backpack full of green herbs and flowers",
+      "worn": false,
+      "folder": "items/back-herbalista-cesta-38844660",
+      "covers_hair": false
+    },
+    {
+      "item_id": "c1b3fdde-d0b5-4dc4-b5d0-c23ebe6f5803",
+      "slot": "head",
+      "name": "operario-capacete",
+      "description": "a yellow construction hard hat with a dark visor",
+      "worn": false,
+      "folder": "items/head-operario-capacete-e8555f03",
+      "covers_hair": true
+    },
+    {
+      "item_id": "89f346cf-ce9f-46c8-af27-5d15834031c9",
+      "slot": "back",
+      "name": "operario-ferramentas",
+      "description": "a big gray metal toolbox backpack with a wrench sticking out",
+      "worn": false,
+      "folder": "items/back-operario-ferramentas-c9a7fd6e",
+      "covers_hair": false
+    },
+    {
+      "item_id": "64562870-d6ee-43d1-a84a-903c83a78cc8",
+      "slot": "head",
+      "name": "hacker-visor",
+      "description": "a sleek magenta glowing LED visor over the eyes",
+      "worn": false,
+      "folder": "items/head-hacker-visor-0b8043e6",
+      "covers_hair": true
+    },
+    {
+      "item_id": "487ba370-402f-4e7b-8249-28bbdb2191dd",
+      "slot": "top",
+      "name": "hacker-moletom",
+      "description": "a dark green hoodie with glowing light green circuit lines",
+      "worn": false,
+      "folder": "items/top-hacker-moletom-bf0b07eb",
+      "covers_hair": false
+    },
+    {
+      "item_id": "03d4b1d5-5c5a-4fac-b100-e8ea66f50ccf",
+      "slot": "back",
+      "name": "hacker-antena",
+      "description": "a small black backpack with two antennas and blinking lights",
+      "worn": false,
+      "folder": "items/back-hacker-antena-353f07d5",
+      "covers_hair": false
+    },
+    {
+      "item_id": "782c99ae-f2e3-4e2b-ad38-73c5367f2b48",
+      "slot": "head",
+      "name": "astronauta-capacete",
+      "description": "a round white space helmet with a red stripe and clear glass visor",
+      "worn": true,
+      "folder": "items/head-astronauta-capacete-0b680290",
+      "covers_hair": true
+    },
+    {
+      "item_id": "dda5e180-fe91-42f3-a427-cf1df66c2e5d",
+      "slot": "top",
+      "name": "astronauta-traje",
+      "description": "a white and red space suit top with a chest control panel",
+      "worn": false,
+      "folder": "items/top-astronauta-traje-4e0a63d1",
+      "covers_hair": false
+    },
+    {
+      "item_id": "1a938025-7e07-4b9d-93f3-6cf8063f3206",
+      "slot": "back",
+      "name": "astronauta-jetpack",
+      "description": "a small silver jetpack with two red thrusters",
+      "worn": true,
+      "folder": "items/back-astronauta-jetpack-b7e08756",
+      "covers_hair": false
+    },
+    {
+      "item_id": "cb062906-007a-4f31-810a-5e89da9dbbb4",
+      "slot": "top",
+      "name": "operario-colete",
+      "description": "a bulky yellow work safety vest with black stripes over a gray long sleeve shirt",
+      "worn": true,
+      "folder": "items/top-operario-colete-898f2276",
       "covers_hair": false
     }
   ],

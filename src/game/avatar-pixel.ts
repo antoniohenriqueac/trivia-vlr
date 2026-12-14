@@ -42,6 +42,11 @@ export const PECAS_PIXEL = {
     { arq: 'cabeca-cowboy', nome: 'Chapéu de cowboy' },
     { arq: 'cabeca-mago', nome: 'Chapéu de mago' },
     { arq: 'cabeca-coroa', nome: 'Coroa' },
+    { arq: 'cabeca-raposa', nome: 'Capuz de raposa' },
+    { arq: 'cabeca-boina', nome: 'Boina lilás' },
+    { arq: 'cabeca-capacete-obra', nome: 'Capacete de obra' },
+    { arq: 'cabeca-visor', nome: 'Visor de LED' },
+    { arq: 'cabeca-astronauta', nome: 'Capacete de astronauta' },
   ],
   roupa: [
     { arq: 'roupa-camiseta', nome: 'Camiseta branca' },
@@ -52,6 +57,11 @@ export const PECAS_PIXEL = {
     { arq: 'roupa-listrada', nome: 'Camisa listrada' },
     { arq: 'roupa-agasalho-roxo', nome: 'Agasalho roxo' },
     { arq: 'roupa-regata-basquete', nome: 'Regata de basquete' },
+    { arq: 'roupa-raposa', nome: 'Jaqueta neon' },
+    { arq: 'roupa-cardigan', nome: 'Cardigã com poções' },
+    { arq: 'roupa-colete-obra', nome: 'Colete de obra' },
+    { arq: 'roupa-circuito', nome: 'Moletom de circuitos' },
+    { arq: 'roupa-astronauta', nome: 'Traje espacial' },
   ],
   calca: [
     { arq: 'calca-jeans', nome: 'Calça jeans' },
@@ -66,7 +76,17 @@ export const PECAS_PIXEL = {
     { arq: 'tenis-coturno', nome: 'Coturno' },
     { arq: 'tenis-galocha', nome: 'Galocha amarela' },
   ],
-  costas: [SEM, { arq: 'costas-mochila', nome: 'Mochila' }, { arq: 'costas-asas', nome: 'Asas de anjo' }, { arq: 'costas-capa', nome: 'Capa vermelha' }],
+  costas: [
+    SEM,
+    { arq: 'costas-mochila', nome: 'Mochila' },
+    { arq: 'costas-asas', nome: 'Asas de anjo' },
+    { arq: 'costas-capa', nome: 'Capa vermelha' },
+    { arq: 'costas-cauda-raposa', nome: 'Cauda de raposa' },
+    { arq: 'costas-cesta', nome: 'Cesta de ervas' },
+    { arq: 'costas-ferramentas', nome: 'Caixa de ferramentas' },
+    { arq: 'costas-antena', nome: 'Mochila com antenas' },
+    { arq: 'costas-jetpack', nome: 'Jetpack' },
+  ],
   /** O corpo (a primeira camada) em cada tom de pele: os outros tons são o corpo do PixelLab recolorido. */
   pele: [
     { arq: 'corpo', nome: 'Pele 1' },
@@ -125,4 +145,28 @@ export function pixelAleatorio(rand: () => number = Math.random): BonecoPixel {
   if (rand() < 0.5) b.cabeca = 0;
   if (rand() < 0.6) b.costas = 0;
   return b;
+}
+
+/** Personagens do Trivia VLR: conjuntos prontos (originais) que o editor veste com um clique, mantendo pele e fundo. */
+export interface ConjuntoPixel {
+  id: string;
+  nome: string;
+  pecas: Partial<Record<PecaPixel, string>>;
+}
+export const CONJUNTOS_PIXEL: readonly ConjuntoPixel[] = [
+  { id: 'raposa', nome: 'Raposa Neon', pecas: { cabelo: 'cabelo-ruivo', cabeca: 'cabeca-raposa', roupa: 'roupa-raposa', calca: 'calca-bermuda', tenis: 'tenis-coturno', costas: 'costas-cauda-raposa' } },
+  { id: 'herbalista', nome: 'Herbalista', pecas: { cabelo: 'cabelo-preto-longo', cabeca: 'cabeca-boina', roupa: 'roupa-cardigan', calca: 'calca-saia-xadrez', tenis: 'tenis-branco', costas: 'costas-cesta' } },
+  { id: 'operario', nome: 'Operário', pecas: { cabelo: 'cabelo-castanho', cabeca: 'cabeca-capacete-obra', roupa: 'roupa-colete-obra', calca: 'calca-caqui', tenis: 'tenis-coturno', costas: 'costas-ferramentas' } },
+  { id: 'hacker', nome: 'Hacker', pecas: { cabelo: 'cabelo-verde-coques', cabeca: 'cabeca-visor', roupa: 'roupa-circuito', calca: 'calca-jeans', tenis: 'tenis-branco', costas: 'costas-antena' } },
+  { id: 'astronauta', nome: 'Astronauta', pecas: { cabelo: 'cabelo-loiro-chanel', cabeca: 'cabeca-astronauta', roupa: 'roupa-astronauta', calca: 'calca-caqui', tenis: 'tenis-galocha', costas: 'costas-jetpack' } },
+];
+
+/** Veste um conjunto: cada peça dele pelo arquivo; o resto (pele, fundo) fica como está. */
+export function vestirConjunto(b: BonecoPixel, c: ConjuntoPixel): BonecoPixel {
+  const r = { ...b };
+  for (const [k, arq] of Object.entries(c.pecas) as [PecaPixel, string][]) {
+    const i = (PECAS_PIXEL[k] as readonly ItemPixel[]).findIndex((x) => x.arq === arq);
+    if (i >= 0) r[k] = i;
+  }
+  return r;
 }

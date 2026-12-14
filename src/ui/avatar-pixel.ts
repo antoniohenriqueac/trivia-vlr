@@ -3,7 +3,7 @@
  * com o fundo em degradê. Em miniatura (fotos do ranking, chat, topo) aparece só o rosto; com `corpo`, o boneco inteiro.
  */
 import { FUNDOS_AVATAR } from '../game/avatar';
-import { PECAS_PIXEL, camadasPixel, codigoPixel, pixelAleatorio, type BonecoPixel, type ItemPixel, type PecaPixel } from '../game/avatar-pixel';
+import { CONJUNTOS_PIXEL, PECAS_PIXEL, camadasPixel, codigoPixel, pixelAleatorio, vestirConjunto, type BonecoPixel, type ItemPixel, type PecaPixel } from '../game/avatar-pixel';
 import { esc } from './html';
 
 const base = () => `${import.meta.env.BASE_URL}pixel/avatar/`;
@@ -18,7 +18,7 @@ export function pixelHtml(b: BonecoPixel, cls: string, o: { corpo?: boolean; sem
   return `<span class="${cls} av-px${o.corpo ? ' av-px-corpo' : ''}" aria-hidden="true"${fundo}><span class="av-px-q">${imgs}</span></span>`;
 }
 
-const TITULOS: Record<PecaPixel | 'fundo', string> = {
+const TITULOS: Record<PecaPixel | 'fundo' | 'personagens', string> = {
   fundo: 'Fundo',
   cabelo: 'Cabelo',
   cabeca: 'Cabeça',
@@ -27,15 +27,22 @@ const TITULOS: Record<PecaPixel | 'fundo', string> = {
   tenis: 'Calçado',
   costas: 'Costas',
   pele: 'Pele',
+  personagens: 'Personagens',
 };
-type Aba = PecaPixel | 'fundo';
-const ABAS: Aba[] = ['pele', 'cabelo', 'cabeca', 'roupa', 'calca', 'tenis', 'costas', 'fundo'];
+type Aba = PecaPixel | 'fundo' | 'personagens';
+const ABAS: Aba[] = ['personagens', 'pele', 'cabelo', 'cabeca', 'roupa', 'calca', 'tenis', 'costas', 'fundo'];
 
 /** Monta o editor em `box`; `codigo()` dá o código do boneco escolhido. */
 export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel): { codigo: () => string } {
   let b: BonecoPixel = { ...inicial };
-  let aba: Aba = 'cabelo';
+  let aba: Aba = 'personagens';
   const opcoes = (): string => {
+    if (aba === 'personagens')
+      return CONJUNTOS_PIXEL.map((c) => {
+        const vestido = vestirConjunto(b, c);
+        const on = codigoPixel(vestido) === codigoPixel(b);
+        return `<button type="button" class="av-ed-op av-ed-boneco av-px-op av-px-conj${on ? ' on' : ''}" data-px-conj="${c.id}" aria-pressed="${on}" aria-label="${esc(c.nome)}" title="${esc(c.nome)}">${pixelHtml(vestido, 'av-px-mini', { corpo: true, semFundo: true })}<span class="av-px-conj-nome">${esc(c.nome)}</span></button>`;
+      }).join('');
     if (aba === 'fundo')
       return FUNDOS_AVATAR.map(
         ([c1, c2], i) =>
@@ -74,6 +81,14 @@ export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel): { cod
       x.addEventListener('click', () => {
         aba = x.dataset.pxAba as Aba;
         desenhar();
+      }),
+    );
+    box.querySelectorAll<HTMLButtonElement>('[data-px-conj]').forEach((x) =>
+      x.addEventListener('click', () => {
+        const c = CONJUNTOS_PIXEL.find((y) => y.id === x.dataset.pxConj);
+        if (c) b = vestirConjunto(b, c);
+        desenhar();
+        box.querySelector<HTMLElement>(`[data-px-conj="${x.dataset.pxConj}"]`)?.focus({ preventScroll: true });
       }),
     );
     box.querySelectorAll<HTMLButtonElement>('[data-px-peca]').forEach((x) =>

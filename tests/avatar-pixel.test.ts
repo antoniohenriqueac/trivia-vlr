@@ -43,3 +43,20 @@ describe('avatar em pixel art', () => {
       for (const it of PECAS_PIXEL[k]) if (it.arq) expect(existsSync(`public/pixel/avatar/${it.arq}.png`), it.arq).toBe(true);
   });
 });
+
+describe('personagens do avatar pixel', () => {
+  it('cada peça de cada conjunto existe no catálogo', async () => {
+    const { CONJUNTOS_PIXEL } = await import('../src/game/avatar-pixel');
+    for (const c of CONJUNTOS_PIXEL)
+      for (const [k, arq] of Object.entries(c.pecas)) expect(PECAS_PIXEL[k as keyof typeof PECAS_PIXEL].some((x) => x.arq === arq), `${c.id}: ${arq}`).toBe(true);
+  });
+  it('vestir um conjunto mantém pele e fundo', async () => {
+    const { CONJUNTOS_PIXEL, vestirConjunto } = await import('../src/game/avatar-pixel');
+    const b = { ...PIXEL_PADRAO, pele: 4, fundo: 2 };
+    const v = vestirConjunto(b, CONJUNTOS_PIXEL[0]);
+    expect(v.pele).toBe(4);
+    expect(v.fundo).toBe(2);
+    expect(PECAS_PIXEL.cabeca[v.cabeca].arq).toBe(CONJUNTOS_PIXEL[0].pecas.cabeca);
+    expect(lerPixel(codigoPixel(v))).toEqual(v);
+  });
+});
