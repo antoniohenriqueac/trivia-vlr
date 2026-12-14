@@ -362,7 +362,8 @@ gerados no [PixelLab](https://www.pixellab.ai), cujos termos dão ao usuário os
 camadas do avatar em pixel art (corpo, roupas e acessórios, alinhadas pixel a pixel; ordem em `outfit.json`) ficam em
 `assets/pixellab/avatar/`; a vista de frente de cada uma está em `public/pixel/avatar/` e forma o **avatar pixel** da conta
 (código `av:x:…`, `src/game/avatar-pixel.ts`; editor em `src/ui/avatar-pixel.ts`). Em `giro/` ficam os 8 ângulos e em
-`pose-<id>/` os quadros de cada pose (por exemplo, o double bíceps), também do PixelLab. A fonte é a [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans)
+`pose-<id>/` os quadros de cada pose (por exemplo, o double bíceps), também do PixelLab. Os corpos inteiros (como o
+Marombeiro musculoso) vêm de `assets/pixellab/especiais/` e saem como `especial-<id>` em cada tom de pele. A fonte é a [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans)
 (SIL Open Font License).
 
  No jogo Callouts, o nome é o oficial da API

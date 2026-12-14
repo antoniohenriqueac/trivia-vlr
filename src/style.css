@@ -3617,3 +3617,5 @@ body.px .px-meu-giro { display: block; width: 228px; height: 228px; }
   45%, 100% { transform: translateX(-85.7143%); }
 }
 @media (prefers-reduced-motion: reduce) { .av-px-pose-double-biceps .av-px-giro-q img { animation: none; transform: translateX(-85.7143%); } }
+/* Corpo especial (mais alto, cabeça mais baixa no quadro): o rosto é recortado um pouco mais abaixo. */
+.av-px-esp:not(.av-px-corpo) .av-px-q { top: -27.27%; }

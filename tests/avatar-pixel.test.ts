@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
 import { avatarDoSite, lerPessoa, lerSkin, skinDoAvatar } from '../src/game/avatar';
 import { SKINS, skinsFaltando, idSkin } from '../src/game/skins';
-import { ORDEM_PIXEL, PECAS_PIXEL, PIXEL_PADRAO, POSES_PIXEL, camadasPixel, codigoPixel, lerPixel, pixelAleatorio } from '../src/game/avatar-pixel';
+import { ESPECIAIS_PIXEL, ORDEM_PIXEL, PECAS_PIXEL, PIXEL_PADRAO, POSES_PIXEL, camadasPixel, codigoPixel, lerPixel, pixelAleatorio } from '../src/game/avatar-pixel';
 
 describe('avatar em pixel art', () => {
   it('guarda a borda no final do código, e o servidor confere se ela foi ganha', () => {
@@ -88,6 +88,22 @@ describe('avatar pixel girando e nas poses', () => {
         for (const it of PECAS_PIXEL[k]) for (const a of arquivos(it)) expect(existsSync(`public/pixel/avatar/${pasta}/${a}.png`), `${pasta}/${a}`).toBe(true);
   });
 
+
+  it('corpo especial: vai no código, troca as camadas e existe em todo tom, ângulo e pose', () => {
+    const b = { ...PIXEL_PADRAO, especial: 1 };
+    expect(codigoPixel(b)).toBe('av:x:6.0.0.0.0.0.0.0~0.0.1');
+    expect(lerPixel(codigoPixel(b))).toEqual(b);
+    const c = { ...PIXEL_PADRAO, pele: 2, borda: 1, pose: 1, especial: 1 };
+    expect(lerPixel(codigoPixel(c))).toEqual(c);
+    expect(camadasPixel(c)).toEqual(['especial-marombeiro-pele-3']);
+    expect(lerPixel(`av:x:6.0.0.0.0.0.0.0~0.0.${ESPECIAIS_PIXEL.length}`)).toBeNull();
+    for (const e of ESPECIAIS_PIXEL.slice(1))
+      for (let t = 0; t < PECAS_PIXEL.pele.length; t++)
+        for (const pasta of ['', 'giro/', ...POSES_PIXEL.slice(1).map((p) => `pose-${p.id}/`)]) {
+          const a = `public/pixel/avatar/${pasta}especial-${e.id}${t ? `-pele-${t + 1}` : ''}.png`;
+          expect(existsSync(a), a).toBe(true);
+        }
+  });
 
   it('a pose vai no código junto da borda', () => {
     const b = { ...PIXEL_PADRAO, pose: 1 };

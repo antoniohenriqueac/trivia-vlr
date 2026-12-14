@@ -15,7 +15,7 @@ export function pixelHtml(b: BonecoPixel, cls: string, o: { corpo?: boolean; sem
   const imgs = camadasPixel(b)
     .map((a) => `<img src="${base()}${a}.png" alt="" width="96" height="96" decoding="async" draggable="false" />`)
     .join('');
-  return `<span class="${cls} av-px${o.corpo ? ' av-px-corpo' : ''}" aria-hidden="true"${fundo}${o.attrs ? ` ${o.attrs}` : ''}><span class="av-px-q">${imgs}</span></span>`;
+  return `<span class="${cls} av-px${o.corpo ? ' av-px-corpo' : ''}${b.especial ? ' av-px-esp' : ''}" aria-hidden="true"${fundo}${o.attrs ? ` ${o.attrs}` : ''}><span class="av-px-q">${imgs}</span></span>`;
 }
 
 /**
@@ -73,9 +73,9 @@ export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel): { cod
     const k = aba;
     return (PECAS_PIXEL[k] as readonly ItemPixel[])
       .map((it, i) => {
-        const on = b[k] === i;
+        const on = b[k] === i && (k === 'pele' || !b.especial);
         return `<button type="button" class="av-ed-op av-ed-boneco av-px-op${on ? ' on' : ''}" data-px-peca="${k}" data-i="${i}" aria-pressed="${on}" aria-label="${esc(it.nome)}" title="${esc(it.nome)}">${pixelHtml(
-          { ...b, [k]: i },
+          { ...b, [k]: i, especial: k === 'pele' ? b.especial : 0 },
           'av-px-mini',
           { corpo: k === 'calca' || k === 'tenis' || k === 'roupa' || k === 'costas', semFundo: true },
         )}${it.arq ? '' : '<i class="av-ed-sem" aria-hidden="true">∅</i>'}</button>`;
@@ -117,6 +117,8 @@ export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel): { cod
       x.addEventListener('click', () => {
         const k = x.dataset.pxPeca as Aba;
         b = { ...b, [k]: Number(x.dataset.i) };
+        // Escolher uma peça tira o corpo especial (ele não veste peças); pele, fundo e pose valem para ele também.
+        if (k !== 'pele' && k !== 'fundo' && k !== 'pose') delete b.especial;
         desenhar();
         box.querySelector<HTMLElement>(`[data-px-peca="${k}"][data-i="${x.dataset.i}"]`)?.focus({ preventScroll: true });
       }),

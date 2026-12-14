@@ -117,16 +117,31 @@ export const POSES_PIXEL = [
   { id: 'double-biceps', nome: 'Double bíceps', quadros: 7 },
 ] as const;
 
-/** `borda`: a borda em volta do avatar (posição em SKINS.borda; sem ela ou 0 = sem borda). `pose`: em POSES_PIXEL. */
-export type BonecoPixel = { fundo: number; borda?: number; pose?: number } & Record<PecaPixel, number>;
+/**
+ * Corpos inteiros, desenhados de uma vez (não aceitam as peças): no lugar das camadas vai o arquivo
+ * "especial-<id>" (ou "especial-<id>-pele-<n>" nos outros tons). Só acrescente no fim.
+ */
+export const ESPECIAIS_PIXEL = [
+  { id: '', nome: 'Nenhum' },
+  { id: 'marombeiro', nome: 'Marombeiro' },
+] as const;
+
+/**
+ * `borda`: a borda em volta do avatar (posição em SKINS.borda; sem ela ou 0 = sem borda). `pose`: em POSES_PIXEL.
+ * `especial`: em ESPECIAIS_PIXEL (as peças ficam guardadas, mas não aparecem).
+ */
+export type BonecoPixel = { fundo: number; borda?: number; pose?: number; especial?: number } & Record<PecaPixel, number>;
 
 export const PIXEL_PADRAO: BonecoPixel = { fundo: 6, cabelo: 0, cabeca: 0, roupa: 0, calca: 0, tenis: 0, costas: 0, pele: 0 };
 
-/** O código do boneco; com borda ou pose, ganha um final "~<borda>" ou "~<borda>.<pose>". */
-export const codigoPixel = (b: BonecoPixel) =>
-  `av:x:${[b.fundo, ...ORDEM_PIXEL.map((k) => b[k])].join('.')}${b.pose ? `~${b.borda ?? 0}.${b.pose}` : b.borda ? `~${b.borda}` : ''}`;
+/** O código do boneco; com borda, pose ou corpo especial, ganha um final "~<borda>[.<pose>[.<especial>]]". */
+export function codigoPixel(b: BonecoPixel): string {
+  const fim = [b.borda ?? 0, b.pose ?? 0, b.especial ?? 0];
+  while (fim.length && !fim[fim.length - 1]) fim.pop();
+  return `av:x:${[b.fundo, ...ORDEM_PIXEL.map((k) => b[k])].join('.')}${fim.length ? `~${fim.join('.')}` : ''}`;
+}
 
-const RE_PIXEL = /^av:x:(\d{1,2}(?:\.\d{1,2})*)(?:~(\d{1,2})(?:\.(\d{1,2}))?)?$/;
+const RE_PIXEL = /^av:x:(\d{1,2}(?:\.\d{1,2})*)(?:~(\d{1,2})(?:\.(\d{1,2})(?:\.(\d{1,2}))?)?)?$/;
 
 /** Lê um código de avatar em pixel art; null se não for um (ou alguma peça estiver fora da lista). */
 export function lerPixel(s: unknown): BonecoPixel | null {
@@ -150,11 +165,18 @@ export function lerPixel(s: unknown): BonecoPixel | null {
     if (pose >= POSES_PIXEL.length) return null;
     if (pose > 0) b.pose = pose;
   }
+  if (m[4]) {
+    const especial = Number(m[4]);
+    if (especial >= ESPECIAIS_PIXEL.length) return null;
+    if (especial > 0) b.especial = especial;
+  }
   return b;
 }
 
 /** Os arquivos das camadas, de baixo para cima (o corpo primeiro). */
 export function camadasPixel(b: BonecoPixel): string[] {
+  const esp = b.especial ? ESPECIAIS_PIXEL[b.especial] : null;
+  if (esp) return [`especial-${esp.id}${b.pele ? `-pele-${b.pele + 1}` : ''}`];
   const cabeca: ItemPixel = PECAS_PIXEL.cabeca[b.cabeca];
   return [
     PECAS_PIXEL.pele[b.pele].arq,
@@ -181,13 +203,15 @@ export interface ConjuntoPixel {
   pecas: Partial<Record<PecaPixel, string>>;
   /** A pose que o personagem já faz (posição em POSES_PIXEL). */
   pose?: number;
+  /** Corpo inteiro (posição em ESPECIAIS_PIXEL); sem ele, o personagem tira o corpo especial. */
+  especial?: number;
 }
 export const CONJUNTOS_PIXEL: readonly ConjuntoPixel[] = [
   { id: 'raposa', nome: 'Raposa Neon', pecas: { cabelo: 'cabelo-ruivo', cabeca: 'cabeca-raposa', roupa: 'roupa-raposa', calca: 'calca-bermuda', tenis: 'tenis-coturno', costas: 'costas-cauda-raposa' } },
   { id: 'herbalista', nome: 'Herbalista', pecas: { cabelo: 'cabelo-preto-longo', cabeca: 'cabeca-boina', roupa: 'roupa-cardigan', calca: 'calca-saia-xadrez', tenis: 'tenis-branco', costas: 'costas-cesta' } },
   { id: 'operario', nome: 'Operário', pecas: { cabelo: 'cabelo-castanho', cabeca: 'cabeca-capacete-obra', roupa: 'roupa-colete-obra', calca: 'calca-caqui', tenis: 'tenis-coturno', costas: 'costas-ferramentas' } },
   { id: 'hacker', nome: 'Hacker', pecas: { cabelo: 'cabelo-verde-coques', cabeca: 'cabeca-visor', roupa: 'roupa-circuito', calca: 'calca-jeans', tenis: 'tenis-branco', costas: 'costas-antena' } },
-  { id: 'marombeiro', nome: 'Marombeiro', pecas: { cabelo: 'cabelo-castanho', cabeca: 'cabeca-faixa', roupa: 'roupa-regata-academia', calca: 'calca-short-academia', tenis: 'tenis-branco', costas: 'costas-barra' }, pose: 1 },
+  { id: 'marombeiro', nome: 'Marombeiro', pecas: { cabelo: 'cabelo-castanho', cabeca: 'cabeca-faixa', roupa: 'roupa-regata-academia', calca: 'calca-short-academia', tenis: 'tenis-branco', costas: 'costas-barra' }, pose: 1, especial: 1 },
   { id: 'astronauta', nome: 'Astronauta', pecas: { cabelo: 'cabelo-loiro-chanel', cabeca: 'cabeca-astronauta', roupa: 'roupa-astronauta', calca: 'calca-caqui', tenis: 'tenis-galocha', costas: 'costas-jetpack' } },
 ];
 
@@ -195,6 +219,8 @@ export const CONJUNTOS_PIXEL: readonly ConjuntoPixel[] = [
 export function vestirConjunto(b: BonecoPixel, c: ConjuntoPixel): BonecoPixel {
   const r = { ...b };
   if (c.pose !== undefined) r.pose = c.pose;
+  if (c.especial) r.especial = c.especial;
+  else delete r.especial;
   for (const [k, arq] of Object.entries(c.pecas) as [PecaPixel, string][]) {
     const i = (PECAS_PIXEL[k] as readonly ItemPixel[]).findIndex((x) => x.arq === arq);
     if (i >= 0) r[k] = i;
