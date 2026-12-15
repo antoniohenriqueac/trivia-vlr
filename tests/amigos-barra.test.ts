@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ordemDaBarra, type Friend, type FriendsList } from '../src/online/friends';
-import { barraHtml, chamarHtml, chegouMensagem, pilulaHtml, statusAmigo } from '../src/ui/amigos-barra';
+import { barraHtml, chamarHtml, chegouMensagem, chegouPedido, pilulaHtml, statusAmigo } from '../src/ui/amigos-barra';
 
 const f = (nickname: string, over: Partial<Friend> = {}): Friend => ({ nickname, avatar: null, league: 3, division: 1, rating: null, games: 0, wins: 0, weekPoints: 0, online: false, state: null, lastSeen: null, ...over });
 const lista = (over: Partial<FriendsList> = {}): FriendsList => ({ max: 100, friends: [], incoming: [], outgoing: [], invites: [], ...over });
@@ -98,5 +98,18 @@ describe('som de mensagem privada nova', () => {
     expect(chegouMensagem(lista({ ana: 2 }), lista({ ana: 2 }), null)).toBe(false);
     expect(chegouMensagem(lista({ ana: 2 }), lista({ ana: 0 }), null)).toBe(false);
     expect(chegouMensagem(lista({ ana: 0 }), lista({ ana: 1 }), 'ana')).toBe(false);
+  });
+});
+
+describe('chegouPedido', () => {
+  const com = (...nicks: string[]) => lista({ incoming: nicks.map((n) => f(n)) });
+  it('toca quando aparece pedido de amizade novo', () => {
+    expect(chegouPedido(com('ana'), com('ana', 'bia'))).toBe(true);
+    expect(chegouPedido(com(), com('bia'))).toBe(true);
+  });
+  it('não toca na primeira carga nem quando nada novo chegou', () => {
+    expect(chegouPedido(null, com('ana'))).toBe(false);
+    expect(chegouPedido(com('ana', 'bia'), com('ana'))).toBe(false);
+    expect(chegouPedido(com('ana'), com('ana'))).toBe(false);
   });
 });

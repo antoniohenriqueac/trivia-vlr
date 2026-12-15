@@ -313,4 +313,41 @@ describe('avisos em tempo real', () => {
     expect(r.json).toEqual({ ticket: 'ingresso-de-teste', room: f.hex(a.playerId) });
     expect(f.chamadas).toEqual([{ nome: a.playerId, url: 'https://avisos/ticket', body: null }]);
   });
+
+  it('pedido, aceite e remoção de amizade avisam o outro lado na hora', async () => {
+    const a = await novo('Ana Clara');
+    const b = await novo('Beto Vlr');
+    const f = avisosFalsos();
+    env.AVISOS = f.ns;
+    await call('POST', '/api/friends', { token: a.token, body: { nickname: 'Beto Vlr' } });
+    await call('POST', '/api/friends/accept', { token: b.token, body: { nickname: 'Ana Clara' } });
+    await call('POST', '/api/friends/remove', { token: b.token, body: { nickname: 'Ana Clara' } });
+    expect(f.chamadas.map((x) => [x.nome, x.body])).toEqual([
+      [b.playerId, { t: 'amigos' }],
+      [a.playerId, { t: 'amigos' }],
+      [a.playerId, { t: 'amigos' }],
+    ]);
+  });
+
+  it('amigo que entra, troca de estado ou sai do ar avisa só os amigos no ar, e só quando muda', async () => {
+    const { a, b } = await amigos();
+    const f = avisosFalsos();
+    env.AVISOS = f.ns;
+    // Beto entra no ar: Ana ainda não está, ninguém para avisar.
+    await call('POST', '/api/presence', { token: b.token, body: { state: 'online' } });
+    expect(f.chamadas).toEqual([]);
+    // Ana entra: Beto está no ar e fica sabendo.
+    await call('POST', '/api/presence', { token: a.token, body: { state: 'online' } });
+    expect(f.chamadas.map((x) => [x.nome, x.body])).toEqual([[b.playerId, { t: 'amigos' }]]);
+    // Batida igual não avisa de novo.
+    await call('POST', '/api/presence', { token: a.token, body: { state: 'online' } });
+    expect(f.chamadas).toHaveLength(1);
+    // Entrou na fila e depois saiu do ar: avisa as duas vezes.
+    await call('POST', '/api/presence', { token: a.token, body: { state: 'fila' } });
+    await call('POST', '/api/presence', { token: a.token, body: { state: 'off' } });
+    expect(f.chamadas).toHaveLength(3);
+    // Já fora do ar, sair de novo não avisa.
+    await call('POST', '/api/presence', { token: a.token, body: { state: 'off' } });
+    expect(f.chamadas).toHaveLength(3);
+  });
 });

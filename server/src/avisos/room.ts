@@ -5,7 +5,9 @@ import type { DurableObjectState, WebSocket as CfWebSocket } from '@cloudflare/w
  * Cada aba aberta com a conta fica ligada aqui por WebSocket (Hibernation API: parada, não gasta);
  * o servidor manda um aviso curto (ex.: chegou convite de partida) e o site confere a lista de
  * amigos na hora, em vez de esperar a próxima conferida. Nada de conteúdo passa por aqui: só o tipo
- * ("convite" de partida ou "mensagem" privada nova, mandada pelo chat de amigos).
+ * ("convite" de partida, "mensagem" privada nova, mandada pelo chat de amigos, ou "amigos": a lista
+ * mudou, com pedido de amizade, amizade aceita ou desfeita, convite recusado, amigo que entrou ou saiu
+ * do ar ou de partida).
  *
  *   POST https://avisos/ticket   ingresso novo (só o Worker chama, depois de conferir o token da conta)
  *   GET  /ws?ticket=…            WebSocket do site
@@ -15,7 +17,7 @@ import type { DurableObjectState, WebSocket as CfWebSocket } from '@cloudflare/w
 /** Quanto vale um ingresso: o site reconecta com o mesmo enquanto ele valer. */
 export const AVISOS_TICKET_MS = 24 * 3_600_000;
 const MAX_TICKETS = 20;
-export const AVISOS_TIPOS = ['convite', 'mensagem'] as const;
+export const AVISOS_TIPOS = ['convite', 'mensagem', 'amigos'] as const;
 export type AvisoTipo = (typeof AVISOS_TIPOS)[number];
 
 type Tickets = Record<string, number>;
