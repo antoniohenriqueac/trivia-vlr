@@ -37,7 +37,8 @@ export async function progressoDe(db: D1Database, playerId: string, agora: numbe
  */
 export async function skinsDe(db: D1Database, playerId: string, agora: number, tudo = false): Promise<{ progress: ProgressoSkins; owned: string[]; novas: string[] }> {
   const [progress, r] = await Promise.all([progressoDe(db, playerId, agora), db.prepare('SELECT skin FROM player_skins WHERE player_id = ?').bind(playerId).all<{ skin: string }>()]);
-  const tinha = new Set((r.results ?? []).map((x) => x.skin));
+  // As peças do passe ("px:…") ficam na mesma tabela, mas têm a sua própria lista (core/passe.ts).
+  const tinha = new Set((r.results ?? []).map((x) => x.skin).filter((s) => !s.startsWith('px:')));
   const novas = skinsBatidas(progress).filter((s) => !tinha.has(s));
   if (novas.length) await db.batch(novas.map((s) => db.prepare("INSERT OR IGNORE INTO player_skins (player_id, skin, origem, created_at) VALUES (?, ?, 'meta', ?)").bind(playerId, s, agora)));
   // As exclusivas (liberadas pelo dono no painel) também ficam em player_skins, com origem 'admin'.

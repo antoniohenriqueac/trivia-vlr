@@ -2281,6 +2281,47 @@ a.rkp-diaria:hover, a.rkp-diaria:focus-visible { border-color: var(--accent); }
 .mt-num { margin: 8px 0 0; font-size: 0.86rem; }
 .mt-sub { margin: 2px 0 0; font-size: 0.78rem; color: var(--muted); }
 .pf-maestria { margin-top: 20px; }
+/* Passe (#/passe): nível, missões e a trilha de prêmios. */
+.hub-passe { margin: 0 0 16px; }
+.hub-passe-btn small { font-weight: 600; opacity: 0.8; margin-left: 6px; }
+.ps-barra { height: 8px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.ps-barra i { display: block; height: 100%; border-radius: inherit; background: var(--accent, #ff4655); min-width: 0; }
+.ps-novo { margin: 0 0 14px; padding: 10px 14px; border: 1px solid #1f8f5f; border-radius: 12px; background: rgba(31, 143, 95, 0.14); }
+.ps-novo p { margin: 2px 0; }
+.ps-nivel { margin: 6px 0 18px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.ps-nivel-num { margin: 0 0 8px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ps-nivel-num span b { font-size: 1.6rem; }
+.ps-nivel-num small { color: var(--muted); font-weight: 700; }
+.ps-barra-nivel { height: 12px; }
+.ps-nivel-prox { margin: 8px 0 0; font-size: 0.9rem; color: var(--muted); }
+.ps-nivel-prox b { color: var(--text, inherit); }
+.ps-blocos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 8px; }
+.ps-bloco h2 { margin: 0 0 8px; font-size: 1.05rem; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ps-bloco h2 small { font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+.ps-missoes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ps-missao { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.ps-missao-txt { margin: 0 0 8px; display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
+.ps-missao-txt b { white-space: nowrap; color: var(--accent, #ff4655); }
+.ps-missao-num { margin: 6px 0 0; font-size: 0.78rem; color: var(--muted); }
+.ps-feita { border-color: #1f8f5f; }
+.ps-feita .ps-barra i { background: #1f8f5f; }
+.ps-feita .ps-missao-txt b { color: #2fbf83; }
+.ps-trilha { list-style: none; margin: 12px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+.ps-premio { position: relative; padding: 8px 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.ps-premio-nv { font-size: 0.7rem; font-weight: 800; color: var(--muted); }
+.ps-premio-img { width: 72px; height: 72px; display: block; overflow: hidden; }
+.ps-premio b { font-size: 0.78rem; line-height: 1.2; }
+.ps-premio small { font-size: 0.72rem; color: var(--muted); }
+.ps-premio:not(.ps-meu) .ps-premio-img { filter: grayscale(0.6) brightness(0.7); }
+.ps-meu { border-color: #1f8f5f; }
+.ps-meu small { color: #2fbf83; font-weight: 700; }
+.ps-prox { border-color: var(--accent, #ff4655); }
+.ps-prox small { color: var(--accent, #ff4655); font-weight: 700; }
+.ps-grande { border-style: dashed; }
+.ps-grande.ps-meu { border-style: solid; }
+.av-px-op.av-ed-trancada .av-px-mini { filter: grayscale(0.6) brightness(0.7); }
+.av-px-op.av-ed-trancada .av-ed-cadeado { right: 2px; bottom: 2px; z-index: 2; }
+.av-px-conj.av-ed-trancada .av-ed-cadeado { bottom: 22px; }
 /* Mapas da semana (rotação do competitivo), no painel do jogador. */
 .rk-rot { margin-top: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-align: left; }
 .rk-rot-tit { margin: 0 0 8px; font-weight: 800; font-size: 0.9rem; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
