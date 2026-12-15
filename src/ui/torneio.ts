@@ -4,6 +4,7 @@ import { isRoomCode, joinRoom, normalizeCode } from '../online/live';
 import { avatarHtml, hrefPerfil } from '../online/ranked';
 import { acaoTorneio, criarTorneio, getMeusTorneios, getTorneio, removerDoTorneio, type AcaoTorneio, type MeuTorneio } from '../online/torneio';
 import { copyLinkRow, esc, wireCopyLink } from './html';
+import { streamModesHtml } from './stream-modes';
 
 /**
  * Campeonato (#/torneio e #/torneio/<código>): mata-mata de Duelo de Mapas. Qualquer conta cria e
@@ -311,7 +312,8 @@ export function mountTorneios(main: HTMLElement): () => void {
   }
   const conta = getAccount();
   main.innerHTML = `<section class="card torneio">
-      <p class="eyebrow">Duelo de Mapas · mata-mata</p>
+      <p class="eyebrow">Modo streamer · Duelo de Mapas em mata-mata</p>
+      ${streamModesHtml('campeonato')}
       <h1>🏆 Campeonato</h1>
       <p class="lead">Monte uma chave com a galera: você cria, manda o link e o site cuida das partidas. Quem organiza (e quem joga) pode assistir a todas as partidas ao vivo, numa tela só. Bom para fazer em live.</p>
       <div class="tn-duas">
