@@ -27,6 +27,8 @@ export interface DueloHost {
   ligaDe?(quem: 'me' | 'opp'): number | null | undefined;
   /** Foto de cada lado (null/undefined = sem foto: fica a inicial do nick). */
   avatarDe?(quem: 'me' | 'opp'): string | null | undefined;
+  /** O último avatar pixel salvo de cada lado. */
+  pixelDe?(quem: 'me' | 'opp'): string | null | undefined;
   /** O oponente está conectado? (sem isso, o placar não mostra a conexão) */
   oppOnline?(): boolean;
   /** Redesenha (mudou o estado local, não o do servidor). */
@@ -55,6 +57,8 @@ export function painelPlacarHtml(quem: 'me' | 'opp', p: { nome: string; rotulo: 
 /** Quem joga, para o boneco dele: o avatar (o pixel, se usa um) e o apelido (sem avatar pixel, o boneco é o sorteado por ele). */
 export interface Lutador {
   avatar?: string | null;
+  /** O último avatar pixel salvo (o boneco, mesmo com foto). */
+  pixel?: string | null;
   nick: string;
 }
 
@@ -66,7 +70,7 @@ export function lutadoresHtml(me: readonly Lutador[], opp: readonly Lutador[], v
   // Rodada vencida: double bíceps; a partida, a comemoração.
   const pose = fim ? 'comemorar' : 'double-biceps';
   const lado = (quem: 'me' | 'opp', lutadores: readonly Lutador[]) =>
-    lutadores.map((l) => pixelLutadorHtml(bonecoDe(l.avatar, l.nick), 'sb-boneco', quem === 'me' ? 'dir' : 'esq', venceu === quem ? pose : null)).join('');
+    lutadores.map((l) => pixelLutadorHtml(bonecoDe(l.avatar, l.nick, l.pixel), 'sb-boneco', quem === 'me' ? 'dir' : 'esq', venceu === quem ? pose : null)).join('');
   const esq = lado('me', me);
   const dir = lado('opp', opp);
   const cls = (quem: 'me' | 'opp') => `sb-bonecos sb-bonecos-${quem}${venceu && venceu !== quem ? ' sb-apanha' : ''}`;
@@ -98,6 +102,7 @@ export interface LadoPlacar {
   nome: string;
   liga?: number | null;
   avatar?: string | null;
+  pixel?: string | null;
   offline?: boolean;
 }
 
@@ -144,7 +149,7 @@ export function placarDueloHtml(
   const venceu: 'me' | 'opp' | null = o.encerrada
     ? g.vida.me > g.vida.opp ? 'me' : g.vida.opp > g.vida.me ? 'opp' : null
     : ultima?.alvo ? (ultima.alvo === 'me' ? 'opp' : 'me') : null;
-  return `${lutadoresHtml([{ avatar: o.me.avatar, nick: o.me.nome }], [{ avatar: o.opp.avatar, nick: o.opp.nome }], venceu, !!o.encerrada)}<div class="sb">
+  return `${lutadoresHtml([{ avatar: o.me.avatar, nick: o.me.nome, pixel: o.me.pixel }], [{ avatar: o.opp.avatar, nick: o.opp.nome, pixel: o.opp.pixel }], venceu, !!o.encerrada)}<div class="sb">
       ${lado('me')}
       ${meioPlacarHtml(o.encerrada ? 'Fim' : `Rodada ${g.round + 1}`, ultima || o.encerrada ? '' : relogio(g.roundEnd - Date.now()))}
       ${lado('opp')}
@@ -370,8 +375,8 @@ export function criarDuelo(h: DueloHost) {
 
   const placar = (g: DueloView, ultima: DueloRodada | null) =>
     placarDueloHtml(g, ultima, {
-      me: { nome: h.meName(), liga: h.ligaDe?.('me'), avatar: h.avatarDe?.('me') },
-      opp: { nome: h.oppName(), liga: h.ligaDe?.('opp'), avatar: h.avatarDe?.('opp'), offline: h.oppOnline?.() === false },
+      me: { nome: h.meName(), liga: h.ligaDe?.('me'), avatar: h.avatarDe?.('me'), pixel: h.pixelDe?.('me') },
+      opp: { nome: h.oppName(), liga: h.ligaDe?.('opp'), avatar: h.avatarDe?.('opp'), pixel: h.pixelDe?.('opp'), offline: h.oppOnline?.() === false },
       meio: `<button type="button" class="du-som" data-du-som title="Som da partida: clique para trocar entre som e música, só efeitos e mudo">${ROTULO_SOM[modoSom()]}</button>`,
     });
 

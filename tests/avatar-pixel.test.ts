@@ -131,5 +131,10 @@ describe('avatar pixel no lugar dos antigos', () => {
     expect(lerPixel(codigoPixel(pixelDoNick('Qualquer Um')))).toEqual(pixelDoNick('Qualquer Um'));
     // O boneco inteiro: até quem usa foto tem um (o do apelido).
     expect(bonecoDe('https://cdn.exemplo.com/a.png', 'Ana')).toEqual(pixelDoNick('Ana'));
+    // Com o avatar pixel salvo, quem usa foto aparece com ele (o mesmo do perfil).
+    const salvo = 'av:x:4.7.10.8.1.2.4.0~28';
+    expect(bonecoDe('https://cdn.exemplo.com/a.png', 'Ana', salvo)).toEqual(lerPixel(salvo));
+    // Quem está com um avatar pixel agora usa ele, não o salvo antes.
+    expect(bonecoDe('av:x:1.0.0.0.0.0.0.0', 'Ana', salvo)).toEqual(lerPixel('av:x:1.0.0.0.0.0.0.0'));
   });
 });

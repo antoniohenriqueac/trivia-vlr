@@ -402,6 +402,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     oppOnline: () => v?.players[1 - (v?.you ?? 0)]?.connected !== false,
     ligaDe: (quem) => (v?.ranked ? (v.leagues?.[quem === 'me' ? v.you : 1 - v.you] ?? null) : undefined),
     avatarDe: (quem) => v?.avatars?.[quem === 'me' ? v.you : 1 - v.you] ?? null,
+    pixelDe: (quem) => v?.pixels?.[quem === 'me' ? v.you : 1 - v.you] ?? null,
   });
 
   const NOT_FOUND =
@@ -1416,7 +1417,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
   function telaDeVitoria() {
     const s = v;
     if (!s || s.phase !== 'finished' || !s.result || noGolpeFinal() || s.result.reason === 'abandono_duplo') return;
-    const lado = (seat: number) => ({ nick: s.players[seat]?.nickname ?? '?', avatar: s.avatars?.[seat] ?? null });
+    const lado = (seat: number) => ({ nick: s.players[seat]?.nickname ?? '?', avatar: s.avatars?.[seat] ?? null, pixel: s.pixels?.[seat] ?? null });
     const w = s.result.winner;
     mostrarVitoria(`${code}:${s.matchNo}:${s.result.endedAt}`, {
       vencedores: w === null ? [] : [lado(w)],

@@ -26,6 +26,7 @@ import {
   move,
   forfeit,
   lerAvatarSala,
+  lerPixelSala,
   newRoom,
   nextWake,
   requestRematch,
@@ -74,9 +75,16 @@ export interface PlayerRef {
   nickname: string;
   /** Foto do perfil (o Worker consulta ao criar/entrar na sala). */
   avatar?: string | null;
+  /** O último avatar pixel montado (o boneco do placar e da vitória). */
+  pixel?: string | null;
 }
 /** O jogador como entra na sala: a foto só passa se for um avatar do site ou um endereço https. */
-const sentar = (p: PlayerRef) => ({ playerId: p.playerId, nickname: p.nickname, ...(p.avatar !== undefined ? { avatar: lerAvatarSala(p.avatar) } : {}) });
+const sentar = (p: PlayerRef) => ({
+  playerId: p.playerId,
+  nickname: p.nickname,
+  ...(p.avatar !== undefined ? { avatar: lerAvatarSala(p.avatar) } : {}),
+  ...(p.pixel !== undefined ? { pixel: lerPixelSala(p.pixel) } : {}),
+});
 
 const CODE_RE = /^[A-HJKMNP-Z2-9]{6}$/;
 export const isRoomCode = (s: string) => CODE_RE.test(s);
@@ -228,13 +236,13 @@ export class RoomHost {
     }
     if (req.method === 'POST' && url.pathname === '/init-ranked') {
       // Chamado só pela fila do ranked (nunca exposto pelo Worker): os dois já entram sentados.
-      const body = (await req.json().catch(() => null)) as { code?: string; mode?: string; players?: PlayerRef[]; evitar?: string[]; leagues?: unknown[]; avatars?: unknown[] } | null;
+      const body = (await req.json().catch(() => null)) as { code?: string; mode?: string; players?: PlayerRef[]; evitar?: string[]; leagues?: unknown[]; avatars?: unknown[]; pixels?: unknown[] } | null;
       if (!body?.code || !isRoomCode(body.code) || !isLiveMode(body.mode) || body.players?.length !== seatsOf(body.mode)) return json({ error: 'pedido inválido' }, 400);
       const existing = await this.room();
       if (existing && !isExpired(existing, now)) return json({ error: 'código em uso' }, 409);
       const tickets = body.players.map(() => newTicket());
       const hashes = await Promise.all(tickets.map(sha256));
-      const s = newRankedRoom(body.code, body.mode, body.players.map((p, i) => ({ ...p, ticketHash: hashes[i] })), body.evitar ?? [], now, body.leagues, body.avatars);
+      const s = newRankedRoom(body.code, body.mode, body.players.map((p, i) => ({ ...p, ticketHash: hashes[i] })), body.evitar ?? [], now, body.leagues, body.avatars, body.pixels);
       this.state = s;
       await this.commit(s);
       return json({ code: s.code, mode: s.mode, tickets }, 201);
@@ -252,6 +260,7 @@ export class RoomHost {
         phase: s.phase,
         players: s.seats.map((p) => p.nickname),
         avatars: s.seats.map((p, i) => p.avatar ?? s.avatars?.[i] ?? null),
+        ...(s.seats.some((p) => p.pixel) ? { pixels: s.seats.map((p) => p.pixel ?? null) } : {}),
         // Desafio por link: quem já jogou e quem ganhou (sem placar nem respostas), para a lista "Meus desafios".
         ...(isLink(s)
           ? { played: s.solo!.map((p) => p.status === 'done'), winner: s.result?.winner ?? null, expiresAt: s.phase === 'finished' ? null : linkDeadline(s) }

@@ -158,7 +158,9 @@ export function pixelParaMostrar(url: string | null | undefined, nick: string): 
 }
 
 /** O boneco inteiro de alguém (perfil, partidas, hub): o pixel dele ou, sem um (até quem usa foto), o sorteado pelo apelido. */
-export const bonecoDe = (url: string | null | undefined, nick: string): BonecoPixel => pixelParaMostrar(url, nick) ?? pixelDoNick(nick);
+/** `pixel`: o último avatar pixel salvo do jogador; vale quando a foto de agora não é um avatar pixel. */
+export const bonecoDe = (url: string | null | undefined, nick: string, pixel?: string | null): BonecoPixel =>
+  lerPixel(url ?? undefined) ?? lerPixel(pixel ?? undefined) ?? pixelParaMostrar(url, nick) ?? pixelDoNick(nick);
 
 /** Algum avatar do site (figura, pessoa ou pixel)? É o que o servidor aceita como avatar montado. */
 export const avatarDoSite = (s: unknown) => !!lerAvatar(s) || !!lerPessoa(s) || !!lerPixel(s);

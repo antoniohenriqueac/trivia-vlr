@@ -106,6 +106,8 @@ export interface Seat {
   ticketHash: string;
   /** Foto do jogador quando sentou (a mesma do perfil); null/ausente = sem foto. */
   avatar?: string | null;
+  /** O último avatar pixel montado pelo jogador (o boneco do placar e da vitória, mesmo com foto). */
+  pixel?: string | null;
   ready: boolean;
   connected: boolean;
   /** Desde quando está sem conexão (ms) — null = conectado ou nunca conectou. */
@@ -114,6 +116,8 @@ export interface Seat {
 
 /** Foto vinda de fora da sala: só o código do avatar do site ("av:…") ou um endereço https, com tamanho razoável. */
 export const lerAvatarSala = (a: unknown): string | null => (typeof a === 'string' && a.length <= 600 && /^(av:|https:\/\/)/.test(a) ? a : null);
+/** Avatar pixel vindo de fora da sala: só um código "av:x:…" curto. */
+export const lerPixelSala = (a: unknown): string | null => (typeof a === 'string' && a.length <= 120 && /^av:x:[0-9.~]+$/.test(a) ? a : null);
 
 /** Como cada um terminou: 'ok' = normal; 'tempo' = estourou o tempo; 'abandono'/'desistiu' = derrota direta. */
 export type EndStatus = 'ok' | 'tempo' | 'abandono' | 'desistiu';
@@ -240,7 +244,7 @@ export type Registry = Record<LiveMode, LiveRules>;
 export function newRoom(
   code: string,
   mode: LiveMode,
-  host: { playerId: string; nickname: string; ticketHash: string; avatar?: string | null },
+  host: { playerId: string; nickname: string; ticketHash: string; avatar?: string | null; pixel?: string | null },
   now: number,
   kind: RoomKind = 'live',
   opts?: unknown,
@@ -269,7 +273,7 @@ export function newRoom(
 }
 
 /** Sala do ranked: a fila já traz os dois jogadores; fica esperando os dois conectarem. */
-export function newRankedRoom(code: string, mode: LiveMode, players: { playerId: string; nickname: string; ticketHash: string }[], evitar: string[], now: number, leagues?: unknown[], avatars?: unknown[]): RoomState {
+export function newRankedRoom(code: string, mode: LiveMode, players: { playerId: string; nickname: string; ticketHash: string }[], evitar: string[], now: number, leagues?: unknown[], avatars?: unknown[], pixels?: unknown[]): RoomState {
   const s = newRoom(code, mode, players[0], now);
   for (const p of players.slice(1)) join(s, p, now);
   s.ranked = true;
@@ -280,6 +284,10 @@ export function newRankedRoom(code: string, mode: LiveMode, players: { playerId:
     return typeof l === 'number' && Number.isInteger(l) && l >= 0 && l <= 8 ? l : null;
   });
   s.seats.forEach((seat, i) => (seat.avatar = lerAvatarSala(avatars?.[i])));
+  s.seats.forEach((seat, i) => {
+    const px = lerPixelSala(pixels?.[i]);
+    if (px) seat.pixel = px;
+  });
   return s;
 }
 
@@ -314,12 +322,13 @@ export const seatOf = (s: RoomState, playerId: string) => s.seats.findIndex((x) 
 export type JoinResult = { ok: true; seat: number; rejoined: boolean } | { ok: false; status: 409; error: string };
 
 /** Entra na sala (ou volta para o próprio assento, com ingresso novo). */
-export function join(s: RoomState, p: { playerId: string; nickname: string; ticketHash: string; avatar?: string | null }, now: number): JoinResult {
+export function join(s: RoomState, p: { playerId: string; nickname: string; ticketHash: string; avatar?: string | null; pixel?: string | null }, now: number): JoinResult {
   const mine = seatOf(s, p.playerId);
   if (mine !== -1) {
     s.seats[mine].ticketHash = p.ticketHash;
     s.seats[mine].nickname = p.nickname;
     if (p.avatar !== undefined) s.seats[mine].avatar = p.avatar;
+    if (p.pixel !== undefined) s.seats[mine].pixel = p.pixel;
     s.updatedAt = now;
     return { ok: true, seat: mine, rejoined: true };
   }
@@ -628,6 +637,8 @@ export interface RoomView {
   leagues?: (number | null)[];
   /** Foto de cada assento (null = sem foto). */
   avatars?: (string | null)[];
+  /** O último avatar pixel de cada assento (null = nunca montou). */
+  pixels?: (string | null)[];
   /** Opções do modo escolhidas por quem criou a sala (Mapas: fotos/callouts e nível). */
   opts?: unknown;
   /** Duplas (2v2): assentos 0 e 1 contra 2 e 3; `result.winner` é a dupla. */
@@ -672,6 +683,7 @@ export function view(s: RoomState, seat: number, now: number, rules: Registry): 
     kind: 'live',
     ...(s.opts ? { opts: s.opts } : {}),
     avatars: s.seats.map((seat, i) => seat.avatar ?? s.avatars?.[i] ?? null),
+    pixels: s.seats.map((seat) => seat.pixel ?? null),
     ...(s.ranked ? { ranked: true, leagues: s.leagues ?? [null, null] } : {}),
     // Duplas: assentos 0 e 1 contra 2 e 3; `result.winner` é a dupla (0 ou 1).
     ...(isTeams(s) ? { teams: true as const, out: (s.out ?? []).map((o) => o.seat) } : {}),

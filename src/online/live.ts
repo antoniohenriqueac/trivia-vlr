@@ -107,6 +107,8 @@ export interface RoomInfo {
   players: string[];
   /** Foto de cada assento (null = o boneco sorteado pelo apelido). */
   avatars?: (string | null)[];
+  /** O último avatar pixel salvo de cada assento (o boneco do placar e da vitória). */
+  pixels?: (string | null)[];
   /** Partida do ranked (criada pela fila). */
   ranked?: boolean;
   /** Só por link: quem já jogou, quem ganhou e o prazo (null depois do resultado). */
@@ -195,6 +197,8 @@ export interface RoomView<G = unknown> {
   leagues?: (number | null)[];
   /** Ranked: foto de cada assento (null = sem foto). */
   avatars?: (string | null)[];
+  /** O último avatar pixel salvo de cada assento (o boneco do placar e da vitória). */
+  pixels?: (string | null)[];
   /** Só por link: prazo e a situação de cada um (o oponente sem spoiler). */
   link?: { expiresAt: number; me: SoloView; opp: SoloView | null };
 }

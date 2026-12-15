@@ -33,18 +33,25 @@ async function avatarsOf(db: D1Database, ids: string[]): Promise<(string | null)
   return rows.map((r) => r?.avatar ?? null);
 }
 
+/** O último avatar pixel de cada um (o boneco do placar e da vitória; null = nunca montou). */
+async function pixelsOf(db: D1Database, ids: string[]): Promise<(string | null)[]> {
+  const rows = await Promise.all(ids.map((id) => db.prepare('SELECT avatar_pixel AS pixel FROM players WHERE id = ?').bind(id).first<{ pixel: string | null }>()));
+  return rows.map((r) => r?.pixel ?? null);
+}
+
 export async function createRankedRoom(env: { DB: D1Database | null; ROOMS: DurableObjectNamespace }, a: QueuePlayer, b: QueuePlayer) {
   const evitar = env.DB ? await recentSeen(env.DB, [a.playerId, b.playerId]).catch(() => []) : [];
   const players = [a, b].map((p) => ({ playerId: p.playerId, nickname: p.nickname }));
   // A liga de cada um vai para a sala (o placar mostra o emblema); null = ainda na colocação.
   const leagues = env.DB ? await leaguesOf(env.DB, [a.playerId, b.playerId]).catch(() => [null, null]) : [null, null];
   const avatars = env.DB ? await avatarsOf(env.DB, [a.playerId, b.playerId]).catch(() => [null, null]) : [null, null];
+  const pixels = env.DB ? await pixelsOf(env.DB, [a.playerId, b.playerId]).catch(() => [null, null]) : [null, null];
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = newRoomCode();
     const res = await env.ROOMS.get(env.ROOMS.idFromName(code)).fetch('https://sala/init-ranked', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code, mode: 'duelo', players, evitar, leagues, avatars }),
+      body: JSON.stringify({ code, mode: 'duelo', players, evitar, leagues, avatars, pixels }),
     });
     if (res.status === 201) return (await res.json()) as { code: string; tickets: string[] };
     if (res.status !== 409) return null;
