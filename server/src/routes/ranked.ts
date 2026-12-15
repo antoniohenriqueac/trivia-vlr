@@ -345,7 +345,7 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
     const player = c.get('player');
     if (!player) return err(c, 401, 'token ausente ou inválido');
     c.header('Cache-Control', 'no-store');
-    return c.json(maestriaJson(await lerMaestria(c.env.DB, player.id), deps.now().getTime()));
+    return c.json(maestriaJson(await lerMaestria(c.env.DB, player.id)));
   });
 
   /** As últimas partidas do jogador, da mais nova para a mais antiga, com o resumo de cada rodada. */
@@ -525,7 +525,7 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
         return { matchId: m.matchId, at: m.at, opponent: m.opponent, opponentAvatar: m.opponentAvatar ?? null, outcome: m.outcome, rounds: h.rounds.length, life: h.life };
       }),
       badges: selosMostrados,
-      mastery: maestriaJson(maestria, deps.now().getTime()),
+      mastery: maestriaJson(maestria),
       ...(diarias ? { daily: diarias } : {}),
       // O último avatar pixel montado (o boneco inteiro no topo do perfil), mesmo se ele agora usa uma foto.
       ...(p.pixel ? { pixel: p.pixel } : {}),

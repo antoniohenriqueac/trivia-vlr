@@ -322,9 +322,9 @@ describe('fila e partida ranked', () => {
     const mtA = (await call('GET', '/api/ranked/mastery', { token: a.token })).json;
     const mtB = (await call('GET', '/api/ranked/mastery', { token: b.token })).json;
     const rodadas = ha[0].rounds.length;
-    expect(mtA).toMatchObject({ threshold: 900, rounds: rodadas, mastered: rodadas, seen: rodadas });
-    expect(mtB).toMatchObject({ rounds: rodadas, mastered: 0, seen: rodadas });
-    expect(mtA.places).toBeGreaterThan(rodadas);
+    expect(mtA).toMatchObject({ threshold: 1000, rounds: rodadas, mastered: rodadas });
+    expect(mtB).toMatchObject({ rounds: rodadas, mastered: 0 });
+    expect(mtA).not.toHaveProperty('places');
     expect(mtA.maps.filter((m: { rounds: number }) => m.rounds > 0).every((m: { average: number; wins: number; rounds: number }) => m.average === 1000 && m.wins === m.rounds)).toBe(true);
     expect(perfA.json.mastery).toEqual(mtA);
     expect(perfB.json.mastery).toEqual(mtB);

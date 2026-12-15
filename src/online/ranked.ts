@@ -231,11 +231,10 @@ export interface RankedRotation {
 export interface RankedMastery {
   /** Pontos a partir dos quais um lugar conta como cravado. */
   threshold: number;
-  places: number;
-  seen: number;
+  /** Lugares cravados (a conta só sobe; o total de lugares do jogo não vem). */
   mastered: number;
   rounds: number;
-  maps: { id: string; name: string; places: number; seen: number; mastered: number; rounds: number; average: number | null; wins: number }[];
+  maps: { id: string; name: string; mastered: number; rounds: number; average: number | null; wins: number }[];
 }
 /** A maestria do jogador logado. */
 export const getRankedMastery = () => api<RankedMastery>('/api/ranked/mastery');
