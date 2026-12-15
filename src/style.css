@@ -3564,6 +3564,8 @@ body.px .mode:hover .mode-cta { transform: none; filter: brightness(1.12); }
 body.px .mode-duels { background: hsl(var(--hue) 35% 11%); }
 body.px .mode-duels-label, body.px .mode-duel { font-family: var(--px-fonte); }
 body.px .mode-duel { border-left: 2px solid var(--px-tinta); transition: none; }
+/* "Desafiar 1x1": na fonte pixel, pequeno e apagado não se lia; maior, mais claro e com espaço entre as letras. */
+body.px .mode-duels-label { font-size: 0.9rem; letter-spacing: 0.06em; color: hsl(var(--hue) 30% 82%); }
 body.px .mode-duel:hover { background: hsl(var(--hue) 85% 60% / 0.25); }
 body.px .hub .modes { gap: 20px; }
 
