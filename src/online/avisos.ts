@@ -2,11 +2,11 @@ import { API_URL, api } from './api';
 import { RoomSocket } from './live';
 
 /**
- * Avisos em tempo real da conta (WebSocket com o servidor): por enquanto só "chegou convite de partida".
+ * Avisos em tempo real da conta (WebSocket com o servidor): "chegou convite de partida" e "chegou mensagem privada".
  * O aviso não traz conteúdo; quem recebe confere a lista de amigos na hora. Sem o servidor de avisos
  * (ou sem conexão), tudo continua funcionando pela conferida periódica da lista.
  */
-export type Aviso = { t: 'convite' };
+export type Aviso = { t: 'convite' } | { t: 'mensagem' };
 
 export async function conectarAvisos(o: { onAviso(a: Aviso): void; onConectou(): void }): Promise<RoomSocket<Aviso> | null> {
   const ticket = async () => {
@@ -19,7 +19,7 @@ export async function conectarAvisos(o: { onAviso(a: Aviso): void; onConectou():
     url: (q) => `${API_URL.replace(/^http/, 'ws')}/api/me/avisos/ws?${q}`,
     pingMs: 30_000,
     onMessage: (m) => {
-      if (m.t === 'convite') o.onAviso(m);
+      if (m.t === 'convite' || m.t === 'mensagem') o.onAviso(m);
     },
     // Reconectou (ex.: a aba voltou ou a rede caiu): o que chegou nesse meio-tempo vem na conferida.
     onStatus: (s) => {
