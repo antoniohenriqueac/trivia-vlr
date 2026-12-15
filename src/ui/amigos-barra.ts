@@ -23,6 +23,7 @@ import { createDuplasRoom } from './duplas';
 import { abrirAmigosModal } from './amigos-modal';
 import { abrirConversa, type Conversa } from './amigos-conversa';
 import { esc } from './html';
+import { tocar } from './som';
 
 /**
  * Barra de amigos, no site todo: quem está online (e o que está fazendo), pedidos de amizade, convites
@@ -172,6 +173,16 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
     </div>`;
 }
 
+/**
+ * Chegou mensagem privada desde a última conferida? Só quando algum amigo tem mais não lidas que antes,
+ * fora o da conversa aberta. Na primeira carga (antes = null) não: o que já estava lá não é novidade.
+ */
+export function chegouMensagem(antes: Pick<FriendsList, 'friends'> | null, depois: Pick<FriendsList, 'friends'>, aberta: string | null): boolean {
+  if (!antes) return false;
+  const tinha = new Map(antes.friends.map((f) => [f.nickname, f.unread ?? 0]));
+  return depois.friends.some((f) => f.nickname !== aberta && (f.unread ?? 0) > (tinha.get(f.nickname) ?? 0));
+}
+
 export function pilulaHtml(l: FriendsList | null): string {
   const online = l ? l.friends.filter((f) => f.online).length : 0;
   const avisos = (l?.invites?.length ?? 0) + (l?.incoming.length ?? 0) + mensagensNovas(l);
@@ -319,6 +330,8 @@ export function iniciarBarraAmigos() {
     if (!getAccount()) return;
     const r = await getFriends();
     if (!r.ok || !getAccount()) return;
+    // Mensagem nova de um amigo cuja conversa não está aberta (a aberta já toca ao chegar): um "plim".
+    if (chegouMensagem(lista, r.data, conversa?.nick ?? null)) tocar('mensagem');
     lista = r.data;
     // Convite novo abre a barra, para o jogador ver.
     const novos = (lista.invites ?? []).filter((i) => !vistos.has(`${i.nickname}:${i.code}`));

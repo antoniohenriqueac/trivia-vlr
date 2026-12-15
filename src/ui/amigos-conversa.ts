@@ -2,6 +2,7 @@ import { DM_MAX, conectarConversa, type DmEvento, type DmMsg, type Friend } from
 import type { RoomSocket } from '../online/live';
 import { avatarHtml, hrefPerfil } from '../online/ranked';
 import { esc } from './html';
+import { tocar } from './som';
 
 /**
  * Conversa com um amigo, dentro da janela de amigos (toma o lugar da lista enquanto está aberta).
@@ -96,6 +97,7 @@ export function abrirConversa(el: HTMLElement, amigo: Friend, status: string, ou
       if (pode && window.matchMedia('(min-width: 561px)').matches) campo.focus();
     } else if (e.t === 'msg') {
       const fim = e.m.eu || pertoDoFim();
+      if (!e.m.eu && !msgs.some((m) => m.id === e.m.id)) tocar('mensagem');
       msgs = [...msgs.filter((m) => m.id !== e.m.id), e.m];
       if (e.m.eu) aviso('');
       desenhar(fim);
