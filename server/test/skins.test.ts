@@ -98,6 +98,17 @@ describe('foguinho', () => {
     ins('2026-12-10', 'top5');
     expect((await call('GET', '/api/me/streak', { token: a.token })).json).toEqual({ current: 3, best: 4, last: '2026-12-10' });
   });
+
+  it('Linha do tempo, Conexões e Trajetória também contam, vencidas ou não', async () => {
+    const a = await novo('Ana Clara');
+    const ins = (d: string, jogo: string, won: number) => db.raw.prepare('INSERT INTO acertos_diarios (player_id, jogo, date, won, created_at) VALUES (?, ?, ?, ?, 1)').run(a.playerId, jogo, d, won);
+    db.raw.prepare("INSERT INTO results (player_id, mode, date, score, data, created_at) VALUES (?, 'trivia_daily', '2026-12-07', 500, '{}', 1)").run(a.playerId);
+    ins('2026-12-08', 'linha', 0);
+    ins('2026-12-09', 'conexoes', 1);
+    ins('2026-12-09', 'trajetoria', 0);
+    ins('2026-12-10', 'trajetoria', 1);
+    expect((await call('GET', '/api/me/streak', { token: a.token })).json).toEqual({ current: 4, best: 4, last: '2026-12-10' });
+  });
 });
 
 describe('indique um amigo', () => {
