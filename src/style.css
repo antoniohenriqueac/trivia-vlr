@@ -923,11 +923,14 @@ main { flex: 1; width: 100%; max-width: var(--page); margin: 0 auto; padding: 24
 
 /* ---------- apoie o projeto (Pix) ---------- */
 .footer-apoie { margin-bottom: 12px !important; }
+.footer-apoie:not(:has(:not([hidden]))) { display: none; }
 .footer-fontes { margin-top: 8px !important; font-size: 0.8rem; }
 .footer .footer-fontes a { font-weight: 400; }
+.footer-fontes .footer-creditos-btn { color: var(--accent-2); text-decoration: none; }
+.footer-fontes .footer-creditos-btn:hover { text-decoration: underline; }
 /* Créditos e avisos legais: num modal aberto pelo link do rodapé */
 .footer-creditos-btn {
-  padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer;
+  padding: 0; border: 0; background: none; color: var(--muted); font: inherit; cursor: pointer;
   text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong);
 }
 .footer-creditos-btn:hover { color: var(--text); }
@@ -957,8 +960,10 @@ main { flex: 1; width: 100%; max-width: var(--page); margin: 0 auto; padding: 24
 .confirmar-modal h2 { font-size: 1.15rem; margin: 0 0 8px; }
 .confirmar-modal p { margin: 0 0 18px; color: var(--muted); line-height: 1.55; }
 .confirmar-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
-.footer a.apoie-footer { font-weight: 700; color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
-.footer a.apoie-footer:hover { text-decoration: none; color: #fff; }
+.footer a.footer-autor { font-weight: 700; color: var(--accent); }
+.footer a.footer-autor:hover { color: #fff; }
+.footer a.apoie-footer { font-weight: 400; color: var(--muted); }
+.footer a.apoie-footer:hover { color: var(--text); }
 
 .apoie { max-width: 820px; margin-left: auto; margin-right: auto; }
 .apoie .lead { margin-bottom: 22px; }
