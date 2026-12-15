@@ -74,6 +74,7 @@ import { chatRoutes } from './routes/chat';
 import { BAN_SEMPRE, adminUsersRoutes } from './routes/admin-users';
 import { FOTO_MAX_BYTES, FOTO_UPLOAD_PATH, fotoGetRoute, fotoRoutes } from './routes/foto';
 import { ENVIO_PATH, envioFotoRoute, enviosRoutes } from './routes/envios';
+import { podeAssistirTorneio, torneiosRoutes } from './routes/torneios';
 import { ENVIO_MAX_BYTES } from '../../src/game/envios';
 import { sequenciaDe } from '../../src/game/streak';
 
@@ -123,6 +124,8 @@ export interface AppOptions {
   fetch?: typeof fetch;
   /** Sorteio do id das fotos de mapa enviadas, injetável nos testes. */
   novoIdEnvio?: () => string;
+  /** Campeonato: a ordem do sorteio da chave. Nos testes, fixa. */
+  embaralharTorneio?: (n: number) => number[];
 }
 
 type Vars = { player: PlayerRow | null };
@@ -805,6 +808,8 @@ export function createApp(opts: AppOptions = {}) {
     const ids = (r.data.playerIds as string[] | undefined) ?? [];
     let pode = isStatsOwner(player.nickname) || ids.includes(player.id);
     for (const id of ids) pode ||= (await amizade(c.env.DB, player.id, id))?.status === 'accepted';
+    // Partida de campeonato: o organizador e os inscritos também assistem.
+    if (!pode && typeof r.data.torneio === 'string') pode = await podeAssistirTorneio(c.env.DB, r.data.torneio, player.id);
     if (!pode) return err(c, 403, 'só amigos dos jogadores podem assistir a esta partida');
     return c.json(r.data.view as object);
   });
@@ -1220,6 +1225,14 @@ export function createApp(opts: AppOptions = {}) {
   });
   fotoRoutes(app as never, { now, onAvatarChanged: avisarChatDaFoto });
   enviosRoutes(app as never, { now, isOwner: isStatsOwner, novoId: opts.novoIdEnvio });
+  torneiosRoutes(app as never, {
+    now,
+    isOwner: isStatsOwner,
+    writeLimit: (c, route, limit, windowSec) => writeLimit(c as never, route, limit, windowSec),
+    fotoDe,
+    pixelDe,
+    embaralhar: opts.embaralharTorneio,
+  });
 
   rankedRoutes(app as never, {
     now,

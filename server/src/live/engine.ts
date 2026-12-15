@@ -24,6 +24,7 @@
  */
 
 import type { Calendar } from '../core/calendar';
+import { TORNEIO_ENTRADA_MS } from '../../../src/game/torneio';
 
 export const LIVE_MODES = ['trivia', 'jogador', 'top5', 'mapas', 'duelo', 'duplas'] as const;
 export type LiveMode = (typeof LIVE_MODES)[number];
@@ -76,6 +77,8 @@ export const RANKED_JOIN_MS = 30_000;
 export const RANKED_RESULT_MODE = 'ranked_duelo';
 /** O mesmo para as partidas da fila de duplas (2v2), que têm rating e ranking próprios. */
 export const RANKED_DUPLAS_RESULT_MODE = 'ranked_duplas';
+/** Partidas de campeonato: fora do ranking do 1x1 e das ligas. */
+export const TORNEIO_RESULT_MODE = 'torneio_duelo';
 /** Desafio por link: prazo para os dois jogarem (e quanto tempo o resultado fica guardado). */
 export const LINK_TTL_MS = 7 * 86_400_000;
 /** Desafio por link: evita as diárias de ontem até LINK_HORIZON_DAYS dias depois da criação. */
@@ -187,6 +190,11 @@ export interface RoomState {
   leagues?: (number | null)[];
   /** Salas antigas do ranked guardavam a foto aqui; hoje ela fica em cada assento (`Seat.avatar`). */
   avatars?: (string | null)[];
+  /**
+   * Sala de um confronto de campeonato (código dele): larga sozinha como a do ranked (`ranked` também
+   * vem ligado), mas não mexe em liga, não usa a rotação e avisa o campeonato quando acaba.
+   */
+  torneio?: string;
   /** Opções do modo, escolhidas por quem criou a sala (hoje só o Mapas tem: fotos/callouts e nível). Valem também na revanche. */
   opts?: unknown;
   /** Duplas: assentos que saíram da partida em curso (desistiram ou caíram). */
@@ -274,12 +282,13 @@ export function newRoom(
 }
 
 /** Sala do ranked: a fila já traz os dois jogadores; fica esperando os dois conectarem. */
-export function newRankedRoom(code: string, mode: LiveMode, players: { playerId: string; nickname: string; ticketHash: string }[], evitar: string[], now: number, leagues?: unknown[], avatars?: unknown[], pixels?: unknown[]): RoomState {
+export function newRankedRoom(code: string, mode: LiveMode, players: { playerId: string; nickname: string; ticketHash: string }[], evitar: string[], now: number, leagues?: unknown[], avatars?: unknown[], pixels?: unknown[], torneio?: string): RoomState {
   const s = newRoom(code, mode, players[0], now);
   for (const p of players.slice(1)) join(s, p, now);
   s.ranked = true;
   s.evitar = evitar;
-  s.rankedDeadline = now + RANKED_JOIN_MS;
+  if (torneio) s.torneio = torneio;
+  s.rankedDeadline = now + (torneio ? TORNEIO_ENTRADA_MS : RANKED_JOIN_MS);
   s.leagues = players.map((_, i) => {
     const l = leagues?.[i];
     return typeof l === 'number' && Number.isInteger(l) && l >= 0 && l <= 8 ? l : null;
@@ -369,7 +378,7 @@ export function setReady(s: RoomState, seat: number, ready: boolean, now: number
     // Largada sincronizada: o jogo é sorteado agora e começa para os dois no mesmo instante.
     s.phase = 'ready';
     s.startsAt = now + COUNTDOWN_MS;
-    s.game = rules[s.mode].create({ seed: matchId(s), startsAt: s.startsAt, seats: seatsOf(s.mode), cal, evitar: s.evitar, opts: s.opts, rotacao: !!s.ranked });
+    s.game = rules[s.mode].create({ seed: matchId(s), startsAt: s.startsAt, seats: seatsOf(s.mode), cal, evitar: s.evitar, opts: s.opts, rotacao: !!s.ranked && !s.torneio });
     s.result = null;
     s.out = undefined;
   }
@@ -636,6 +645,9 @@ export interface RoomView {
   ranked?: boolean;
   /** Ranked: liga de cada assento (null = na colocação). */
   leagues?: (number | null)[];
+  /** Partida de campeonato: o código dele e até quando os dois precisam entrar. */
+  torneio?: string;
+  prazo?: number;
   /** Foto de cada assento (null = sem foto). */
   avatars?: (string | null)[];
   /** O último avatar pixel de cada assento (null = nunca montou). */
@@ -685,7 +697,8 @@ export function view(s: RoomState, seat: number, now: number, rules: Registry): 
     ...(s.opts ? { opts: s.opts } : {}),
     avatars: s.seats.map((seat, i) => seat.avatar ?? s.avatars?.[i] ?? null),
     pixels: s.seats.map((seat) => seat.pixel ?? null),
-    ...(s.ranked ? { ranked: true, leagues: s.leagues ?? [null, null] } : {}),
+    // Campeonato: larga sozinha como o ranked, mas o site mostra como partida de campeonato (sem liga).
+    ...(s.torneio ? { torneio: s.torneio, prazo: s.rankedDeadline } : s.ranked ? { ranked: true, leagues: s.leagues ?? [null, null] } : {}),
     // Duplas: assentos 0 e 1 contra 2 e 3; `result.winner` é a dupla (0 ou 1).
     ...(isTeams(s) ? { teams: true as const, out: (s.out ?? []).map((o) => o.seat) } : {}),
   };
