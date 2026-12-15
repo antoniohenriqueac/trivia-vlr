@@ -1,10 +1,11 @@
 # Trivia VLR
 
-Trivia diária de **respostas raras** sobre Valorant, em **português brasileiro**.
+Hub de **jogos diários de Valorant e VCT**, em **português brasileiro**: Trivia de respostas raras, Jogador do dia,
+Top 5, Mapas, Maior ou menor, Linha do tempo, Conexões e Trajetória, com 1x1 ao vivo, competitivo e modo streamer.
 
 🎮 **Jogue em:** https://triviavlr.com.br
 
-Cada partida tem **7 rounds** (perguntas) ("Cite um agente Controlador", "Cite um time brasileiro que jogou um Champions"…),
+O jogo que deu origem ao site é a **Trivia de respostas raras**. Cada partida tem **7 rounds** (perguntas) ("Cite um agente Controlador", "Cite um time brasileiro que jogou um Champions"…),
 com **30 segundos** cada. Qualquer resposta válida pontua, mas **quanto mais rara, mais pontos** — até
 **1.000 por round** e **7.000 por partida**. Errou? Tente de novo até acertar ou o tempo acabar.
 
