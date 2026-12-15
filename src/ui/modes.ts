@@ -118,7 +118,7 @@ export const MODES: GameMode[] = [
     hue: 262,
     status: (store, today) => {
       const rec = store.conexoes.dailies[today];
-      if (rec) return rec.won ? `Hoje: fechou o quadro ✓` : 'Hoje: X';
+      if (rec) return rec.won ? `Hoje: fechou o quadro ✓` : 'Hoje: não fechou o quadro';
       const n = store.conexoes.daily?.key === today ? store.conexoes.daily.guesses.length : 0;
       return n ? `Em andamento · ${n} palpite${n === 1 ? '' : 's'}` : 'Quadro de hoje disponível';
     },
@@ -198,7 +198,8 @@ interface Card {
 /** Botão principal do card: deixa claro que clicar no card abre o jogo (o diário). */
 export function ctaLabel(m: Pick<Card, 'status' | 'cta'>): string {
   if (m.cta) return m.cta;
-  if (m.status.includes('✓')) return 'Ver resultado';
+  // Diária de hoje terminada, vencida (✓) ou não ("Hoje: X/8"): clicar mostra o resultado.
+  if (m.status.includes('✓') || m.status.startsWith('Hoje:')) return 'Ver resultado';
   if (m.status.startsWith('Em andamento')) return 'Continuar';
   return 'Jogar';
 }

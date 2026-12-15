@@ -67,6 +67,23 @@ describe('botão do card do hub', () => {
     expect(ctaLabel({ status: 'Diária #9 disponível' })).toBe('Jogar');
     expect(ctaLabel({ status: 'Em andamento · 3/8 palpites' })).toBe('Continuar');
     expect(ctaLabel({ status: 'Hoje: 4/8 ✓' })).toBe('Ver resultado');
+    // Perdeu a diária de hoje: também já jogou, então não é "Jogar".
+    expect(ctaLabel({ status: 'Hoje: X/8' })).toBe('Ver resultado');
+  });
+
+  it('todo jogo com a diária de hoje terminada, vencida ou perdida, mostra "Ver resultado"', async () => {
+    const { MODES, ctaLabel } = await import('../src/ui/modes');
+    const hoje = '2026-12-15';
+    for (const won of [true, false]) {
+      const store = emptyStore();
+      const fim = { key: hoje, secretId: '', guesses: ['a', 'b', 'c'], won, finishedAt: 1 };
+      for (const k of ['jogador', 'top5', 'linha', 'conexoes', 'trajetoria'] as const) store[k].dailies[hoje] = fim;
+      store.maiorMenor.dailies[hoje] = { ...(store.maiorMenor.dailies[hoje] ?? {}), key: hoje, palpites: [], score: won ? 10 : 2, finishedAt: 1 } as never;
+      store.dailies[hoje] = { score: 100 } as never; // Trivia
+      for (const m of MODES) expect(ctaLabel({ status: m.status(store, hoje) }), `${m.id} won=${won}: ${m.status(store, hoje)}`).toBe('Ver resultado');
+    }
+    // E sem jogar, todos convidam a jogar.
+    for (const m of MODES) expect(ctaLabel({ status: m.status(emptyStore(), hoje) }), m.id).toBe('Jogar');
     expect(ctaLabel({ status: 'Para a sua live', cta: 'Abrir' })).toBe('Abrir');
   });
 });
