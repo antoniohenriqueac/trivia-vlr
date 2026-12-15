@@ -39,7 +39,7 @@ export function urlEmblema(i: number | null | undefined, div?: number | null, gr
   return `${import.meta.env.BASE_URL}ranked/ligas/${slug && grande ? 'g/' : ''}${slug ? (temDivisao(i!, div) ? `${slug}-${div}` : slug) : 'sem-liga'}.webp`;
 }
 export const emblemaHtml = (i: number | null | undefined, cls = '', div?: number | null, grande = false) =>
-  `<img class="liga-emblema${i === LIGAS.length - 1 ? ' liga-emblema-rad' : i != null && i >= 5 ? ` liga-emblema-brilho liga-brilho-${i}` : ''}${cls ? ` ${cls}` : ''}" src="${urlEmblema(i, div, grande)}" alt="${nomeLiga(i, div)}" title="${nomeLiga(i, div)}" width="128" height="128" loading="lazy" decoding="async" />`;
+  `<img class="liga-emblema${i == null ? '' : ` liga-brilho-${i}`}${i === LIGAS.length - 1 ? ' liga-emblema-rad' : i != null && i >= 5 ? ' liga-emblema-brilho' : ''}${cls ? ` ${cls}` : ''}" src="${urlEmblema(i, div, grande)}" alt="${nomeLiga(i, div)}" title="${nomeLiga(i, div)}" width="128" height="128" loading="lazy" decoding="async" />`;
 
 /** Última liga vista deste aparelho (o topo do site mostra o emblema sem chamar a API). */
 const LIGA_KEY = 'triviavlr:liga';

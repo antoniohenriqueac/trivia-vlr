@@ -3874,3 +3874,27 @@ body.px table th { font-family: var(--px-fonte); }
   .liga-ascendente .rk-emblema-box::before, .liga-imortal .rk-emblema-box::before { animation: none; }
   .rk-liga.liga-diamante::after, .rk-liga.liga-ascendente::after, .rk-liga.liga-imortal::after { display: none; }
 }
+
+/* No perfil (e na conta), o emblema da liga sempre brilha na cor dela; quanto mais alta a liga, mais forte. */
+.liga-brilho-0 { --brilho: 154, 160, 168; --forca: 0.6; }
+.liga-brilho-1 { --brilho: 201, 138, 85; --forca: 0.7; }
+.liga-brilho-2 { --brilho: 213, 219, 227; --forca: 0.75; }
+.liga-brilho-3 { --brilho: 240, 194, 75; --forca: 0.8; }
+.liga-brilho-4 { --brilho: 79, 208, 214; --forca: 0.85; }
+.liga-brilho-5 { --forca: 0.9; }
+.liga-brilho-6 { --forca: 1; }
+.liga-brilho-7 { --forca: 1; }
+.liga-brilho-8 { --brilho: 255, 215, 106; --forca: 1; }
+.rk-retrato .rk-retrato-brasao[class*='liga-brilho-'], .conta-emblema[class*='liga-brilho-'] { animation: pf-emblema 2.6s ease-in-out infinite; }
+@keyframes pf-emblema {
+  0%, 100% { filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 7px rgba(var(--brilho), calc(var(--forca) * 0.8))) drop-shadow(0 0 14px rgba(var(--brilho), calc(var(--forca) * 0.3))); }
+  50% { filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 12px rgba(var(--brilho), var(--forca))) drop-shadow(0 0 22px rgba(var(--brilho), calc(var(--forca) * 0.5))); }
+}
+.rk-retrato .rk-retrato-brasao.liga-brilho-8, .conta-emblema.liga-brilho-8 { animation-name: pf-emblema-rad; animation-duration: 2.2s; }
+@keyframes pf-emblema-rad {
+  0%, 100% { filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 8px rgba(255, 220, 120, 0.7)); }
+  50% { filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 16px rgba(255, 236, 160, 1)) drop-shadow(0 0 30px rgba(255, 170, 60, 0.7)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rk-retrato .rk-retrato-brasao[class*='liga-brilho-'], .conta-emblema[class*='liga-brilho-'] { animation: none; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 10px rgba(var(--brilho), var(--forca))); }
+}
