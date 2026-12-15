@@ -302,7 +302,7 @@ export function mountLiveCreate(main: HTMLElement, mode: string, kind: RoomKind 
     });
   } else if (m === 'duelo') {
     // Duelo: misturado (como no competitivo), só fotos ou só callouts.
-    box.innerHTML = `<p class="rk-title">O que aparece nas rodadas?</p><div class="live-mp-escolha"><div class="live-mp-botoes">${ESCOLHAS_DUELO.map(
+    box.innerHTML = `<p class="rk-title">O que aparece nas rodadas?</p><div class="live-mp-escolha"><div class="live-mp-botoes live-mp-lista">${ESCOLHAS_DUELO.map(
       (e) => `<button type="button" class="btn live-mp-btn" data-du-tipo="${e.tipo}"><b>${esc(e.nome)}</b><small>${esc(e.desc)}</small></button>`,
     ).join('')}</div></div>`;
     box.addEventListener('click', (e) => {
