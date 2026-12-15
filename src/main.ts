@@ -135,12 +135,15 @@ function temaPixel(): boolean {
 
 /**
  * No topo do hub (tema pixel): quem tem conta vê o próprio boneco girando (o avatar pixel ou o sorteado pelo
- * apelido; clicar abre o editor); quem não tem, o mascote.
+ * apelido; clicar abre o editor); quem não tem, o mascote. Com a API ativa, clicar no mascote abre o Entrar
+ * e, entrando, o editor do avatar.
  */
 function meuGiroHtml(): string {
   const acc = onlineEnabled() ? getAccount() : null;
   // Todo mundo tem um boneco: o avatar pixel ou, sem um, o sorteado pelo apelido (até antes de buscar a foto).
   const px = acc ? meuBoneco(acc.nickname) : null;
+  if (!acc && onlineEnabled())
+    return '<button type="button" class="px-mascote px-mascote-btn" data-px-entrar title="Entrar e montar o seu avatar" aria-label="Entrar e montar o seu avatar"></button>';
   if (!acc || !px) return '<span class="px-mascote" aria-hidden="true"></span>';
   return `<button type="button" class="px-meu" data-px-meu title="Editar avatar" aria-label="Editar avatar">${pixelGiroHtml(px, 'px-meu-giro', `Avatar de ${acc.nickname}`)}</button>`;
 }
@@ -160,6 +163,14 @@ function viewHub() {
       ${onlineEnabled() ? '<p class="hub-rank"><a class="btn" href="#/ranking">🏆 Ranking global</a></p>' : ''}
       <p class="px-alternar"><button type="button" class="link-btn" data-tema-pixel>${temaPixel() ? 'Ver tema clássico' : 'Ver tema pixel'}</button></p>
     </section>`;
+  // Sem conta: o mascote abre o Entrar; entrou, o hub se redesenha com o boneco dele e o editor já abre.
+  main.querySelector<HTMLButtonElement>('[data-px-entrar]')?.addEventListener('click', async () => {
+    const { abrirEntrar } = await import('./ui/entrar');
+    if (!(await abrirEntrar()) || !getAccount()) return;
+    if (location.hash !== '' && location.hash !== '#/') return;
+    route();
+    main.querySelector<HTMLButtonElement>('[data-px-meu]')?.click();
+  });
   main.querySelector<HTMLButtonElement>('[data-px-meu]')?.addEventListener('click', async (e) => {
     // Salvo: o hub se redesenha com o boneco novo girando.
     const acc = getAccount();
