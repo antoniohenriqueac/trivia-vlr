@@ -16,6 +16,8 @@ import {
   premiosDoBoneco,
   progressoMissao,
   type FeitoPasse,
+  JOGOS_DE_ACERTO,
+  type JogoDeAcerto,
   type Missao,
 } from '../../../src/game/passe';
 import { RANKED_DUPLAS_RESULT_MODE, RANKED_RESULT_MODE } from '../live/engine';
@@ -55,20 +57,31 @@ export async function premiosDe(db: D1Database, playerId: string): Promise<strin
   return (r.results ?? []).map((x) => x.skin).filter((s) => s !== MARCA_LEGADO);
 }
 
+/** Modo do ranking → jogo das missões de acerto (Trivia e Mapas não têm acerto). */
+const JOGO_DO_MODO: Partial<Record<string, JogoDeAcerto>> = { jogador_do_dia: 'jogador', top5: 'top5' };
+const isJogoDeAcerto = (s: string): s is JogoDeAcerto => Object.hasOwn(JOGOS_DE_ACERTO, s);
+
+/** Grava o acerto (ou erro) de um jogo diário fora do ranking; a primeira partida do dia é a que vale. */
+export async function anotarAcerto(db: D1Database, playerId: string, jogo: Exclude<JogoDeAcerto, 'jogador' | 'top5'>, date: string, won: boolean, t: number) {
+  await db.prepare('INSERT OR IGNORE INTO acertos_diarios (player_id, jogo, date, won, created_at) VALUES (?, ?, ?, ?, ?)').bind(playerId, jogo, date, won ? 1 : 0, t).run();
+}
+
 /** O que o jogador fez de `desde` (dia) para cá: jogos diários enviados (com o acerto) e partidas ao vivo que ele jogou até o fim. */
 async function feitosDesde(db: D1Database, playerId: string, desde: string): Promise<FeitoPasse[]> {
-  const [diarias, partidas] = await Promise.all([
+  const [diarias, outras, partidas] = await Promise.all([
     db
-      .prepare(`SELECT date, won FROM results WHERE player_id = ? AND mode IN (${MODES.map(() => '?').join(', ')}) AND date >= ?`)
+      .prepare(`SELECT date, mode, won FROM results WHERE player_id = ? AND mode IN (${MODES.map(() => '?').join(', ')}) AND date >= ?`)
       .bind(playerId, ...MODES, desde)
-      .all<{ date: string; won: number | null }>(),
+      .all<{ date: string; mode: string; won: number | null }>(),
+    db.prepare('SELECT date, jogo, won FROM acertos_diarios WHERE player_id = ? AND date >= ?').bind(playerId, desde).all<{ date: string; jogo: string; won: number }>(),
     db
       .prepare("SELECT date, mode, outcome FROM live_results WHERE player_id = ? AND date >= ? AND status NOT IN ('abandono', 'desistiu')")
       .bind(playerId, desde)
       .all<{ date: string; mode: string; outcome: string }>(),
   ]);
   return [
-    ...(diarias.results ?? []).map((x): FeitoPasse => ({ dia: x.date, tipo: 'diaria', venceu: x.won === 1 })),
+    ...(diarias.results ?? []).map((x): FeitoPasse => ({ dia: x.date, tipo: 'diaria', venceu: x.won === 1, ...(JOGO_DO_MODO[x.mode] ? { jogo: JOGO_DO_MODO[x.mode] } : {}) })),
+    ...(outras.results ?? []).filter((x) => isJogoDeAcerto(x.jogo)).map((x): FeitoPasse => ({ dia: x.date, tipo: 'diaria', venceu: x.won === 1, jogo: x.jogo as JogoDeAcerto })),
     ...(partidas.results ?? []).map((x): FeitoPasse => ({ dia: x.date, tipo: 'partida', venceu: x.outcome === 'win', rank: x.mode === RANKED_RESULT_MODE || x.mode === RANKED_DUPLAS_RESULT_MODE })),
   ];
 }

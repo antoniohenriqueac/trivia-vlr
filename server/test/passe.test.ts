@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { pixelDoNick } from '../../src/game/avatar';
 import { PECAS_PIXEL, codigoPixel, PIXEL_PADRAO, type ItemPixel } from '../../src/game/avatar-pixel';
-import { PONTOS_MISSAO_DIA, PONTOS_MISSAO_SEMANA, TRILHA, idPremio, missoesDaSemana, missoesDoDia, premiosDoBoneco, type Missao } from '../../src/game/passe';
+import { JOGOS_DE_ACERTO, PONTOS_MISSAO_DIA, PONTOS_MISSAO_SEMANA, TRILHA, idPremio, jogosDoDia, missoesDaSemana, missoesDoDia, premiosDoBoneco, type JogoDeAcerto, type Missao } from '../../src/game/passe';
+import { loadCalendar } from '../src/core/calendar';
+import { trajetoriaDoDiaServer } from '../src/core/dailies';
+import { trajJogadores } from '../data/trajetoria';
 import { createApp } from '../src/app';
 import { createTestDb } from './d1-sqlite';
 
@@ -39,16 +42,21 @@ const partida = (id: string, dia: string, o: { win?: boolean; rank?: boolean; st
   db.raw
     .prepare("INSERT INTO live_results (match_id, player_id, opponent_id, mode, date, outcome, reason, status, score, attempts, time_ms, data, created_at) VALUES (?, ?, ?, ?, ?, ?, 'pontos', ?, 0, 0, 0, '{}', 1)")
     .run(`m${++seq}`, id, id, o.rank ? 'ranked_duelo' : '1x1_duelo', dia, o.win ? 'win' : 'loss', o.status ?? 'ok');
+/** Um acerto num jogo diário, onde o servidor guarda: no ranking (Jogador do dia, Top 5) ou em acertos_diarios. */
+const acertar = (id: string, jogo: JogoDeAcerto, dia: string, won = true) =>
+  (jogo === 'jogador' || jogo === 'top5'
+    ? db.raw.prepare("INSERT OR IGNORE INTO results (player_id, mode, date, score, won, data, created_at) VALUES (?, ?, ?, 500, ?, '{}', 1)").run(id, jogo === 'jogador' ? 'jogador_do_dia' : 'top5', dia, won ? 1 : 0)
+    : db.raw.prepare('INSERT OR IGNORE INTO acertos_diarios (player_id, jogo, date, won, created_at) VALUES (?, ?, ?, ?, 1)').run(id, jogo, dia, won ? 1 : 0)
+  ).changes > 0;
 /** Faz o que a missão pede no período dela. */
 const cumprir = (id: string, ms: Missao, dias: string[]) => {
   if (ms.tipo === 'acertos') {
-    // Até 2 jogos diários com acerto por dia (Jogador do dia e Top 5).
+    // Acertos nos jogos que a missão pede (a do dia: os 2 jogos do dia; a da semana: qualquer um).
     let falta = ms.n;
     for (const d of dias)
-      for (const modo of ['jogador_do_dia', 'top5']) {
+      for (const jogo of ms.jogos ?? (Object.keys(JOGOS_DE_ACERTO) as JogoDeAcerto[])) {
         if (falta <= 0) break;
-        const r = db.raw.prepare("INSERT OR IGNORE INTO results (player_id, mode, date, score, won, data, created_at) VALUES (?, ?, ?, 500, 1, '{}', 1)").run(id, modo, d);
-        if (r.changes) falta--;
+        if (acertar(id, jogo, d)) falta--;
       }
   } else if (ms.tipo === 'dias') dias.slice(0, ms.n).forEach((d) => partida(id, d, { win: true }));
   else for (let i = 0; i < ms.n; i++) partida(id, dias[0], { win: true, rank: ms.tipo === 'vrank' });
@@ -159,5 +167,47 @@ describe('passe', () => {
     const tudo = codigoPixel({ ...PIXEL_PADRAO, roupa: peca('roupa', 'roupa-astronauta'), especial: 1, pose: 1 });
     expect((await call('POST', '/api/me/avatar', { token: d.token, body: { custom: tudo } })).status).toBe(200);
     expect((await call('GET', '/api/me/skins', { token: d.token })).json.passe).toHaveLength(TRILHA.length);
+  });
+});
+
+describe('missão de acerto: 2 jogos que mudam a cada dia', () => {
+  /** A missão de acerto do dia, já com os 2 jogos e o texto montados. */
+  const missaoAcerto = (dia: string) => missoesDoDia(dia).find((m) => m.tipo === 'acertos')!;
+
+  it('só contam os 2 jogos do dia; acerto em outro jogo não vale', async () => {
+    const a = await novo('Ana Clara');
+    const ms = missaoAcerto(HOJE);
+    const [j1, j2] = jogosDoDia(HOJE);
+    expect(ms.jogos).toEqual([j1, j2]);
+    expect(ms.texto).toBe(`Acerte ${JOGOS_DE_ACERTO[j1]} ${ms.n === 2 ? 'e' : 'ou'} ${JOGOS_DE_ACERTO[j2]} de hoje`);
+    const fora = (Object.keys(JOGOS_DE_ACERTO) as JogoDeAcerto[]).filter((j) => j !== j1 && j !== j2);
+    for (const j of fora) acertar(a.playerId, j, HOJE);
+    // Errar um dos jogos do dia também não conta.
+    acertar(a.playerId, j1, HOJE, false);
+    const antes = (await passe(a.token)).daily.missions.find((m: { id: string }) => m.id === ms.id);
+    expect(antes).toMatchObject({ progress: 0, done: false, text: ms.texto });
+    acertar(a.playerId, j2, HOJE);
+    const depois = (await passe(a.token)).daily.missions.find((m: { id: string }) => m.id === ms.id);
+    expect(depois.progress).toBe(1);
+    expect(depois.done).toBe(ms.n === 1);
+  });
+
+  it('fim da Trajetória do dia com conta: o servidor refaz a partida e anota o acerto uma vez', async () => {
+    const a = await novo('Ana Clara');
+    const secreto = trajetoriaDoDiaServer(HOJE, await loadCalendar(env.DB, new Date(clock)));
+    const outro = trajJogadores.find((j) => j.id !== secreto.id)!;
+    const anotar = (body: object, token?: string) => call('POST', '/api/play/acerto', { token, body: { jogo: 'trajetoria', date: HOJE, ...body } });
+    expect((await anotar({ guesses: [secreto.id] })).status).toBe(401);
+    expect((await anotar({ guesses: [outro.id] }, a.token)).status).toBe(422); // ainda não acabou
+    expect((await anotar({ seed: 'traj.x', guesses: [secreto.id] }, a.token)).status).toBe(400);
+    expect((await call('POST', '/api/play/acerto', { token: a.token, body: { jogo: 'trivia', date: HOJE } })).status).toBe(400);
+    expect((await anotar({ date: '2026-12-01', guesses: [secreto.id] }, a.token)).status).toBe(404);
+    const ok = await anotar({ guesses: [outro.id, secreto.id] }, a.token);
+    expect(ok).toMatchObject({ status: 200, json: { won: true } });
+    // A primeira partida anotada é a que vale.
+    const linhas = () => db.raw.prepare('SELECT jogo, date, won FROM acertos_diarios WHERE player_id = ?').all(a.playerId);
+    expect(linhas()).toEqual([{ jogo: 'trajetoria', date: HOJE, won: 1 }]);
+    expect((await anotar({ guesses: Array(6).fill(outro.id) }, a.token)).status).toBe(422); // palpite repetido
+    expect(linhas()).toEqual([{ jogo: 'trajetoria', date: HOJE, won: 1 }]);
   });
 });

@@ -19,7 +19,10 @@ import {
   progressoMissao,
   soComOQueTenho,
   type FeitoPasse,
+  JOGOS_DE_ACERTO,
+  jogosDoDia,
 } from '../src/game/passe';
+import { addDays } from '../src/game/daily';
 import type { Passe } from '../src/online/passe';
 import { faltaHtml, passeChamadaHtml, passeHtml } from '../src/ui/passe';
 
@@ -93,11 +96,49 @@ describe('o que um boneco usa do passe', () => {
   });
 });
 
+describe('missão de acerto do dia', () => {
+  const dias = Array.from({ length: 60 }, (_, i) => addDays('2026-12-01', i));
+
+  it('2 jogos diferentes, que mudam todo dia, e todo par aparece em 10 dias', () => {
+    const jogos = Object.keys(JOGOS_DE_ACERTO);
+    expect(jogos).toEqual(['jogador', 'top5', 'linha', 'conexoes', 'trajetoria']);
+    for (let i = 0; i < dias.length; i++) {
+      const [a, b] = jogosDoDia(dias[i]);
+      expect(a).not.toBe(b);
+      if (i) expect(jogosDoDia(dias[i - 1]), dias[i]).not.toEqual([a, b]);
+    }
+    for (let i = 0; i + 10 <= dias.length; i += 10) expect(new Set(dias.slice(i, i + 10).map((d) => jogosDoDia(d).join('+'))).size).toBe(10);
+  });
+
+  it('o texto diz os 2 jogos do dia, com "ou" para 1 acerto e "e" para 2', () => {
+    for (const d of dias) {
+      const ms = missoesDoDia(d).find((m) => m.tipo === 'acertos')!;
+      const [a, b] = jogosDoDia(d);
+      expect(ms.jogos).toEqual([a, b]);
+      expect(ms.texto).toBe(`Acerte ${JOGOS_DE_ACERTO[a]} ${ms.n === 2 ? 'e' : 'ou'} ${JOGOS_DE_ACERTO[b]} de hoje`);
+    }
+  });
+
+  it('conta só acerto nos jogos da missão', () => {
+    const ms = { id: 'x', tipo: 'acertos' as const, n: 2, texto: '', jogos: ['linha', 'conexoes'] as const };
+    const f: FeitoPasse[] = [
+      { dia: '2026-12-15', tipo: 'diaria', venceu: true, jogo: 'jogador' },
+      { dia: '2026-12-15', tipo: 'diaria', venceu: true, jogo: 'linha' },
+      { dia: '2026-12-15', tipo: 'diaria', venceu: false, jogo: 'conexoes' },
+      { dia: '2026-12-15', tipo: 'diaria', venceu: true },
+    ];
+    expect(progressoMissao(ms, f, '2026-12-15', '2026-12-15')).toBe(1);
+    expect(progressoMissao({ ...ms, jogos: undefined }, f, '2026-12-15', '2026-12-15')).toBe(2);
+  });
+});
+
 describe('missões', () => {
   it('três por dia e três por semana, iguais para todo mundo e uma de cada grupo', () => {
     const d = missoesDoDia('2026-12-15');
     expect(d).toEqual(missoesDoDia('2026-12-15'));
-    expect(d.map((m, i) => MISSOES_DIA[i].includes(m))).toEqual([true, true, true]);
+    // A de acerto ganha os jogos e o texto do dia; o resto é a missão do sorteio como está.
+    expect(d.map((m, i) => MISSOES_DIA[i].some((x) => x.id === m.id && x.n === m.n && x.tipo === m.tipo))).toEqual([true, true, true]);
+    expect(d.filter((m) => m.tipo !== 'acertos').every((m) => MISSOES_DIA.flat().includes(m))).toBe(true);
     const s = missoesDaSemana('2026-12-14');
     expect(s.map((m, i) => MISSOES_SEMANA[i].includes(m))).toEqual([true, true, true]);
     // Ao longo de dois meses, toda missão do sorteio aparece.

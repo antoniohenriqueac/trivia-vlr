@@ -4,7 +4,7 @@ import { dailyNumber, formatDateBR } from '../game/daily';
 import { shareCXText } from '../game/share';
 import { computeJogadorStats, saveStore, type JogadorAndamento, type Store } from '../game/storage';
 import { esc, loadingHtml, shareOrCopy, showFailure } from './html';
-import { conexoesState, isSeed, newSeed, type CXGrupoView, type CXState as View, type GameRef } from '../online/play';
+import { anotarAcerto, conexoesState, isSeed, newSeed, type CXGrupoView, type CXState as View, type GameRef } from '../online/play';
 
 export interface ConexoesOptions {
   mode: 'diaria' | 'livre';
@@ -43,7 +43,10 @@ export function mountConexoes(root: HTMLElement, store: Store, opts: ConexoesOpt
   function partida(): JogadorAndamento | null {
     if (mode === 'diaria') {
       const feito = cx.dailies[today];
-      if (feito) return feito;
+      if (feito) {
+        anotarAcerto('conexoes', today, feito.guesses); // jogada antes de entrar na conta: vale ao reabrir
+        return feito;
+      }
       if (!cx.daily || cx.daily.key !== today || !cx.daily.guesses.every(palpiteValido) || cx.daily.guesses.length > MAX_JOGADAS) {
         cx.daily = { key: today, secretId: '', guesses: [] };
         persist();
@@ -91,6 +94,7 @@ export function mountConexoes(root: HTMLElement, store: Store, opts: ConexoesOpt
     if (mode === 'diaria') {
       if (cx.dailies[today]) return;
       cx.dailies[today] = { key: today, secretId: '', guesses: [...j.guesses], won: v.won, finishedAt: Date.now() };
+      anotarAcerto('conexoes', today, j.guesses);
       cx.daily = null;
     } else {
       if (j.won !== undefined) return;

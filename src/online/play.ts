@@ -4,7 +4,8 @@ import type { Celula } from '../game/jogador';
 import type { MetricaId } from '../data/top5';
 import type { PlayerCard, PlayerOption } from '../data/players';
 import type { Passagem } from '../game/trajetoria';
-import { api, onlineEnabled } from './api';
+import { api, getAccount, onlineEnabled } from './api';
+import { addDays as addDaysKey } from '../game/daily';
 
 /**
  * Cliente dos jogos. Perguntas, respostas, jogador secreto, Top 5 e Maior ou menor
@@ -277,6 +278,36 @@ export const top5State = (ref: GameRef, attempts: string[]) => call<Top5State>('
 export const linhaState = (ref: GameRef, attempts: string[]) => call<OrdenarState>('/api/play/lt', { ...ref, attempts });
 export const conexoesState = (ref: GameRef, palpites: string[]) => call<CXState>('/api/play/cx', { ...ref, palpites });
 export const trajetoriaState = (ref: GameRef, guesses: string[]) => call<TrajState>('/api/play/traj', { ...ref, guesses });
+
+/**
+ * Missões do passe: avisa o servidor que a diária de hoje da Linha do tempo, do Conexões ou da Trajetória
+ * acabou (ele refaz a partida com as jogadas). Só com conta; cada jogo e dia vai uma vez por aparelho, e
+ * o servidor guarda só a primeira. Erro de rede fica para a próxima vez que a tela abrir.
+ */
+const ACERTOS_KEY = 'triviavlr:acertos-enviados';
+export function anotarAcerto(jogo: 'linha' | 'conexoes' | 'trajetoria', date: string, jogadas: string[]): void {
+  if (!onlineEnabled() || !getAccount()) return;
+  const k = `${jogo}|${date}`;
+  let feitos: string[] = [];
+  try {
+    feitos = JSON.parse(localStorage.getItem(ACERTOS_KEY) ?? '[]') as string[];
+  } catch {
+    /* lista corrompida: recomeça */
+  }
+  if (!Array.isArray(feitos)) feitos = [];
+  if (feitos.includes(k)) return;
+  const campo = jogo === 'linha' ? 'attempts' : jogo === 'conexoes' ? 'palpites' : 'guesses';
+  void api('/api/play/acerto', { method: 'POST', body: { jogo, date, [campo]: jogadas } }).then((r) => {
+    // Aceito ou recusado de vez (fora do prazo, jogadas inválidas): não tenta de novo. Rede/servidor fora: tenta depois.
+    if (r.ok || r.status === 400 || r.status === 404 || r.status === 422) {
+      try {
+        localStorage.setItem(ACERTOS_KEY, JSON.stringify([...feitos.filter((x) => x.split('|')[1] >= addDaysKey(date, -7)), k]));
+      } catch {
+        /* sem espaço: tudo bem, o servidor ignora a repetição */
+      }
+    }
+  });
+}
 
 let trajCache: PlayerOption[] | null = null;
 /** Lista do autocomplete da Trajetória (só nicks de quem tem trajetória). */

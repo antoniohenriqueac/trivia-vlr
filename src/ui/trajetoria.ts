@@ -7,7 +7,7 @@ import { computeJogadorStats, saveStore, type JogadorAndamento, type Store } fro
 import { MAX_PALPITES_TRAJ, gradeTraj, periodo } from '../game/trajetoria';
 import { esc, loadingHtml, shareOrCopy, showFailure } from './html';
 import { bandeira } from './jogador';
-import { isSeed, newSeed, trajetoriaPlayers, trajetoriaState, type GameRef, type TrajState as View } from '../online/play';
+import { anotarAcerto, isSeed, newSeed, trajetoriaPlayers, trajetoriaState, type GameRef, type TrajState as View } from '../online/play';
 
 export interface TrajetoriaOptions {
   mode: 'diaria' | 'livre';
@@ -37,7 +37,10 @@ export function mountTrajetoria(root: HTMLElement, store: Store, opts: Trajetori
   function partida(): JogadorAndamento | null {
     if (mode === 'diaria') {
       const feito = tj.dailies[today];
-      if (feito) return feito;
+      if (feito) {
+        anotarAcerto('trajetoria', today, feito.guesses); // jogada antes de entrar na conta: vale ao reabrir
+        return feito;
+      }
       if (!tj.daily || tj.daily.key !== today) {
         tj.daily = { key: today, secretId: '', guesses: [] };
         persist();
@@ -86,6 +89,7 @@ export function mountTrajetoria(root: HTMLElement, store: Store, opts: Trajetori
     if (mode === 'diaria') {
       if (tj.dailies[today]) return;
       tj.dailies[today] = { key: today, secretId: v.secret?.id ?? '', guesses: [...jogo.guesses], won: v.won, finishedAt: Date.now() };
+      anotarAcerto('trajetoria', today, jogo.guesses);
       tj.daily = null;
     } else {
       if (jogo.won !== undefined) return;
