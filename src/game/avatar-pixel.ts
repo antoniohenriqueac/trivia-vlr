@@ -52,6 +52,10 @@ export const PECAS_PIXEL = {
     { arq: 'cabeca-faixa', nome: 'Faixa de academia' },
     { arq: 'cabeca-oculos-rock', nome: 'Óculos de roqueiro' },
     { arq: 'cabeca-headset-caster', nome: 'Headset de caster' },
+    { arq: 'cabeca-oculos-duelista', nome: 'Óculos táticos' },
+    { arq: 'cabeca-mascara-gas', nome: 'Máscara de gás' },
+    { arq: 'cabeca-capacete-sentinela', nome: 'Capacete tático' },
+    { arq: 'cabeca-oculos-rastreio', nome: 'Óculos de rastreio' },
   ],
   roupa: [
     { arq: 'roupa-camiseta', nome: 'Camiseta branca' },
@@ -70,6 +74,10 @@ export const PECAS_PIXEL = {
     { arq: 'roupa-regata-academia', nome: 'Regata de academia' },
     { arq: 'roupa-camiseta-banda', nome: 'Camiseta de banda' },
     { arq: 'roupa-blazer', nome: 'Blazer com gravata' },
+    { arq: 'roupa-jaqueta-duelista', nome: 'Jaqueta de duelista' },
+    { arq: 'roupa-sobretudo', nome: 'Sobretudo de controlador' },
+    { arq: 'roupa-colete-tatico', nome: 'Colete de sentinela' },
+    { arq: 'roupa-casaco-cacador', nome: 'Casaco de iniciador' },
   ],
   calca: [
     { arq: 'calca-jeans', nome: 'Calça jeans' },
@@ -100,6 +108,10 @@ export const PECAS_PIXEL = {
     { arq: 'costas-jetpack', nome: 'Jetpack' },
     { arq: 'costas-barra', nome: 'Barra com anilhas' },
     { arq: 'costas-guitarra', nome: 'Guitarra' },
+    { arq: 'costas-facas', nome: 'Facas táticas' },
+    { arq: 'costas-fumaca', nome: 'Granadas de fumaça' },
+    { arq: 'costas-torreta', nome: 'Torreta dobrável' },
+    { arq: 'costas-sinalizadores', nome: 'Sinalizadores' },
   ],
   /** O corpo (a primeira camada) em cada tom de pele: os outros tons são o corpo do PixelLab recolorido. */
   pele: [
@@ -250,6 +262,10 @@ export const CONJUNTOS_PIXEL: readonly ConjuntoPixel[] = [
   { id: 'roqueiro', nome: 'Roqueiro', pecas: { cabelo: 'cabelo-moicano', cabeca: 'cabeca-oculos-rock', roupa: 'roupa-camiseta-banda', calca: 'calca-preta-rasgada', tenis: 'tenis-coturno', costas: 'costas-guitarra' } },
   { id: 'caster', nome: 'Caster', pecas: { cabelo: 'cabelo-castanho', cabeca: 'cabeca-headset-caster', roupa: 'roupa-blazer', calca: 'calca-social', tenis: 'tenis-sapato-social', costas: '' } },
   { id: 'soca-fofo', nome: 'Soca Fofo', pecas: {}, especial: 2 },
+  { id: 'duelista', nome: 'Duelista', pecas: { cabelo: 'cabelo-azul', cabeca: 'cabeca-oculos-duelista', roupa: 'roupa-jaqueta-duelista', calca: 'calca-preta-rasgada', tenis: 'tenis-coturno', costas: 'costas-facas' } },
+  { id: 'controlador', nome: 'Controlador', pecas: { cabelo: 'cabelo-preto-longo', cabeca: 'cabeca-mascara-gas', roupa: 'roupa-sobretudo', calca: 'calca-social', tenis: 'tenis-coturno', costas: 'costas-fumaca' } },
+  { id: 'sentinela', nome: 'Sentinela', pecas: { cabelo: 'cabelo-loiro-chanel', cabeca: 'cabeca-capacete-sentinela', roupa: 'roupa-colete-tatico', calca: 'calca-caqui', tenis: 'tenis-coturno', costas: 'costas-torreta' } },
+  { id: 'iniciador', nome: 'Iniciador', pecas: { cabelo: 'cabelo-ruivo', cabeca: 'cabeca-oculos-rastreio', roupa: 'roupa-casaco-cacador', calca: 'calca-caqui', tenis: 'tenis-coturno', costas: 'costas-sinalizadores' } },
   { id: 'astronauta', nome: 'Astronauta', pecas: { cabelo: 'cabelo-loiro-chanel', cabeca: 'cabeca-astronauta', roupa: 'roupa-astronauta', calca: 'calca-caqui', tenis: 'tenis-galocha', costas: 'costas-jetpack' } },
 ];
 
