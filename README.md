@@ -340,7 +340,8 @@ ainda precisa de um detalhe publicado na aba Detalhes. A lista de aprovadas é l
 vagas, final opcional em melhor de 3). O organizador manda o link, a galera se inscreve e, ao começar, o servidor sorteia a
 chave (sobrando vaga, os primeiros passam direto). Cada confronto abre uma sala do duelo que larga sozinha quando os dois
 entram, como a do competitivo (rota interna `/init-ranked` com `torneio`), com 3 minutos para entrar: quem falta perde por
-W.O. Não vale liga, não usa a rotação e fica fora do ranking do 1x1 (modo `torneio_duelo` em `live_results`). O estado
+W.O. Na largada manual (o padrão ao criar; dá para trocar a qualquer hora) a sala de cada partida só abre quando o
+organizador dá o GO, uma de cada vez ou em todas (`POST /api/torneios/:code/go` e `/largada`). Não vale liga, não usa a rotação e fica fora do ranking do 1x1 (modo `torneio_duelo` em `live_results`). O estado
 inteiro fica numa linha de `torneios` (migração `0036`), lida e gravada pela chave primária com uma `versao` para dois
 pedidos não se atropelarem (`server/src/core/torneio.ts`); a lógica da chave é pura, em `src/game/torneio.ts`. Quem abre as
 salas é o próprio pedido da chave (`GET /api/torneios/:code`), e a sala avisa o campeonato quando acaba. A chave é pública;

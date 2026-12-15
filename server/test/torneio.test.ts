@@ -191,6 +191,35 @@ describe('campeonato', () => {
     expect((await call('GET', `/api/torneios/${code}/telas`, { token: js[2].token })).json.telas.map((x: any) => x.sala)).toEqual([s1]);
   });
 
+  it('largada manual: a sala só abre com o GO do organizador, uma partida de cada vez', async () => {
+    const dono = await novo('Streamer');
+    const code = (await call('POST', '/api/torneios', { token: dono.token, body: { nome: 'Copa manual', vagas: 4, manual: true } })).json.code as string;
+    const js: Conta[] = [];
+    for (let i = 0; i < 4; i++) {
+      js.push(await novo(`Jogador ${i}`));
+      await call('POST', `/api/torneios/${code}/inscrever`, { token: js[i].token });
+    }
+    const ini = await call('POST', `/api/torneios/${code}/iniciar`, { token: dono.token });
+    expect([ini.json.manual, ini.json.rodadas[0].map((c: any) => c.sala)]).toEqual([true, [null, null]]);
+    expect((await call('GET', `/api/torneios/${code}`, { token: js[0].token })).json.rodadas[0].map((c: any) => c.sala)).toEqual([null, null]);
+    expect(rooms.rooms.size).toBe(0);
+    expect((await call('POST', `/api/torneios/${code}/go`, { token: js[0].token, body: { fase: 0, jogo: 0 } })).status).toBe(403);
+    // GO só na segunda partida.
+    const go = await call('POST', `/api/torneios/${code}/go`, { token: dono.token, body: { fase: 0, jogo: 1 } });
+    expect(go.json.rodadas[0].map((c: any) => typeof c.sala)).toEqual(['object', 'string']);
+    expect((await call('POST', `/api/torneios/${code}/go`, { token: dono.token, body: { fase: 0, jogo: 1 } })).status).toBe(409);
+    await jogar(go.json.rodadas[0][1].sala, js[1], js[2], 0);
+    // GO sem dizer qual: todas as que esperam.
+    const todas = await call('POST', `/api/torneios/${code}/go`, { token: dono.token, body: {} });
+    await jogar(todas.json.rodadas[0][0].sala, js[0], js[3], 1);
+    // A final está definida e espera o GO; trocar para automática abre a sala.
+    let t = (await call('GET', `/api/torneios/${code}`)).json;
+    expect([t.rodadas[1][0].a, t.rodadas[1][0].b, t.rodadas[1][0].sala]).toEqual([0, 2, null]);
+    expect((await call('POST', `/api/torneios/${code}/largada`, { token: dono.token, body: {} })).status).toBe(400);
+    t = (await call('POST', `/api/torneios/${code}/largada`, { token: dono.token, body: { manual: false } })).json;
+    expect([t.manual, typeof t.rodadas[1][0].sala]).toEqual([false, 'string']);
+  });
+
   it('sala reservada que não chegou a existir é trocada por outra', async () => {
     const { dono, code, js } = await campeonato(2);
     // A criação da sala falha na largada: a reserva é devolvida e o próximo pedido tenta de novo.

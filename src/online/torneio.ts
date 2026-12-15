@@ -27,13 +27,17 @@ export interface TelasTorneio {
 
 const rota = (code: string, resto = '') => `/api/torneios/${encodeURIComponent(code)}${resto}`;
 
-export const criarTorneio = (o: { nome: string; vagas: number; finalMd3: boolean; participar: boolean }) => api<TorneioPublico>('/api/torneios', { method: 'POST', body: o });
+export const criarTorneio = (o: { nome: string; vagas: number; finalMd3: boolean; participar: boolean; manual: boolean }) => api<TorneioPublico>('/api/torneios', { method: 'POST', body: o });
 export const getMeusTorneios = () => api<{ torneios: MeuTorneio[] }>('/api/torneios/meus');
 export const getTorneio = (code: string) => api<TorneioPublico>(rota(code));
 export const getTelasTorneio = (code: string) => api<TelasTorneio>(rota(code, '/telas'));
 export type AcaoTorneio = 'inscrever' | 'sair' | 'iniciar' | 'cancelar';
 export const acaoTorneio = (code: string, acao: AcaoTorneio) => api<TorneioPublico>(rota(code, `/${acao}`), { method: 'POST', body: {} });
 export const removerDoTorneio = (code: string, nickname: string) => api<TorneioPublico>(rota(code, '/remover'), { method: 'POST', body: { nickname } });
+
+/** Largada manual: o GO do organizador numa partida (`fase` e `jogo`) ou em todas as que esperam. */
+export const goTorneio = (code: string, onde?: { fase: number; jogo: number }) => api<TorneioPublico>(rota(code, '/go'), { method: 'POST', body: onde ?? {} });
+export const largadaTorneio = (code: string, manual: boolean) => api<TorneioPublico>(rota(code, '/largada'), { method: 'POST', body: { manual } });
 
 const CHAVE_ATRASO = 'triviavlr:torneio-atraso';
 /** Atraso (segundos) escolhido na tela de transmissão; vale também no "assistir" das partidas de campeonato. */

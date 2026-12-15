@@ -1,8 +1,8 @@
-import { TORNEIO_MIN_JOGADORES, TORNEIO_NOME_MAX, TORNEIO_VAGAS, VAZIO, nomeDaFase, partidaDe, tamanhoDaChave, type ConfrontoPublico, type Lado, type TorneioPublico, type TorneioStatus } from '../game/torneio';
+import { TORNEIO_MIN_JOGADORES, TORNEIO_NOME_MAX, TORNEIO_VAGAS, VAZIO, esperandoGo, nomeDaFase, partidaDe, tamanhoDaChave, type ConfrontoPublico, type Lado, type TorneioPublico, type TorneioStatus } from '../game/torneio';
 import { getAccount, onlineEnabled } from '../online/api';
 import { isRoomCode, joinRoom, normalizeCode } from '../online/live';
 import { avatarHtml, hrefPerfil } from '../online/ranked';
-import { acaoTorneio, criarTorneio, getMeusTorneios, getTorneio, removerDoTorneio, type AcaoTorneio, type MeuTorneio } from '../online/torneio';
+import { acaoTorneio, criarTorneio, getMeusTorneios, getTorneio, goTorneio, largadaTorneio, removerDoTorneio, type AcaoTorneio, type MeuTorneio } from '../online/torneio';
 import { copyLinkRow, esc, wireCopyLink } from './html';
 import { streamModesHtml } from './stream-modes';
 
@@ -38,7 +38,8 @@ function ladoHtml(t: TorneioPublico, c: ConfrontoPublico, qual: 0 | 1): string {
 
 function confrontoHtml(t: TorneioPublico, c: ConfrontoPublico): string {
   const aoVivo = !c.fim && c.sala !== null;
-  const nota = aoVivo ? '<span class="tn-aovivo">● ao vivo</span>' : c.fim && c.wo ? `<span class="tn-nota">${c.jogadas === 0 && (c.a === VAZIO) !== (c.b === VAZIO) ? 'passa direto' : 'W.O.'}</span>` : c.md > 1 && !c.fim ? `<span class="tn-nota">melhor de ${c.md}</span>` : '';
+  const esperaGo = t.manual && t.status === 'andamento' && !c.fim && c.sala === null && !c.go && nomeLado(t, c.a) && nomeLado(t, c.b);
+  const nota = aoVivo ? '<span class="tn-aovivo">● ao vivo</span>' : esperaGo ? '<span class="tn-nota tn-nota-go">esperando o GO</span>' : c.fim && c.wo ? `<span class="tn-nota">${c.jogadas === 0 && (c.a === VAZIO) !== (c.b === VAZIO) ? 'passa direto' : 'W.O.'}</span>` : c.md > 1 && !c.fim ? `<span class="tn-nota">melhor de ${c.md}</span>` : '';
   return `<li class="tn-jogo${aoVivo ? ' tn-jogo-vivo' : ''}${c.fim ? ' tn-jogo-fim' : ''}">${ladoHtml(t, c, 0)}${ladoHtml(t, c, 1)}${nota}</li>`;
 }
 
@@ -50,9 +51,39 @@ export function chaveHtml(t: TorneioPublico): string {
     .join('')}</div>`;
 }
 
+/**
+ * Largada das partidas, para o organizador: na manual, as partidas prontas com um botão de GO cada
+ * (uma de cada vez, para assistir a todas) e o "GO em todas"; e a troca entre manual e automática.
+ */
+export function goHtml(t: TorneioPublico, ocupado = false): string {
+  if (!t.dono || t.status !== 'andamento') return '';
+  const dis = ocupado ? ' disabled' : '';
+  const fases = t.rodadas.length;
+  const troca = `<button type="button" class="link-btn" data-tn-largada="${t.manual ? 'auto' : 'manual'}"${dis}>${t.manual ? 'Mudar para largada automática' : 'Quero dar o GO em cada partida'}</button>`;
+  if (!t.manual) return `<div class="tn-go tn-go-auto"><p class="muted">Largada automática: cada partida abre sozinha quando os dois jogadores estão definidos. ${troca}</p></div>`;
+  const espera = esperandoGo(t);
+  const rolando = t.rodadas.flat().filter((c) => !c.fim && c.sala !== null).length;
+  const lista = espera
+    .map(
+      ({ fase, jogo, c }) =>
+        `<li><span class="tn-go-quem"><small>${nomeDaFase(fase, fases)}${c.md > 1 ? ` · jogo ${c.jogadas + 1}` : ''}</small><b>${esc(nomeLado(t, c.a)?.nick ?? '?')}</b> <span class="muted">contra</span> <b>${esc(nomeLado(t, c.b)?.nick ?? '?')}</b></span>
+          <button type="button" class="btn primary" data-tn-go="${fase},${jogo}"${dis}>GO!</button></li>`,
+    )
+    .join('');
+  return `<div class="tn-go"><h2>Você dá o GO</h2>
+      ${
+        espera.length
+          ? `<p class="muted">Libere uma partida de cada vez para assistir a todas, ou todas juntas. Depois do GO os dois têm 3 minutos para entrar.</p><ul class="tn-go-lista">${lista}</ul>
+             ${espera.length > 1 ? `<button type="button" class="btn" data-tn-go="todas"${dis}>GO em todas (${espera.length})</button>` : ''}`
+          : `<p class="muted">${rolando ? `Nenhuma partida esperando o GO agora (${rolando} em curso). As próximas aparecem aqui.` : 'Nenhuma partida esperando o GO agora.'}</p>`
+      }
+      <p class="tn-go-troca">${troca}</p></div>`;
+}
+
 export const regrasTorneioHtml = () => `<ul class="tn-regras">
     <li><b>Mata-mata de Duelo de Mapas:</b> perdeu, saiu. O sorteio da chave é feito na hora de começar.</li>
-    <li><b>A partida larga sozinha</b> quando os dois entram na sala. Quem não entrar em 3 minutos perde por W.O.</li>
+    <li><b>O organizador escolhe a largada:</b> ele dá o GO em cada partida (uma de cada vez ou várias juntas), ou deixa automático.</li>
+    <li><b>Aberta a sala, a partida larga</b> quando os dois entram. Quem não entrar em 3 minutos perde por W.O.</li>
     <li><b>Não vale liga nem ranking:</b> é só pela taça.</li>
     <li>Fique com esta página aberta: ela leva você para a sua partida quando chegar a hora.</li>
   </ul>`;
@@ -103,6 +134,7 @@ export function torneioHtml(t: TorneioPublico, e: EstadoTela): string {
           : `<button type="button" class="btn primary big" data-tn="inscrever"${dis}>Quero jogar</button>`;
     const comecar = t.dono
       ? `<div class="tn-dono"><h2>Você organiza</h2>
+          <p class="muted">${t.manual ? 'Largada manual: depois do sorteio, cada partida só começa quando você der o GO. ' : 'Largada automática: as partidas abrem sozinhas. '}<button type="button" class="link-btn" data-tn-largada="${t.manual ? 'auto' : 'manual'}"${dis}>Trocar</button></p>
           <p class="muted">${n < TORNEIO_MIN_JOGADORES ? `Precisa de pelo menos ${TORNEIO_MIN_JOGADORES} inscritos para começar.` : `Com ${n} inscritos a chave tem ${tamanhoDaChave(n)} vagas${tamanhoDaChave(n) > n ? ` (${tamanhoDaChave(n) - n} ${tamanhoDaChave(n) - n === 1 ? 'passa' : 'passam'} direto da primeira fase)` : ''}. Depois de começar ninguém mais entra.`}</p>
           <div class="tn-acoes"><button type="button" class="btn primary" data-tn="iniciar"${n < TORNEIO_MIN_JOGADORES || e.ocupado ? ' disabled' : ''}>Sortear a chave e começar</button>${cancelar}</div></div>`
       : '';
@@ -133,16 +165,22 @@ export function torneioHtml(t: TorneioPublico, e: EstadoTela): string {
         <p class="muted">${e.entrando !== null ? `Entrando em ${e.entrando}…` : 'Quem não entrar a tempo perde por W.O.'}${minha.prazo ? ` <span data-tn-prazo="${minha.prazo}"></span>` : ''}</p>
         <button type="button" class="btn primary big" data-tn="entrar"${dis}>Entrar na partida</button></div>`
     : t.status === 'andamento' && t.voce !== null
-      ? `<p class="tn-espera muted">${t.rodadas.flat().some((c) => !c.fim && (c.a === t.voce || c.b === t.voce)) ? 'Aguardando o seu próximo adversário. Deixe esta página aberta.' : 'Você está fora da disputa. Dá para continuar acompanhando a chave.'}</p>`
+      ? `<p class="tn-espera muted">${esperandoGo(t).some(({ c }) => c.a === t.voce || c.b === t.voce) ? 'Sua partida está definida: esperando o organizador dar o GO. Deixe esta página aberta.' : t.rodadas.flat().some((c) => !c.fim && (c.a === t.voce || c.b === t.voce)) ? 'Aguardando o seu próximo adversário. Deixe esta página aberta.' : 'Você está fora da disputa. Dá para continuar acompanhando a chave.'}</p>`
       : '';
-  return `${topo}${fim}${sua}${erro}
+  return `${topo}${fim}${sua}${erro}${goHtml(t, e.ocupado)}
     ${chaveHtml(t)}
     <div class="tn-acoes">${telas}${t.status === 'andamento' ? cancelar : ''}<a class="btn ghost small" href="#/torneio">Outros campeonatos</a></div>`;
 }
 
 /** Muda quando a página precisa ser redesenhada. */
 export const chaveDaTela = (t: TorneioPublico, e: EstadoTela) =>
-  JSON.stringify([t.status, t.jogadores.map((j) => j.nick), t.rodadas.map((r) => r.map((c) => [c.a, c.b, c.vit, c.sala, c.fim, c.vencedor])), t.voce, t.dono, e]);
+  JSON.stringify([t.status, t.jogadores.map((j) => j.nick), t.rodadas.map((r) => r.map((c) => [c.a, c.b, c.vit, c.sala, c.fim, c.vencedor, c.go])), t.manual, t.voce, t.dono, e]);
+
+/** O valor de `data-tn-go` ("fase,jogo" ou "todas") como a API espera. */
+export function ondeDoGo(v: string): { fase: number; jogo: number } | undefined {
+  const [fase, jogo] = v.split(',').map(Number);
+  return Number.isInteger(fase) && Number.isInteger(jogo) ? { fase, jogo } : undefined;
+}
 
 const SALAS_JA_ABERTAS = 'triviavlr:torneio-salas';
 function jaAbriu(sala: string): boolean {
@@ -230,12 +268,12 @@ export function mountTorneio(main: HTMLElement, code: string): () => void {
     draw();
   }
 
-  async function agir(acao: AcaoTorneio | { remover: string }) {
+  async function agir(acao: AcaoTorneio | { remover: string } | { go: string } | { manual: boolean }) {
     if (e.ocupado) return;
     e.ocupado = true;
     e.erro = '';
     draw();
-    const r = typeof acao === 'string' ? await acaoTorneio(code, acao) : await removerDoTorneio(code, acao.remover);
+    const r = typeof acao === 'string' ? await acaoTorneio(code, acao) : 'remover' in acao ? await removerDoTorneio(code, acao.remover) : 'manual' in acao ? await largadaTorneio(code, acao.manual) : await goTorneio(code, ondeDoGo(acao.go));
     if (!alive) return;
     e.ocupado = false;
     e.confirmarCancelar = false;
@@ -254,6 +292,10 @@ export function mountTorneio(main: HTMLElement, code: string): () => void {
     const alvo = ev.target as HTMLElement;
     const rem = alvo.closest<HTMLElement>('[data-tn-remover]');
     if (rem) return void agir({ remover: rem.dataset.tnRemover! });
+    const go = alvo.closest<HTMLElement>('[data-tn-go]');
+    if (go) return void agir({ go: go.dataset.tnGo! });
+    const lg = alvo.closest<HTMLElement>('[data-tn-largada]');
+    if (lg) return void agir({ manual: lg.dataset.tnLargada === 'manual' });
     const b = alvo.closest<HTMLElement>('[data-tn]')?.dataset.tn;
     if (!b) return;
     if (b === 'entrar') return void entrar();
@@ -323,6 +365,7 @@ export function mountTorneios(main: HTMLElement): () => void {
           <label>Nome<input type="text" name="nome" maxlength="${TORNEIO_NOME_MAX}" minlength="3" required placeholder="Copa do chat" autocomplete="off" /></label>
           <label>Vagas<select name="vagas">${TORNEIO_VAGAS.map((v) => `<option value="${v}"${v === 8 ? ' selected' : ''}>até ${v} jogadores</option>`).join('')}</select></label>
           <label class="tn-check"><input type="checkbox" name="finalMd3" checked /> Final em melhor de 3</label>
+          <label>Largada das partidas<select name="largada"><option value="manual" selected>Eu dou o GO em cada partida</option><option value="auto">Automática (abre sozinha)</option></select></label>
           <label class="tn-check"><input type="checkbox" name="participar" /> Eu também vou jogar</label>
           <p class="tn-erro" role="alert" data-tn-erro></p>
           <button type="submit" class="btn primary"${conta ? '' : ' disabled'}>Criar campeonato</button>
@@ -346,7 +389,7 @@ export function mountTorneios(main: HTMLElement): () => void {
     const btn = f.querySelector<HTMLButtonElement>('button[type="submit"]')!;
     btn.disabled = true;
     erro.textContent = '';
-    const r = await criarTorneio({ nome: String(d.get('nome') ?? ''), vagas: Number(d.get('vagas')), finalMd3: d.get('finalMd3') !== null, participar: d.get('participar') !== null });
+    const r = await criarTorneio({ nome: String(d.get('nome') ?? ''), vagas: Number(d.get('vagas')), finalMd3: d.get('finalMd3') !== null, participar: d.get('participar') !== null, manual: d.get('largada') !== 'auto' });
     if (!alive) return;
     if (r.ok) {
       location.hash = hrefTorneio(r.data.code);

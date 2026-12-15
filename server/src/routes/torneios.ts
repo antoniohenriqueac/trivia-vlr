@@ -9,6 +9,8 @@ import {
   acabouAgora,
   cancelar,
   comSala,
+  darGo,
+  mudarLargada,
   desinscrever,
   iniciar,
   inscrever,
@@ -28,6 +30,7 @@ import type { PlayerRow } from '../db';
  *   GET  /api/torneios/meus               os campeonatos que a conta organiza
  *   GET  /api/torneios/:code              a chave (pública); também abre as salas dos confrontos prontos
  *   POST /api/torneios/:code/inscrever    entra · /sair · /remover (organizador) · /iniciar · /cancelar
+ *   POST /api/torneios/:code/go           largada manual: o organizador libera uma partida (ou todas) · /largada troca manual/automática
  *   GET  /api/torneios/:code/telas        as partidas em curso, como no "assistir" (organizador e inscritos)
  *
  * A sala de cada confronto é uma sala do duelo que larga sozinha (rota interna /init-ranked com
@@ -147,7 +150,7 @@ export function torneiosRoutes(app: Hono<{ Bindings: TorneiosEnv; Variables: Var
   app.post('/api/torneios', async (c) => {
     const player = c.get('player');
     if (!player) return erro(c, 401, 'entre na sua conta para criar um campeonato');
-    const body = (await c.req.json().catch(() => null)) as { nome?: unknown; vagas?: unknown; finalMd3?: unknown; participar?: unknown } | null;
+    const body = (await c.req.json().catch(() => null)) as { nome?: unknown; vagas?: unknown; finalMd3?: unknown; participar?: unknown; manual?: unknown } | null;
     const nome = lerNomeTorneio(body?.nome);
     if (!nome) return erro(c, 400, 'o nome precisa ter de 3 a 40 letras');
     const vagas = (TORNEIO_VAGAS as readonly number[]).includes(body?.vagas as number) ? (body!.vagas as number) : null;
@@ -157,7 +160,7 @@ export function torneiosRoutes(app: Hono<{ Bindings: TorneiosEnv; Variables: Var
     const meus = await torneiosDe(c.env.DB, player.id, 20);
     if (!deps.isOwner(player.nickname) && meus.filter((x) => aberto(x, now)).length >= TORNEIO_ABERTOS_MAX) return erro(c, 409, `você já tem ${TORNEIO_ABERTOS_MAX} campeonatos abertos: termine ou cancele um antes`);
     for (let i = 0; i < 5; i++) {
-      const t = novoTorneio({ code: novoCodigo(), nome, dono: { id: player.id, nick: player.nickname }, vagas, finalMd3: body?.finalMd3 === true, now });
+      const t = novoTorneio({ code: novoCodigo(), nome, dono: { id: player.id, nick: player.nickname }, vagas, finalMd3: body?.finalMd3 === true, manual: body?.manual === true, now });
       if (body?.participar === true) inscrever(t, await jogadorDe(c, player), now);
       if (await criarTorneio(c.env.DB, t, now)) return c.json(torneioPublico(t, player.id, now), 201);
     }
@@ -211,6 +214,20 @@ export function torneiosRoutes(app: Hono<{ Bindings: TorneiosEnv; Variables: Var
   acao('sair', (t, _c, player) => desinscrever(t, player.id));
   acao('iniciar', (t, _c, player, now) => soDono(t, player) ?? iniciar(t, (deps.embaralhar ?? embaralharPadrao)(t.jogadores.length), now));
   acao('cancelar', (t, _c, player, now) => soDono(t, player) ?? cancelar(t, now));
+  acao('go', async (t, c, player) => {
+    const nao = soDono(t, player);
+    if (nao) return nao;
+    const body = (await c.req.json().catch(() => null)) as { fase?: unknown; jogo?: unknown } | null;
+    const um = Number.isInteger(body?.fase) && Number.isInteger(body?.jogo);
+    return um ? darGo(t, body!.fase as number, body!.jogo as number) : darGo(t);
+  });
+  acao('largada', async (t, c, player) => {
+    const nao = soDono(t, player);
+    if (nao) return nao;
+    const body = (await c.req.json().catch(() => null)) as { manual?: unknown } | null;
+    if (typeof body?.manual !== 'boolean') return { ok: false, erro: 'pedido inválido', status: 400 };
+    return mudarLargada(t, body.manual);
+  });
   acao('remover', async (t, c, player) => {
     const nao = soDono(t, player);
     if (nao) return nao;

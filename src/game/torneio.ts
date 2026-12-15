@@ -44,6 +44,8 @@ export interface Confronto {
   salaEm?: number;
   /** A última sala que acabou e quando (a tela das partidas ainda mostra o fim dela por alguns segundos). */
   ultima?: { sala: string; em: number };
+  /** Largada manual: o organizador já deu o GO para a próxima partida deste confronto. */
+  go?: boolean;
   /** Partidas já jogadas da série. */
   jogadas: number;
   fim: boolean;
@@ -61,6 +63,8 @@ export interface Torneio {
   vagas: number;
   /** Final em melhor de 3. */
   finalMd3: boolean;
+  /** Largada manual: a sala de cada partida só abre quando o organizador dá o GO. Sem isto, abre sozinha. */
+  manual?: boolean;
   status: TorneioStatus;
   jogadores: TorneioJogador[];
   /** rodadas[0] = primeira fase; a última tem um confronto só (a final). Vazio antes de começar. */
@@ -72,8 +76,8 @@ export interface Torneio {
   encerradoEm?: number;
 }
 
-export function novoTorneio(o: { code: string; nome: string; dono: { id: string; nick: string }; vagas: number; finalMd3: boolean; now: number }): Torneio {
-  return { v: 1, code: o.code, nome: o.nome, dono: o.dono, vagas: o.vagas, finalMd3: o.finalMd3, status: 'inscricoes', jogadores: [], rodadas: [], campeao: null, criadoEm: o.now };
+export function novoTorneio(o: { code: string; nome: string; dono: { id: string; nick: string }; vagas: number; finalMd3: boolean; manual?: boolean; now: number }): Torneio {
+  return { v: 1, code: o.code, nome: o.nome, dono: o.dono, vagas: o.vagas, finalMd3: o.finalMd3, ...(o.manual ? { manual: true } : {}), status: 'inscricoes', jogadores: [], rodadas: [], campeao: null, criadoEm: o.now };
 }
 
 /** Nome do campeonato como vai para a tela: sem espaços sobrando, no limite. '' = inválido. */
@@ -168,10 +172,38 @@ export function propagar(t: Torneio, now: number) {
   }
 }
 
-/** Confrontos com os dois jogadores definidos, sem sala aberta: precisam de uma sala nova. */
+/** Confrontos com os dois jogadores definidos e sem sala aberta (prontos para a próxima partida). */
+function prontos<C extends Pick<Confronto, 'a' | 'b' | 'fim' | 'sala'>>(rodadas: C[][]): { fase: number; jogo: number; c: C }[] {
+  return rodadas.flatMap((r, fase) => r.flatMap((c, jogo) => (!c.fim && c.sala === null && c.a !== null && c.b !== null && c.a >= 0 && c.b >= 0 ? [{ fase, jogo, c }] : [])));
+}
+
+/** Confrontos que precisam de uma sala nova agora (na largada manual, só os que já têm o GO). */
 export function semSala(t: Torneio): { fase: number; jogo: number; c: Confronto }[] {
   if (t.status !== 'andamento') return [];
-  return t.rodadas.flatMap((r, fase) => r.flatMap((c, jogo) => (!c.fim && c.sala === null && c.a !== null && c.b !== null && c.a >= 0 && c.b >= 0 ? [{ fase, jogo, c }] : [])));
+  return prontos(t.rodadas).filter(({ c }) => !t.manual || c.go);
+}
+
+/** Largada manual: confrontos prontos, esperando o GO do organizador. */
+export function esperandoGo<C extends Pick<Confronto, 'a' | 'b' | 'fim' | 'sala' | 'go'>>(t: { status: TorneioStatus; manual?: boolean; rodadas: C[][] }): { fase: number; jogo: number; c: C }[] {
+  if (t.status !== 'andamento' || !t.manual) return [];
+  return prontos(t.rodadas).filter(({ c }) => !c.go);
+}
+
+/** O organizador dá o GO: em um confronto (`fase` e `jogo`) ou em todos os que estão esperando. */
+export function darGo(t: Torneio, fase?: number, jogo?: number): Op {
+  if (t.status !== 'andamento') return erro('o campeonato não está em andamento');
+  const alvo = esperandoGo(t).filter((x) => fase === undefined || (x.fase === fase && x.jogo === jogo));
+  if (!alvo.length) return erro('não há partida esperando o GO');
+  for (const { c } of alvo) c.go = true;
+  return { ok: true };
+}
+
+/** Troca entre largada manual e automática (vale para as próximas partidas). */
+export function mudarLargada(t: Torneio, manual: boolean): Op {
+  if (t.status === 'encerrado' || t.status === 'cancelado') return erro('o campeonato já acabou');
+  if (manual) t.manual = true;
+  else delete t.manual;
+  return { ok: true };
 }
 
 /** Por quanto tempo uma partida acabada continua na tela das partidas. */
@@ -208,6 +240,8 @@ export function aplicarResultado(t: Torneio, sala: string, vencedor: number | nu
   c.sala = null;
   delete c.salaEm;
   c.ultima = { sala, em: now };
+  // Largada manual: a próxima partida da série espera um GO novo.
+  delete c.go;
   c.jogadas++;
   if (vencedor === 0 || vencedor === 1) {
     c.vit[vencedor]++;
@@ -252,6 +286,8 @@ export interface TorneioPublico {
   organizador: string;
   vagas: number;
   finalMd3: boolean;
+  /** Largada manual (o organizador dá o GO em cada partida). */
+  manual: boolean;
   status: TorneioStatus;
   jogadores: { nick: string; avatar: string | null; pixel: string | null }[];
   rodadas: ConfrontoPublico[][];
@@ -273,6 +309,7 @@ export function torneioPublico(t: Torneio, playerId: string | null, now: number)
     organizador: t.dono.nick,
     vagas: t.vagas,
     finalMd3: t.finalMd3,
+    manual: !!t.manual,
     status: inscricoesVencidas(t, now) ? 'cancelado' : t.status,
     jogadores: t.jogadores.map((j) => ({ nick: j.nick, avatar: j.avatar ?? null, pixel: j.pixel ?? null })),
     rodadas: t.rodadas.map((r) => r.map(({ salaEm, ...c }) => ({ ...c, ...(c.sala && salaEm ? { prazo: salaEm + TORNEIO_ENTRADA_MS } : {}) }))),
