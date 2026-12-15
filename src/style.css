@@ -2114,6 +2114,18 @@ a.rkp-diaria:hover, a.rkp-diaria:focus-visible { border-color: var(--accent); }
 .rk-perfil .rk-pips { width: 100%; max-width: 180px; justify-content: center; }
 .rk-lado .rk-forma { justify-content: center; margin-top: 14px; gap: 4px; flex-wrap: nowrap; }
 .rk-lado .rk-res { width: 1.55em; height: 1.55em; }
+/* Mapas da semana (rotação do competitivo), no painel do jogador. */
+.rk-rot { margin-top: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-align: left; }
+.rk-rot-tit { margin: 0 0 8px; font-weight: 800; font-size: 0.9rem; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.rk-rot-tit small { font-weight: 600; color: var(--muted); font-size: 0.78rem; white-space: nowrap; }
+.rk-rot-sub, .rk-rot-troca { margin: 0 0 8px; font-size: 0.8rem; color: var(--muted); }
+.rk-rot-troca { margin: 8px 0 0; }
+.rk-rot-mapas { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; }
+.rk-rot-mapas li { padding: 2px 8px; border-radius: 999px; background: var(--surface-3); font-size: 0.8rem; font-weight: 700; }
+.rk-rot-mapas-fora li { font-weight: 600; color: var(--muted); background: none; border: 1px dashed var(--line); }
+.rk-rot-fora { margin-top: 8px; font-size: 0.8rem; color: var(--muted); }
+.rk-rot-fora summary { cursor: pointer; }
+.rk-rot-fora ul { margin-top: 6px; }
 .rk-lado-fim { margin-top: auto; padding-top: 18px; display: grid; gap: 10px; }
 .rk-lado .rk-fila { margin: 0; justify-items: stretch; }
 .rk-lado .rk-fila .btn { width: 100%; justify-content: center; }

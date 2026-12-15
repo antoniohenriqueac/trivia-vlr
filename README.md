@@ -309,6 +309,14 @@ as do **modo streamer**, outro (`StreamRoom`, binding `STREAMS`, migration `v2-s
 O binding e a migration do Durable Object estão no `server/wrangler.toml` e são aplicados pelo próprio
 `wrangler deploy` do workflow — não há passo manual nem permissão extra no token.
 
+**Rotação de mapas do competitivo:** a partir da semana de 21/12/2026, as partidas da fila (1x1 e duplas) sorteiam fotos
+de só 7 dos 13 mapas por semana; a cada virada saem 2 e entram 2. Os mapas ficam numa roda de ordem fixa e a semana pega
+uma janela dela (`src/game/rotacao.ts`), então o painel do competitivo já mostra o que entra e o que sai na próxima virada
+(`rotation` em `GET /api/ranked/me`). Como a semana tem menos fotos, o sorteio com rotação põe primeiro as que os dois não
+viram há pouco e só depois as vistas. Se os mapas da semana tiverem menos de 40 fotos com detalhe publicado, a rotação
+não vale e o sorteio volta a usar todos (`rotacaoDoCompetitivo` em `server/src/live/modes/duelo.ts`). Salas entre amigos,
+solo, diária e desafio semanal continuam com todos os mapas.
+
 **Ranked (`#/ranked`, Duelo de Mapas com ligas):** a fila usa mais um Durable Object (`MatchQueue`, binding
 `QUEUE`) e a virada da semana roda no cron de segunda 03h00 UTC (00h00 de Brasília). Qualquer conta joga o ranked
 (o Discord é só uma das formas de entrar na conta). Para ligar o login com Discord:

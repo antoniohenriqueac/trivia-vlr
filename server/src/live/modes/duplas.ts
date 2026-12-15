@@ -92,10 +92,10 @@ export const duplasRules: LiveRules<DuplasGame> = {
   mode: 'duplas',
   maxMs: MAX_RODADAS * (RODADA_DUELO_MS + LATE_GRACE_MS + REVELA_DUELO_MS) + 10_000,
 
-  create({ seed, startsAt, cal, pickAt, horizonDays, evitar }) {
+  create({ seed, startsAt, cal, pickAt, horizonDays, evitar, rotacao }) {
     return {
       sal: hashString(`duplas-sal|${seed}`).toString(36),
-      itens: dueloItens(seed, pickAt ?? startsAt, cal, evitar, horizonDays),
+      itens: dueloItens(seed, pickAt ?? startsAt, cal, evitar, horizonDays, undefined, rotacao),
       startsAt,
       round: 0,
       roundStart: startsAt,

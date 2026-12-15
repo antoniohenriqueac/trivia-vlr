@@ -21,6 +21,8 @@ import { calloutById, dadosMapas, fotoById, fotosDasDiarias, idsMapas } from '..
 import { todayBRT } from '../../core/dates';
 import { inicioDoDiaBRT } from '../../core/cameras';
 import { corteDetalhes, detalhesAte, type DetalheJogo } from '../../core/detalhes';
+import { semanaDe } from '../../core/leagues';
+import { rotacaoDaSemana } from '../../../../src/game/rotacao';
 import type { LiveRules } from '../engine';
 import { LATE_GRACE_MS } from './trivia';
 
@@ -115,13 +117,31 @@ const MIN_FOTOS_COM_DETALHE = 15;
 /** Rodada fechada de detalhe: o ponto do detalhe na foto, para marcar na foto inteira. */
 export const detDoItem = (it: Pick<DueloItem, 'det'>): { det?: [number, number] } => (it.det ? { det: [it.det.fx, it.det.fy] } : {});
 
+/** Com menos fotos com detalhe publicado do que isto nos mapas da semana, a rotação não vale (o sorteio usa todos os mapas). */
+export const MIN_FOTOS_ROTACAO = 40;
+
+/**
+ * Os mapas do competitivo na semana de `now` (ver src/game/rotacao.ts). null = todos: a rotação
+ * ainda não começou, ou os mapas da semana têm fotos com detalhe publicado de menos.
+ */
+export function rotacaoDoCompetitivo(now: number): string[] | null {
+  const mapas = rotacaoDaSemana(semanaDe(new Date(now)), idsMapas);
+  if (!mapas) return null;
+  const detalhes = detalhesAte(corteDetalhes(inicioDoDiaBRT(todayBRT(new Date(now)))));
+  const dentro = new Set(mapas);
+  return dadosMapas.fotos.filter((l) => dentro.has(l.mapa) && detalhes.has(l.id)).length >= MIN_FOTOS_ROTACAO ? mapas : null;
+}
+
 /**
  * Sorteio da partida: fotos com detalhe em zoom de 3,5× (ou o que a sala pediu), mapas diferentes enquanto houver, fora das
  * diárias de mapas e de `evitar` (chaves de `chaveItem`: o que os dois viram em partidas recentes).
  * O mesmo lugar não aparece duas vezes (como foto e como callout) na mesma partida.
+ * `rotacao` (só as partidas da fila): o sorteio fica nos mapas da semana e, como eles são menos,
+ * as fotos que ninguém viu há pouco vêm primeiro e as vistas (e as das diárias) só depois de elas acabarem.
  */
-export function dueloItens(seed: string, now: number, cal: Parameters<typeof fotosDasDiarias>[1], evitar: string[] = [], horizonDays = 1, so?: OpcoesDuelo['tipo']): DueloItem[] {
-  const fora = [...fotosDasDiarias(todayBRT(new Date(now)), cal, horizonDays).map((id) => `f:${id}`), ...evitar];
+export function dueloItens(seed: string, now: number, cal: Parameters<typeof fotosDasDiarias>[1], evitar: string[] = [], horizonDays = 1, so?: OpcoesDuelo['tipo'], rotacao = false): DueloItem[] {
+  const diarias = fotosDasDiarias(todayBRT(new Date(now)), cal, horizonDays).map((id) => `f:${id}`);
+  const fora = [...diarias, ...evitar];
   const rand = prng(hashString(`duelo|${seed}`));
   // Valem os detalhes que o dono publicou (sem publicação conhecida: os marcados antes de o dia começar).
   const detalhes = detalhesAte(corteDetalhes(inicioDoDiaBRT(todayBRT(new Date(now)))));
@@ -130,9 +150,18 @@ export function dueloItens(seed: string, now: number, cal: Parameters<typeof fot
   // detalhe publicado. `so`: a sala pediu só fotos inteiras ou só callouts.
   const comDetalhe = dadosMapas.fotos.filter((l) => detalhes.has(l.id));
   const fotos = so !== 'foto' && comDetalhe.length >= MIN_FOTOS_COM_DETALHE ? comDetalhe : dadosMapas.fotos;
-  const pool: Local[] = so === 'nome' ? dadosMapas.callouts.map((l) => ({ ...l, id: `c:${l.id}` })) : fotos.map((l) => ({ ...l, id: `f:${l.id}` }));
+  const daSemana = rotacao && !so ? rotacaoDoCompetitivo(now) : null;
+  const pool: Local[] = so === 'nome' ? dadosMapas.callouts.map((l) => ({ ...l, id: `c:${l.id}` })) : fotos.filter((l) => !daSemana || daSemana.includes(l.mapa)).map((l) => ({ ...l, id: `f:${l.id}` }));
   const vistos = new Set<string>();
-  const locais = rodadasAleatorias(pool, MAX_RODADAS, fora, rand)
+  const sorteados = (() => {
+    if (!daSemana) return rodadasAleatorias(pool, MAX_RODADAS, fora, rand);
+    const [dasDiarias, jaVistas] = [new Set(diarias), new Set(evitar)];
+    const novas = pool.filter((l) => !dasDiarias.has(l.id) && !jaVistas.has(l.id));
+    const repetidas = pool.filter((l) => !dasDiarias.has(l.id) && jaVistas.has(l.id));
+    const ultimas = pool.filter((l) => dasDiarias.has(l.id));
+    return [novas, repetidas, ultimas].flatMap((parte) => rodadasAleatorias(parte, MAX_RODADAS, [], rand));
+  })();
+  const locais = sorteados
     .filter((l) => {
       const base = l.id.slice(2);
       if (vistos.has(base)) return false;
@@ -187,11 +216,11 @@ export const dueloRules: LiveRules<DueloGame> = {
   mode: 'duelo',
   maxMs: MAX_RODADAS * (RODADA_DUELO_MS + LATE_GRACE_MS + REVELA_DUELO_MS) + 10_000,
 
-  create({ seed, startsAt, seats, cal, pickAt, horizonDays, evitar, opts }) {
+  create({ seed, startsAt, seats, cal, pickAt, horizonDays, evitar, opts, rotacao }) {
     const o = lerOpcoesDuelo(opts);
     return {
       sal: hashString(`duelo-sal|${seed}`).toString(36),
-      itens: dueloItens(seed, pickAt ?? startsAt, cal, evitar, horizonDays, o && o !== 'erro' ? o.tipo : undefined),
+      itens: dueloItens(seed, pickAt ?? startsAt, cal, evitar, horizonDays, o && o !== 'erro' ? o.tipo : undefined, rotacao),
       startsAt,
       round: 0,
       roundStart: startsAt,

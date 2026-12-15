@@ -217,7 +217,18 @@ export interface RankedGroupRow {
   me: boolean;
 }
 
+/** Rotação de mapas do competitivo: os mapas da semana e o que muda na próxima virada. */
+export interface RankedRotation {
+  since: string;
+  total: number;
+  /** Nomes dos mapas desta semana; null = todos os mapas (a rotação não está valendo). */
+  maps: string[] | null;
+  out: string[];
+  next: { at: number; maps: string[]; in: string[]; out: string[] } | null;
+}
+
 export interface RankedMe {
+  rotation?: RankedRotation;
   /** O ranked está aberto neste servidor (fila e salas configuradas)? */
   open: boolean;
   /** Suspenso do competitivo até este instante (depois de uma denúncia procedente); null = livre. */

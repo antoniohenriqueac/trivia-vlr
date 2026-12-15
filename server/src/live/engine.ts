@@ -209,9 +209,10 @@ export interface LiveRules<G = any> {
    * `cal` = calendário secreto das diárias (o 1x1 nunca sorteia a diária de ninguém).
    * `pickAt`/`horizonDays`: a data de referência do sorteio e até quantos dias depois dela
    * as diárias ficam de fora (padrão: a largada e 1 dia — ao vivo). `evitar`: itens que os
-   * jogadores viram há pouco (só o duelo ranked usa).
+   * jogadores viram há pouco (só o duelo ranked usa). `rotacao`: partida da fila do competitivo,
+   * sorteada só nos mapas da semana.
    */
-  create(ctx: { seed: string; startsAt: number; seats: number; cal?: Calendar | null; pickAt?: number; horizonDays?: number; evitar?: string[]; opts?: unknown }): G;
+  create(ctx: { seed: string; startsAt: number; seats: number; cal?: Calendar | null; pickAt?: number; horizonDays?: number; evitar?: string[]; opts?: unknown; rotacao?: boolean }): G;
   /**
    * Desafio por link: junta os jogos solo dos dois assentos num jogo de 2 assentos, com o
    * relógio do assento `base` (para reaproveitar `view`). `null` = ainda não começou.
@@ -368,7 +369,7 @@ export function setReady(s: RoomState, seat: number, ready: boolean, now: number
     // Largada sincronizada: o jogo é sorteado agora e começa para os dois no mesmo instante.
     s.phase = 'ready';
     s.startsAt = now + COUNTDOWN_MS;
-    s.game = rules[s.mode].create({ seed: matchId(s), startsAt: s.startsAt, seats: seatsOf(s.mode), cal, evitar: s.evitar, opts: s.opts });
+    s.game = rules[s.mode].create({ seed: matchId(s), startsAt: s.startsAt, seats: seatsOf(s.mode), cal, evitar: s.evitar, opts: s.opts, rotacao: !!s.ranked });
     s.result = null;
     s.out = undefined;
   }

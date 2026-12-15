@@ -39,6 +39,8 @@ import { abrirTrocaBorda } from './trocar-borda';
 import { graficoRating } from './ranked-perfil';
 import { bordasHtml, proximaBordaHtml } from './ranked-bordas';
 import { setEstadoPresenca } from './amigos-barra';
+import { rotacaoHtml } from './ranked-rotacao';
+import { MAPAS_NA_ROTACAO, TROCAS_POR_SEMANA } from '../game/rotacao';
 import { FIM_TEMPORADA, FUNDADOR_ATE, TEMPORADA_ATUAL, diaMesBR } from '../game/temporada';
 
 /**
@@ -101,6 +103,7 @@ const regrasLista = () => `
       Quem não palpita conta como o mais longe possível.</li>
     <li><b>Pressa:</b> quem palpita primeiro deixa só ${APRESSA_MS / 1000} s para o outro.</li>
     <li><b>Multiplicador:</b> cresce a cada rodada seguida que você vence e nas rodadas finais. A partida só acaba quando a vida de alguém zera.</li>
+    <li><b>Mapas da semana:</b> as partidas da fila sorteiam fotos de ${MAPAS_NA_ROTACAO} mapas por semana. Toda virada saem ${TROCAS_POR_SEMANA} e entram ${TROCAS_POR_SEMANA}; o painel mostra quais.</li>
     <li><b>Colocação:</b> as 3 primeiras partidas definem a sua liga inicial (de Ferro I a Ouro I).</li>
     <li><b>Semana:</b> cada liga é dividida em grupos de até 20 (as três divisões da liga jogam juntas). Vitória vale 25 pontos (+5 por liga que o adversário estiver acima), derrota tira 10.
       Só as 3 primeiras partidas da semana contra o mesmo adversário valem pontos.</li>
@@ -507,6 +510,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
           <aside class="card rk-lado">
             ${perfilHtml(me, acc.nickname)}
             ${formaHtml(me)}
+            ${rotacaoHtml(me.rotation)}
             <div class="rk-lado-fim">
               <div data-rk-fila>${filaHtml()}</div>
               ${me.hasLogin ? '' : loginHtml()}
