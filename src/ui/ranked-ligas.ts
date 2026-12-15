@@ -95,8 +95,8 @@ export function mountRankedLigas(main: HTMLElement, slug?: string): () => void {
         : vaziaHtml(b);
     main.innerHTML = casca(`${chips(b)}
       <div class="rk-liga rk-liga-com ${classeLiga(b.league)}">
-        ${emblemaHtml(b.league, 'rk-emblema')}
-        <div><p class="rk-liga-rot">Liga</p>
+        <span class="rk-emblema-box">${emblemaHtml(b.league, 'rk-emblema')}</span>
+        <div><p class="rk-liga-rot">${b.league === LIGAS.length - 1 ? 'O topo · a última liga' : 'Liga'}</p>
         <p class="rk-liga-nome">${esc(nomeLiga(b.league))}</p>
         <p class="muted"><b>${formatPoints(b.total)}</b> ${b.total === 1 ? 'jogador' : 'jogadores'} · pontos desta semana · vira em <b data-rk-virada>${fmtAteVirada(b.endsAt - Date.now())}</b></p>
         <p class="muted rk-temporada">${temporadaHtml()}</p></div>

@@ -3761,3 +3761,65 @@ body.px table th { font-family: var(--px-fonte); }
 @media (prefers-reduced-motion: reduce) {
   .vit, .vit-sai, .vit-raios, .vit-palco, .vit-titulo, .vit-nome, .vit-dica { animation: none; }
 }
+
+/* Radiante: a última liga, com brilho de sobra (raios girando, borda dourada viva, nome cintilando). */
+.liga-emblema-rad { animation: rad-pulso 2.4s ease-in-out infinite; }
+@keyframes rad-pulso {
+  0%, 100% { filter: drop-shadow(0 0 4px rgba(255, 220, 120, 0.55)) drop-shadow(0 0 10px rgba(255, 170, 60, 0.35)); }
+  50% { filter: drop-shadow(0 0 8px rgba(255, 236, 160, 0.95)) drop-shadow(0 0 22px rgba(255, 180, 60, 0.6)); }
+}
+.rk-emblema-box { position: relative; display: grid; place-items: center; flex: none; }
+.rk-emblema-box > .liga-emblema { position: relative; z-index: 1; }
+.liga-radiante .rk-emblema-box::before {
+  content: ''; position: absolute; inset: -38%; border-radius: 50%; z-index: 0; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 236, 160, 0.55) 0deg 6deg, transparent 6deg 30deg);
+  -webkit-mask: radial-gradient(circle, #000 18%, transparent 68%); mask: radial-gradient(circle, #000 18%, transparent 68%);
+  animation: rad-raios 14s linear infinite;
+}
+.liga-radiante .rk-emblema-box::after {
+  content: ''; position: absolute; inset: -12%; border-radius: 50%; z-index: 0; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 220, 130, 0.45), transparent 65%);
+  animation: rad-respira 2.4s ease-in-out infinite;
+}
+@keyframes rad-raios { to { transform: rotate(360deg); } }
+@keyframes rad-respira { 50% { transform: scale(1.18); opacity: 0.6; } }
+.rk-liga.liga-radiante {
+  position: relative; overflow: hidden; color: #ffe9a0;
+  border: 2px solid transparent;
+  background:
+    radial-gradient(120% 140% at 0% 50%, rgba(255, 190, 80, 0.18), transparent 55%) padding-box,
+    linear-gradient(rgba(14, 12, 20, 0.92), rgba(14, 12, 20, 0.92)) padding-box,
+    linear-gradient(110deg, #7a4b12, #ffd76a, #fff6c8, #ffb347, #7a4b12, #ffd76a) border-box;
+  background-size: auto, auto, 300% 100%;
+  animation: rad-borda 6s linear infinite;
+  box-shadow: 0 0 28px -6px rgba(255, 200, 90, 0.55), inset 0 0 40px -18px rgba(255, 210, 110, 0.5);
+}
+@keyframes rad-borda { to { background-position: 0 0, 0 0, 300% 0; } }
+/* Um brilho que passa pelo card de tempos em tempos. */
+.rk-liga.liga-radiante::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: -40%; width: 30%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 248, 210, 0.18), transparent);
+  transform: skewX(-18deg); animation: rad-varre 5s ease-in-out infinite;
+}
+@keyframes rad-varre { 0%, 55% { left: -40%; } 100% { left: 130%; } }
+.rk-liga.liga-radiante .rk-emblema { width: 104px; height: 104px; }
+.rk-liga.liga-radiante .rk-liga-rot { color: #ffd76a; }
+.rk-liga.liga-radiante .rk-liga-nome {
+  background: linear-gradient(90deg, #ffb347, #fff6c8 25%, #ffd76a 50%, #fff6c8 75%, #ffb347) 0 0 / 200% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 10px rgba(255, 200, 90, 0.45));
+  animation: rad-nome 4s linear infinite;
+}
+@keyframes rad-nome { to { background-position: 200% 0; } }
+/* Na escada: o degrau do Radiante nunca fica apagado (é o objetivo) e tem borda dourada. */
+.rk-degrau.liga-radiante { opacity: 1; border-color: rgba(255, 215, 106, 0.55); background: linear-gradient(180deg, rgba(255, 200, 90, 0.14), rgba(0, 0, 0, 0.22)); box-shadow: 0 0 16px -6px rgba(255, 200, 90, 0.7); }
+.rk-degrau.liga-radiante .liga-emblema { width: 44px; height: 44px; margin-top: -3px; }
+.rk-degrau.liga-radiante .rk-degrau-nome, .rk-degrau.liga-radiante b { color: #ffd76a; }
+.rk-degrau.liga-radiante.liga-atual { border-color: #ffd76a; box-shadow: 0 0 22px -4px rgba(255, 200, 90, 0.9); }
+.liga-radiante ~ .rk-primeiro-livre { border-color: rgba(255, 215, 106, 0.6); box-shadow: 0 0 18px -8px rgba(255, 200, 90, 0.8); }
+@media (max-width: 560px) { .rk-liga.liga-radiante .rk-emblema { width: 76px; height: 76px; } }
+@media (prefers-reduced-motion: reduce) {
+  .liga-emblema-rad, .liga-radiante .rk-emblema-box::before, .liga-radiante .rk-emblema-box::after,
+  .rk-liga.liga-radiante, .rk-liga.liga-radiante::after, .rk-liga.liga-radiante .rk-liga-nome { animation: none; }
+  .rk-liga.liga-radiante::after { display: none; }
+}
