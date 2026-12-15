@@ -69,6 +69,11 @@ class_name = "MapasLiveRoom"
 name = "DMS"
 class_name = "FriendChat"
 
+# Avisos em tempo real da conta (ex.: convite de partida): um Durable Object por jogador (classe Avisos).
+[[durable_objects.bindings]]
+name = "AVISOS"
+class_name = "Avisos"
+
 [[migrations]]
 tag = "v1-salas-1x1"
 new_sqlite_classes = ["LiveRoom"]
@@ -113,6 +118,11 @@ new_sqlite_classes = ["FriendChat"]
 [[migrations]]
 tag = "v9-chat-kick"
 new_sqlite_classes = ["KickChatRelay"]
+
+# Avisos em tempo real da conta.
+[[migrations]]
+tag = "v10-avisos"
+new_sqlite_classes = ["Avisos"]
 
 [vars]
 # Origens extras no CORS (separadas por vírgula). As de produção e localhost já são liberadas no código.

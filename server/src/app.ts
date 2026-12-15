@@ -108,6 +108,8 @@ export interface Env {
   PAPO?: DurableObjectNamespace;
   /** Durable Objects do chat de amigos (classe FriendChat, um por par de amigos). */
   DMS?: DurableObjectNamespace;
+  /** Durable Objects dos avisos em tempo real (classe Avisos, um por jogador). */
+  AVISOS?: DurableObjectNamespace;
   /** Pontes do chat da Kick (classe KickChatRelay, uma por canal). */
   KICKCHAT?: DurableObjectNamespace;
   /** Kick App (API oficial): id público em [vars], segredo via `wrangler secret`. Sem os dois, a Kick fica como "em breve". */

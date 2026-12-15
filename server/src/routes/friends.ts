@@ -1,4 +1,5 @@
 import type { Context, Hono } from 'hono';
+import type { AvisoTipo } from '../avisos/room';
 import type { D1Database, DurableObjectNamespace } from '@cloudflare/workers-types';
 import { LIGA_RATING_VISIVEL, degrau, semanaDe } from '../core/leagues';
 import { nicknameKey } from '../core/nickname';
@@ -43,12 +44,14 @@ import {
  *   GET    /api/friends/link/:code (público) quem convidou: { nickname, avatar }
  *   POST   /api/friends/link/:code vira amigo de quem convidou na hora, sem pedido
  *   POST   /api/friends/chat/ticket  { nickname }: ingresso do WebSocket da conversa com esse amigo ({ ticket, room })
+ *   POST   /api/me/avisos/ticket  ingresso do WebSocket de avisos em tempo real da conta ({ ticket, room })
  *   POST   /api/presence           { state, room?, ranked? }: "estou com o site aberto" (online | fila | partida | off); só os amigos veem
  */
 
 interface FriendsEnv {
   DB: D1Database;
   DMS?: DurableObjectNamespace;
+  AVISOS?: DurableObjectNamespace;
 }
 type C = Context<{ Bindings: FriendsEnv; Variables: { player: PlayerRow | null } }>;
 
@@ -74,6 +77,10 @@ const publico = (r: AmigoRow) => ({
 
 export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { player: PlayerRow | null } }>, deps: FriendsDeps) {
   const err = (c: C, status: 400 | 401 | 403 | 404 | 409 | 429 | 503, error: string) => c.json({ error }, status);
+
+  /** Manda um aviso curto para as abas abertas de um jogador. */
+  const avisar = (c: C, playerId: string, t: AvisoTipo) =>
+    c.env.AVISOS!.get(c.env.AVISOS!.idFromName(playerId)).fetch('https://avisos/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t }) });
 
   /** O jogador do apelido no corpo do pedido (null se não existe). */
   async function alvo(c: C, corpo?: { nickname?: unknown } | null): Promise<{ id: string; nickname: string; fechado: number } | null> {
@@ -223,7 +230,24 @@ export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { pla
     const outro = await alvo(c, b);
     if (!outro || (await amizade(c.env.DB, player.id, outro.id))?.status !== 'accepted') return err(c, 404, 'vocês ainda não são amigos');
     await convidar(c.env.DB, player.id, outro.id, fila ? '' : code, fila ? 'fila2v2' : (b!.mode as string), deps.now().getTime());
+    // Avisa as abas abertas do amigo na hora (elas conferem a lista e tocam o som). Se falhar, o
+    // convite continua lá e aparece na próxima conferida da lista.
+    if (c.env.AVISOS) await avisar(c, outro.id, 'convite').catch(() => null);
     return c.json({ ok: true, nickname: outro.nickname });
+  });
+
+  /** Ingresso do WebSocket de avisos da própria conta (um Durable Object por jogador). */
+  app.post('/api/me/avisos/ticket', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'token ausente ou inválido');
+    if (!c.env.AVISOS) return err(c, 503, 'avisos em tempo real indisponíveis agora');
+    if (!(await deps.writeLimit(c, 'avisos-ticket', 120, 3600))) return err(c, 429, 'muitas tentativas, espere um pouco');
+    const id = c.env.AVISOS.idFromName(player.id);
+    const r = await c.env.AVISOS.get(id).fetch('https://avisos/ticket', { method: 'POST' });
+    const j = (await r.json().catch(() => null)) as { ticket?: unknown } | null;
+    if (r.status !== 200 || typeof j?.ticket !== 'string') return err(c, 503, 'avisos em tempo real indisponíveis agora');
+    c.header('Cache-Control', 'no-store');
+    return c.json({ ticket: j.ticket, room: id.toString() });
   });
 
   app.post('/api/friends/invite/dismiss', async (c) => {
