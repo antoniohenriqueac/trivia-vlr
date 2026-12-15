@@ -4,10 +4,10 @@ import { formatPoints } from '../game/scoring';
 import { TORNEIO_ATRASOS, nomeDaFase, type TorneioPublico } from '../game/torneio';
 import { getAccount, onlineEnabled } from '../online/api';
 import { avatarHtml } from '../online/ranked';
-import { FilaComAtraso, atrasoSalvo, getTelasTorneio, salvarAtraso, type TelaTorneio, type TelasTorneio } from '../online/torneio';
+import { FilaComAtraso, atrasoSalvo, getTelasTorneio, goTorneio, largadaTorneio, salvarAtraso, type TelaTorneio, type TelasTorneio } from '../online/torneio';
 import { esc } from './html';
 import { mapaDe, pistaHtml } from './mapas';
-import { chaveHtml, hrefTorneio } from './torneio';
+import { chaveHtml, goHtml, hrefTorneio, ondeDoGo } from './torneio';
 
 /**
  * #/torneio/<código>/telas — as partidas em curso de um campeonato, lado a lado: a foto da rodada, a
@@ -84,6 +84,7 @@ export function telasHtml(d: TelasTorneio, atraso: number): string {
   return `<div class="tt-topo"><div><p class="eyebrow">Campeonato · partidas ao vivo</p><h1>📺 ${esc(t.nome)}</h1></div>
       <div class="tt-ctrl">${seletor}<a class="btn small" href="${hrefTorneio(t.code)}">← Chave</a></div></div>
     ${atraso ? `<p class="tt-aviso">Tela com ${atraso} s de atraso: o que aparece aqui já aconteceu. Use na transmissão para ninguém soprar a resposta para quem está jogando.</p>` : '<p class="tt-aviso muted">Vai transmitir? Escolha um atraso: sem ele, quem assiste à live vê a foto junto com quem está jogando.</p>'}
+    <div data-tt-go></div>
     ${corpo}
     ${t.rodadas.length ? `<h2>Chave</h2>${chaveHtml(t)}` : ''}`;
 }
@@ -93,7 +94,7 @@ export const chaveTelas = (d: TelasTorneio, atraso: number) =>
   JSON.stringify([
     atraso,
     d.torneio.status,
-    d.torneio.rodadas.map((r) => r.map((c) => [c.a, c.b, c.vit, c.sala, c.fim, c.vencedor])),
+    d.torneio.rodadas.map((r) => r.map((c) => [c.a, c.b, c.vit, c.sala, c.fim, c.vencedor, c.go])),
     d.telas.map((x) => [x.sala, x.view.phase, x.view.players.map((p) => p.connected), x.view.game ? [x.view.game.round, x.view.game.revealUntil !== null, x.view.game.atual?.euPalpitei, x.view.game.atual?.oppPalpitou] : null]),
   ]);
 
@@ -126,6 +127,14 @@ export function mountTorneioTelas(main: HTMLElement, code: string): () => void {
       chave = k;
       main.innerHTML = casca(telasHtml(x.v, atraso));
     }
+    // O painel do GO usa sempre o estado mais novo (sem atraso): o organizador decide com o que vale agora.
+    const novo = fila.em(Date.now(), 0)?.v.torneio;
+    const go = main.querySelector<HTMLElement>('[data-tt-go]');
+    const html = novo ? goHtml(novo, ocupado) : '';
+    if (go && go.dataset.html !== html) {
+      go.dataset.html = html;
+      go.innerHTML = html;
+    }
     const now = agora();
     main.querySelectorAll<HTMLElement>('[data-tt-bar]').forEach((el) => {
       el.style.width = pct(Number(el.dataset.ttBar) - now, RODADA_DUELO_MS);
@@ -136,6 +145,23 @@ export function mountTorneioTelas(main: HTMLElement, code: string): () => void {
     });
   }
 
+  let ocupado = false;
+  main.addEventListener('click', onClick);
+  async function onClick(ev: MouseEvent) {
+    const alvo = ev.target as HTMLElement;
+    const go = alvo.closest<HTMLElement>('[data-tn-go]')?.dataset.tnGo;
+    const lg = alvo.closest<HTMLElement>('[data-tn-largada]')?.dataset.tnLargada;
+    if ((!go && !lg) || ocupado) return;
+    ocupado = true;
+    draw();
+    const r = go ? await goTorneio(code, ondeDoGo(go)) : await largadaTorneio(code, lg === 'manual');
+    if (!alive) return;
+    ocupado = false;
+    // A resposta traz só o campeonato: entra na fila com as partidas que já estavam na tela.
+    const ult = fila.em(Date.now(), 0);
+    if (r.ok && ult) fila.por({ torneio: r.data, telas: ult.v.telas }, Date.now());
+    draw();
+  }
   main.addEventListener('change', onChange);
   function onChange(ev: Event) {
     const sel = (ev.target as HTMLElement).closest<HTMLSelectElement>('[data-tt-atraso]');
@@ -167,6 +193,7 @@ export function mountTorneioTelas(main: HTMLElement, code: string): () => void {
   return () => {
     alive = false;
     main.removeEventListener('change', onChange);
+    main.removeEventListener('click', onClick);
     window.clearTimeout(poll);
     window.clearInterval(relogio);
   };

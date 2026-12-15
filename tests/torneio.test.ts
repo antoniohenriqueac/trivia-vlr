@@ -5,6 +5,9 @@ import {
   aplicarResultado,
   cancelar,
   comSala,
+  darGo,
+  esperandoGo,
+  mudarLargada,
   desinscrever,
   iniciar,
   inscrever,
@@ -143,6 +146,60 @@ describe('campeonato: chave', () => {
     expect(aplicarResultado(t, s0, 0, false, false, T0)).toBe(false);
     expect(semSala(t)).toEqual([]);
     expect(cancelar(t, T0).ok).toBe(false);
+  });
+});
+
+describe('campeonato: largada manual', () => {
+  const manual = (n: number) => {
+    const t = novoTorneio({ code: 'ABCDEF', nome: 'Copa', dono: { id: 'dono', nick: 'Dono' }, vagas: 8, finalMd3: true, manual: true, now: T0 });
+    for (let i = 0; i < n; i++) inscrever(t, { id: `p${i}`, nick: `J${i}` }, T0);
+    iniciar(t, ordem(n), T0);
+    return t;
+  };
+
+  it('a sala só abre com o GO: uma partida de cada vez ou todas', () => {
+    const t = manual(4);
+    expect(semSala(t)).toEqual([]);
+    expect(esperandoGo(t).map((x) => x.jogo)).toEqual([0, 1]);
+    expect(darGo(t, 0, 1).ok).toBe(true);
+    expect(semSala(t).map((x) => x.jogo)).toEqual([1]);
+    expect(esperandoGo(t).map((x) => x.jogo)).toEqual([0]);
+    expect(darGo(t, 0, 1).ok).toBe(false);
+    expect(darGo(t, 3, 0).ok).toBe(false);
+    expect(darGo(t).ok).toBe(true);
+    expect(semSala(t)).toHaveLength(2);
+    expect(darGo(t)).toEqual({ ok: false, erro: 'não há partida esperando o GO' });
+  });
+
+  it('cada partida da série e cada fase pede um GO novo; dá para trocar para automática', () => {
+    const t = manual(4);
+    darGo(t);
+    const [s0, s1] = abrir(t);
+    aplicarResultado(t, s0, 0, false, false, T0);
+    aplicarResultado(t, s1, 0, false, false, T0);
+    // A final (melhor de 3) está definida, mas espera o GO.
+    expect(semSala(t)).toEqual([]);
+    expect(esperandoGo(t).map((x) => [x.fase, x.jogo])).toEqual([[1, 0]]);
+    darGo(t, 1, 0);
+    const [f1] = abrir(t);
+    aplicarResultado(t, f1, 0, false, false, T0);
+    expect(t.rodadas[1][0].go).toBeUndefined();
+    expect(semSala(t)).toEqual([]);
+    expect(esperandoGo(t)).toHaveLength(1);
+    expect(mudarLargada(t, false).ok).toBe(true);
+    expect(semSala(t)).toHaveLength(1);
+    expect(esperandoGo(t)).toEqual([]);
+    expect(torneioPublico(t, null, T0).manual).toBe(false);
+    expect(mudarLargada(t, true).ok).toBe(true);
+    expect(torneioPublico(t, null, T0).manual).toBe(true);
+  });
+
+  it('sem a opção, a largada é automática', () => {
+    const t = com(4, { vagas: 4 });
+    iniciar(t, ordem(4), T0);
+    expect(esperandoGo(t)).toEqual([]);
+    expect(darGo(t).ok).toBe(false);
+    expect(semSala(t)).toHaveLength(2);
   });
 });
 

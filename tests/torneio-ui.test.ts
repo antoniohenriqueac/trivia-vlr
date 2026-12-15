@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { abrirSala, aplicarResultado, iniciar, inscrever, novoTorneio, semSala, torneioPublico, type Torneio } from '../src/game/torneio';
 import { FilaComAtraso } from '../src/online/torneio';
-import { chaveDaTela, chaveHtml, meusTorneiosHtml, torneioHtml, type EstadoTela } from '../src/ui/torneio';
+import { chaveDaTela, chaveHtml, goHtml, meusTorneiosHtml, ondeDoGo, torneioHtml, type EstadoTela } from '../src/ui/torneio';
 import { telaHtml, telasHtml } from '../src/ui/torneio-telas';
 
 const T0 = Date.parse('2026-12-15T18:00:00Z');
@@ -63,6 +63,30 @@ describe('telas do campeonato', () => {
     expect(t.status).toBe('encerrado');
     expect(html).toContain('tn-campeao');
     expect(html).toContain('<b>J0</b>');
+  });
+
+  it('largada manual: o organizador vê o GO de cada partida; o jogador vê que espera', () => {
+    const t = novoTorneio({ code: 'ABCDEF', nome: 'Copa', dono: { id: 'dono', nick: 'Dono' }, vagas: 8, finalMd3: false, manual: true, now: T0 });
+    for (let i = 0; i < 4; i++) inscrever(t, { id: `p${i}`, nick: `J${i}` }, T0);
+    expect(torneioHtml(torneioPublico(t, 'dono', T0), e)).toContain('Largada manual');
+    iniciar(t, [0, 1, 2, 3], T0);
+    const dono = torneioHtml(torneioPublico(t, 'dono', T0), e);
+    expect(dono).toContain('data-tn-go="0,0"');
+    expect(dono).toContain('data-tn-go="0,1"');
+    expect(dono).toContain('GO em todas (2)');
+    expect(dono).toContain('data-tn-largada="auto"');
+    expect(dono.match(/esperando o GO/g)).toHaveLength(2);
+    const jogador = torneioHtml(torneioPublico(t, 'p0', T0), e);
+    expect(jogador).toContain('esperando o organizador dar o GO');
+    expect(jogador).not.toContain('data-tn-go');
+    expect(goHtml(torneioPublico(t, 'p0', T0))).toBe('');
+    expect([ondeDoGo('1,0'), ondeDoGo('todas')]).toEqual([{ fase: 1, jogo: 0 }, undefined]);
+    // Na automática, só o aviso e a troca.
+    delete t.manual;
+    const auto = goHtml(torneioPublico(t, 'dono', T0));
+    expect(auto).toContain('Largada automática');
+    expect(auto).toContain('data-tn-largada="manual"');
+    expect(auto).not.toContain('data-tn-go');
   });
 
   it('lista os campeonatos do organizador', () => {
