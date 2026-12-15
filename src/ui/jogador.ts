@@ -12,7 +12,7 @@ import {
 } from '../game/jogador';
 import { shareJogadorText } from '../game/share';
 import { computeJogadorStats, saveStore, type JogadorAndamento, type Store } from '../game/storage';
-import { esc, loadingHtml, shareOrCopy, showFailure } from './html';
+import { esc, loadingHtml, shareOrCopy, showFailure, avisoTemporadaHtml } from './html';
 import { mountRankingPanel } from './ranking';
 import { liveInviteBox } from './live';
 import { queueResult } from '../online/api';
@@ -233,6 +233,7 @@ export function mountJogador(root: HTMLElement, store: Store, opts: JogadorOptio
             ? `Um jogador secreto do VCT por dia, o mesmo para todo mundo. Você tem <b>${MAX_PALPITES} palpites</b>.`
             : `Jogador aleatório, quantas vezes quiser. Você tem <b>${MAX_PALPITES} palpites</b>.`
         }</p>
+        ${avisoTemporadaHtml()}
         ${fim && v.secret ? fimHtml(v.secret, venceu, v.rows.length, linhas) : ''}
         ${form}
         ${fim ? '' : `<p class="jd-count">Palpite <b>${v.rows.length + 1}</b> de ${MAX_PALPITES}</p>`}

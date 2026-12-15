@@ -5,7 +5,7 @@ import { EMOJI_COR, type Cor } from '../game/jogador';
 import { shareTop5Text } from '../game/share';
 import { computeJogadorStats, saveStore, type JogadorAndamento, type Store } from '../game/storage';
 import { MAX_TENTATIVAS, vizinhoLivre } from '../game/top5';
-import { esc, loadingHtml, shareOrCopy, showFailure } from './html';
+import { esc, loadingHtml, shareOrCopy, showFailure, avisoTemporadaHtml } from './html';
 import { mountRankingPanel } from './ranking';
 import { liveInviteBox } from './live';
 import { queueResult } from '../online/api';
@@ -175,6 +175,7 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
         <h1 class="jd-title">${esc(v.titulo)}</h1>
         <p class="lead">Estes são os 5 primeiros em <b>${esc(v.explica)}</b>. Coloque na ordem certa, do
           <b>1º</b> ao <b>5º</b>.</p>
+        ${avisoTemporadaHtml()}
         ${fim ? fimHtml(v) : jogoHtml(v)}
         ${historicoHtml(v)}
         <ul class="jd-legend" aria-label="Legenda">
