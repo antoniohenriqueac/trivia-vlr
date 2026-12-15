@@ -90,19 +90,21 @@ export interface AvatarDoJogador {
   source: string | null;
   /** Os logins vinculados que têm foto guardada (dá para usar sem abrir o login do provedor). */
   linkPhotos: string[];
+  /** O último avatar pixel montado (fica mesmo se ele agora usa uma foto); ausente = nunca montou. */
+  pixel?: string;
 }
 
 export async function avatarOf(db: D1Database, playerId: string): Promise<AvatarDoJogador> {
   const r = await db
     .prepare(
-      `SELECT ${avatarSql('p.id')} AS url, p.avatar_hidden AS hidden, p.avatar_custom AS custom, p.photo_border AS photoBorder,
+      `SELECT ${avatarSql('p.id')} AS url, p.avatar_hidden AS hidden, p.avatar_custom AS custom, p.photo_border AS photoBorder, p.avatar_pixel AS pixel,
               p.avatar_upload AS upload, p.avatar_upload_blocked AS uploadBlocked, p.avatar_source AS source,
               (SELECT group_concat(k.provider) FROM player_links k JOIN link_avatars a ON a.provider = k.provider AND a.external_id = k.external_id WHERE k.player_id = p.id) AS linkPhotos,
               p.avatar_upload IS NOT NULL OR EXISTS (SELECT 1 FROM player_links k JOIN link_avatars a ON a.provider = k.provider AND a.external_id = k.external_id WHERE k.player_id = p.id) AS has
        FROM players p WHERE p.id = ?`,
     )
     .bind(playerId)
-    .first<{ url: string | null; hidden: number; has: number; custom: string | null; photoBorder: number; upload: string | null; uploadBlocked: number; source: string | null; linkPhotos: string | null }>();
+    .first<{ url: string | null; hidden: number; has: number; custom: string | null; photoBorder: number; upload: string | null; uploadBlocked: number; source: string | null; linkPhotos: string | null; pixel: string | null }>();
   return {
     url: r?.url ?? null,
     hidden: !!r?.hidden,
@@ -113,6 +115,7 @@ export async function avatarOf(db: D1Database, playerId: string): Promise<Avatar
     ...(r?.uploadBlocked ? { uploadBlocked: true as const } : {}),
     source: r?.source ?? null,
     linkPhotos: r?.linkPhotos ? r.linkPhotos.split(',').sort() : [],
+    ...(r?.pixel ? { pixel: r.pixel } : {}),
   };
 }
 
@@ -122,6 +125,7 @@ export const avatarJson = (foto: AvatarDoJogador) => ({
   has: foto.has,
   hidden: foto.hidden,
   custom: foto.custom,
+  ...(foto.pixel ? { pixel: foto.pixel } : {}),
   ...(foto.photoBorder ? { photoBorder: foto.photoBorder } : {}),
   /** Endereço da foto enviada (sem a borda), para a prévia; ausente sem foto enviada. */
   ...(foto.upload ? { upload: foto.upload } : {}),

@@ -137,6 +137,9 @@ describe('conta com senha', () => {
     expect(outro.json.pixel).toBe(px);
     await call('POST', '/api/me/avatar', { token, body: { custom: null } });
     expect((await call('GET', '/api/ranked/profile/Com%20Pixel')).json.pixel).toBe(px);
+    // O próprio jogador também recebe o pixel (a tela inicial mostra o mesmo boneco do perfil).
+    const login = await call('GET', '/api/me/login', { token });
+    expect(login.json.avatar.pixel).toBe(px);
   });
 
   it('senha errada, usuário inexistente e conta sem senha dão o mesmo erro', async () => {

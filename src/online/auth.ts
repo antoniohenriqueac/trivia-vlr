@@ -53,6 +53,8 @@ export interface AvatarInfo {
   hidden: boolean;
   /** Avatar montado no site (código "av:…"); null = vale a foto do login vinculado. */
   custom?: string | null;
+  /** O último avatar pixel montado (fica mesmo com foto); null = nunca montou. */
+  pixel?: string | null;
   /** Borda em volta da foto (enviada ou do login vinculado): posição na lista de bordas; ausente = sem. */
   photoBorder?: number;
   /** Endereço da foto que o jogador enviou (sem borda); null/ausente = não enviou. Vem na frente da do login. */

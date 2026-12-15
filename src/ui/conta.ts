@@ -686,7 +686,7 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
         ${envio}${redes}${vinculados.length || enviada ? '' : '<button class="conta-op" type="button" data-foto-ir-login><span aria-hidden="true">🔐</span><span>Vincular Discord ou Google</span></button>'}
       </div>
       <p class="feedback" role="status" data-oauth-msg></p>`;
-    guardarFoto(foto.url);
+    guardarFoto(foto.url, foto.pixel ?? null);
     const h1Foto = main.querySelector<HTMLElement>('[data-conta-h1-foto]');
     if (h1Foto) h1Foto.innerHTML = avatarHtml(foto.url, info.nickname, 'conta-h1-foto');
     const fotoEl = main.querySelector<HTMLElement>('[data-conta-foto]') ?? el;
@@ -756,7 +756,7 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
         // Quem já tinha borda (no avatar montado ou na foto) continua com ela no avatar pixel.
         const borda = lerSkin(foto.custom)?.borda || (bordaNaFoto ? foto.photoBorder : 0) || undefined;
         // Sem avatar pixel: começa pelo boneco que já aparece para ele (o sorteado pelo apelido).
-        const code = await m.abrirEditorPixel(lerPixel(foto.custom) ?? { ...pixelDoNick(info.nickname), borda }, sk.ok ? sk.data.owned : []);
+        const code = await m.abrirEditorPixel(lerPixel(foto.custom) ?? (lerPixel(foto.pixel) ? { ...lerPixel(foto.pixel)!, borda } : { ...pixelDoNick(info.nickname), borda }), sk.ok ? sk.data.owned : []);
         if (code && alive) await gravarAvatar(b, code);
       } catch {
         b.disabled = false;

@@ -58,9 +58,8 @@ import { mountVsOverlay } from './ui/vs-overlay';
 import { ACCOUNT_EVENT, flushQueue, getAccount, onlineEnabled, queueResult } from './online/api';
 import { triviaPayload } from './online/payload';
 import { ativarCartazRanked, rankedTeaserHtml } from './ui/ranked-teaser';
-import { avatarHtml, emblemaHtml, fotoGuardada, fotoVelha, getRankedMe, guardarFoto, ligaGuardada } from './online/ranked';
+import { avatarHtml, emblemaHtml, fotoGuardada, fotoVelha, getRankedMe, guardarFoto, ligaGuardada, meuBoneco } from './online/ranked';
 import { codigoPixel } from './game/avatar-pixel';
-import { bonecoDe } from './game/avatar';
 import { pixelGiroHtml } from './ui/avatar-pixel';
 import { mostrarVirada } from './ui/ranked-fx';
 import { mountRankedLigas } from './ui/ranked-ligas';
@@ -132,7 +131,7 @@ function temaPixel(): boolean {
 function meuGiroHtml(): string {
   const acc = onlineEnabled() ? getAccount() : null;
   // Todo mundo tem um boneco: o avatar pixel ou, sem um, o sorteado pelo apelido (até antes de buscar a foto).
-  const px = acc ? bonecoDe(fotoGuardada(), acc.nickname) : null;
+  const px = acc ? meuBoneco(acc.nickname) : null;
   if (!acc || !px) return '<span class="px-mascote" aria-hidden="true"></span>';
   return `<button type="button" class="px-meu" data-px-meu title="Editar avatar" aria-label="Editar avatar">${pixelGiroHtml(px, 'px-meu-giro', `Avatar de ${acc.nickname}`)}</button>`;
 }
@@ -155,7 +154,7 @@ function viewHub() {
     // Salvo: o hub se redesenha com o boneco novo girando.
     const acc = getAccount();
     if (!acc) return;
-    const atual = codigoPixel(bonecoDe(fotoGuardada(), acc.nickname));
+    const atual = codigoPixel(meuBoneco(acc.nickname));
     if ((await editarMeuPixel(e.currentTarget as HTMLButtonElement, atual)) && (location.hash === '' || location.hash === '#/')) route();
   });
   main.querySelector('[data-tema-pixel]')?.addEventListener('click', () => {
@@ -1422,7 +1421,7 @@ function drawMeChip() {
     buscandoFoto = true;
     void getLoginInfo().then((r) => {
       buscandoFoto = false;
-      if (r.ok) guardarFoto(r.data.avatar?.url ?? null);
+      if (r.ok) guardarFoto(r.data.avatar?.url ?? null, r.data.avatar?.pixel ?? null);
     });
   }
   chip.setAttribute('aria-label', `Jogando como ${acc.nickname} — abrir o menu da conta`);

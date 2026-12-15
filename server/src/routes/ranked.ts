@@ -288,6 +288,8 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       /** Divisão dentro da liga: 1, 2 ou 3 (1 = a mais baixa). O Radiante não tem divisões. */
       division: rp.league === null ? null : rp.division,
       avatar: foto.url,
+      /** O último avatar pixel montado: o boneco da tela inicial, mesmo com foto. */
+      ...(foto.pixel ? { pixel: foto.pixel } : {}),
       /** Rating e a curva das últimas partidas: null até a liga em que ele fica visível (`visibleFrom`). */
       rating: serie ? { value: rp.rating, peak: Math.max(serie.peak, rp.rating), series: serie.series } : null,
       ratingVisibleFrom: LIGA_RATING_VISIVEL,

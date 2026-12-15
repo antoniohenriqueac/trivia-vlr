@@ -2,9 +2,8 @@ import { ACCOUNT_EVENT, RESULT_EVENT, api, getAccount, onlineEnabled } from '../
 import { dateKeyInSaoPaulo } from '../game/daily';
 import { fogoDe, type Sequencia } from '../game/streak';
 import { BORDAS_DE_FOGO } from '../game/skins';
-import { bonecoDe } from '../game/avatar';
 import { codigoPixel } from '../game/avatar-pixel';
-import { avatarHtml, fotoGuardada } from '../online/ranked';
+import { avatarHtml, fotoGuardada, meuBoneco } from '../online/ranked';
 
 /**
  * O foguinho do topo: quantos dias seguidos a conta terminou pelo menos um jogo diário. Aceso se já
@@ -44,7 +43,7 @@ function premioHtml(s: Sequencia | null): string {
   // Quem usa foto vê a própria foto com a borda; quem não usa, o seu bonequinho.
   const guardada = fotoGuardada();
   const foto = guardada?.startsWith('https://') ? guardada.split('#')[0] : null;
-  const boneco = bonecoDe(guardada, acc.nickname);
+  const boneco = meuBoneco(acc.nickname);
   const com = (borda: number, cls: string) => avatarHtml(foto ? `${foto}#borda=${borda}` : codigoPixel({ ...boneco, borda }), acc.nickname, cls);
   const av = com(mostra.i, 'fogo-premio-av');
   const txt = prox
