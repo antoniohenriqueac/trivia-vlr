@@ -3600,6 +3600,8 @@ body.px .ranked-ligas li { display: inline-flex; align-items: center; }
 .av-ed-girar-b { position: absolute; inset: 0; width: 100%; height: 100%; }
 .av-ed-girar-dica { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font: 600 0.72rem var(--font); color: #fff; text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.7); opacity: 0.85; pointer-events: none; }
 .av-ed-girar.girando .av-ed-girar-dica { opacity: 0; }
+.av-ed-op.av-ed-nao { cursor: not-allowed; }
+.av-ed-op.av-ed-nao .av-px { filter: blur(2px) grayscale(0.6); opacity: 0.55; }
 .av-ed-aviso { margin: -4px 0 12px; padding: 8px 10px; border: 1px dashed var(--line-strong); color: var(--muted); font-size: 0.85rem; }
 @media (max-width: 560px) { .av-ed-girar { width: 176px; height: 176px; } }
 .av-px-mini { width: 100%; height: 100%; }

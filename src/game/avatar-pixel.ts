@@ -185,24 +185,32 @@ export function exclusivoDoAvatar(s: unknown): string | null {
 
 /**
  * `borda`: a borda em volta do avatar (posição em SKINS.borda; sem ela ou 0 = sem borda). `pose`: em POSES_PIXEL.
- * `especial`: em ESPECIAIS_PIXEL (as peças ficam guardadas, mas não aparecem).
+ * `especial`: em ESPECIAIS_PIXEL (as peças ficam guardadas, mas não aparecem). `veste`: as peças que o corpo especial
+ * veste mesmo assim (bits de VESTE_ESPECIAL: cabelo, cabeça, costas); sem ele, nenhuma (os códigos antigos).
  */
-export type BonecoPixel = { fundo: number; borda?: number; pose?: number; especial?: number } & Record<PecaPixel, number>;
+export type BonecoPixel = { fundo: number; borda?: number; pose?: number; especial?: number; veste?: number } & Record<PecaPixel, number>;
+
+/** As peças que um corpo especial pode vestir (as do corpo normal, levadas para a cabeça e os ombros dele), e o bit de cada uma. */
+export const VESTE_ESPECIAL: Partial<Record<PecaPixel, number>> = { cabelo: 1, cabeca: 2, costas: 4 };
+/** Peças dessas abas que não combinam com o corpo especial (a barra sai flutuando nas poses). */
+const FORA_DO_ESPECIAL = new Set(['costas-barra']);
+/** A peça cabe no corpo especial? (as outras ficam borradas no editor) */
+export const combinaComEspecial = (k: PecaPixel, arq: string) => !!VESTE_ESPECIAL[k] && (!arq || !FORA_DO_ESPECIAL.has(arq));
 
 export const PIXEL_PADRAO: BonecoPixel = { fundo: 6, cabelo: 0, cabeca: 0, roupa: 0, calca: 0, tenis: 0, costas: 0, pele: 0 };
 
-/** O código do boneco; com borda, pose ou corpo especial, ganha um final "~<borda>[.<pose>[.<especial>]]". */
+/** O código do boneco; com borda, pose ou corpo especial, ganha um final "~<borda>[.<pose>[.<especial>[.<veste>]]]". */
 export function codigoPixel(b: BonecoPixel): string {
-  const fim = [b.borda ?? 0, b.pose ?? 0, b.especial ?? 0];
+  const fim = [b.borda ?? 0, b.pose ?? 0, b.especial ?? 0, b.especial ? (b.veste ?? 0) : 0];
   while (fim.length && !fim[fim.length - 1]) fim.pop();
   return `av:x:${[b.fundo, ...ORDEM_PIXEL.map((k) => b[k])].join('.')}${fim.length ? `~${fim.join('.')}` : ''}`;
 }
 
-const RE_PIXEL = /^av:x:(\d{1,2}(?:\.\d{1,2})*)(?:~(\d{1,2})(?:\.(\d{1,2})(?:\.(\d{1,2}))?)?)?$/;
+const RE_PIXEL = /^av:x:(\d{1,2}(?:\.\d{1,2})*)(?:~(\d{1,2})(?:\.(\d{1,2})(?:\.(\d{1,2})(?:\.(\d{1,2}))?)?)?)?$/;
 
 /** Lê um código de avatar em pixel art; null se não for um (ou alguma peça estiver fora da lista). */
 export function lerPixel(s: unknown): BonecoPixel | null {
-  const m = typeof s === 'string' && s.length <= 40 ? RE_PIXEL.exec(s) : null;
+  const m = typeof s === 'string' && s.length <= 48 ? RE_PIXEL.exec(s) : null;
   if (!m) return null;
   const n = m[1].split('.').map(Number);
   if (n.length !== ORDEM_PIXEL.length + 1 || n[0] >= FUNDOS_AVATAR.length) return null;
@@ -227,13 +235,27 @@ export function lerPixel(s: unknown): BonecoPixel | null {
     if (especial >= ESPECIAIS_PIXEL.length) return null;
     if (especial > 0) b.especial = especial;
   }
+  if (m[5]) {
+    const veste = Number(m[5]);
+    if (veste > 7 || !b.especial) return null;
+    if (veste > 0) b.veste = veste;
+  }
   return b;
 }
 
 /** Os arquivos das camadas, de baixo para cima (o corpo primeiro). */
 export function camadasPixel(b: BonecoPixel): string[] {
   const esp = b.especial ? ESPECIAIS_PIXEL[b.especial] : null;
-  if (esp) return [`especial-${esp.id}${b.pele && !esp.semTons ? `-pele-${b.pele + 1}` : ''}`];
+  if (esp) {
+    // O corpo especial e, por cima, as peças que ele veste (desenhos próprios: "<peça>-em-<especial>").
+    const vestidas = (['costas', 'cabelo', 'cabeca'] as const)
+      .filter((k) => (b.veste ?? 0) & VESTE_ESPECIAL[k]!)
+      .filter((k) => !(k === 'cabelo' && (b.veste ?? 0) & VESTE_ESPECIAL.cabeca! && (PECAS_PIXEL.cabeca[b.cabeca] as ItemPixel).escondeCabelo))
+      .map((k) => (PECAS_PIXEL[k][b[k]] as ItemPixel).arq)
+      .filter((arq) => arq && !FORA_DO_ESPECIAL.has(arq))
+      .map((arq) => `${arq}-em-${esp.id}`);
+    return [`especial-${esp.id}${b.pele && !esp.semTons ? `-pele-${b.pele + 1}` : ''}`, ...vestidas];
+  }
   const cabeca: ItemPixel = PECAS_PIXEL.cabeca[b.cabeca];
   return [
     PECAS_PIXEL.pele[b.pele].arq,
@@ -291,6 +313,7 @@ export function vestirConjunto(b: BonecoPixel, c: ConjuntoPixel): BonecoPixel {
   if (c.pose !== undefined) r.pose = c.pose;
   if (c.especial) r.especial = c.especial;
   else delete r.especial;
+  delete r.veste;
   for (const [k, arq] of Object.entries(c.pecas) as [PecaPixel, string][]) {
     const i = (PECAS_PIXEL[k] as readonly ItemPixel[]).findIndex((x) => x.arq === arq);
     if (i >= 0) r[k] = i;
