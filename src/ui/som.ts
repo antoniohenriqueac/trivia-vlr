@@ -6,7 +6,7 @@
 
 const CHAVE = 'triviavlr:som';
 
-export type Efeito = 'conta' | 'go' | 'palpite' | 'pressa' | 'golpe' | 'vitoria' | 'derrota';
+export type Efeito = 'conta' | 'go' | 'palpite' | 'pressa' | 'golpe' | 'vitoria' | 'derrota' | 'mensagem';
 
 let ctx: AudioContext | null = null;
 let saida: GainNode | null = null;
@@ -108,6 +108,10 @@ export function tocar(e: Efeito) {
   } else if (e === 'golpe') {
     nota(c, d, { f: 170, ate: 42, t, dur: 0.42, vol: 0.9 });
     ruido(c, d, { t, dur: 0.22, vol: 0.5, f: 1400 });
+  } else if (e === 'mensagem') {
+    // Mensagem nova no chat privado: um "plim" curto e baixo, de duas notas.
+    nota(c, d, { f: 988, t, dur: 0.12, vol: 0.16 });
+    nota(c, d, { f: 1319, t: t + 0.09, dur: 0.3, vol: 0.16 });
   } else if (e === 'vitoria') {
     [523, 659, 784, 1047].forEach((f, i) => nota(c, d, { f, t: t + i * 0.13, dur: i === 3 ? 0.7 : 0.22, vol: 0.28, tipo: 'triangle' }));
   } else {
