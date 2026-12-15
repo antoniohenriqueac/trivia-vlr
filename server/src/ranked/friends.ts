@@ -169,6 +169,15 @@ export async function sairDoAr(db: D1Database, id: string, now = Date.now()): Pr
   return (r.meta?.changes ?? 0) > 0;
 }
 
+/**
+ * A conexão de avisos do jogador caiu em `caiu` (fechou o navegador sem avisar) e nada voltou: sai do ar,
+ * a não ser que alguma aba tenha batido a presença depois disso. Devolve true se ele estava no ar.
+ */
+export async function caiuDoAr(db: D1Database, id: string, caiu: number, now: number): Promise<boolean> {
+  const r = await db.prepare('UPDATE presence SET seen_at = 0 WHERE player_id = ? AND seen_at > ? AND seen_at <= ?').bind(id, now - PRESENCA_ONLINE_MS, caiu).run();
+  return (r.meta?.changes ?? 0) > 0;
+}
+
 /** Os amigos aceitos do jogador que estão no ar agora (os que têm a lista aberta para ver a mudança). */
 export async function amigosNoAr(db: D1Database, id: string, now: number): Promise<string[]> {
   const { results } = await db

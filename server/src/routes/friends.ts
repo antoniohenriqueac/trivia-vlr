@@ -263,7 +263,7 @@ export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { pla
     if (!c.env.AVISOS) return err(c, 503, 'avisos em tempo real indisponíveis agora');
     if (!(await deps.writeLimit(c, 'avisos-ticket', 120, 3600))) return err(c, 429, 'muitas tentativas, espere um pouco');
     const id = c.env.AVISOS.idFromName(player.id);
-    const r = await c.env.AVISOS.get(id).fetch('https://avisos/ticket', { method: 'POST' });
+    const r = await c.env.AVISOS.get(id).fetch('https://avisos/ticket', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pid: player.id }) });
     const j = (await r.json().catch(() => null)) as { ticket?: unknown } | null;
     if (r.status !== 200 || typeof j?.ticket !== 'string') return err(c, 503, 'avisos em tempo real indisponíveis agora');
     c.header('Cache-Control', 'no-store');
