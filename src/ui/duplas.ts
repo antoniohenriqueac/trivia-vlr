@@ -705,7 +705,7 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
     if (m.t === 'state') {
       v = m;
       offset = m.serverNow - Date.now();
-      setEstadoPresenca('partida');
+      setEstadoPresenca('partida', null, !!m.ranked);
       draw();
     } else if (m.t === 'error') {
       enviando = false;

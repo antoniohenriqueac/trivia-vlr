@@ -46,13 +46,17 @@ const ROTULO_ESTADO: Record<EstadoPresenca, string> = { online: 'online', fila: 
 
 let estado: EstadoPresenca = 'online';
 let salaAtual: string | null = null;
+let rankedAtual = false;
 let bater: (() => void) | null = null;
 /** O que o jogador está fazendo agora (a rota e a fila do competitivo avisam). */
-/** `sala`: o código da sala do Duelo de Mapas em jogo (os amigos podem assistir). */
-export function setEstadoPresenca(e: EstadoPresenca, sala: string | null = null) {
-  if (e === estado && sala === salaAtual) return;
+/** `sala`: o código da sala do Duelo de Mapas em jogo (os amigos podem assistir). `ranked`: a partida é do competitivo
+ *  (só entra na contagem dos números do dono; os amigos veem "em partida" do mesmo jeito). */
+export function setEstadoPresenca(e: EstadoPresenca, sala: string | null = null, ranked = false) {
+  ranked = e === 'partida' && ranked;
+  if (e === estado && sala === salaAtual && ranked === rankedAtual) return;
   estado = e;
   salaAtual = sala;
+  rankedAtual = ranked;
   if (typeof document !== 'undefined') document.body.classList.toggle('ab-jogando', e === 'partida');
   bater?.();
 }
@@ -327,7 +331,7 @@ export function iniciarBarraAmigos() {
 
   async function batida() {
     if (!getAccount() || document.hidden) return;
-    const r = await pingPresence(estado, salaAtual);
+    const r = await pingPresence(estado, salaAtual, {}, rankedAtual);
     if (r.ok && r.data.everyMs >= 15_000) batidaMs = r.data.everyMs;
   }
   bater = () => void batida();

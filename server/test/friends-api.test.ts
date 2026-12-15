@@ -241,17 +241,23 @@ describe('não receber pedidos de amizade', () => {
     const a = await novo('Ana Clara');
     const b = await novo('Beto Vlr');
     const c = await novo('Caio Vlr');
+    const d = await novo('Duda Vlr');
     expect((await call('GET', '/api/stats/online')).status).toBe(401);
     expect((await call('GET', '/api/stats/online', { token: a.token })).status).toBe(403);
     await call('POST', '/api/presence', { token: a.token, body: { state: 'online' } });
     await call('POST', '/api/presence', { token: b.token, body: { state: 'partida' } });
     await call('POST', '/api/presence', { token: c.token, body: { state: 'fila' } });
     await call('POST', '/api/presence', { token: dono.token, body: { state: 'online' } });
-    expect((await call('GET', '/api/stats/online', { token: dono.token })).json).toEqual({ total: 4, online: 2, fila: 1, partida: 1 });
+    // Partida do competitivo conta à parte; "ranked" fora de partida não vale.
+    await call('POST', '/api/presence', { token: d.token, body: { state: 'partida', ranked: true } });
+    expect((await call('GET', '/api/stats/online', { token: dono.token })).json).toEqual({ total: 5, online: 2, fila: 1, partida: 1, competitivo: 1 });
+    await call('POST', '/api/presence', { token: d.token, body: { state: 'online', ranked: true } });
+    expect((await call('GET', '/api/stats/online', { token: dono.token })).json).toMatchObject({ online: 3, competitivo: 0 });
+    await call('POST', '/api/presence', { token: d.token, body: { state: 'off' } });
     await call('POST', '/api/presence', { token: c.token, body: { state: 'off' } });
     clock += 100_000;
     await call('POST', '/api/presence', { token: b.token, body: { state: 'partida' } });
     clock += 60_000;
-    expect((await call('GET', '/api/stats/online', { token: dono.token })).json).toEqual({ total: 1, online: 0, fila: 0, partida: 1 });
+    expect((await call('GET', '/api/stats/online', { token: dono.token })).json).toEqual({ total: 1, online: 0, fila: 0, partida: 1, competitivo: 0 });
   });
 });

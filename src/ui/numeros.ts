@@ -208,7 +208,7 @@ export function renderNumbers(s: PublicStats): string {
 /** Quem está com o site aberto agora (só contas: é quem bate presença). */
 export function renderOnline(o: OnlineAgora): string {
   return `<div class="nm-online"><i class="nm-online-ponto" aria-hidden="true"></i><b>${formatPoints(o.total)}</b>
-    <span>online agora</span><span class="muted">${formatPoints(o.fila)} na fila do competitivo · ${formatPoints(o.partida)} em partida 1x1</span></div>`;
+    <span>online agora</span><span class="muted"><b>${formatPoints(o.fila)}</b> na fila do competitivo · <b>${formatPoints(o.competitivo ?? 0)}</b> jogando o competitivo · <b>${formatPoints(o.partida)}</b> em partida 1x1</span></div>`;
 }
 
 /** As dicas recebidas: as não lidas primeiro (a ordem já vem do servidor). */

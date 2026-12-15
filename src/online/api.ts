@@ -343,8 +343,12 @@ export const getPublicStats = () => api<PublicStats>('/api/stats/public');
 export interface OnlineAgora {
   total: number;
   online: number;
+  /** Na fila do competitivo (solo ou duo). */
   fila: number;
+  /** Em partida do 1x1 que não vale rating. */
   partida: number;
+  /** Em partida do competitivo (solo ou duo). Servidor antigo não manda. */
+  competitivo?: number;
 }
 export const getOnlineAgora = () => api<OnlineAgora>('/api/stats/online');
 
