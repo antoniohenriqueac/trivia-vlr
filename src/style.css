@@ -3618,7 +3618,9 @@ body.px .px-meu:hover, body.px .px-meu:focus-visible { filter: drop-shadow(3px 3
 @media (max-width: 720px) { body.px .px-meu { top: 0; right: 0; } body.px .px-meu-giro { width: 114px; height: 114px; } }
 /* No perfil: o boneco inteiro à direita do topo. */
 .pf-boneco { margin-left: auto; filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.6)); }
-.pf-boneco-giro { display: block; width: 152px; height: 152px; }
+/* O mesmo tamanho do boneco da tela inicial. */
+.pf-boneco-giro { display: block; width: 228px; height: 228px; }
+@media (max-width: 720px) { .pf-boneco-giro { width: 114px; height: 114px; } }
 .pf-boneco-editar { padding: 0; border: 0; background: none; cursor: pointer; }
 .pf-boneco-editar:hover, .pf-boneco-editar:focus-visible { filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.6)) brightness(1.15); }
 @media (max-width: 600px) { .pf-boneco { margin: 0 auto; } }
