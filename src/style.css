@@ -3678,6 +3678,9 @@ body.px .px-meu:hover, body.px .px-meu:focus-visible { filter: drop-shadow(3px 3
 /* ---------- Tema pixel no site todo ---------- */
 /* Títulos na fonte pixel e sem cantos redondos (os tokens de raio zeram). */
 body.px { --display: var(--px-fonte); --r: 0px; --r-lg: 0px; --shadow: none; }
+/* Contagem e números do golpe: a Handjet monta cada algarismo com várias pecinhas, e o contorno (text-stroke)
+   desenharia a borda de cada uma, virando listras pretas por dentro. Sem contorno o número fica liso, como o GO!. */
+body.px .du-cd, body.px .du-fx-n { -webkit-text-stroke: 0; }
 body.px h1, body.px h2, body.px h3, body.px .eyebrow, body.px .pill, body.px .tag, body.px .badge { font-family: var(--px-fonte); letter-spacing: 0.01em; }
 body.px h1, body.px h2 { font-weight: 700; text-shadow: 3px 3px 0 var(--px-tinta); }
 /* Cantos retos em tudo, menos no que é redondo de propósito (fotos, avatares, pontinhos, carregando). */
