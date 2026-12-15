@@ -186,3 +186,12 @@ describe('tela do passe', () => {
     expect(faltaHtml(26 * 3_600_000)).toBe('1 dia e 2h');
   });
 });
+
+describe('aviso da temporada nos jogos do VCT', () => {
+  it('diz até quando valem os dados e que os times esperam a janela de transferências', async () => {
+    const { avisoTemporadaHtml } = await import('../src/ui/html');
+    const h = avisoTemporadaHtml();
+    expect(h).toContain('temporada VCT 2026, até o Champions');
+    expect(h).toContain('janela de transferências');
+  });
+});

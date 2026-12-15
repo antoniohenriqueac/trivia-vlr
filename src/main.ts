@@ -28,7 +28,7 @@ import {
 } from './game/challenge';
 import type { PromptResult } from './game/storage';
 import { mountGame, squares } from './ui/game';
-import { answersTable, copyLinkRow, esc, loadingHtml, reportLink, shareOrCopy, showFailure, wireCopyLink, zonesLegend } from './ui/html';
+import { answersTable, avisoTemporadaHtml, copyLinkRow, esc, loadingHtml, reportLink, shareOrCopy, showFailure, wireCopyLink, zonesLegend } from './ui/html';
 import { mountJogador } from './ui/jogador';
 import { mountTop5 } from './ui/top5';
 import { mountMaiorMenor } from './ui/maiormenor';
@@ -201,6 +201,7 @@ function viewHome() {
         <a class="btn big" href="#/arquivo">📚 Arquivo</a>
       </div>
       ${resume}
+      ${avisoTemporadaHtml()}
       <div class="tiles">
         ${
           done
