@@ -109,7 +109,7 @@ const regrasLista = () => `
     <li><b>Pressa:</b> quem palpita primeiro deixa só ${APRESSA_MS / 1000} s para o outro.</li>
     <li><b>Multiplicador:</b> cresce a cada rodada seguida que você vence e nas rodadas finais. A partida só acaba quando a vida de alguém zera.</li>
     <li><b>Mapas da semana:</b> as partidas da fila sorteiam fotos de ${MAPAS_NA_ROTACAO} mapas por semana. Toda virada saem ${TROCAS_POR_SEMANA} e entram ${TROCAS_POR_SEMANA}; o painel mostra quais. No mapa escondido (rodada 10 em diante) pode cair qualquer mapa.</li>
-    <li><b>Maestria:</b> fazer ${formatPoints(PONTOS_CRAVADO)} pontos ou mais num lugar numa partida da fila <b>crava</b> esse lugar. A aba Mapas mostra quantos lugares de cada mapa você já cravou.</li>
+    <li><b>Maestria:</b> acertar em cheio (${formatPoints(PONTOS_CRAVADO)} pontos) numa rodada de uma partida da fila <b>crava</b> aquele lugar. A aba Mapas conta quantos lugares de cada mapa você já cravou.</li>
     <li><b>Colocação:</b> as 3 primeiras partidas definem a sua liga inicial (de Ferro I a Ouro I).</li>
     <li><b>Semana:</b> cada liga é dividida em grupos de até 20 (as três divisões da liga jogam juntas). Vitória vale 25 pontos (+5 por liga que o adversário estiver acima), derrota tira 10.
       Só as 3 primeiras partidas da semana contra o mesmo adversário valem pontos.</li>

@@ -318,12 +318,13 @@ não vale e o sorteio volta a usar todos (`rotacaoDoCompetitivo` em `server/src/
 rodada 9: do mapa escondido em diante o sorteio usa todos os mapas, para a lista da semana não ajudar a adivinhar. Salas
 entre amigos, solo, diária e desafio semanal continuam com todos os mapas.
 
-**Maestria por mapa (aba Mapas do competitivo e perfil):** cada foto que o competitivo sorteia é um "lugar"; fazer 900
-pontos ou mais nele numa partida da fila (1x1) **crava** o lugar, e vale a melhor pontuação (cravado não se perde). A tela
-mostra, por mapa, quantos lugares foram cravados, o nível (Turista, Explorador, Conhecedor, Especialista, Mestre), a média
-de pontos e as rodadas. Fica em `map_mastery` (migração `0034`), uma linha por jogador + mapa com o JSON das melhores
-pontuações, gravada no mesmo lote da partida (`server/src/ranked/maestria.ts`); `GET /api/ranked/mastery` e `mastery` no
-perfil público. As respostas não levam id de foto. As duplas ainda não contam.
+**Maestria por mapa (aba Mapas do competitivo e perfil):** cada detalhe que o competitivo sorteia é um "lugar" (uma foto
+pode ter vários); acertar em cheio (1.000 pontos) nele numa partida da fila (1x1) **crava** o lugar, e cravado não se
+perde. A tela mostra, por mapa, quantos lugares foram cravados (uma conta que só sobe, sem o total: o tamanho do acervo não
+aparece), o nível (Turista, Explorador com 3, Conhecedor com 10, Especialista com 25, Mestre com 50), a média de pontos e
+as rodadas. Fica em `map_mastery` (migração `0034`), uma linha por jogador + mapa com o JSON das melhores pontuações por
+lugar (chave `foto:fx:fy`), gravada no mesmo lote da partida (`server/src/ranked/maestria.ts`); `GET /api/ranked/mastery`
+e `mastery` no perfil público. As respostas não levam id de foto nem quantos lugares existem. As duplas ainda não contam.
 
 **Fotos da comunidade (`#/mapas/enviar` e aba Envios do admin):** quem tem conta manda um screenshot de um lugar do mapa
 e marca no minimapa onde a câmera estava. O navegador corta o meio em 16:9, reduz para 1280×720 e manda em WebP (até

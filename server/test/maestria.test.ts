@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { PONTOS_CRAVADO } from '../../src/game/maestria';
-import { zerarCacheDetalhes, type Linha } from '../src/core/detalhes';
+import { zerarCacheDetalhes } from '../src/core/detalhes';
 import { dadosMapas } from '../src/core/mapas';
 import { insertPlayer } from '../src/db';
 import type { DueloItem } from '../src/live/modes/duelo';
-import { lerMaestria, maestriaJson, rodadasDeMaestria, stmtsMaestria } from '../src/ranked/maestria';
+import { chaveDoLugar, lerMaestria, maestriaJson, rodadasDeMaestria, stmtsMaestria } from '../src/ranked/maestria';
 import { applyRankedMatch } from '../src/ranked/store';
 import { createTestDb } from './d1-sqlite';
 
@@ -43,10 +43,31 @@ describe('rodadas da partida para a maestria', () => {
     ]);
     const comCallout = { itens: [...r.itens, { id: dadosMapas.callouts[0].id, tipo: 'nome', zoom: 1, oculto: false }, item(f2.id)], rodadas: [...r.rodadas, { palpites: [null, null], pontos: [0, 0], alvo: null }] };
     expect(rodadasDeMaestria(comCallout)).toEqual([
-      { mapa, foto: f1.id, pontos: [950, 300], jogou: [true, true], vencedor: 0 },
-      { mapa: outra.mapa, foto: outra.id, pontos: [100, 100], jogou: [true, true], vencedor: null },
+      { mapa, lugar: f1.id, pontos: [950, 300], jogou: [true, true], vencedor: 0 },
+      { mapa: outra.mapa, lugar: outra.id, pontos: [100, 100], jogou: [true, true], vencedor: null },
     ]);
     expect(rodadasDeMaestria(null)).toEqual([]);
+  });
+
+  it('cada detalhe da foto é um lugar: detalhes diferentes não se misturam', async () => {
+    const a = await jogador('a');
+    const d1 = { fx: 0.2, fy: 0.3, x: 0.5, y: 0.5 };
+    const d2 = { fx: 0.8, fy: 0.6004, x: 0.4, y: 0.4 };
+    expect(chaveDoLugar({ id: f1.id, det: d1 })).toBe(`${f1.id}:200:300`);
+    expect(chaveDoLugar({ id: f1.id, det: d2 })).toBe(`${f1.id}:800:600`);
+    expect(chaveDoLugar({ id: f1.id })).toBe(f1.id);
+    const r = resumo([
+      { id: f1.id, pontos: [1000, 0] },
+      { id: f1.id, pontos: [400, 0] },
+      { id: f1.id, pontos: [1000, 0] },
+    ]);
+    r.itens[0].det = d1;
+    r.itens[1].det = d2;
+    r.itens[2].det = d1;
+    await t.db.batch(stmtsMaestria(t.db, a, 0, rodadasDeMaestria(r), T));
+    const l = (await lerMaestria(t.db, a))[0];
+    expect(JSON.parse(l.lugares)).toEqual({ [`${f1.id}:200:300`]: 1000, [`${f1.id}:800:600`]: 400 });
+    expect(maestriaJson([l]).maps.find((x) => x.id === mapa)).toMatchObject({ mastered: 1, rounds: 3 });
   });
 
   it('rodada sem palpite não conta para quem não palpitou', async () => {
@@ -96,22 +117,18 @@ describe('maestria gravada com a partida', () => {
 });
 
 describe('maestria como o site mostra', () => {
-  const linha = (foto_id: string): Linha => ({ foto_id, slot: 1, estado: 'ok', fx: 0.5, fy: 0.5, x: 0.25, y: 0.75, at: T - 5 * 86_400_000 });
-
-  it('conta os lugares do sorteio de hoje: vistos, cravados (900+) e a média', () => {
-    // O competitivo sorteia só fotos com detalhe: f3 fica de fora dos lugares.
-    const comDetalhe = dadosMapas.fotos.filter((f) => f.id !== f3.id);
-    zerarCacheDetalhes(comDetalhe.map((f) => linha(f.id)));
-    const j = maestriaJson([{ mapa, rounds: 4, points: 2540, wins: 3, lugares: JSON.stringify({ [f1.id]: PONTOS_CRAVADO, [f2.id]: PONTOS_CRAVADO - 1, [f3.id]: 1000, sumiu: 1000 }) }], T);
+  it('conta só os lugares cravados em cheio, sem dizer quantos lugares existem', () => {
+    const j = maestriaJson([{ mapa, rounds: 4, points: 2540, wins: 3, lugares: JSON.stringify({ [`${f1.id}:200:300`]: PONTOS_CRAVADO, [`${f1.id}:800:600`]: PONTOS_CRAVADO, [f2.id]: PONTOS_CRAVADO - 1, [f3.id]: 0 }) }]);
     const m = j.maps.find((x) => x.id === mapa)!;
-    expect(m).toMatchObject({ places: comDetalhe.filter((f) => f.mapa === mapa).length, seen: 2, mastered: 1, rounds: 4, average: 635, wins: 3 });
+    expect(m).toEqual({ id: mapa, name: dadosMapas.mapas[0].nome, mastered: 2, rounds: 4, average: 635, wins: 3 });
     expect(j.maps).toHaveLength(dadosMapas.mapas.length);
-    expect(j.maps.find((x) => x.id === outra.mapa)).toMatchObject({ seen: 0, mastered: 0, rounds: 0, average: null });
-    expect(j).toMatchObject({ threshold: PONTOS_CRAVADO, places: comDetalhe.length, seen: 2, mastered: 1, rounds: 4 });
+    expect(j.maps.find((x) => x.id === outra.mapa)).toMatchObject({ mastered: 0, rounds: 0, average: null });
+    expect(j).toMatchObject({ threshold: 1000, mastered: 2, rounds: 4 });
+    expect(Object.keys(j).sort()).toEqual(['maps', 'mastered', 'rounds', 'threshold']);
   });
 
   it('linha estragada não derruba a resposta', () => {
-    const j = maestriaJson([{ mapa, rounds: 2, points: 100, wins: 0, lugares: '{' }], T);
-    expect(j.maps.find((x) => x.id === mapa)).toMatchObject({ seen: 0, mastered: 0, rounds: 2, average: 50 });
+    const j = maestriaJson([{ mapa, rounds: 2, points: 100, wins: 0, lugares: '{' }]);
+    expect(j.maps.find((x) => x.id === mapa)).toMatchObject({ mastered: 0, rounds: 2, average: 50 });
   });
 });

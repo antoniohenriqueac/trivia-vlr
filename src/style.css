@@ -2263,12 +2263,11 @@ a.rkp-diaria:hover, a.rkp-diaria:focus-visible { border-color: var(--accent); }
 }
 /* Maestria por mapa (aba Mapas do competitivo e perfil). */
 .mt-total { margin: 4px 0 14px; }
-.mt-total-num { margin: 0 0 6px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.mt-total-num span b { font-size: 1.15rem; }
+.mt-total-num { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.mt-total-num span b { font-size: 1.5rem; }
 .mt-total-num small { color: var(--muted); font-weight: 700; }
 .mt-barra { height: 8px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
 .mt-barra i { display: block; height: 100%; border-radius: inherit; background: var(--accent, #ff4655); min-width: 0; }
-.mt-barra-total { height: 10px; }
 .mt-mapas { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 8px; }
 .mt-mapa { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0; }
 .mt-mapa-novo { opacity: 0.65; }
