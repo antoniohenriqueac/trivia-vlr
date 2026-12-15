@@ -34,7 +34,6 @@ async function novo(nickname: string) {
   expect(r.status).toBe(201);
   return r.json as { playerId: string; token: string };
 }
-const MODOS = ['trivia_daily', 'jogador_do_dia', 'top5', 'mapas_daily'];
 let seq = 0;
 const partida = (id: string, dia: string, o: { win?: boolean; rank?: boolean; status?: string } = {}) =>
   db.raw
@@ -42,15 +41,17 @@ const partida = (id: string, dia: string, o: { win?: boolean; rank?: boolean; st
     .run(`m${++seq}`, id, id, o.rank ? 'ranked_duelo' : '1x1_duelo', dia, o.win ? 'win' : 'loss', o.status ?? 'ok');
 /** Faz o que a missão pede no período dela. */
 const cumprir = (id: string, ms: Missao, dias: string[]) => {
-  if (ms.tipo === 'diarias') {
-    // Até 4 jogos diários por dia.
+  if (ms.tipo === 'acertos') {
+    // Até 2 jogos diários com acerto por dia (Jogador do dia e Top 5).
     let falta = ms.n;
-    for (const d of dias) {
-      const tem = (db.raw.prepare('SELECT COUNT(*) AS n FROM results WHERE player_id = ? AND date = ?').get(id, d) as { n: number }).n;
-      for (let i = tem; i < 4 && falta > 0; i++, falta--) db.raw.prepare("INSERT INTO results (player_id, mode, date, score, data, created_at) VALUES (?, ?, ?, 500, '{}', 1)").run(id, MODOS[i], d);
-    }
-  } else if (ms.tipo === 'dias') dias.slice(0, ms.n).forEach((d) => partida(id, d));
-  else for (let i = 0; i < ms.n; i++) partida(id, dias[0], { win: ms.tipo === 'vitorias', rank: ms.tipo === 'rank' });
+    for (const d of dias)
+      for (const modo of ['jogador_do_dia', 'top5']) {
+        if (falta <= 0) break;
+        const r = db.raw.prepare("INSERT OR IGNORE INTO results (player_id, mode, date, score, won, data, created_at) VALUES (?, ?, ?, 500, 1, '{}', 1)").run(id, modo, d);
+        if (r.changes) falta--;
+      }
+  } else if (ms.tipo === 'dias') dias.slice(0, ms.n).forEach((d) => partida(id, d, { win: true }));
+  else for (let i = 0; i < ms.n; i++) partida(id, dias[0], { win: true, rank: ms.tipo === 'vrank' });
 };
 const passe = async (token: string) => (await call('GET', '/api/passe', { token })).json;
 const peca = (k: 'roupa' | 'tenis', arq: string) => (PECAS_PIXEL[k] as readonly ItemPixel[]).findIndex((x) => x.arq === arq);
@@ -88,12 +89,15 @@ describe('passe', () => {
     expect(await passe(a.token)).toMatchObject({ points: PONTOS_MISSAO_DIA, earned: [] });
   });
 
-  it('partida abandonada não conta; a missão de ontem ainda entra no dia seguinte', async () => {
+  it('jogar sem vencer não conta, nem vitória por abandono próprio; a missão de ontem ainda entra no dia seguinte', async () => {
     const a = await novo('Ana Clara');
     const alvo = missoesDoDia(HOJE)[1];
-    for (let i = 0; i < alvo.n; i++) partida(a.playerId, HOJE, { status: 'abandono' });
+    for (let i = 0; i < 5; i++) partida(a.playerId, HOJE);
+    for (let i = 0; i < 5; i++) partida(a.playerId, HOJE, { win: true, status: 'abandono' });
+    db.raw.prepare("INSERT INTO results (player_id, mode, date, score, won, data, created_at) VALUES (?, 'jogador_do_dia', ?, 0, 0, '{}', 1)").run(a.playerId, HOJE);
+    db.raw.prepare("INSERT INTO results (player_id, mode, date, score, data, created_at) VALUES (?, 'trivia_daily', ?, 900, '{}', 1)").run(a.playerId, HOJE);
     expect((await passe(a.token)).points).toBe(0);
-    for (let i = 0; i < alvo.n; i++) partida(a.playerId, HOJE);
+    for (let i = 0; i < alvo.n; i++) partida(a.playerId, HOJE, { win: true });
     clock += 86_400_000;
     const p = await passe(a.token);
     expect(p.earned.map((e: { text: string }) => e.text)).toContain(alvo.texto);
@@ -113,7 +117,7 @@ describe('passe', () => {
     // As três do dia (75) e uma da semana (75): 150 pontos = nível 1.
     for (const ms of missoesDoDia(HOJE)) cumprir(a.playerId, ms, [HOJE]);
     const semanal = missoesDaSemana(SEGUNDA).find((m) => m.tipo !== 'dias')!;
-    cumprir(a.playerId, semanal, [SEGUNDA, HOJE, '2026-12-16']);
+    cumprir(a.playerId, semanal, [HOJE, SEGUNDA, '2026-12-16', '2026-12-17', '2026-12-18']);
     const p = await passe(a.token);
     expect(p.points).toBeGreaterThanOrEqual(3 * PONTOS_MISSAO_DIA + PONTOS_MISSAO_SEMANA);
     expect(p.level).toBe(Math.floor(p.points / 100));

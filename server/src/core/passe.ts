@@ -55,20 +55,20 @@ export async function premiosDe(db: D1Database, playerId: string): Promise<strin
   return (r.results ?? []).map((x) => x.skin).filter((s) => s !== MARCA_LEGADO);
 }
 
-/** O que o jogador fez de `desde` (dia) para cá: jogos diários enviados e partidas ao vivo que ele jogou até o fim. */
+/** O que o jogador fez de `desde` (dia) para cá: jogos diários enviados (com o acerto) e partidas ao vivo que ele jogou até o fim. */
 async function feitosDesde(db: D1Database, playerId: string, desde: string): Promise<FeitoPasse[]> {
   const [diarias, partidas] = await Promise.all([
     db
-      .prepare(`SELECT date FROM results WHERE player_id = ? AND mode IN (${MODES.map(() => '?').join(', ')}) AND date >= ?`)
+      .prepare(`SELECT date, won FROM results WHERE player_id = ? AND mode IN (${MODES.map(() => '?').join(', ')}) AND date >= ?`)
       .bind(playerId, ...MODES, desde)
-      .all<{ date: string }>(),
+      .all<{ date: string; won: number | null }>(),
     db
       .prepare("SELECT date, mode, outcome FROM live_results WHERE player_id = ? AND date >= ? AND status NOT IN ('abandono', 'desistiu')")
       .bind(playerId, desde)
       .all<{ date: string; mode: string; outcome: string }>(),
   ]);
   return [
-    ...(diarias.results ?? []).map((x): FeitoPasse => ({ dia: x.date, tipo: 'diaria' })),
+    ...(diarias.results ?? []).map((x): FeitoPasse => ({ dia: x.date, tipo: 'diaria', venceu: x.won === 1 })),
     ...(partidas.results ?? []).map((x): FeitoPasse => ({ dia: x.date, tipo: 'partida', venceu: x.outcome === 'win', rank: x.mode === RANKED_RESULT_MODE || x.mode === RANKED_DUPLAS_RESULT_MODE })),
   ];
 }

@@ -115,21 +115,27 @@ describe('missões', () => {
     expect((TRILHA.length * PONTOS_POR_NIVEL) / porSemana).toBeGreaterThan(6);
   });
 
-  it('o progresso conta só o período da missão e para no alvo', () => {
+  it('toda missão é de vencer', () => {
+    for (const ms of [...MISSOES_DIA.flat(), ...MISSOES_SEMANA.flat()]) expect(ms.texto, ms.id).toMatch(/^(Vença|Acerte) /);
+  });
+
+  it('o progresso conta só vitórias, só no período da missão, e para no alvo', () => {
     const f: FeitoPasse[] = [
-      { dia: '2026-12-14', tipo: 'diaria' },
-      { dia: '2026-12-15', tipo: 'diaria' },
+      { dia: '2026-12-14', tipo: 'diaria', venceu: true },
+      { dia: '2026-12-15', tipo: 'diaria', venceu: true },
       { dia: '2026-12-15', tipo: 'diaria' },
       { dia: '2026-12-15', tipo: 'partida', venceu: true, rank: true },
-      { dia: '2026-12-15', tipo: 'partida' },
+      { dia: '2026-12-15', tipo: 'partida', rank: true },
       { dia: '2026-12-16', tipo: 'partida', venceu: true },
+      { dia: '2026-12-17', tipo: 'partida' },
     ];
-    const ms = (tipo: FeitoPasse['tipo'] | 'vitorias' | 'rank' | 'dias' | 'diarias' | 'partidas', n: number) => ({ id: 'x', tipo: tipo as never, n, texto: '' });
-    expect(progressoMissao(ms('diarias', 3), f, '2026-12-15', '2026-12-15')).toBe(2);
-    expect(progressoMissao(ms('diarias', 1), f, '2026-12-15', '2026-12-15')).toBe(1);
-    expect(progressoMissao(ms('partidas', 5), f, '2026-12-15', '2026-12-15')).toBe(2);
+    const ms = (tipo: 'acertos' | 'vitorias' | 'vrank' | 'dias', n: number) => ({ id: 'x', tipo, n, texto: '' });
+    expect(progressoMissao(ms('acertos', 3), f, '2026-12-15', '2026-12-15')).toBe(1);
+    expect(progressoMissao(ms('acertos', 1), f, '2026-12-14', '2026-12-20')).toBe(1);
+    expect(progressoMissao(ms('vitorias', 5), f, '2026-12-15', '2026-12-15')).toBe(1);
     expect(progressoMissao(ms('vitorias', 5), f, '2026-12-14', '2026-12-20')).toBe(2);
-    expect(progressoMissao(ms('rank', 5), f, '2026-12-14', '2026-12-20')).toBe(1);
+    expect(progressoMissao(ms('vrank', 5), f, '2026-12-14', '2026-12-20')).toBe(1);
+    // Dia em que só perdeu não conta.
     expect(progressoMissao(ms('dias', 5), f, '2026-12-14', '2026-12-20')).toBe(3);
     expect(progressoMissao(ms('dias', 5), f, '2026-12-21', '2026-12-27')).toBe(0);
   });

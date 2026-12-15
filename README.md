@@ -322,7 +322,7 @@ entre amigos, solo, diária e desafio semanal continuam com todos os mapas.
 nível e libera, para sempre, o prêmio daquele nível: peças, poses e personagens do avatar pixel. Não tem prazo nem custa
 nada. A trilha (um prêmio por nível) e as missões ficam em `src/game/passe.ts`; a peça que não está na trilha é básica
 (livre). As missões são iguais para todo mundo no dia/semana (sorteadas pela data, uma de cada grupo) e o progresso sai do
-que o servidor já guarda (`results` e `live_results`, partidas jogadas até o fim): nada é contado no aparelho.
+que o servidor já guarda (`results` e `live_results`); toda missão é de vencer (acertar o Jogador do dia ou o Top 5, vencer partida ao vivo ou do competitivo): nada é contado no aparelho.
 `GET /api/passe` (`server/src/core/passe.ts`) confere e grava as missões completadas (`passe_missoes`, migração `0037`; as
 de ontem e da semana passada ainda entram) e os prêmios (`player_skins`, ids `px:…`). `POST /api/me/avatar` só aceita peça
 do passe que a conta tem; o editor mostra as outras com cadeado e o nível. Quem já vestia uma peça do passe antes de ele
