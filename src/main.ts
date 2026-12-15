@@ -12,7 +12,7 @@ import {
 } from './game/daily';
 import { MAX_POINTS_PER_GAME, PROMPTS_PER_GAME, SECONDS_PER_PROMPT, formatPoints, tierFor } from './game/scoring';
 import { MAX_PALPITES } from './game/jogador';
-import { computeJogadorStats, computeStats, loadStore, saveStore, type GameRecord, type Store } from './game/storage';
+import { computeJogadorStats, computeStats, loadStore, saveStore, type GameRecord, type JogadorState, type JogadorStats, type Store } from './game/storage';
 import { shareText } from './game/share';
 import {
   NICK_MAX,
@@ -32,6 +32,11 @@ import { answersTable, copyLinkRow, esc, loadingHtml, reportLink, shareOrCopy, s
 import { mountJogador } from './ui/jogador';
 import { mountTop5 } from './ui/top5';
 import { mountMaiorMenor } from './ui/maiormenor';
+import { mountLinha } from './ui/linha';
+import { mountConexoes } from './ui/conexoes';
+import { mountTrajetoria } from './ui/trajetoria';
+import { MAX_PALPITES_TRAJ } from './game/trajetoria';
+import { MAX_ERROS } from './game/conexoes';
 import { RODADAS_DIARIA, computeMMStats } from './game/maiormenor';
 import { MAX_TENTATIVAS } from './game/top5';
 import { DIFICULDADES, RODADAS_MAPAS, isDificuldade, type Dificuldade, type Variante } from './game/mapas';
@@ -808,6 +813,26 @@ function startMaiorMenor(mode: 'diaria' | 'livre') {
   cleanup = mountMaiorMenor(main, store, { mode, today: t });
 }
 
+// ---------------------------------------------------------------- Linha do tempo, Conexões e Trajetória
+
+function startLinha(mode: 'diaria' | 'livre') {
+  const t = today();
+  setTitle(mode === 'diaria' ? `Linha do tempo #${dailyNumber(t)}` : 'Linha do tempo · modo livre');
+  cleanup = mountLinha(main, store, { mode, today: t });
+}
+
+function startConexoes(mode: 'diaria' | 'livre') {
+  const t = today();
+  setTitle(mode === 'diaria' ? `Conexões #${dailyNumber(t)}` : 'Conexões · modo livre');
+  cleanup = mountConexoes(main, store, { mode, today: t });
+}
+
+function startTrajetoria(mode: 'diaria' | 'livre') {
+  const t = today();
+  setTitle(mode === 'diaria' ? `Trajetória #${dailyNumber(t)}` : 'Trajetória · modo livre');
+  cleanup = mountTrajetoria(main, store, { mode, today: t });
+}
+
 // ---------------------------------------------------------------- Mapas (beta)
 
 type TelaMapas =
@@ -1066,6 +1091,22 @@ function viewStats() {
     </div>
     <h2>Dias por número de acertos</h2>
     <ul class="hist">${histM}</ul>
+    ${[
+      ['Linha do tempo', computeJogadorStats(store.linha, today(), MAX_TENTATIVAS), store.linha],
+      ['Conexões', computeJogadorStats(store.conexoes, today(), MAX_ERROS + 3), store.conexoes],
+      ['Trajetória', computeJogadorStats(store.trajetoria, today(), MAX_PALPITES_TRAJ), store.trajetoria],
+    ]
+      .map(
+        ([nome, e, st]) => `<h2>${nome as string}</h2>
+    <div class="stat-grid">
+      <div class="stat"><b>${(e as JogadorStats).currentStreak}</b><span>Sequência de vitórias</span></div>
+      <div class="stat"><b>${(e as JogadorStats).bestStreak}</b><span>Maior sequência</span></div>
+      <div class="stat"><b>${(e as JogadorStats).played}</b><span>Dias jogados</span></div>
+      <div class="stat"><b>${(e as JogadorStats).played ? Math.round(((e as JogadorStats).won / (e as JogadorStats).played) * 100) : 0}%</b><span>Vitórias</span></div>
+      <div class="stat"><b>${(st as JogadorState).livreWon}/${(st as JogadorState).livrePlayed}</b><span>Modo livre (vitórias/partidas)</span></div>
+    </div>`,
+      )
+      .join('')}
     <p class="fine">Tudo fica salvo só neste navegador (localStorage). Limpar os dados do site apaga as estatísticas.</p>
     <button class="btn ghost small" data-act="reset">Apagar meus dados</button>
   </section>`;
@@ -1085,7 +1126,7 @@ function viewStats() {
 
 function viewHelp(secao?: string) {
   setTitle('Como jogar');
-  const IDS = ['trivia', 'jogador', 'top5', 'maior-ou-menor', 'mapas', '1x1', 'ranking', 'internet'];
+  const IDS = ['trivia', 'jogador', 'top5', 'maior-ou-menor', 'linha-do-tempo', 'conexoes', 'trajetoria', 'mapas', '1x1', 'ranking', 'internet'];
   const aberta = secao && IDS.includes(secao) ? secao : 'trivia';
   const sec = (id: string, ico: string, nome: string, resumo: string, corpo: string) =>
     `<details class="card ajuda-sec" name="ajuda" data-ajuda="${id}"${id === aberta ? ' open' : ''}>
@@ -1167,6 +1208,45 @@ function viewHelp(secao?: string) {
       <li>No <b>modo livre</b> a lista continua até você errar — tente bater o seu recorde.</li>
     </ul>
     <a class="btn" href="#/maior-ou-menor">Jogar o Maior ou menor</a>
+    `)}
+    ${sec('linha-do-tempo', '⏳', 'Linha do tempo', `Coloque 5 acontecimentos do VALORANT em ordem de data`, `
+    <p>Todo dia, <b>5 acontecimentos</b> aparecem embaralhados: lançamentos de agentes e de mapas e grandes finais de
+      eventos internacionais do VCT. Coloque do <b>mais antigo</b> (1º) ao <b>mais recente</b> (5º). Você tem
+      <b>${MAX_TENTATIVAS} tentativas</b> e as cores funcionam como no Top 5.</p>
+    <ul>
+      <li><b>🟩 Verde:</b> posição certa (trava ali). <b>🟨 Amarelo:</b> a uma posição de distância. <b>⬛ Cinza:</b> mais longe.</li>
+      <li>Entre dois itens da mesma rodada há sempre <b>30 dias ou mais</b>: ninguém perde por um dia de diferença.</li>
+      <li>As datas só aparecem no fim. Lançamentos mostram o dia; finais mostram mês, ano e o time campeão.</li>
+      <li><b>De onde vêm as datas:</b> lançamentos, do VALORANT Wiki oficial, das notas do patch e da valorant-api.com;
+        finais, do VLR.gg. Só entra data que bate em duas conferências; o que diverge fica de fora.</li>
+    </ul>
+    <a class="btn" href="#/linha-do-tempo">Jogar a Linha do tempo</a>
+    `)}
+    ${sec('conexoes', '🧩', 'Conexões', `Separe 16 nomes em 4 grupos de 4`, `
+    <p>O quadro tem <b>16 nomes</b> (agentes, armas, habilidades, mapas, callouts, times ou jogadores) que formam
+      <b>4 grupos de 4</b>. Marque quatro que têm algo em comum e confira. Acertou, o grupo sai do quadro com o título.
+      Você pode errar <b>${MAX_ERROS} vezes</b>.</p>
+    <ul>
+      <li>Se três dos quatro marcados são do mesmo grupo, o jogo avisa que foi <b>quase</b>.</li>
+      <li><b>Embaralhar</b> só muda a posição dos nomes na tela.</li>
+      <li>Cada nome do quadro pertence a <b>um único grupo</b>: um nome que caberia em dois grupos daquele quadro nunca aparece.</li>
+      <li><b>De onde vêm os grupos:</b> das perguntas da Trivia com critério objetivo e lista fechada (função do agente,
+        preço da arma, callouts de um mapa, times de um evento, elenco de um time, nacionalidade…).</li>
+    </ul>
+    <a class="btn" href="#/conexoes">Jogar o Conexões</a>
+    `)}
+    ${sec('trajetoria', '🧳', 'Trajetória', `Adivinhe o pro player pelos times em que ele jogou`, `
+    <p>Todo dia, a <b>carreira de um pro player</b> do VCT: os times em que ele jogou, do primeiro ao mais recente.
+      Você vê o começo da carreira e tem <b>${MAX_PALPITES_TRAJ} palpites</b>; cada erro revela o time seguinte.</p>
+    <ul>
+      <li>O número de times da carreira aparece desde o começo; os que faltam ficam como <b>?</b>.</li>
+      <li>Quando os times acabam, as pistas extras são o <b>país</b> e a <b>função</b> do jogador.</li>
+      <li>Os anos são os da primeira e da última partida pelo time. <b>hoje</b> = é o time atual.</li>
+      <li><b>De onde vem a carreira:</b> do histórico de partidas de cada jogador no VLR.gg. Só conta time com
+        5 partidas ou mais e que também está na lista de times do jogador no VLR.gg (stand-in, showmatch e seleção não
+        contam). Jogador com as duas listas divergentes fica de fora.</li>
+    </ul>
+    <a class="btn" href="#/trajetoria">Jogar a Trajetória</a>
     `)}
     ${sec('mapas', '🗺️', 'Mapas', `Estilo GeoGuessr: marque no minimapa onde fica o lugar`, `
     <p>Estilo GeoGuessr, em <b>dois jogos</b>: em <b>Fotos</b> aparece a foto de um lugar de um mapa competitivo (o nome do
@@ -1294,6 +1374,12 @@ function route() {
   } else if (a === 'categoria' && b) startCategory(b);
   else if (a === 'maior-ou-menor' && !b) startMaiorMenor('diaria');
   else if (a === 'maior-ou-menor' && b === 'livre' && !c) startMaiorMenor('livre');
+  else if (a === 'linha-do-tempo' && !b) startLinha('diaria');
+  else if (a === 'linha-do-tempo' && b === 'livre' && !c) startLinha('livre');
+  else if (a === 'conexoes' && !b) startConexoes('diaria');
+  else if (a === 'conexoes' && b === 'livre' && !c) startConexoes('livre');
+  else if (a === 'trajetoria' && !b) startTrajetoria('diaria');
+  else if (a === 'trajetoria' && b === 'livre' && !c) startTrajetoria('livre');
   else if (a === 'top5' && !b) startTop5('diaria');
   else if (a === 'top5' && b === 'livre' && !c) startTop5('livre');
   else if (a === 'mapas' && !b) startMapas({ tela: 'jogos' });

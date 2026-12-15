@@ -80,6 +80,12 @@ export interface Store {
   top5: JogadorState;
   /** Modo "Maior ou menor". */
   maiorMenor: MMState;
+  /** Modo "Linha do tempo": mesmo formato do Top 5 (cada palpite é uma ordem em letras, ex.: "cabde"). */
+  linha: JogadorState;
+  /** Modo "Conexões": cada palpite são as 4 letras das peças marcadas (ex.: "adgk"). */
+  conexoes: JogadorState;
+  /** Modo "Trajetória": cada palpite é o id de um jogador. */
+  trajetoria: JogadorState;
   /** Modo "Mapas" (diária de mapas e contadores do solo; só local, não vai para o ranking). */
   mapas: MapasState;
   /** Desafios 1x1 que o jogador aceitou, pelo código do link (últimos 50). */
@@ -126,7 +132,7 @@ export function emptyJogador(): JogadorState {
 const KEY = 'krillion-br:v1';
 
 export function emptyStore(): Store {
-  return { version: 1, dailies: {}, archive: {}, extras: [], recent: [], revealed: [], inProgress: null, challenges: {}, sent: [], nick: '', jogador: emptyJogador(), top5: emptyJogador(), maiorMenor: emptyMM(), mapas: emptyMapas() };
+  return { version: 1, dailies: {}, archive: {}, extras: [], recent: [], revealed: [], inProgress: null, challenges: {}, sent: [], nick: '', jogador: emptyJogador(), top5: emptyJogador(), maiorMenor: emptyMM(), linha: emptyJogador(), conexoes: emptyJogador(), trajetoria: emptyJogador(), mapas: emptyMapas() };
 }
 
 export function loadStore(storage: Pick<Storage, 'getItem'> | null = safeStorage()): Store {
@@ -135,7 +141,7 @@ export function loadStore(storage: Pick<Storage, 'getItem'> | null = safeStorage
     if (!raw) return emptyStore();
     const parsed = JSON.parse(raw) as Partial<Store>;
     if (parsed.version !== 1) return emptyStore();
-    return { ...emptyStore(), ...parsed, jogador: { ...emptyJogador(), ...(parsed.jogador ?? {}) }, top5: { ...emptyJogador(), ...(parsed.top5 ?? {}) }, maiorMenor: { ...emptyMM(), ...(parsed.maiorMenor ?? {}) }, mapas: migrarMapas(parsed.mapas) } as Store;
+    return { ...emptyStore(), ...parsed, jogador: { ...emptyJogador(), ...(parsed.jogador ?? {}) }, top5: { ...emptyJogador(), ...(parsed.top5 ?? {}) }, maiorMenor: { ...emptyMM(), ...(parsed.maiorMenor ?? {}) }, linha: { ...emptyJogador(), ...(parsed.linha ?? {}) }, conexoes: { ...emptyJogador(), ...(parsed.conexoes ?? {}) }, trajetoria: { ...emptyJogador(), ...(parsed.trajetoria ?? {}) }, mapas: migrarMapas(parsed.mapas) } as Store;
   } catch {
     return emptyStore();
   }

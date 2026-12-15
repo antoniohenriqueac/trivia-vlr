@@ -1,0 +1,272 @@
+[
+ {
+  "id": "agente-reyna",
+  "tipo": "agente",
+  "nome": "Reyna",
+  "data": "2020-06-02"
+ },
+ {
+  "id": "mapa-ascent",
+  "tipo": "mapa",
+  "nome": "Ascent",
+  "data": "2020-06-02"
+ },
+ {
+  "id": "agente-killjoy",
+  "tipo": "agente",
+  "nome": "Killjoy",
+  "data": "2020-08-04"
+ },
+ {
+  "id": "mapa-icebox",
+  "tipo": "mapa",
+  "nome": "Icebox",
+  "data": "2020-10-13"
+ },
+ {
+  "id": "agente-skye",
+  "tipo": "agente",
+  "nome": "Skye",
+  "data": "2020-10-27"
+ },
+ {
+  "id": "agente-yoru",
+  "tipo": "agente",
+  "nome": "Yoru",
+  "data": "2021-01-12"
+ },
+ {
+  "id": "agente-astra",
+  "tipo": "agente",
+  "nome": "Astra",
+  "data": "2021-03-02"
+ },
+ {
+  "id": "mapa-breeze",
+  "tipo": "mapa",
+  "nome": "Breeze",
+  "data": "2021-04-27"
+ },
+ {
+  "id": "final-masters-reykjavik-2021",
+  "tipo": "evento",
+  "nome": "Sentinels vence o Masters Reykjavík",
+  "data": "2021-05-30"
+ },
+ {
+  "id": "agente-kay-o",
+  "tipo": "agente",
+  "nome": "KAY/O",
+  "data": "2021-06-22"
+ },
+ {
+  "id": "mapa-fracture",
+  "tipo": "mapa",
+  "nome": "Fracture",
+  "data": "2021-09-08"
+ },
+ {
+  "id": "final-masters-berlim-2021",
+  "tipo": "evento",
+  "nome": "Gambit Esports vence o Masters Berlim",
+  "data": "2021-09-19"
+ },
+ {
+  "id": "agente-chamber",
+  "tipo": "agente",
+  "nome": "Chamber",
+  "data": "2021-11-16"
+ },
+ {
+  "id": "final-champions-2021-berlim",
+  "tipo": "evento",
+  "nome": "Acend vence o Champions de Berlim",
+  "data": "2021-12-12"
+ },
+ {
+  "id": "agente-neon",
+  "tipo": "agente",
+  "nome": "Neon",
+  "data": "2022-01-11"
+ },
+ {
+  "id": "final-masters-reykjavik-2022",
+  "tipo": "evento",
+  "nome": "OpTic Gaming vence o Masters Reykjavík",
+  "data": "2022-04-24"
+ },
+ {
+  "id": "agente-fade",
+  "tipo": "agente",
+  "nome": "Fade",
+  "data": "2022-04-27"
+ },
+ {
+  "id": "mapa-pearl",
+  "tipo": "mapa",
+  "nome": "Pearl",
+  "data": "2022-06-22"
+ },
+ {
+  "id": "final-masters-copenhague-2022",
+  "tipo": "evento",
+  "nome": "FunPlus Phoenix vence o Masters Copenhague",
+  "data": "2022-07-24"
+ },
+ {
+  "id": "final-champions-2022-istambul",
+  "tipo": "evento",
+  "nome": "LOUD vence o Champions de Istambul",
+  "data": "2022-09-19"
+ },
+ {
+  "id": "agente-harbor",
+  "tipo": "agente",
+  "nome": "Harbor",
+  "data": "2022-10-18"
+ },
+ {
+  "id": "mapa-lotus",
+  "tipo": "mapa",
+  "nome": "Lotus",
+  "data": "2023-01-10"
+ },
+ {
+  "id": "final-lock-in-sao-paulo-2023",
+  "tipo": "evento",
+  "nome": "FNATIC vence o LOCK//IN São Paulo",
+  "data": "2023-03-05"
+ },
+ {
+  "id": "agente-gekko",
+  "tipo": "agente",
+  "nome": "Gekko",
+  "data": "2023-03-07"
+ },
+ {
+  "id": "final-masters-toquio-2023",
+  "tipo": "evento",
+  "nome": "FNATIC vence o Masters Tóquio",
+  "data": "2023-06-25"
+ },
+ {
+  "id": "agente-deadlock",
+  "tipo": "agente",
+  "nome": "Deadlock",
+  "data": "2023-06-27"
+ },
+ {
+  "id": "final-champions-2023-los-angeles",
+  "tipo": "evento",
+  "nome": "Evil Geniuses vence o Champions de Los Angeles",
+  "data": "2023-08-26"
+ },
+ {
+  "id": "mapa-sunset",
+  "tipo": "mapa",
+  "nome": "Sunset",
+  "data": "2023-08-29"
+ },
+ {
+  "id": "agente-iso",
+  "tipo": "agente",
+  "nome": "Iso",
+  "data": "2023-10-31"
+ },
+ {
+  "id": "final-masters-madri-2024",
+  "tipo": "evento",
+  "nome": "Sentinels vence o Masters Madri",
+  "data": "2024-03-24"
+ },
+ {
+  "id": "agente-clove",
+  "tipo": "agente",
+  "nome": "Clove",
+  "data": "2024-03-26"
+ },
+ {
+  "id": "final-masters-xangai-2024",
+  "tipo": "evento",
+  "nome": "Gen.G vence o Masters Xangai",
+  "data": "2024-06-09"
+ },
+ {
+  "id": "mapa-abyss",
+  "tipo": "mapa",
+  "nome": "Abyss",
+  "data": "2024-06-11"
+ },
+ {
+  "id": "final-champions-2024-seul",
+  "tipo": "evento",
+  "nome": "EDward Gaming vence o Champions de Seul",
+  "data": "2024-08-25"
+ },
+ {
+  "id": "agente-tejo",
+  "tipo": "agente",
+  "nome": "Tejo",
+  "data": "2025-01-08"
+ },
+ {
+  "id": "final-masters-bangkok-2025",
+  "tipo": "evento",
+  "nome": "T1 vence o Masters Bangkok",
+  "data": "2025-03-02"
+ },
+ {
+  "id": "agente-waylay",
+  "tipo": "agente",
+  "nome": "Waylay",
+  "data": "2025-03-04"
+ },
+ {
+  "id": "final-masters-toronto-2025",
+  "tipo": "evento",
+  "nome": "Paper Rex vence o Masters Toronto",
+  "data": "2025-06-22"
+ },
+ {
+  "id": "final-champions-2025-paris",
+  "tipo": "evento",
+  "nome": "NRG vence o Champions de Paris",
+  "data": "2025-10-05"
+ },
+ {
+  "id": "agente-veto",
+  "tipo": "agente",
+  "nome": "Veto",
+  "data": "2025-10-07"
+ },
+ {
+  "id": "final-masters-santiago-2026",
+  "tipo": "evento",
+  "nome": "Nongshim RedForce vence o Masters Santiago",
+  "data": "2026-03-15"
+ },
+ {
+  "id": "agente-miks",
+  "tipo": "agente",
+  "nome": "Miks",
+  "data": "2026-03-18"
+ },
+ {
+  "id": "final-masters-londres-2026",
+  "tipo": "evento",
+  "nome": "LEVIATÁN vence o Masters Londres",
+  "data": "2026-06-21"
+ },
+ {
+  "id": "final-champions-2026-xangai",
+  "tipo": "evento",
+  "nome": "LOUD vence o Champions de Xangai",
+  "data": "2026-10-18"
+ },
+ {
+  "id": "agente-hush",
+  "tipo": "agente",
+  "nome": "Hush",
+  "data": "2026-10-27"
+ }
+]

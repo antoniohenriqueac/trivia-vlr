@@ -1,0 +1,164 @@
+[
+ {
+  "tipo": "evento",
+  "vlr": 353,
+  "nome": "Masters Reykjavík 2021",
+  "fimEvento": "2021-05-30",
+  "diaFinal": "2021-05-30",
+  "campeao": "Sentinels",
+  "ok": true
+ },
+ {
+  "tipo": "evento",
+  "vlr": 466,
+  "nome": "Masters Berlim 2021",
+  "fimEvento": "2021-09-19",
+  "diaFinal": "2021-09-19",
+  "campeao": "Gambit Esports",
+  "ok": true
+ },
+ {
+  "tipo": "evento",
+  "vlr": 449,
+  "nome": "Champions 2021 (Berlim)",
+  "fimEvento": "2021-12-12",
+  "diaFinal": "2021-12-12",
+  "campeao": "Acend",
+  "ok": true
+ },
+ {
+  "tipo": "evento",
+  "vlr": 926,
+  "nome": "Masters Reykjavík 2022",
+  "fimEvento": "2022-04-24",
+  "diaFinal": "2022-04-24",
+  "campeao": "OpTic Gaming",
+  "ok": true
+ },
+ {
+  "tipo": "evento",
+  "vlr": 1014,
+  "nome": "Masters Copenhague 2022",
+  "fimEvento": "2022-07-24",
+  "diaFinal": "2022-07-24",
+  "campeao": "FunPlus Phoenix",
+  "ok": true
+ },
+ {
+  "tipo": "evento",
+  "vlr": 1015,
+  "nome": "Champions 2022 (Istambul)",
+  "fimEvento": "2022-09-19",
+  "diaFinal": "2022-09-18",
+  "campeao": "LOUD",
+  "ok": true
+ },
+ {
+  "tipo": "evento",
+  "vlr": 1188,
+  "nome": "LOCK//IN São Paulo 2023",
+  "fimEvento": "2023-03-05",
+  "diaFinal": "2023-03-04",
+  "campeao": "FNATIC",
+  "ok": true
+ },
+ {
+  "tipo": "evento",
+  "vlr": 1494,
+  "nome": "Masters Tóquio 2023",
+  "fimEvento": "2023-06-25",
+  "diaFinal": "2023-06-24",
+  "campeao": "FNATIC",
+  "ok": true
+ },
+ {
+  "tipo": "evento",
+  "vlr": 1657,
+  "nome": "Champions 2023 (Los Angeles)",
+  "fimEvento": "2023-08-26",
+  "diaFinal": "2023-08-26",
+  "campeao": "Evil Geniuses",
+  "ok": true
+ },
+ {
+  "tipo": "evento",
+  "vlr": 1921,
+  "nome": "Masters Madri 2024",
+  "fimEvento": "2024-03-24",
+  "diaFinal": "2024-03-24",
+  "campeao": "Sentinels",
+  "ok": true
+ },
+ {
+  "tipo": "evento",
+  "vlr": 1999,
+  "nome": "Masters Xangai 2024",
+  "fimEvento": "2024-06-09",
+  "diaFinal": "2024-06-09",
+  "campeao": "Gen.G",
+  "ok": true
+ },
+ {
+  "tipo": "evento",
+  "vlr": 2097,
+  "nome": "Champions 2024 (Seul)",
+  "fimEvento": "2024-08-25",
+  "diaFinal": "2024-08-25",
+  "campeao": "EDward Gaming",
+  "ok": true
+ },
+ {
+  "tipo": "evento",
+  "vlr": 2281,
+  "nome": "Masters Bangkok 2025",
+  "fimEvento": "2025-03-02",
+  "diaFinal": "2025-03-02",
+  "campeao": "T1",
+  "ok": true
+ },
+ {
+  "tipo": "evento",
+  "vlr": 2282,
+  "nome": "Masters Toronto 2025",
+  "fimEvento": "2025-06-22",
+  "diaFinal": "2025-06-22",
+  "campeao": "Paper Rex",
+  "ok": true
+ },
+ {
+  "tipo": "evento",
+  "vlr": 2283,
+  "nome": "Champions 2025 (Paris)",
+  "fimEvento": "2025-10-05",
+  "diaFinal": "2025-10-05",
+  "campeao": "NRG",
+  "ok": true
+ },
+ {
+  "tipo": "evento",
+  "vlr": 2760,
+  "nome": "Masters Santiago 2026",
+  "fimEvento": "2026-03-15",
+  "diaFinal": "2026-03-15",
+  "campeao": "Nongshim RedForce",
+  "ok": true
+ },
+ {
+  "tipo": "evento",
+  "vlr": 2765,
+  "nome": "Masters Londres 2026",
+  "fimEvento": "2026-06-21",
+  "diaFinal": "2026-06-21",
+  "campeao": "LEVIATÁN",
+  "ok": true
+ },
+ {
+  "tipo": "evento",
+  "vlr": 2766,
+  "nome": "Champions 2026 (Xangai)",
+  "fimEvento": "2026-10-18",
+  "diaFinal": "2026-10-18",
+  "campeao": "LOUD",
+  "ok": true
+ }
+]

@@ -1,23 +1,31 @@
 import type { Context, Hono } from 'hono';
 import type { D1Database } from '@cloudflare/workers-types';
 import { players } from '../../data/players';
+import { trajJogadores } from '../../data/trajetoria';
 import { serverCategories, serverPromptById, serverPrompts } from '../catalog';
 import { checkSeed, loadCalendar, newSeed } from '../core/calendar';
 import {
   jogadorDoDiaServer,
+  conexoesDoDia,
+  conexoesLivre,
   jogadorLivre,
+  linhaDoDia,
+  linhaLivre,
   mmLivre,
   mmSementeDoDia,
   mmTemaDoDia,
   top5DoDiaServer,
   top5Livre,
+  trajetoriaDoDiaServer,
+  trajetoriaLivre,
   triviaDailyIds,
 } from '../core/dailies';
 import { acceptsSubmissions, isDateKey, todayBRT } from '../core/dates';
-import { jogadorState, mmState, publicAnswers, publicPrompt, top5State, triviaAnswer } from '../core/play';
+import { conexoesState, jogadorState, linhaState, mmState, trajetoriaState, publicAnswers, publicPrompt, top5State, triviaAnswer } from '../core/play';
 import { addDays, dailyNumber, LAUNCH_DATE } from '../../../src/game/daily';
 import { learnedPrompt } from '../core/trivia';
 import { learnedById, promptTallies, recordTally } from '../db';
+import { idDaRodada } from '../../../src/game/linha';
 import { RODADAS_DIARIA, sequencia } from '../../../src/game/maiormenor';
 import { PROMPTS_PER_GAME } from '../../../src/game/scoring';
 import { ordemInicial } from '../../../src/game/top5';
@@ -218,7 +226,7 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
 
   // ---------------------------------------------------------------- modos livres: semente
 
-  for (const mode of ['jogador', 'top5', 'mm', 'mapas', 'mchat'] as const) {
+  for (const mode of ['jogador', 'top5', 'mm', 'lt', 'cx', 'traj', 'mapas', 'mchat'] as const) {
     app.post(`/api/play/${mode}/livre`, async (c) => {
       if (!(await deps.writeLimit(c, 'livre', NEW_GAME_LIMIT, 3600))) return error(c, 429, 'muitas partidas novas deste IP, tente mais tarde');
       return c.json({ seed: await newSeed(await cal(c), mode, todayBRT(now())) }, 201);
@@ -226,7 +234,7 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
   }
 
   /** De qual partida é a jogada: diária (`date`) ou livre (`seed` assinada). */
-  async function resolve(c: Context<Env>, mode: 'jogador' | 'top5' | 'mm' | 'mapas', body: Record<string, unknown>) {
+  async function resolve(c: Context<Env>, mode: 'jogador' | 'top5' | 'mm' | 'lt' | 'cx' | 'traj' | 'mapas', body: Record<string, unknown>) {
     const k = await cal(c);
     if (typeof body.seed === 'string') {
       const issued = await checkSeed(k, body.seed, mode);
@@ -266,6 +274,49 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
     if (!r.ok) return error(c, r.status, r.error);
     const round = r.daily ? top5DoDiaServer(r.daily, r.cal) : top5Livre(r.seed!, r.cal, r.issued);
     const v = top5State(round, ordemInicial(round.id, r.daily ?? r.seed!), body.attempts);
+    if (!v.ok) return error(c, 422, v.error);
+    return c.json({ ...v.view, ...(r.daily ? { date: r.daily, number: dailyNumber(r.daily) } : {}) });
+  });
+
+  // ---------------------------------------------------------------- Linha do tempo
+
+  app.post('/api/play/lt', async (c) => {
+    const body = await readBody(c);
+    const r = await resolve(c, 'lt', body);
+    if (!r.ok) return error(c, r.status, r.error);
+    const rodada = r.daily ? linhaDoDia(r.daily, r.cal) : linhaLivre(r.seed!, r.cal);
+    const v = linhaState(rodada, ordemInicial(idDaRodada(rodada), r.daily ?? r.seed!), body.attempts);
+    if (!v.ok) return error(c, 422, v.error);
+    return c.json({ ...v.view, ...(r.daily ? { date: r.daily, number: dailyNumber(r.daily) } : {}) });
+  });
+
+  // ---------------------------------------------------------------- Conexões
+
+  app.post('/api/play/cx', async (c) => {
+    const body = await readBody(c);
+    const r = await resolve(c, 'cx', body);
+    if (!r.ok) return error(c, r.status, r.error);
+    const quadro = r.daily ? conexoesDoDia(r.daily, r.cal) : conexoesLivre(r.seed!, r.cal);
+    const v = conexoesState(quadro, body.palpites);
+    if (!v.ok) return error(c, 422, v.error);
+    return c.json({ ...v.view, ...(r.daily ? { date: r.daily, number: dailyNumber(r.daily) } : {}) });
+  });
+
+  // ---------------------------------------------------------------- Trajetória
+
+  /** Lista do autocomplete: só nick e grafias alternativas de quem tem trajetória. */
+  app.get('/api/play/traj/players', (c) => {
+    c.header('Cache-Control', 'public, max-age=3600');
+    const ficha = new Map(players.map((p) => [p.id, p]));
+    return c.json({ players: trajJogadores.map((j) => ({ id: j.id, nome: j.nome, ...(ficha.get(j.id)?.aliases?.length ? { aliases: ficha.get(j.id)!.aliases } : {}) })) });
+  });
+
+  app.post('/api/play/traj', async (c) => {
+    const body = await readBody(c);
+    const r = await resolve(c, 'traj', body);
+    if (!r.ok) return error(c, r.status, r.error);
+    const secret = r.daily ? trajetoriaDoDiaServer(r.daily, r.cal) : trajetoriaLivre(r.seed!, r.cal, r.issued);
+    const v = trajetoriaState(secret, body.guesses);
     if (!v.ok) return error(c, 422, v.error);
     return c.json({ ...v.view, ...(r.daily ? { date: r.daily, number: dailyNumber(r.daily) } : {}) });
   });
