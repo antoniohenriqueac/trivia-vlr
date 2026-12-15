@@ -311,9 +311,9 @@ export function mountLiveCreate(main: HTMLElement, mode: string, kind: RoomKind 
     const voltar = kind === 'live' ? '<button type="button" class="btn small ghost live-mp-voltar" data-mp-voltar>← Trocar o modo</button>' : '';
     const telaModos = () => {
       lead.textContent = 'Dois jeitos de jogar: por pontos ou com vida, igual ao competitivo.';
-      box.innerHTML = `<p class="rk-title">Qual modo?</p><div class="live-mp-botoes live-mp-lista live-mp-modos">
-          <button type="button" class="btn live-mp-btn" data-mp-modo="pontos"><b>🎯 Por pontos</b><small>5 rodadas com fotos ou callouts, no nível que você escolher: mais pontos vence</small></button>
+      box.innerHTML = `<p class="rk-title">Qual modo?</p><div class="live-mp-botoes live-mp-modos">
           <button type="button" class="btn live-mp-btn" data-mp-modo="semclass"><b>💥 Sem classificação</b><small>igual ao competitivo, com 6.000 de vida e dano, mas sem valer rating</small></button>
+          <button type="button" class="btn live-mp-btn" data-mp-modo="pontos"><b>🎯 Por pontos</b><small>5 rodadas com fotos ou callouts, no nível que você escolher: mais pontos vence</small></button>
         </div>`;
     };
     const telaPontos = () => {
