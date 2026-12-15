@@ -104,6 +104,7 @@ export interface Env {
   SITE_URL?: string;
   /** Mapas no chat com sobreposição no OBS (só repasse de estado). */
   MAPASLIVE?: DurableObjectNamespace;
+  ROYALE?: DurableObjectNamespace;
   /** Durable Object único do chat global (classe GlobalChat). */
   PAPO?: DurableObjectNamespace;
   /** Durable Objects do chat de amigos (classe FriendChat, um por par de amigos). */
@@ -1186,6 +1187,58 @@ export function createApp(opts: AppOptions = {}) {
     const code = c.req.param('code').toUpperCase();
     if (!isRoomCode(code)) return err(c, 404, 'sala não encontrada');
     return streamRelay(c, await mlCall(c, code, 'info'));
+  });
+
+  // ---------------------------------------------------------------- Battle royale de Mapas (modo streamer)
+  // Uma sala por código (Durable Object). Quem cria é o dono e abre a tela da live; quem tem conta entra
+  // pelo link. A conta é conferida aqui; a sala só recebe o id, o apelido e a foto.
+
+  const royaleCall = async (c: C, code: string, path: string, body?: unknown) => {
+    const stub = c.env.ROYALE!.get(c.env.ROYALE!.idFromName(code));
+    const res = await stub.fetch(`https://royale/${path}`, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return { status: res.status, data: (await res.json().catch(() => ({}))) as Record<string, unknown> };
+  };
+
+  app.use('/api/royale/*', async (c, next) => {
+    if (!c.env.ROYALE) return err(c, 503, 'o battle royale está indisponível agora');
+    return next();
+  });
+
+  /** Cria a sala; quem cria é o dono. */
+  app.post('/api/royale/rooms', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'entre na sua conta para criar a sala');
+    if (!(await writeLimit(c, 'royale', 20, 3600))) return err(c, 429, 'muitas salas criadas, tente mais tarde');
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const code = newRoomCode();
+      const r = await royaleCall(c, code, 'init', { code, pid: player.id, nick: player.nickname });
+      if (r.status !== 409) return streamRelay(c, r);
+    }
+    return err(c, 409, 'não deu para criar a sala, tente de novo');
+  });
+
+  /** Ingresso de 60 s para o WebSocket: entra na sala (no lobby) ou, com `tela`, abre a tela do dono. */
+  app.post('/api/royale/rooms/:code/ticket', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'entre na sua conta para jogar');
+    const code = c.req.param('code').toUpperCase();
+    if (!isRoomCode(code)) return err(c, 404, 'sala não encontrada');
+    if (!(await writeLimit(c, 'royale-ticket', 600, 3600))) return err(c, 429, 'muitas tentativas, espere um pouco');
+    const body = (await c.req.json().catch(() => null)) as { tela?: unknown } | null;
+    const avatar = await fotoDe(c.env.DB, player.id);
+    return streamRelay(c, await royaleCall(c, code, 'ticket', { pid: player.id, nick: player.nickname, avatar: avatar && avatar.length <= 300 ? avatar : null, tela: body?.tela === true }));
+  });
+
+  /** O básico da sala, sem conta (a página mostra antes de pedir para entrar). */
+  app.get('/api/royale/rooms/:code', async (c) => {
+    const code = c.req.param('code').toUpperCase();
+    if (!isRoomCode(code)) return err(c, 404, 'sala não encontrada');
+    c.header('Cache-Control', 'no-store');
+    return streamRelay(c, await royaleCall(c, code, 'info'));
   });
 
   /** Ranking do 1x1: vitórias e taxa de vitória. `mode` = all | trivia | jogador | top5. */

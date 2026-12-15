@@ -379,6 +379,14 @@ as partidas ao vivo (`#/torneio/<código>/telas`, `GET /api/torneios/:code/telas
 as partidas em miniatura numa tela (foto da rodada, vida, quem já palpitou), com atraso opcional de 10 a 30 s feito no
 navegador, para transmitir sem o chat soprar a resposta. Clicar numa miniatura abre a partida inteira (`#/assistir`).
 
+**Battle royale de Mapas (`#/royale`):** modo streamer com uma sala cheia (até 300 contas), a mesma foto para todos ao mesmo
+tempo e, a cada rodada de 30 s, os 25% piores palpites caem (quem não palpitou cai sempre; ninguém palpitou, a rodada não
+vale). Sobra um, o campeão. Reaproveita o Duelo: o sorteio das fotos (`dueloItens`, com detalhes e o mapa escondido no fim),
+a pontuação (`revelar`) e o minimapa. O dono cria a sala e mostra a tela dele na live (`#/royale/<código>/tela`: lobby com
+todo mundo, a foto grande, quantos já palpitaram, o mapa com o palpite de cada um e quem caiu, o pódio); quem tem conta entra
+pelo link (`#/royale/<código>`). A sala é um Durable Object (`ROYALE`, classe `RoyaleRoom`), com as rodadas no relógio do
+servidor (alarme) e nada no D1; a lógica fica em `server/src/royale/host.ts` e a conta de quem cai, pura, em `src/game/royale.ts`.
+
 **Ranked (`#/ranked`, Duelo de Mapas com ligas):** a fila usa mais um Durable Object (`MatchQueue`, binding
 `QUEUE`) e a virada da semana roda no cron de segunda 03h00 UTC (00h00 de Brasília). Qualquer conta joga o ranked
 (o Discord é só uma das formas de entrar na conta). Para ligar o login com Discord:

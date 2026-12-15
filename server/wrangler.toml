@@ -74,6 +74,11 @@ class_name = "FriendChat"
 name = "AVISOS"
 class_name = "Avisos"
 
+# Battle royale de Mapas (modo streamer): uma sala por código (classe RoyaleRoom).
+[[durable_objects.bindings]]
+name = "ROYALE"
+class_name = "RoyaleRoom"
+
 [[migrations]]
 tag = "v1-salas-1x1"
 new_sqlite_classes = ["LiveRoom"]
@@ -123,6 +128,11 @@ new_sqlite_classes = ["KickChatRelay"]
 [[migrations]]
 tag = "v10-avisos"
 new_sqlite_classes = ["Avisos"]
+
+# Battle royale de Mapas.
+[[migrations]]
+tag = "v11-royale"
+new_sqlite_classes = ["RoyaleRoom"]
 
 [vars]
 # Origens extras no CORS (separadas por vírgula). As de produção e localhost já são liberadas no código.

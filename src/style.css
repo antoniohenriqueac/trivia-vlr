@@ -4200,3 +4200,63 @@ body.px table th { font-family: var(--px-fonte); }
 .conta-sons { display: grid; gap: 8px; margin-top: 4px; }
 .conta-sons .conta-check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 [data-painel="sons"] .ab-chave { font-size: 0.92rem; padding: 4px 0; }
+
+/* ---- Battle royale de Mapas (#/royale) ---- */
+.ry-regras, .ry-passos { margin: 10px 0 16px; padding-left: 20px; display: grid; gap: 6px; color: var(--muted); }
+.ry-regras b, .ry-passos b { color: var(--text); }
+.ry-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 14px; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); font-size: 0.9rem; }
+.ry-marca { font-weight: 800; }
+.ry-cod { color: var(--muted); }
+.ry-cod b { color: var(--text); letter-spacing: 0.08em; }
+.ry-cont { margin-left: auto; color: var(--muted); }
+.ry-cont b { color: var(--accent-2); font-size: 1.05rem; }
+.ry-conn { width: 100%; color: var(--warn); font-size: 0.82rem; }
+.ry-foto { width: 28px; height: 28px; flex: none; }
+.ry-gente { list-style: none; margin: 12px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.ry-gente li { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 3px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line); font-size: 0.86rem; max-width: 100%; animation: ry-entra 0.35s ease-out; }
+.ry-gente li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14ch; padding-right: 4px; }
+.ry-gente-mini li { font-size: 0.8rem; }
+.ry-tirar { border: 0; background: none; color: var(--faint); cursor: pointer; font-size: 1rem; line-height: 1; padding: 0 6px; border-radius: 99px; }
+.ry-tirar:hover, .ry-tirar:focus-visible { color: var(--bad, #ff5c6c); background: var(--surface-3); }
+@keyframes ry-entra { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: none; } }
+.ry-convite { text-align: center; padding: 14px; border-radius: 14px; background: var(--surface-2); border: 1px dashed var(--line-strong); margin-bottom: 14px; }
+.ry-convite-tit { margin: 0; color: var(--muted); }
+.ry-convite-link { margin: 4px 0 10px; font-size: clamp(1.1rem, 3.2vw, 2rem); font-weight: 800; color: var(--accent-2); overflow-wrap: anywhere; }
+.ry-acoes { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; margin: 12px 0; }
+.ry-vazio { text-align: center; }
+.ry-lobby { text-align: center; }
+.ry-lobby .ry-gente { justify-content: center; }
+.ry-lobby .ry-regras { text-align: left; max-width: 560px; margin-inline: auto; }
+.ry-largada { text-align: center; padding: 40px 0; }
+.ry-largada-n { display: block; font-size: clamp(4rem, 14vw, 8rem); line-height: 1; color: var(--accent-2); font-family: var(--font-display, inherit); }
+.ry-relogio { margin: 6px 0 0; text-align: center; font-size: 1.05rem; }
+.ry-oculto { color: var(--warn); font-size: 0.88rem; }
+.ry-so-foto { max-width: 900px; margin: 0 auto; }
+.ry-tela .ry-so-foto { max-width: min(1200px, calc((100vh - 350px) * 16 / 9)); }
+.ry-palpitaram { text-align: center; font-size: 1.3rem; margin: 12px 0 0; }
+.ry-palpitaram b { color: var(--accent-2); font-size: 1.6rem; }
+.ry-fora { text-align: center; margin: 12px 0 0; color: var(--muted); }
+.ry-meu { margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+.ry-meu-passou { border-color: rgba(93, 219, 148, 0.6); background: rgba(93, 219, 148, 0.12); }
+.ry-meu-caiu { border-color: rgba(255, 92, 108, 0.6); background: rgba(255, 92, 108, 0.12); }
+.ry-top { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 4px; counter-reset: ry; }
+.ry-top li { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; counter-increment: ry; }
+.ry-top li::before { content: counter(ry) 'º'; color: var(--faint); width: 2.2ch; text-align: right; font-size: 0.8rem; }
+.ry-top-nick { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ry-top-pts { margin-left: auto; color: var(--muted); font-size: 0.82rem; white-space: nowrap; }
+.ry-caiu { margin: 10px 0; font-size: 0.9rem; color: var(--muted); }
+.ry-caiu b { color: var(--text); }
+.ry-ponto { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: #5ddb94; border: 1px solid rgba(0, 0, 0, 0.6); transform: translate(-50%, -50%) scale(calc(1 / var(--z, 1))); pointer-events: none; opacity: 0.9; }
+.ry-ponto-caiu { background: #ff5c6c; }
+.ry-fim { text-align: center; }
+.ry-podio { display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin: 18px 0; }
+.ry-degrau { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; width: min(30%, 180px); padding: 10px 6px; border-radius: 14px 14px 4px 4px; background: var(--surface-2); border: 1px solid var(--line); overflow-wrap: anywhere; }
+.ry-p1 { min-height: 170px; border-color: rgba(255, 200, 60, 0.7); background: rgba(255, 200, 60, 0.12); }
+.ry-p2 { min-height: 130px; }
+.ry-p3 { min-height: 105px; }
+.ry-vago { visibility: hidden; }
+.ry-podio-foto { width: 56px; height: 56px; }
+.ry-p1 .ry-podio-foto { width: 76px; height: 76px; }
+.ry-ultima { max-width: 520px; margin: 14px auto 0; text-align: left; }
+.ry-encerrar { display: block; margin: 16px 0 0 auto; }
+.ry-tela .mp-jogo { gap: 18px; }

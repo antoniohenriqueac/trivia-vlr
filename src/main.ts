@@ -81,6 +81,7 @@ import { mountRankedPartida } from './ui/ranked-partida';
 import { mountAssistir } from './ui/assistir';
 import { mountTorneio, mountTorneios } from './ui/torneio';
 import { mountTorneioTelas } from './ui/torneio-telas';
+import { mountRoyale, mountRoyaleNovo } from './ui/royale';
 import { mountDuplasNova, mountDuplasRoom } from './ui/duplas';
 import { mountRankedPerfil } from './ui/ranked-perfil';
 import { mountRanked } from './ui/ranked';
@@ -1441,6 +1442,12 @@ function route() {
   } else if (a === 'torneio' && /^[A-Za-z0-9]{6}$/.test(b ?? '') && (!c || c === 'telas') && !d) {
     setTitle(c ? 'Campeonato · partidas ao vivo' : 'Campeonato');
     cleanup = c ? mountTorneioTelas(main, b!.toUpperCase()) : mountTorneio(main, b!.toUpperCase());
+  } else if (a === 'royale' && !b) {
+    setTitle('Battle royale de Mapas');
+    cleanup = mountRoyaleNovo(main);
+  } else if (a === 'royale' && /^[A-Za-z0-9]{6}$/.test(b ?? '') && (!c || c === 'tela') && !d) {
+    setTitle(c ? 'Battle royale · tela da live' : 'Battle royale de Mapas');
+    cleanup = mountRoyale(main, b!.toUpperCase(), c === 'tela');
   } else if (a === 'assistir' && /^[A-Za-z0-9]{6}$/.test(b ?? '') && !c) {
     setTitle('Assistir partida');
     cleanup = mountAssistir(main, b!.toUpperCase());
