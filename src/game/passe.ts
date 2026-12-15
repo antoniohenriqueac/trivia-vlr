@@ -7,7 +7,8 @@
  * tem prazo: a trilha cresce quando entram peças novas (só acrescente no fim).
  *
  * As missões são iguais para todo mundo no mesmo dia/semana (sorteadas pela data) e o progresso sai
- * das partidas que o servidor já guarda (jogos diários e partidas ao vivo): nada é contado no aparelho.
+ * das vitórias que o servidor já guarda (jogos diários acertados e partidas ao vivo vencidas): nada é
+ * contado no aparelho.
  */
 import { ESPECIAIS_PIXEL, PECAS_PIXEL, POSES_PIXEL, VESTE_ESPECIAL, type BonecoPixel, type ItemPixel, type PecaPixel } from './avatar-pixel';
 
@@ -161,14 +162,13 @@ export function soComOQueTenho(b: BonecoPixel, tenho: readonly string[], rand: (
 // ---------------------------------------------------------------------------------------------
 
 /**
- * O que a missão conta, no dia ou na semana dela:
- *   diarias   jogos diários enviados (Trivia, Jogador do dia, Top 5, Mapas)
- *   partidas  partidas ao vivo acabadas (1x1, duo, competitivo, campeonato)
- *   vitorias  partidas ao vivo vencidas
- *   rank      partidas do competitivo (1x1 ou duo)
- *   dias      dias diferentes em que jogou alguma coisa (só nas semanais)
+ * O que a missão conta, no dia ou na semana dela. Toda missão é de VENCER (jogar só não basta):
+ *   acertos   jogos diários acertados (Jogador do dia e Top 5: os que têm acerto ou erro)
+ *   vitorias  partidas ao vivo vencidas (1x1, duo, competitivo, campeonato)
+ *   vrank     partidas do competitivo vencidas (1x1 ou duo)
+ *   dias      dias diferentes com pelo menos uma vitória ou acerto (só nas semanais)
  */
-export type TipoMissao = 'diarias' | 'partidas' | 'vitorias' | 'rank' | 'dias';
+export type TipoMissao = 'acertos' | 'vitorias' | 'vrank' | 'dias';
 export interface Missao {
   id: string;
   tipo: TipoMissao;
@@ -178,16 +178,16 @@ export interface Missao {
 
 const m = (id: string, tipo: TipoMissao, n: number, texto: string): Missao => ({ id, tipo, n, texto });
 
-/** As diárias saem uma de cada grupo: sempre há uma que se faz sozinho, uma ao vivo e uma de disputa. */
+/** As diárias saem uma de cada grupo: sempre há uma que se faz sozinho, uma ao vivo e uma do competitivo. */
 export const MISSOES_DIA: readonly (readonly Missao[])[] = [
-  [m('d-diaria-1', 'diarias', 1, 'Jogue 1 jogo diário'), m('d-diaria-2', 'diarias', 2, 'Jogue 2 jogos diários'), m('d-diaria-3', 'diarias', 3, 'Jogue 3 jogos diários')],
-  [m('d-partida-1', 'partidas', 1, 'Jogue 1 partida ao vivo'), m('d-partida-2', 'partidas', 2, 'Jogue 2 partidas ao vivo'), m('d-partida-3', 'partidas', 3, 'Jogue 3 partidas ao vivo')],
-  [m('d-vitoria-1', 'vitorias', 1, 'Vença 1 partida ao vivo'), m('d-rank-1', 'rank', 1, 'Jogue 1 partida no competitivo'), m('d-rank-2', 'rank', 2, 'Jogue 2 partidas no competitivo')],
+  [m('d-acerto-1', 'acertos', 1, 'Acerte o Jogador do dia ou o Top 5 de hoje'), m('d-acerto-2', 'acertos', 2, 'Acerte o Jogador do dia e o Top 5 de hoje')],
+  [m('d-vitoria-1', 'vitorias', 1, 'Vença 1 partida ao vivo'), m('d-vitoria-2', 'vitorias', 2, 'Vença 2 partidas ao vivo'), m('d-vitoria-3', 'vitorias', 3, 'Vença 3 partidas ao vivo')],
+  [m('d-vrank-1', 'vrank', 1, 'Vença 1 partida no competitivo'), m('d-vrank-2', 'vrank', 2, 'Vença 2 partidas no competitivo')],
 ];
 export const MISSOES_SEMANA: readonly (readonly Missao[])[] = [
-  [m('s-dias-3', 'dias', 3, 'Jogue em 3 dias diferentes'), m('s-dias-4', 'dias', 4, 'Jogue em 4 dias diferentes'), m('s-dias-5', 'dias', 5, 'Jogue em 5 dias diferentes')],
-  [m('s-partida-8', 'partidas', 8, 'Jogue 8 partidas ao vivo'), m('s-partida-12', 'partidas', 12, 'Jogue 12 partidas ao vivo'), m('s-diaria-10', 'diarias', 10, 'Jogue 10 jogos diários')],
-  [m('s-vitoria-5', 'vitorias', 5, 'Vença 5 partidas ao vivo'), m('s-rank-5', 'rank', 5, 'Jogue 5 partidas no competitivo'), m('s-rank-8', 'rank', 8, 'Jogue 8 partidas no competitivo')],
+  [m('s-vdias-3', 'dias', 3, 'Vença em 3 dias diferentes'), m('s-vdias-4', 'dias', 4, 'Vença em 4 dias diferentes'), m('s-vdias-5', 'dias', 5, 'Vença em 5 dias diferentes')],
+  [m('s-vitoria-6', 'vitorias', 6, 'Vença 6 partidas ao vivo'), m('s-vitoria-10', 'vitorias', 10, 'Vença 10 partidas ao vivo'), m('s-acerto-8', 'acertos', 8, 'Acerte 8 jogos diários (Jogador do dia ou Top 5)')],
+  [m('s-vrank-3', 'vrank', 3, 'Vença 3 partidas no competitivo'), m('s-vrank-5', 'vrank', 5, 'Vença 5 partidas no competitivo')],
 ];
 
 /** Número estável a partir de um texto (FNV-1a). */
@@ -207,22 +207,21 @@ export const missoesDaSemana = (segunda: string): Missao[] => sortear(MISSOES_SE
 export interface FeitoPasse {
   dia: string;
   tipo: 'diaria' | 'partida';
+  /** Acertou o jogo diário ou venceu a partida. */
   venceu?: boolean;
   rank?: boolean;
 }
 
 /** Quanto da missão já foi feito entre `de` e `ate` (dias, inclusive), sem passar de `n`. */
 export function progressoMissao(ms: Missao, feitos: readonly FeitoPasse[], de: string, ate: string): number {
-  const f = feitos.filter((x) => x.dia >= de && x.dia <= ate);
+  const f = feitos.filter((x) => x.venceu && x.dia >= de && x.dia <= ate);
   const conta =
-    ms.tipo === 'diarias'
+    ms.tipo === 'acertos'
       ? f.filter((x) => x.tipo === 'diaria').length
-      : ms.tipo === 'partidas'
+      : ms.tipo === 'vitorias'
         ? f.filter((x) => x.tipo === 'partida').length
-        : ms.tipo === 'vitorias'
-          ? f.filter((x) => x.tipo === 'partida' && x.venceu).length
-          : ms.tipo === 'rank'
-            ? f.filter((x) => x.tipo === 'partida' && x.rank).length
-            : new Set(f.map((x) => x.dia)).size;
+        : ms.tipo === 'vrank'
+          ? f.filter((x) => x.tipo === 'partida' && x.rank).length
+          : new Set(f.map((x) => x.dia)).size;
   return Math.min(ms.n, conta);
 }

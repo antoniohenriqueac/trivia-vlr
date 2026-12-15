@@ -13,7 +13,7 @@ export const LIGAS = ['Ferro', 'Bronze', 'Prata', 'Ouro', 'Platina', 'Diamante',
 const slug = (s: string) => s.toLowerCase();
 
 export function rankedTeaserHtml(): string {
-  return `<aside class="ranked-teaser" aria-label="Novidade: modo competitivo em breve">
+  return `<aside class="ranked-teaser" aria-label="Modo competitivo">
       <p class="ranked-selo">Em breve</p>
       <p class="ranked-titulo">Competitivo em breve!</p>
       <p class="ranked-frase">Duelo de Mapas valendo liga: de Ferro ao Radiante.</p>
@@ -25,8 +25,8 @@ export function rankedTeaserHtml(): string {
 export async function ativarCartazRanked(root: ParentNode) {
   const el = root.querySelector<HTMLElement>('.ranked-teaser');
   if (!el || !(await rankedOpen()) || !el.isConnected) return;
-  el.querySelector('.ranked-selo')!.textContent = 'Novo';
-  el.querySelector('.ranked-titulo')!.textContent = 'O competitivo chegou!!';
+  el.querySelector('.ranked-selo')!.textContent = 'Competitivo';
+  el.querySelector('.ranked-titulo')!.textContent = 'Suba de liga no competitivo';
     el.insertAdjacentHTML('beforeend', '<p class="ranked-cta"><a class="btn primary big" href="#/ranked">Jogar competitivo</a></p>');
   const d = await getRankedDestaques();
   if (!d.ok || !el.isConnected) return;
