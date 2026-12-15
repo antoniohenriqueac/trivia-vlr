@@ -769,8 +769,13 @@ export function mountMapasMenu(root: HTMLElement, store: Store, opts: MapasMenuO
         ${extra('#/mapas/arquivo', '📚', 'Arquivo', `${archiveDates(opts.today).length} dias`)}
         ${extra('#/1x1/novo/mapas', '⚔️', '1x1', '')}
         ${extra('#/mapas/chat', '🎥', 'No chat da live', '')}
-        ${extra('#/mapas/enviar', '📸', 'Enviar uma foto', '')}
-      </nav>`;
+      </nav>
+      <a class="mp-enviar" href="#/mapas/enviar">
+        <span class="mp-enviar-ico" aria-hidden="true">📸</span>
+        <span class="mp-enviar-txt"><b>Ajude o jogo a crescer: envie uma foto</b>
+          <small>Quanto mais fotos, mais lugares novos para todo mundo adivinhar. As aprovadas entram no jogo com o seu apelido nos créditos.</small></span>
+        <span class="mp-enviar-cta" aria-hidden="true">Enviar →</span>
+      </a>`;
   } else {
     const v = opts.tela;
     const fotos = v === 'foto';
