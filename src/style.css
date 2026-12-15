@@ -3678,3 +3678,47 @@ body.px table th { font-family: var(--px-fonte); }
 /* Painel de usuários: as skins exclusivas da conta. */
 .adm-skins { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
 .adm-skins li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* ---------- Tela de vitória no fim da partida (src/ui/vitoria.ts) ----------
+   O boneco de quem venceu bem grande, fazendo o double bíceps, com "VITÓRIA!" torto por cima e o apelido. */
+.vit {
+  position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; overflow: hidden; cursor: pointer;
+  background: radial-gradient(circle at 50% 45%, rgba(122, 92, 255, 0.5), rgba(11, 13, 18, 0.96) 62%);
+  animation: vit-entra 0.35s ease-out both;
+}
+.vit-sai { animation: vit-sai 0.35s ease-in both; }
+.vit-raios {
+  position: absolute; left: 50%; top: 45%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax; opacity: 0.14;
+  background: repeating-conic-gradient(from 0deg, #fff 0 6deg, transparent 6deg 18deg);
+  -webkit-mask: radial-gradient(circle, #000 8%, transparent 45%); mask: radial-gradient(circle, #000 8%, transparent 45%);
+  animation: vit-gira 18s linear infinite;
+}
+.vit-palco { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 0; margin-top: -8vh; animation: vit-sobe 0.6s cubic-bezier(0.2, 1.4, 0.3, 1) 0.1s both; }
+.vit-boneco { display: block; width: min(62vh, 86vw); height: min(62vh, 86vw); filter: drop-shadow(8px 8px 0 rgba(0, 0, 0, 0.55)); }
+.vit-palco .vit-boneco + .vit-boneco { margin-left: -6%; }
+.vit-palco:has(.vit-boneco + .vit-boneco) .vit-boneco { width: min(48vh, 50vw); height: min(48vh, 50vw); }
+.vit-empate .vit-palco .vit-boneco { width: min(40vh, 46vw); height: min(40vh, 46vw); }
+.vit-empate .vit-palco:has(.vit-boneco:nth-child(3)) .vit-boneco { width: min(30vh, 25vw); height: min(30vh, 25vw); }
+.vit-titulo {
+  position: absolute; left: 50%; top: 56%; margin: 0; white-space: nowrap; transform: translate(-50%, -50%) rotate(-8deg);
+  font: 700 clamp(3.4rem, 15vw, 9rem)/1 var(--px-fonte, var(--display)); letter-spacing: 0.02em; color: #fff;
+  text-shadow: 6px 6px 0 #3b1fb8, 10px 10px 0 rgba(0, 0, 0, 0.55);
+  animation: vit-carimbo 0.45s cubic-bezier(0.2, 1.6, 0.3, 1) 0.45s both;
+}
+.vit-titulo-longo { font-size: clamp(2.6rem, 11vw, 7rem); }
+.vit-voce .vit-titulo { color: #ffd84d; text-shadow: 6px 6px 0 #b8501f, 10px 10px 0 rgba(0, 0, 0, 0.55); }
+.vit-empate .vit-titulo { color: #e6e9f2; text-shadow: 6px 6px 0 #4a5066, 10px 10px 0 rgba(0, 0, 0, 0.55); }
+.vit-nome {
+  position: absolute; left: 0; right: 0; bottom: 12vh; margin: 0; padding: 0 16px; text-align: center;
+  font: 700 clamp(1.6rem, 6vw, 3.2rem)/1.1 var(--px-fonte, var(--display)); color: #fff; text-shadow: 4px 4px 0 rgba(0, 0, 0, 0.6);
+  animation: vit-sobe 0.5s ease-out 0.75s both;
+}
+.vit-dica { position: absolute; bottom: 4vh; margin: 0; font-size: 0.85rem; color: rgba(255, 255, 255, 0.6); animation: vit-entra 0.4s 1.6s both; }
+@keyframes vit-entra { from { opacity: 0; } }
+@keyframes vit-sai { to { opacity: 0; } }
+@keyframes vit-gira { to { transform: rotate(360deg); } }
+@keyframes vit-sobe { from { opacity: 0; transform: translateY(40px) scale(0.85); } }
+@keyframes vit-carimbo { from { opacity: 0; transform: translate(-50%, -50%) rotate(-8deg) scale(2.4); } }
+@media (prefers-reduced-motion: reduce) {
+  .vit, .vit-sai, .vit-raios, .vit-palco, .vit-titulo, .vit-nome, .vit-dica { animation: none; }
+}

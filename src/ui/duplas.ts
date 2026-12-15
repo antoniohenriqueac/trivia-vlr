@@ -1,3 +1,4 @@
+import { mostrarVitoria } from './vitoria';
 import { APRESSA_MS, RODADA_DUELO_MS, fmtMult } from '../game/duelo';
 import { CONTA_EMPATE_HTML, avisoOcultoHtml, contaDanoHtml, lutadoresHtml, meioPlacarHtml, multPlacarHtml, painelPlacarHtml, relogio } from './duelo';
 import { duplaDe, parceiroDe, type DuplasPalpite, type DuplasRodada, type DuplasView } from '../game/duplas';
@@ -595,6 +596,18 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
     const g = v.game;
     if (v.phase === 'finished') {
       el.innerHTML = fimHtml(v, g, v.rematch.includes(v.you));
+      // O boneco de quem venceu (os dois da dupla) bem grande na tela, uma vez por partida.
+      if (v.result) {
+        const w = v.result.winner;
+        const dupla = (t: number) => [t * 2, t * 2 + 1].map((s) => ({ nick: v!.players[s]?.nickname ?? '?', avatar: v!.avatars?.[s] ?? null }));
+        const minha = duplaDe(v.you);
+        mostrarVitoria(`${v.code}:${v.matchNo}:${v.result.endedAt}`, {
+          vencedores: w === null ? [] : dupla(w),
+          empatados: [...dupla(minha), ...dupla(1 - minha)],
+          voce: w === minha,
+          perdeu: w !== null && w !== minha,
+        });
+      }
       el.querySelector('[data-dp-revanche]')?.addEventListener('click', () => send({ t: 'rematch' }));
       // Partida da fila: mostra quanto o rating das duplas mudou (o servidor grava logo depois do fim).
       const dEl = el.querySelector<HTMLElement>('[data-dp-delta]');
