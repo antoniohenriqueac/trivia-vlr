@@ -26,6 +26,7 @@ import { addDays, dailyNumber, LAUNCH_DATE } from '../../../src/game/daily';
 import { learnedPrompt } from '../core/trivia';
 import { learnedById, promptTallies, recordTally } from '../db';
 import { idDaRodada } from '../../../src/game/linha';
+import { anotarAcerto } from '../core/passe';
 import { RODADAS_DIARIA, sequencia } from '../../../src/game/maiormenor';
 import { PROMPTS_PER_GAME } from '../../../src/game/scoring';
 import { ordemInicial } from '../../../src/game/top5';
@@ -70,7 +71,7 @@ type Bindings = { DB: D1Database };
 type Env = { Bindings: Bindings; Variables: any };
 type AnyApp = Hono<Env>;
 
-const error = (c: Context, status: 400 | 404 | 422 | 429, msg: string) => c.json({ error: msg }, status);
+const error = (c: Context, status: 400 | 401 | 404 | 422 | 429, msg: string) => c.json({ error: msg }, status);
 
 export type DateRule = { ok: true } | { ok: false; status: 400 | 404; error: string };
 
@@ -319,6 +320,43 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
     const v = trajetoriaState(secret, body.guesses);
     if (!v.ok) return error(c, 422, v.error);
     return c.json({ ...v.view, ...(r.daily ? { date: r.daily, number: dailyNumber(r.daily) } : {}) });
+  });
+
+  // ---------------------------------------------------------------- acerto para as missões do passe
+
+  /**
+   * Fim de uma diária da Linha do tempo, do Conexões ou da Trajetória com conta: o servidor refaz a partida
+   * com as jogadas e anota se acertou (para as missões de acerto do passe). Só a diária de hoje (ou de
+   * ontem, na janela de envio); a primeira partida anotada do dia é a que vale.
+   */
+  app.post('/api/play/acerto', async (c) => {
+    const player = c.get('player') as { id: string } | null;
+    if (!player) return error(c, 401, 'entre na sua conta');
+    const body = await readBody(c);
+    const jogo = body.jogo;
+    if (jogo !== 'linha' && jogo !== 'conexoes' && jogo !== 'trajetoria') return error(c, 400, 'jogo inválido');
+    if (typeof body.seed === 'string') return error(c, 400, 'só a diária conta');
+    const r = await resolve(c, jogo === 'linha' ? 'lt' : jogo === 'conexoes' ? 'cx' : 'traj', body);
+    if (!r.ok) return error(c, r.status, r.error);
+    const date = r.daily!;
+    let fim: { done: boolean; won: boolean };
+    if (jogo === 'linha') {
+      const rodada = linhaDoDia(date, r.cal);
+      const v = linhaState(rodada, ordemInicial(idDaRodada(rodada), date), body.attempts);
+      if (!v.ok) return error(c, 422, v.error);
+      fim = v.view;
+    } else if (jogo === 'conexoes') {
+      const v = conexoesState(conexoesDoDia(date, r.cal), body.palpites);
+      if (!v.ok) return error(c, 422, v.error);
+      fim = v.view;
+    } else {
+      const v = trajetoriaState(trajetoriaDoDiaServer(date, r.cal), body.guesses);
+      if (!v.ok) return error(c, 422, v.error);
+      fim = v.view;
+    }
+    if (!fim.done) return error(c, 422, 'a partida ainda não acabou');
+    await anotarAcerto(c.env.DB, player.id, jogo, date, fim.won, now().getTime());
+    return c.json({ ok: true, won: fim.won });
   });
 
   // ---------------------------------------------------------------- Maior ou menor

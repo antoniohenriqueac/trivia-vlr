@@ -10,7 +10,7 @@ import { mountRankingPanel } from './ranking';
 import { liveInviteBox } from './live';
 import { queueResult } from '../online/api';
 import { guessPayload } from '../online/payload';
-import { isSeed, newSeed, top5State, type GameRef, type OrdenarState, type PlayResult, type Top5State } from '../online/play';
+import { anotarAcerto, isSeed, newSeed, top5State, type GameRef, type OrdenarState, type PlayResult, type Top5State } from '../online/play';
 
 export interface Top5Options {
   mode: 'diaria' | 'livre';
@@ -51,6 +51,8 @@ export interface JogoOrdenar<V extends View = View> {
   share: (o: { mode: 'diaria' | 'livre'; key: string; won: boolean; guesses: number; max: number; grid: string }) => string;
   /** Entra no ranking das diárias e tem 1x1? (só o Top 5) */
   ranking: boolean;
+  /** Fora do ranking: o fim da diária vai ao servidor só para as missões de acerto do passe. */
+  acerto?: 'linha';
 }
 
 const TOP5: JogoOrdenar<Top5State> = {
@@ -145,7 +147,10 @@ export function mountOrdenar<V extends View>(root: HTMLElement, store: Store, op
   function partida(): JogadorAndamento | null {
     if (mode === 'diaria') {
       const feito = t5.dailies[today];
-      if (feito) return feito;
+      if (feito) {
+        if (J.acerto) anotarAcerto(J.acerto, today, feito.guesses); // jogada antes de entrar na conta: vale ao reabrir
+        return feito;
+      }
       // Partida de antes da mudança de formato (tentativas em números): recomeça.
       if (!t5.daily || t5.daily.key !== today || !t5.daily.guesses.every(tentativaValida)) {
         t5.daily = { key: today, secretId: '', guesses: [] };
@@ -205,6 +210,7 @@ export function mountOrdenar<V extends View>(root: HTMLElement, store: Store, op
     if (mode === 'diaria') {
       if (t5.dailies[today]) return;
       t5.dailies[today] = { key: today, secretId: '', guesses: [...j.guesses], won: v.won, finishedAt: Date.now() };
+      if (J.acerto) anotarAcerto(J.acerto, today, j.guesses);
       t5.daily = null;
       if (J.ranking) queueResult(today, guessPayload('top5', t5.dailies[today]));
     } else {

@@ -91,7 +91,7 @@ export function passeHtml(p: Passe, eu: BonecoPixel): string {
     <h2>🎁 Prêmios</h2>
     <p class="muted">Um prêmio por nível, para sempre seu. O passe não tem prazo: jogue no seu ritmo.</p>
     ${trilhaHtml(p, eu)}
-    <p class="fine">As missões contam o que você vence no site: acertar o Jogador do dia ou o Top 5 e vencer partidas ao vivo (1x1, duo, competitivo e campeonato). Jogar sem vencer não conta. A missão é conferida quando você abre esta página; as de ontem e da semana passada ainda entram.</p>`;
+    <p class="fine">As missões contam o que você vence no site: acertar os jogos diários (a missão do dia diz quais 2 valem hoje) e vencer partidas ao vivo (1x1, duo, competitivo e campeonato). Jogar sem vencer não conta. A missão é conferida quando você abre esta página; as de ontem e da semana passada ainda entram.</p>`;
 }
 
 export function mountPasse(main: HTMLElement): () => void {

@@ -163,7 +163,8 @@ export function soComOQueTenho(b: BonecoPixel, tenho: readonly string[], rand: (
 
 /**
  * O que a missão conta, no dia ou na semana dela. Toda missão é de VENCER (jogar só não basta):
- *   acertos   jogos diários acertados (Jogador do dia e Top 5: os que têm acerto ou erro)
+ *   acertos   jogos diários acertados (os de acerto ou erro: JOGOS_DE_ACERTO); a missão diária vale só para
+ *             os 2 jogos do dia (`jogos`), que mudam a cada dia
  *   vitorias  partidas ao vivo vencidas (1x1, duo, competitivo, campeonato)
  *   vrank     partidas do competitivo vencidas (1x1 ou duo)
  *   dias      dias diferentes com pelo menos uma vitória ou acerto (só nas semanais)
@@ -174,19 +175,55 @@ export interface Missao {
   tipo: TipoMissao;
   n: number;
   texto: string;
+  /** Só nas de acerto do dia: os jogos que contam (sem isso, conta qualquer jogo diário). */
+  jogos?: readonly JogoDeAcerto[];
+}
+
+/** Jogos diários que têm acerto ou erro, com o nome já com o artigo (para o texto da missão). */
+export const JOGOS_DE_ACERTO = {
+  jogador: 'o Jogador do dia',
+  top5: 'o Top 5',
+  linha: 'a Linha do tempo',
+  conexoes: 'o Conexões',
+  trajetoria: 'a Trajetória',
+} as const;
+export type JogoDeAcerto = keyof typeof JOGOS_DE_ACERTO;
+
+/** Todos os pares de jogos, numa ordem fixa em que dois pares seguidos nunca são iguais. */
+const PARES: readonly (readonly [JogoDeAcerto, JogoDeAcerto])[] = (() => {
+  const js = Object.keys(JOGOS_DE_ACERTO) as JogoDeAcerto[];
+  const todos = js.flatMap((a, i) => js.slice(i + 1).map((b) => [a, b] as const));
+  // Embaralha uma vez, com semente fixa, para os jogos não saírem sempre na mesma sequência.
+  return todos
+    .map((par, i) => ({ par, k: semente(`par#${i}`) }))
+    .sort((x, y) => x.k - y.k)
+    .map((x) => x.par);
+})();
+
+/** Os 2 jogos da missão de acerto de um dia: percorre os pares em rodízio, então muda todo dia. */
+export function jogosDoDia(dia: string): readonly [JogoDeAcerto, JogoDeAcerto] {
+  const n = Math.round(Date.parse(`${dia}T12:00:00Z`) / 86_400_000);
+  return PARES[((n % PARES.length) + PARES.length) % PARES.length];
+}
+
+function missaoDeAcerto(ms: Missao, dia: string): Missao {
+  const [a, b] = jogosDoDia(dia);
+  const nome = (j: JogoDeAcerto) => JOGOS_DE_ACERTO[j];
+  return { ...ms, jogos: [a, b], texto: `Acerte ${nome(a)} ${ms.n >= 2 ? 'e' : 'ou'} ${nome(b)} de hoje` };
 }
 
 const m = (id: string, tipo: TipoMissao, n: number, texto: string): Missao => ({ id, tipo, n, texto });
 
 /** As diárias saem uma de cada grupo: sempre há uma que se faz sozinho, uma ao vivo e uma do competitivo. */
 export const MISSOES_DIA: readonly (readonly Missao[])[] = [
-  [m('d-acerto-1', 'acertos', 1, 'Acerte o Jogador do dia ou o Top 5 de hoje'), m('d-acerto-2', 'acertos', 2, 'Acerte o Jogador do dia e o Top 5 de hoje')],
+  // O texto e os jogos saem do dia (missaoDeAcerto): 2 jogos diferentes a cada dia.
+  [m('d-acerto-1', 'acertos', 1, 'Acerte um dos 2 jogos de hoje'), m('d-acerto-2', 'acertos', 2, 'Acerte os 2 jogos de hoje')],
   [m('d-vitoria-1', 'vitorias', 1, 'Vença 1 partida ao vivo'), m('d-vitoria-2', 'vitorias', 2, 'Vença 2 partidas ao vivo'), m('d-vitoria-3', 'vitorias', 3, 'Vença 3 partidas ao vivo')],
   [m('d-vrank-1', 'vrank', 1, 'Vença 1 partida no competitivo'), m('d-vrank-2', 'vrank', 2, 'Vença 2 partidas no competitivo')],
 ];
 export const MISSOES_SEMANA: readonly (readonly Missao[])[] = [
   [m('s-vdias-3', 'dias', 3, 'Vença em 3 dias diferentes'), m('s-vdias-4', 'dias', 4, 'Vença em 4 dias diferentes'), m('s-vdias-5', 'dias', 5, 'Vença em 5 dias diferentes')],
-  [m('s-vitoria-6', 'vitorias', 6, 'Vença 6 partidas ao vivo'), m('s-vitoria-10', 'vitorias', 10, 'Vença 10 partidas ao vivo'), m('s-acerto-8', 'acertos', 8, 'Acerte 8 jogos diários (Jogador do dia ou Top 5)')],
+  [m('s-vitoria-6', 'vitorias', 6, 'Vença 6 partidas ao vivo'), m('s-vitoria-10', 'vitorias', 10, 'Vença 10 partidas ao vivo'), m('s-acerto-8', 'acertos', 8, 'Acerte 8 jogos diários')],
   [m('s-vrank-3', 'vrank', 3, 'Vença 3 partidas no competitivo'), m('s-vrank-5', 'vrank', 5, 'Vença 5 partidas no competitivo')],
 ];
 
@@ -199,7 +236,8 @@ function semente(s: string): number {
 const sortear = (grupos: readonly (readonly Missao[])[], chave: string): Missao[] => grupos.map((g, i) => g[semente(`${chave}#${i}`) % g.length]);
 
 /** As 3 missões de um dia (AAAA-MM-DD, Brasília): as mesmas para todo mundo. */
-export const missoesDoDia = (dia: string): Missao[] => sortear(MISSOES_DIA, `d:${dia}`);
+export const missoesDoDia = (dia: string): Missao[] =>
+  sortear(MISSOES_DIA, `d:${dia}`).map((ms) => (ms.tipo === 'acertos' ? missaoDeAcerto(ms, dia) : ms));
 /** As 3 missões de uma semana (a segunda-feira dela, AAAA-MM-DD). */
 export const missoesDaSemana = (segunda: string): Missao[] => sortear(MISSOES_SEMANA, `s:${segunda}`);
 
@@ -209,6 +247,8 @@ export interface FeitoPasse {
   tipo: 'diaria' | 'partida';
   /** Acertou o jogo diário ou venceu a partida. */
   venceu?: boolean;
+  /** Qual jogo diário (só os de acerto). */
+  jogo?: JogoDeAcerto;
   rank?: boolean;
 }
 
@@ -217,7 +257,7 @@ export function progressoMissao(ms: Missao, feitos: readonly FeitoPasse[], de: s
   const f = feitos.filter((x) => x.venceu && x.dia >= de && x.dia <= ate);
   const conta =
     ms.tipo === 'acertos'
-      ? f.filter((x) => x.tipo === 'diaria').length
+      ? f.filter((x) => x.tipo === 'diaria' && (!ms.jogos || (x.jogo !== undefined && ms.jogos.includes(x.jogo)))).length
       : ms.tipo === 'vitorias'
         ? f.filter((x) => x.tipo === 'partida').length
         : ms.tipo === 'vrank'

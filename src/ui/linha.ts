@@ -30,6 +30,7 @@ const LINHA: JogoOrdenar = {
   doDia: 'Linha do tempo do dia',
   share: shareLinhaText,
   ranking: false,
+  acerto: 'linha',
 };
 
 export function mountLinha(root: HTMLElement, store: Store, opts: Top5Options): () => void {
