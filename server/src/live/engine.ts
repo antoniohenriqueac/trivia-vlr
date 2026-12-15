@@ -44,7 +44,7 @@ export const LIVE_MODE_NAMES: Record<LiveMode, string> = {
   jogador: 'Jogador do dia',
   top5: 'Top 5',
   mapas: 'Mapas',
-  duelo: 'Duelo de Mapas',
+  duelo: 'Mapas sem classificação',
   duplas: 'Duo (2v2)',
 };
 /** Modos que só existem ao vivo (rodadas sincronizadas): não dá para jogar por link. */

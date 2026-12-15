@@ -96,7 +96,7 @@ export function escolhaMapas1x1Html(): string {
     `<div class="live-mp-grupo"><p class="live-mp-tit">${titulo}</p><div class="live-mp-botoes">${ESCOLHAS_MAPAS_1X1.filter((e) => e.variante === v)
       .map((e) => `<button type="button" class="btn live-mp-btn" data-mp-var="${e.variante}" data-mp-dif="${e.dificuldade}"><b>${esc(e.nome)}</b><small>${esc(e.desc)}</small></button>`)
       .join('')}</div></div>`;
-  return `<div class="live-mp-escolha">${grupo('foto', '📷 Fotos: de onde a foto foi tirada?')}${grupo('nome', '🏷️ Callouts: onde fica o lugar com esse nome?')}</div>`;
+  return `<div class="live-mp-escolha">${grupo('foto', '📷 Fotos (por pontos): de onde a foto foi tirada?')}${grupo('nome', '🏷️ Callouts (por pontos): onde fica o lugar com esse nome?')}</div>`;
 }
 
 const HINT_PCT = Math.round((1 - HINT_MULTIPLIER) * 100);
@@ -175,7 +175,7 @@ export function mountLiveLobby(main: HTMLElement): () => void {
     <nav class="modes live-modes" aria-label="Escolha o jogo do 1x1">${cards}</nav>
     <div data-mine></div>
     <p class="fine">${acc ? `Você joga como <b>${esc(acc.nickname)}</b>. ` : 'Precisa só de um apelido (sem cadastro nem e-mail). '}
-      Ao vivo, ficar mais de 45 s fora (2 min no Duelo de Mapas) ou desistir conta como derrota. As partidas dos dois tipos entram no
+      Ao vivo, ficar mais de 45 s fora (2 min no Mapas sem classificação) ou desistir conta como derrota. As partidas dos dois tipos entram no
       <a href="#/ranking/1x1">ranking do 1x1</a> (vitórias e taxa de vitória), separado do ranking das diárias.</p>
     <p class="fine stream-entry">🎥 Faz live? Experimente o <a href="#/stream">modo streamer</a>: você joga a Trivia e o chat vota nas respostas.</p>
   </section>`;
@@ -263,7 +263,8 @@ export function mountLiveCreate(main: HTMLElement, mode: string, kind: RoomKind 
     location.replace('#/1x1');
     return () => {};
   }
-  const m = mode as LiveMode;
+  // Mapas ao vivo também cria a sala sem classificação (o modo 'duelo'): o modo muda conforme o botão escolhido.
+  let m = mode as LiveMode;
   if (kind === 'link' && LIVE_ONLY_MODES.includes(m)) kind = 'live';
   let alive = true;
   const what = kind === 'link' ? 'o desafio' : 'a sala';
@@ -290,28 +291,44 @@ export function mountLiveCreate(main: HTMLElement, mode: string, kind: RoomKind 
     box.querySelector('[data-act="retry"]')!.addEventListener('click', () => void create());
   };
   const seguir = () => withAccount(box, '', kind === 'link' ? 'Criar desafio' : 'Criar sala', () => void create());
+  const botoesDuelo = () =>
+    `<div class="live-mp-botoes live-mp-lista">${ESCOLHAS_DUELO.map(
+      (e) => `<button type="button" class="btn live-mp-btn" data-du-tipo="${e.tipo}"><b>${esc(e.nome)}</b><small>${esc(e.desc)}</small></button>`,
+    ).join('')}</div>`;
+  /** Botão do sem classificação: cria a sala no modo 'duelo' com o tipo escolhido. */
+  const escolherDuelo = (b: HTMLButtonElement) => {
+    const o = lerOpcoesDuelo(b.dataset.duTipo === 'misto' ? undefined : { tipo: b.dataset.duTipo });
+    if (o === 'erro' || escolheu) return;
+    escolheu = true;
+    m = 'duelo';
+    opts = o;
+    seguir();
+  };
   if (m === 'mapas') {
-    // Mapas: antes de criar, quem desafia escolhe fotos ou callouts e o nível.
-    box.innerHTML = `<p class="rk-title">Como vai ser a partida?</p>${escolhaMapas1x1Html()}`;
+    // Mapas: antes de criar, quem desafia escolhe fotos ou callouts e o nível (por pontos) ou, ao vivo,
+    // o sem classificação (vida e dano, igual ao competitivo).
+    const semClass =
+      kind === 'live'
+        ? `<div class="live-mp-grupo live-mp-semclass"><p class="live-mp-tit">💥 Sem classificação: igual ao competitivo, sem valer rating</p>
+            <p class="muted live-mp-sub">${esc(RULE.duelo)}</p>${botoesDuelo()}</div>`
+        : '';
+    box.innerHTML = `<p class="rk-title">Como vai ser a partida?</p>${escolhaMapas1x1Html()}${semClass}`;
     box.addEventListener('click', (e) => {
+      const d = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-du-tipo]');
+      if (d) return escolherDuelo(d);
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-mp-var]');
       const o = b && lerOpcoesMapas1x1({ variante: b.dataset.mpVar, dificuldade: b.dataset.mpDif });
-      if (!o || o === 'erro' || opts) return;
+      if (!o || o === 'erro' || opts || escolheu) return;
+      escolheu = true;
       opts = o;
       seguir();
     });
   } else if (m === 'duelo') {
     // Duelo: misturado (como no competitivo), só fotos ou só callouts.
-    box.innerHTML = `<p class="rk-title">O que aparece nas rodadas?</p><div class="live-mp-escolha"><div class="live-mp-botoes live-mp-lista">${ESCOLHAS_DUELO.map(
-      (e) => `<button type="button" class="btn live-mp-btn" data-du-tipo="${e.tipo}"><b>${esc(e.nome)}</b><small>${esc(e.desc)}</small></button>`,
-    ).join('')}</div></div>`;
+    box.innerHTML = `<p class="rk-title">O que aparece nas rodadas?</p><div class="live-mp-escolha">${botoesDuelo()}</div>`;
     box.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-du-tipo]');
-      const o = b && lerOpcoesDuelo(b.dataset.duTipo === 'misto' ? undefined : { tipo: b.dataset.duTipo });
-      if (!b || o === 'erro' || escolheu) return;
-      escolheu = true;
-      opts = o;
-      seguir();
+      if (b) escolherDuelo(b);
     });
   } else seguir();
   return () => {

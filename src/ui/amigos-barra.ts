@@ -79,8 +79,8 @@ function escolhaMapasHtml(para: string): string {
 
 /** Duelo: misturado (como no competitivo), só fotos ou só callouts. */
 function escolhaDueloHtml(para: string): string {
-  return `<div class="ab-jogos" role="group" aria-label="Duelo de Mapas com ${esc(para)}: fotos, callouts ou os dois?">
-      <p class="ab-jogos-tit">💥 Duelo de Mapas: o que aparece?</p>${ESCOLHAS_DUELO.map(
+  return `<div class="ab-jogos" role="group" aria-label="Mapas sem classificação com ${esc(para)}: fotos, callouts ou os dois?">
+      <p class="ab-jogos-tit">💥 Sem classificação (igual ao competitivo, sem valer rating): o que aparece?</p>${ESCOLHAS_DUELO.map(
         (e) => `<button type="button" class="btn small" data-ab-jogo="duelo" data-ab-tipo="${e.tipo}" data-ab-para="${esc(para)}"><b>${esc(e.nome)}</b> <small>${esc(e.desc)}</small></button>`,
       ).join('')}
       <button type="button" class="btn small ghost" data-ab-voltar>← Outros jogos</button></div>`;
