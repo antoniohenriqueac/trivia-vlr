@@ -705,6 +705,56 @@ main { flex: 1; width: 100%; max-width: var(--page); margin: 0 auto; padding: 24
 .t5-hist-sq { letter-spacing: 0.08em; }
 .t5-resposta { text-align: left; margin: 12px 0 4px; }
 .t5-resposta .t5-pick { cursor: default; min-height: 40px; }
+
+/* ---------- conexões ---------- */
+.cx { --cx-0: #c9982a; --cx-1: #2f9e5f; --cx-2: #3b7fd1; --cx-3: #8a5cd1; }
+.cx-quadro { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0 10px; }
+.cx-peca {
+  min-height: 68px; padding: 6px 4px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface-2);
+  color: var(--text); font: 700 0.92rem var(--display); line-height: 1.15; text-align: center; cursor: pointer;
+  overflow-wrap: anywhere; hyphens: auto; transition: background-color 0.12s, border-color 0.12s, transform 0.12s;
+}
+.cx-peca.cx-longa { font-size: 0.76rem; }
+.cx-peca:hover:not(:disabled) { background: var(--surface-3); }
+.cx-peca.cx-on { background: color-mix(in srgb, var(--warn) 26%, transparent); border-color: var(--warn); box-shadow: 0 0 0 3px rgba(255, 200, 87, 0.2); transform: scale(0.97); }
+.cx-peca:disabled { opacity: 0.6; cursor: default; }
+.cx-grupos { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 8px; }
+.cx-grupo {
+  display: flex; flex-direction: column; gap: 3px; padding: 10px 14px; border-radius: 12px; text-align: center; color: #fff;
+  background: color-mix(in srgb, var(--cxc) 55%, #10131a); border: 1px solid color-mix(in srgb, var(--cxc) 80%, transparent);
+}
+.cx-grupo b { font: 700 0.98rem var(--display); }
+.cx-grupo span { font-size: 0.86rem; opacity: 0.92; overflow-wrap: anywhere; }
+.cx-grupo.cx-perdido { background: color-mix(in srgb, var(--cxc) 20%, #10131a); border-style: dashed; }
+.cx-cor-0 { --cxc: var(--cx-0); } .cx-cor-1 { --cxc: var(--cx-1); } .cx-cor-2 { --cxc: var(--cx-2); } .cx-cor-3 { --cxc: var(--cx-3); }
+.cx-erros { color: var(--muted); font-size: 0.88rem; font-weight: 600; margin: 0 0 4px; text-align: center; }
+.cx-erros span { color: var(--accent-2); letter-spacing: 0.2em; margin-left: 6px; }
+.cx-acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 14px; }
+.jd-end .cx-grupos { margin: 10px 0 14px; }
+@media (max-width: 480px) {
+  .cx-quadro { gap: 5px; }
+  .cx-peca { min-height: 62px; font-size: 0.78rem; border-radius: 10px; }
+  .cx-peca.cx-longa { font-size: 0.66rem; }
+}
+
+/* ---------- trajetória ---------- */
+.tj-lista { list-style: none; padding: 0; margin: 14px 0 12px; display: grid; gap: 6px; position: relative; }
+.tj-item {
+  display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 12px; border-radius: 12px;
+  background: var(--surface-2); border: 1px solid var(--line-strong);
+}
+.tj-n { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: var(--surface-3); color: var(--muted); font: 700 0.74rem var(--font); }
+.tj-time { flex: 1; min-width: 0; font: 700 1.02rem var(--display); overflow-wrap: anywhere; }
+.tj-anos { flex: none; color: var(--muted); font-size: 0.82rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tj-oculto { border-style: dashed; background: transparent; }
+.tj-oculto .tj-time { color: var(--faint); }
+.tj-novo { border-color: var(--warn); animation: tj-entra 0.35s ease-out; }
+@keyframes tj-entra { from { transform: translateY(-6px); opacity: 0; } }
+.tj-extras { list-style: none; padding: 10px 14px; margin: 0 0 12px; border-radius: 12px; border: 1px solid rgba(255, 200, 87, 0.45); background: rgba(255, 200, 87, 0.08); display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 0.92rem; }
+.tj-erros { color: var(--muted); font-size: 0.88rem; margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.tj-ficha { color: var(--muted); font-weight: 600; margin: 0 0 8px; }
+.tj .jd-end { margin-bottom: 4px; }
+@media (prefers-reduced-motion: reduce) { .tj-novo { animation: none; } }
 @media (max-width: 380px) {
   .t5-mv { width: 36px; height: 38px; }
   .t5-grip { width: 22px; }

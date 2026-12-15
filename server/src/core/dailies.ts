@@ -1,3 +1,6 @@
+import { cxFontes } from '../../data/conexoes';
+import { ltItens } from '../../data/linha-do-tempo';
+import { trajJogadores } from '../../data/trajetoria';
 import { mmTemaById, mmTemas } from '../../data/maiormenor';
 import { playerById, players } from '../../data/players';
 import { top5ById, top5Rounds } from '../../data/top5';
@@ -6,6 +9,10 @@ import type { ProPlayer } from '../../../src/data/players';
 import type { Top5Round } from '../../../src/data/top5';
 import { addDays, hashString, pickDaily } from '../../../src/game/daily';
 import { jogadorDoDia } from '../../../src/game/jogador';
+import { gerarQuadro, type CXQuadro } from '../../../src/game/conexoes';
+import { rodadaLinha } from '../../../src/game/linha';
+import { trajetoriaDoDia, type TrajJogador } from '../../../src/game/trajetoria';
+import type { LTItem } from '../../../src/data/linha';
 import { temaDoDia } from '../../../src/game/maiormenor';
 import { PROMPTS_PER_GAME } from '../../../src/game/scoring';
 import { top5DoDia } from '../../../src/game/top5';
@@ -45,6 +52,28 @@ export function mmSementeDoDia(date: string, cal: Calendar | null | undefined): 
   return salt ? `${date}|${salt}` : date;
 }
 
+/** Os 5 itens da Linha do tempo da data, do mais antigo ao mais recente. */
+export function linhaDoDia(date: string, cal: Calendar | null | undefined): LTItem[] {
+  const salt = saltFor(date, cal);
+  return rodadaLinha(ltItens, salt ? `${date}|${salt}` : date);
+}
+
+/** Linha do tempo do modo livre: sai da semente (assinada) da partida + sal. */
+export const linhaLivre = (seed: string, cal: Calendar): LTItem[] => rodadaLinha(ltItens, `livre|${cal.salt}|${seed}`);
+
+/** Quadro do Conexões da data. */
+export function conexoesDoDia(date: string, cal: Calendar | null | undefined): CXQuadro {
+  const salt = saltFor(date, cal);
+  return gerarQuadro(cxFontes, salt ? `${date}|${salt}` : date);
+}
+
+export const conexoesLivre = (seed: string, cal: Calendar): CXQuadro => gerarQuadro(cxFontes, `livre|${cal.salt}|${seed}`);
+
+export function trajetoriaDoDiaServer(date: string, cal: Calendar | null | undefined): TrajJogador {
+  const salt = saltFor(date, cal);
+  return salt ? trajetoriaDoDia(date, trajJogadores, `trajetoria|${salt}`, cal!.since) : trajetoriaDoDia(date, trajJogadores);
+}
+
 // ------------------------------------------------------------------ modos livres
 
 /** Escolhe um item pela semente (assinada) da partida + sal, fora dos itens de `evitar`. */
@@ -71,6 +100,11 @@ export function top5Livre(seed: string, cal: Calendar, issued: string): Top5Roun
 export function mmLivre(seed: string, cal: Calendar, issued: string): MMTema {
   const evitar = new Set(vizinhas(issued).map((d) => mmTemaDoDia(d, cal).id));
   return porSemente(mmTemas, seed, cal, 'mm-livre', evitar);
+}
+
+export function trajetoriaLivre(seed: string, cal: Calendar, issued: string): TrajJogador {
+  const evitar = new Set(vizinhas(issued).map((d) => trajetoriaDoDiaServer(d, cal).id));
+  return porSemente(trajJogadores, seed, cal, 'trajetoria-livre', evitar);
 }
 
 export { mmTemaById, playerById, top5ById };

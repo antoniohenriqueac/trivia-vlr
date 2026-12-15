@@ -3,10 +3,14 @@ import { MM_ROTULO, mmFormata, type MMTema } from '../../../src/data/maiormenor'
 import type { PlayerCard, ProPlayer } from '../../../src/data/players';
 import type { PromptWithCategory } from '../../../src/data/catalog';
 import type { Top5Round } from '../../../src/data/top5';
+import { LT_TIPO, ltDataTexto, type LTItem } from '../../../src/data/linha';
 import { playerById } from '../../data/players';
 import { MAX_PALPITES, acertou, compararPalpite, idadeEm, type Celula } from '../../../src/game/jogador';
 import { matchAnswer } from '../../../src/game/match';
 import { RODADAS_DIARIA, acertos, type MMItem, type Palpite } from '../../../src/game/maiormenor';
+import { LETRAS_CX, MAX_ERROS, POR_GRUPO, jogarCX, lerPalpiteCX, type CXQuadro } from '../../../src/game/conexoes';
+import { EXTRAS_TRAJ, MAX_PALPITES_TRAJ, extrasVisiveis, passagensVisiveis, type Passagem, type TrajJogador } from '../../../src/game/trajetoria';
+import { trajById } from '../../data/trajetoria';
 import { MAX_TENTATIVAS, avaliarOrdem, codificar, ordemCerta, type Ordem } from '../../../src/game/top5';
 import { LETRAS, lettersToOrder } from './puzzles';
 import { MAX_INPUT } from './trivia';
@@ -136,8 +140,14 @@ export interface Top5View {
   answer?: { k: string; nome: string; time: string; valor: string }[];
 }
 
-/** Estado de uma partida do Top 5. `initial[posição] = colocação real`; as tentativas chegam como letras. */
-export function top5State(round: Top5Round, initial: number[], rawAttempts: unknown): Checked<Top5View> {
+/** A parte comum dos jogos de ordenar 5 itens (Top 5 e Linha do tempo). */
+export type OrdenarView = Pick<Top5View, 'max' | 'items' | 'attempts' | 'done' | 'won' | 'answer'>;
+
+/**
+ * Estado de um jogo de ordenar: `itens` na ordem certa ([nome, linha de baixo, valor já formatado]),
+ * `initial[posição] = colocação real`; as tentativas chegam como letras. O valor só sai no fim.
+ */
+function ordenarState(itens: [string, string, string][], initial: number[], rawAttempts: unknown): Checked<OrdenarView> {
   const attempts = readList(rawAttempts, MAX_TENTATIVAS, 'tentativas');
   if (typeof attempts === 'string') return { ok: false, error: attempts };
   const orders: Ordem[] = [];
@@ -150,25 +160,35 @@ export function top5State(round: Top5Round, initial: number[], rawAttempts: unkn
   }
   const won = orders.some(ordemCerta);
   const done = won || orders.length >= MAX_TENTATIVAS;
-  const m = METRICAS[round.metrica];
   return {
     ok: true,
     view: {
-      evento: round.evento,
-      metrica: round.metrica,
-      titulo: m.titulo,
-      explica: m.explica,
-      media: m.media,
       max: MAX_TENTATIVAS,
-      items: initial.map((real, i) => ({ k: LETRAS[i], nome: round.itens[real][0], time: round.itens[real][1] })),
+      items: initial.map((real, i) => ({ k: LETRAS[i], nome: itens[real][0], time: itens[real][1] })),
       attempts: orders.map((o, i) => ({ order: attempts[i], colors: avaliarOrdem(o) })),
       done,
       won,
-      ...(done
-        ? { answer: round.itens.map(([nome, time, valor], real) => ({ k: LETRAS[initial.indexOf(real)], nome, time, valor: m.formata(valor) })) }
-        : {}),
+      ...(done ? { answer: itens.map(([nome, time, valor], real) => ({ k: LETRAS[initial.indexOf(real)], nome, time, valor })) } : {}),
     },
   };
+}
+
+/** Estado de uma partida do Top 5. `initial[posição] = colocação real`; as tentativas chegam como letras. */
+export function top5State(round: Top5Round, initial: number[], rawAttempts: unknown): Checked<Top5View> {
+  const m = METRICAS[round.metrica];
+  const r = ordenarState(round.itens.map(([nome, time, valor]) => [nome, time, m.formata(valor)]), initial, rawAttempts);
+  if (!r.ok) return r;
+  return { ok: true, view: { evento: round.evento, metrica: round.metrica, titulo: m.titulo, explica: m.explica, media: m.media, ...r.view } };
+}
+
+// ------------------------------------------------------------------ Linha do tempo
+
+/**
+ * Estado de uma partida da Linha do tempo. `rodada` = os 5 itens do mais antigo ao mais recente.
+ * Na tela vão o nome e o tipo do item; a data (e o campeão, nas finais) só no fim.
+ */
+export function linhaState(rodada: LTItem[], initial: number[], rawAttempts: unknown): Checked<OrdenarView> {
+  return ordenarState(rodada.map((i) => [i.nome, LT_TIPO[i.tipo], ltDataTexto(i)]), initial, rawAttempts);
 }
 
 // ------------------------------------------------------------------ Maior ou menor
@@ -220,6 +240,109 @@ export function mmState(tema: MMTema, seq: MMItem[], rawPalpites: unknown, daily
       certos,
       done,
       errou,
+    },
+  };
+}
+
+// ------------------------------------------------------------------ Conexões
+
+export interface CXGrupoView {
+  /** Cor do grupo (0–3). */
+  cor: number;
+  titulo: string;
+  itens: string[];
+}
+
+export interface CXView {
+  max: number;
+  /** Peças ainda no quadro, na ordem embaralhada, cada uma com a sua letra. */
+  pecas: { k: string; nome: string }[];
+  /** Grupos já acertados, na ordem em que saíram. */
+  resolvidos: CXGrupoView[];
+  jogadas: { letras: string; ok: boolean; quase: boolean }[];
+  erros: number;
+  done: boolean;
+  won: boolean;
+  /** Só no fim: os grupos que faltaram. */
+  resto?: CXGrupoView[];
+  /** Só no fim: a cor do grupo de cada peça de cada palpite (para o card de compartilhar). */
+  cores?: number[][];
+}
+
+/** Estado do Conexões a partir dos palpites (4 letras cada). O grupo de uma peça só sai quando o grupo é resolvido ou no fim. */
+export function conexoesState(quadro: CXQuadro, rawPalpites: unknown): Checked<CXView> {
+  // No máximo 3 acertos + MAX_ERROS erros, ou 4 acertos + (MAX_ERROS − 1) erros.
+  const lista = readList(rawPalpites, POR_GRUPO + MAX_ERROS - 1, 'palpites');
+  if (typeof lista === 'string') return { ok: false, error: lista };
+  const palpites = lista.map(lerPalpiteCX);
+  if (palpites.some((p) => !p)) return { ok: false, error: 'palpite inválido' };
+  const r = jogarCX(quadro, palpites as string[]);
+  if (typeof r === 'string') return { ok: false, error: r };
+  const grupo = (g: number): CXGrupoView => ({ cor: g, titulo: quadro.grupos[g].titulo, itens: quadro.grupos[g].itens });
+  const nome = (i: number) => quadro.grupos[quadro.pecas[i][0]].itens[quadro.pecas[i][1]];
+  return {
+    ok: true,
+    view: {
+      max: MAX_ERROS,
+      pecas: quadro.pecas.flatMap(([g], i) => (r.resolvidos.includes(g) ? [] : [{ k: LETRAS_CX[i], nome: nome(i) }])),
+      resolvidos: r.resolvidos.map(grupo),
+      jogadas: r.jogadas.map((j) => ({ letras: j.letras, ok: j.grupo !== null, quase: j.quase })),
+      erros: r.erros,
+      done: r.done,
+      won: r.won,
+      ...(r.done
+        ? {
+            resto: quadro.grupos.map((_, g) => g).filter((g) => !r.resolvidos.includes(g)).map(grupo),
+            cores: r.jogadas.map((j) => [...j.letras].map((c) => quadro.pecas[LETRAS_CX.indexOf(c)][0])),
+          }
+        : {}),
+    },
+  };
+}
+
+// ------------------------------------------------------------------ Trajetória
+
+export interface TrajView {
+  max: number;
+  /** Quantos times a carreira tem (os que ainda não apareceram ficam como "?"). */
+  total: number;
+  /** Passagens já reveladas, da mais antiga para a mais recente. */
+  passagens: Passagem[];
+  /** Pistas extras, quando os times acabam. */
+  pais?: string;
+  funcao?: string;
+  guesses: { id: string; nome: string }[];
+  done: boolean;
+  won: boolean;
+  /** Só no fim. */
+  secret?: { id: string; nome: string; passagens: Passagem[]; pais: string; funcao: string };
+}
+
+/** Estado da Trajetória a partir dos palpites (ids). Os times seguintes e o nome só saem com os erros ou no fim. */
+export function trajetoriaState(secret: TrajJogador, rawGuesses: unknown): Checked<TrajView> {
+  const guesses = readList(rawGuesses, MAX_PALPITES_TRAJ, 'palpites');
+  if (typeof guesses === 'string') return { ok: false, error: guesses };
+  if (new Set(guesses).size !== guesses.length) return { ok: false, error: 'palpite repetido' };
+  if (guesses.some((id) => !trajById.has(id))) return { ok: false, error: 'jogador desconhecido' };
+  const hit = guesses.indexOf(secret.id);
+  if (hit !== -1 && hit !== guesses.length - 1) return { ok: false, error: 'palpites depois do acerto' };
+  const won = hit !== -1;
+  const done = won || guesses.length >= MAX_PALPITES_TRAJ;
+  const erros = won ? guesses.length - 1 : guesses.length;
+  const ficha = playerById.get(secret.id)!;
+  const extras = done ? EXTRAS_TRAJ.length : extrasVisiveis(secret.times.length, erros);
+  return {
+    ok: true,
+    view: {
+      max: MAX_PALPITES_TRAJ,
+      total: secret.times.length,
+      passagens: done ? secret.times : secret.times.slice(0, passagensVisiveis(secret.times.length, erros)),
+      ...(extras >= 1 ? { pais: ficha.pais } : {}),
+      ...(extras >= 2 ? { funcao: ficha.funcao } : {}),
+      guesses: guesses.map((id) => ({ id, nome: trajById.get(id)!.nome })),
+      done,
+      won,
+      ...(done ? { secret: { id: secret.id, nome: secret.nome, passagens: secret.times, pais: ficha.pais, funcao: ficha.funcao } } : {}),
     },
   };
 }

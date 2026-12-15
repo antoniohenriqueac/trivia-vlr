@@ -10,13 +10,75 @@ import { mountRankingPanel } from './ranking';
 import { liveInviteBox } from './live';
 import { queueResult } from '../online/api';
 import { guessPayload } from '../online/payload';
-import { isSeed, newSeed, top5State, type GameRef, type Top5State as View } from '../online/play';
+import { isSeed, newSeed, top5State, type GameRef, type OrdenarState, type PlayResult, type Top5State } from '../online/play';
 
 export interface Top5Options {
   mode: 'diaria' | 'livre';
   /** Data de hoje em America/Sao_Paulo (AAAA-MM-DD). */
   today: string;
 }
+
+type View = OrdenarState;
+
+/**
+ * O que muda entre os jogos de ordenar 5 itens (Top 5 e Linha do tempo): onde a partida fica
+ * guardada, a chamada do servidor, as rotas e os textos. A mecânica (trocar, cores, travas,
+ * tentativas) é a mesma.
+ */
+export interface JogoOrdenar<V extends View = View> {
+  /** Onde a partida fica em `store`. */
+  slot: 'top5' | 'linha';
+  /** Modo da semente do modo livre. */
+  seed: 'top5' | 'lt';
+  /** Rota do diário (o modo livre é `base + '/livre'`). */
+  base: string;
+  nome: string;
+  classe: string;
+  state: (ref: GameRef, attempts: string[]) => Promise<PlayResult<V>>;
+  /** Título e explicação, acima da lista. */
+  cabecalho: (v: V) => string;
+  /** Linha de fonte, no pé do card. */
+  rodape: (v: V) => string;
+  /** Rótulo de cada posição (0–4). */
+  rank: (pos: number) => string;
+  listaAria: string;
+  respostaAria: string;
+  sorteando: string;
+  errou: string;
+  dica: string;
+  fimDia: { feito: string; proximo: string };
+  doDia: string;
+  share: (o: { mode: 'diaria' | 'livre'; key: string; won: boolean; guesses: number; max: number; grid: string }) => string;
+  /** Entra no ranking das diárias e tem 1x1? (só o Top 5) */
+  ranking: boolean;
+}
+
+const TOP5: JogoOrdenar<Top5State> = {
+  slot: 'top5',
+  seed: 'top5',
+  base: '#/top5',
+  nome: 'Top 5',
+  classe: 't5',
+  state: top5State,
+  cabecalho: (v) => `<p class="mm-evento" title="Os números são só deste campeonato"><span aria-hidden="true">📍</span><span class="sr-only">Campeonato: </span>${esc(v.evento)}</p>
+        <h1 class="jd-title">${esc(v.titulo)}</h1>
+        <p class="lead">Estes são os 5 primeiros em <b>${esc(v.explica)}</b>. Coloque na ordem certa, do
+          <b>1º</b> ao <b>5º</b>.</p>
+        ${avisoTemporadaHtml()}`,
+  rodape: (v) => `Fonte: estatísticas do evento no VLR.gg${
+    v.media ? ` (só quem jogou ${MIN_ROUNDS} rounds ou mais)` : ''
+  }. A sigla é o time do jogador naquele evento. <a href="#/como-jogar/top5">Como funciona →</a>`,
+  rank: (pos) => `${pos + 1}º`,
+  listaAria: 'Sua ordem, do 1º ao 5º',
+  respostaAria: 'Ordem certa, com os valores',
+  sorteando: 'Sorteando um Top 5…',
+  errou: 'Não foi dessa vez — a ordem certa era',
+  dica: 'Toque em dois jogadores para trocá-los de lugar, use as setas ou arraste pelo ⠿.',
+  fimDia: { feito: 'Top 5 de hoje concluído', proximo: 'Próximo Top 5' },
+  doDia: 'Top 5 do dia',
+  share: shareTop5Text,
+  ranking: true,
+};
 
 const COR_TEXTO: Record<Cor, string> = {
   certo: 'posição certa',
@@ -56,8 +118,12 @@ export function avisoTentativasHtml(usadas: number): string {
 }
 
 export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): () => void {
+  return mountOrdenar(root, store, opts, TOP5);
+}
+
+export function mountOrdenar<V extends View>(root: HTMLElement, store: Store, opts: Top5Options, J: JogoOrdenar<V>): () => void {
   const { mode, today } = opts;
-  const t5 = store.top5;
+  const t5 = store[J.slot];
   let timer: number | undefined;
   let disposed = false;
   let enviando = false;
@@ -68,7 +134,7 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
   let aviso = '';
   let soltarArrasto: (() => void) | null = null;
   let jogo: JogadorAndamento | null = null;
-  let view: View | null = null;
+  let view: V | null = null;
 
   const stopTimer = () => {
     if (timer !== undefined) window.clearInterval(timer);
@@ -92,7 +158,7 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
       }
       return t5.daily;
     }
-    return t5.livre && isSeed(t5.livre.key, 'top5') && t5.livre.guesses.every(tentativaValida) && t5.livre.guesses.length <= MAX_TENTATIVAS
+    return t5.livre && isSeed(t5.livre.key, J.seed) && t5.livre.guesses.every(tentativaValida) && t5.livre.guesses.length <= MAX_TENTATIVAS
       ? t5.livre
       : null;
   }
@@ -100,8 +166,8 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
   const refOf = (j: JogadorAndamento): GameRef => (mode === 'diaria' ? { date: today } : { seed: j.key });
 
   async function novaLivre() {
-    root.innerHTML = loadingHtml('Sorteando um Top 5…');
-    const r = await newSeed('top5');
+    root.innerHTML = loadingHtml(J.sorteando);
+    const r = await newSeed(J.seed);
     if (disposed) return;
     if (!r.ok) return showFailure(root, r, () => void novaLivre());
     t5.livre = { key: r.data, secretId: '', guesses: [] };
@@ -115,7 +181,7 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
     // Diária já terminada com mais tentativas do que o limite atual (de quando eram 4): só avisa.
     if (!jogo.guesses.every(tentativaValida) || jogo.guesses.length > MAX_TENTATIVAS) return legado();
     root.innerHTML = loadingHtml();
-    const r = await top5State(refOf(jogo), jogo.guesses);
+    const r = await J.state(refOf(jogo), jogo.guesses);
     if (disposed) return;
     if (!r.ok) {
       if (mode === 'livre' && r.status === 400) return novaLivre();
@@ -128,19 +194,19 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
 
   /** Diária de hoje terminada no formato antigo (no dia da atualização): só avisa. */
   function legado() {
-    root.innerHTML = `<section class="card jd t5"><p class="eyebrow">Top 5 #${dailyNumber(today)} · ${formatDateBR(today)}</p>
-      <h1 class="jd-title">Você já jogou o Top 5 de hoje</h1>
+    root.innerHTML = `<section class="card jd t5"><p class="eyebrow">${J.nome} #${dailyNumber(today)} · ${formatDateBR(today)}</p>
+      <h1 class="jd-title">Você já jogou hoje</h1>
       <p class="lead">O jogo foi atualizado e esta partida não pode ser mostrada de novo. Volte amanhã para o próximo!</p>
-      <div class="hero-actions"><a class="btn primary" href="#/top5/livre">Jogar no modo livre</a></div></section>`;
+      <div class="hero-actions"><a class="btn primary" href="${J.base}/livre">Jogar no modo livre</a></div></section>`;
   }
 
-  function registrarFim(j: JogadorAndamento, v: View) {
+  function registrarFim(j: JogadorAndamento, v: V) {
     if (!v.done) return;
     if (mode === 'diaria') {
       if (t5.dailies[today]) return;
       t5.dailies[today] = { key: today, secretId: '', guesses: [...j.guesses], won: v.won, finishedAt: Date.now() };
       t5.daily = null;
-      queueResult(today, guessPayload('top5', t5.dailies[today]));
+      if (J.ranking) queueResult(today, guessPayload('top5', t5.dailies[today]));
     } else {
       if (j.won !== undefined) return;
       j.won = v.won;
@@ -161,21 +227,17 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
       selecionada = null;
       aviso = '';
     }
-    const eyebrow = mode === 'diaria' ? `Top 5 #${dailyNumber(today)} · ${formatDateBR(today)}` : 'Top 5 · modo livre';
+    const eyebrow = mode === 'diaria' ? `${J.nome} #${dailyNumber(today)} · ${formatDateBR(today)}` : `${J.nome} · modo livre`;
 
     root.innerHTML = `
-      <section class="card jd t5">
+      <section class="card jd t5 ${J.classe}">
         <div class="jd-top">
           <p class="eyebrow">${eyebrow}</p>
           <nav class="jd-tabs" aria-label="Modo">
-            <a href="#/top5"${mode === 'diaria' ? ' aria-current="page"' : ''}>Diário</a>
-            <a href="#/top5/livre"${mode === 'livre' ? ' aria-current="page"' : ''}>Modo livre</a></nav>
+            <a href="${J.base}"${mode === 'diaria' ? ' aria-current="page"' : ''}>Diário</a>
+            <a href="${J.base}/livre"${mode === 'livre' ? ' aria-current="page"' : ''}>Modo livre</a></nav>
         </div>
-        <p class="mm-evento" title="Os números são só deste campeonato"><span aria-hidden="true">📍</span><span class="sr-only">Campeonato: </span>${esc(v.evento)}</p>
-        <h1 class="jd-title">${esc(v.titulo)}</h1>
-        <p class="lead">Estes são os 5 primeiros em <b>${esc(v.explica)}</b>. Coloque na ordem certa, do
-          <b>1º</b> ao <b>5º</b>.</p>
-        ${avisoTemporadaHtml()}
+        ${J.cabecalho(v)}
         ${fim ? fimHtml(v) : jogoHtml(v)}
         ${historicoHtml(v)}
         <ul class="jd-legend" aria-label="Legenda">
@@ -183,9 +245,7 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
           <li><span class="jd-dot jd-parcial"></span>A uma posição de distância</li>
           <li><span class="jd-dot jd-errado"></span>Mais longe</li>
         </ul>
-        <p class="fine">Fonte: estatísticas do evento no VLR.gg${
-          v.media ? ` (só quem jogou ${MIN_ROUNDS} rounds ou mais)` : ''
-        }. A sigla é o time do jogador naquele evento. <a href="#/como-jogar/top5">Como funciona →</a></p>
+        <p class="fine">${J.rodape(v)}</p>
       </section>`;
 
     if (fim) wireFim(v);
@@ -202,7 +262,7 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
 
   // ------------------------------------------------------------ jogo
 
-  function jogoHtml(v: View): string {
+  function jogoHtml(v: V): string {
     const travadas = posicoesTravadas(v);
     const ultima = v.attempts[v.attempts.length - 1];
     const itemDe = new Map(v.items.map((i) => [i.k, i]));
@@ -216,9 +276,9 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
         const sobe = !travada && vizinhoLivre(pos, -1, travadas) !== null;
         const desce = !travada && vizinhoLivre(pos, 1, travadas) !== null;
         return `<li class="t5-item${cor ? ` t5-${cor}` : ''}${travada ? ' t5-lock' : ''}${sel ? ' t5-sel' : ''}" data-pos="${pos}">
-          <span class="t5-rank" aria-hidden="true">${pos + 1}º</span>
+          <span class="t5-rank" aria-hidden="true">${J.rank(pos)}</span>
           <button type="button" class="t5-pick" data-pick="${pos}" ${travada ? 'disabled' : `aria-pressed="${sel}"`}
-            aria-label="${pos + 1}º: ${esc(nome)} (${esc(time)})${cor ? ` — ${COR_TEXTO[cor]}` : ''}${
+            aria-label="${J.rank(pos)}: ${esc(nome)} (${esc(time)})${cor ? ` — ${COR_TEXTO[cor]}` : ''}${
               travada ? '' : sel ? '. Selecionado: escolha outro para trocar' : '. Toque para selecionar e trocar'
             }">
             <span class="t5-nome">${esc(nome)}</span><span class="t5-time">${esc(time)}</span>
@@ -237,7 +297,7 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
       .join('');
     return `
       ${avisoTentativasHtml(v.attempts.length)}
-      <ol class="t5-list" aria-label="Sua ordem, do 1º ao 5º">${itens}</ol>
+      <ol class="t5-list" aria-label="${J.listaAria}">${itens}</ol>
       <p class="feedback" role="status" aria-live="polite" data-fb>${aviso ? `<span class="bad">${esc(aviso)}</span>` : ''}</p>
       <div class="actions">
         <button class="btn primary big" data-act="conferir">${
@@ -245,10 +305,10 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
         }
           <span class="t5-tent">${v.attempts.length + 1}/${MAX_TENTATIVAS}</span></button>
       </div>
-      <p class="fine t5-dica">Toque em dois jogadores para trocá-los de lugar, use as setas ou arraste pelo ⠿.</p>`;
+      <p class="fine t5-dica">${J.dica}</p>`;
   }
 
-  function historicoHtml(v: View): string {
+  function historicoHtml(v: V): string {
     if (!v.attempts.length) return '';
     return `<ol class="t5-hist" aria-label="Tentativas anteriores">${v.attempts
       .map((a, i) => {
@@ -279,7 +339,7 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
     const btn = root.querySelector<HTMLButtonElement>('[data-act="conferir"]');
     if (btn) btn.disabled = true;
     const guesses = [...jogo.guesses, cod];
-    const r = await top5State(refOf(jogo), guesses);
+    const r = await J.state(refOf(jogo), guesses);
     enviando = false;
     if (disposed) return;
     if (!r.ok) {
@@ -293,7 +353,7 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
     render(true, view.done ? '[data-end]' : '[data-act="conferir"]');
   }
 
-  function wireJogo(v: View) {
+  function wireJogo(v: V) {
     const travadas = posicoesTravadas(v);
     const list = root.querySelector<HTMLElement>('.t5-list')!;
 
@@ -367,8 +427,8 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
 
   // ------------------------------------------------------------ fim de jogo
 
-  function textoShare(v: View): string {
-    return shareTop5Text({
+  function textoShare(v: V): string {
+    return J.share({
       mode,
       key: today,
       won: v.won,
@@ -378,7 +438,7 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
     });
   }
 
-  function fimHtml(v: View): string {
+  function fimHtml(v: V): string {
     const venceu = v.won;
     const n = v.attempts.length;
     const s = computeJogadorStats(t5, today, MAX_TENTATIVAS);
@@ -388,7 +448,7 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
       .map(({ k, nome, time, valor }, real) => {
         const acertou = ultima?.order[real] === k;
         return `<li class="t5-item ${acertou ? 't5-certo' : 't5-errado'}">
-          <span class="t5-rank" aria-hidden="true">${real + 1}º</span>
+          <span class="t5-rank" aria-hidden="true">${J.rank(real)}</span>
           <span class="t5-pick"><span class="t5-nome">${esc(nome)}</span><span class="t5-time">${esc(time)}</span></span>
           <b class="t5-valor">${esc(valor)}</b></li>`;
       })
@@ -413,26 +473,26 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
     return `
       <div class="reveal jd-end ${venceu ? 'jd-win' : 'miss'}" role="status" tabindex="-1" data-end>
         <p class="reveal-label">${
-          venceu ? (n === 1 ? 'De primeira!' : `Acertou na ${n}ª tentativa!`) : 'Não foi dessa vez — a ordem certa era'
+          venceu ? (n === 1 ? 'De primeira!' : `Acertou na ${n}ª tentativa!`) : J.errou
         }</p>
-        <ol class="t5-list t5-resposta" aria-label="Ordem certa, com os valores">${resposta}</ol>
-        ${mode === 'diaria' ? fimDoDiaHtml({ feito: 'Top 5 de hoje concluído', proximo: 'Próximo Top 5' }) : ''}
+        <ol class="t5-list t5-resposta" aria-label="${J.respostaAria}">${resposta}</ol>
+        ${mode === 'diaria' ? fimDoDiaHtml(J.fimDia) : ''}
         ${stats}
         <div class="share">
           <pre class="share-text" aria-label="Texto para compartilhar">${esc(textoShare(v))}</pre>
           <button class="btn primary" data-act="share">Compartilhar resultado</button>
           <p class="fine" role="status" data-share-status>O card não mostra os nomes nem a pergunta — sem spoiler.</p>
         </div>
-        ${mode === 'diaria' ? '<div data-rk-panel></div>' : ''}
-        ${liveInviteBox('top5')}
+        ${mode === 'diaria' && J.ranking ? '<div data-rk-panel></div>' : ''}
+        ${J.ranking ? liveInviteBox('top5') : ''}
         <div class="hero-actions">
           <button class="btn" data-act="again">${mode === 'livre' ? 'Jogar de novo' : 'Jogar de novo (modo livre)'}</button>
-          ${mode === 'diaria' ? '' : '<a class="btn" href="#/top5">Top 5 do dia</a>'}
+          ${mode === 'diaria' ? '' : `<a class="btn" href="${J.base}">${J.doDia}</a>`}
         </div>
       </div>`;
   }
 
-  function wireFim(v: View) {
+  function wireFim(v: V) {
     root.querySelector('[data-act="share"]')!.addEventListener('click', () => {
       void shareOrCopy(textoShare(v), root.querySelector<HTMLElement>('[data-share-status]')!);
     });
@@ -440,9 +500,9 @@ export function mountTop5(root: HTMLElement, store: Store, opts: Top5Options): (
       t5.livre = null;
       persist();
       if (mode === 'livre') void novaLivre();
-      else location.hash = '#/top5/livre';
+      else location.hash = `${J.base}/livre`;
     });
-    if (mode === 'diaria') {
+    if (mode === 'diaria' && J.ranking) {
       // Partida terminada ainda no prazo e não enviada (ex.: jogada antes de criar o apelido): entra na fila.
       const feito = t5.dailies[today];
       if (feito) queueResult(today, guessPayload('top5', feito));

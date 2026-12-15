@@ -5,6 +5,8 @@ import type { Plugin } from 'vite';
 import { players } from '../server/data/players.ts';
 import { top5Rounds } from '../server/data/top5.ts';
 import { mmTemas } from '../server/data/maiormenor.ts';
+import ltItens from '../server/data/linha-do-tempo.json' with { type: 'json' };
+import trajetorias from '../server/data/trajetoria.json' with { type: 'json' };
 import mapasGabarito from '../server/data/mapas.json' with { type: 'json' };
 
 /**
@@ -53,6 +55,15 @@ export function collectNeedles(): Needle[] {
   }
   for (const r of top5Rounds) for (const q of ['"', "'"]) out.push({ kind: 'id de rodada do Top 5', text: `${q}${r.id}${q}` });
   for (const t of mmTemas) for (const q of ['"', "'"]) out.push({ kind: 'id de tema do Maior ou menor', text: `${q}${t.id}${q}` });
+  // Linha do tempo: os ids e as datas dos itens (o site recebe só nome e tipo, e a data no fim).
+  for (const i of ltItens as { id: string; data: string }[]) {
+    for (const q of ['"', "'"]) out.push({ kind: 'item da Linha do tempo', text: `${q}${i.id}${q}` }, { kind: `data de ${i.id}`, text: `${q}${i.data}${q}` });
+  }
+  // Trajetória: o primeiro time da carreira de cada jogador (times de começo de carreira não aparecem em nenhum outro lugar do site).
+  for (const j of trajetorias as { id: string; times: { time: string }[] }[]) {
+    const t = j.times[0].time;
+    if (t.length >= 10) for (const q of ['"', "'"]) out.push({ kind: `carreira de ${j.id}`, text: `${q}${t}${q}` });
+  }
   // Mapas: o nome neutro de cada foto só existe no gabarito do servidor (o site recebe uma por rodada).
   for (const f of (mapasGabarito as { fotos: { foto: string }[] }).fotos) out.push({ kind: 'foto do gabarito de Mapas', text: f.foto });
   // As fotos novas (fora do jogo, só na ferramenta do dono) também só existem no servidor.

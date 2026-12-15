@@ -3,6 +3,7 @@ import type { Cor } from '../game/jogador';
 import type { Celula } from '../game/jogador';
 import type { MetricaId } from '../data/top5';
 import type { PlayerCard, PlayerOption } from '../data/players';
+import type { Passagem } from '../game/trajetoria';
 import { api, onlineEnabled } from './api';
 
 /**
@@ -49,18 +50,22 @@ export interface JogadorState {
   secret?: PlayerCard;
 }
 
-export interface Top5State {
-  evento: string;
-  metrica: MetricaId;
-  titulo: string;
-  explica: string;
-  media: boolean;
+/** A parte comum dos jogos de ordenar 5 itens (Top 5 e Linha do tempo). */
+export interface OrdenarState {
   max: number;
   items: { k: string; nome: string; time: string }[];
   attempts: { order: string; colors: Cor[] }[];
   done: boolean;
   won: boolean;
   answer?: { k: string; nome: string; time: string; valor: string }[];
+}
+
+export interface Top5State extends OrdenarState {
+  evento: string;
+  metrica: MetricaId;
+  titulo: string;
+  explica: string;
+  media: boolean;
 }
 
 export interface MMShown {
@@ -81,6 +86,35 @@ export interface MMState {
   certos: number;
   done: boolean;
   errou: boolean;
+}
+
+export interface CXGrupoView {
+  cor: number;
+  titulo: string;
+  itens: string[];
+}
+export interface CXState {
+  max: number;
+  pecas: { k: string; nome: string }[];
+  resolvidos: CXGrupoView[];
+  jogadas: { letras: string; ok: boolean; quase: boolean }[];
+  erros: number;
+  done: boolean;
+  won: boolean;
+  resto?: CXGrupoView[];
+  cores?: number[][];
+}
+
+export interface TrajState {
+  max: number;
+  total: number;
+  passagens: Passagem[];
+  pais?: string;
+  funcao?: string;
+  guesses: { id: string; nome: string }[];
+  done: boolean;
+  won: boolean;
+  secret?: { id: string; nome: string; passagens: Passagem[]; pais: string; funcao: string };
 }
 
 /** De qual partida é a jogada: diária (data de hoje) ou modo livre (semente emitida pelo servidor). */
@@ -233,13 +267,26 @@ export async function jogadorPlayers(): Promise<PlayResult<PlayerOption[]>> {
   return { ok: true, data: playersCache };
 }
 
-export const newSeed = async (mode: 'jogador' | 'top5' | 'mm' | 'mapas' | 'mchat') => {
+export const newSeed = async (mode: 'jogador' | 'top5' | 'mm' | 'lt' | 'cx' | 'traj' | 'mapas' | 'mchat') => {
   const r = await call<{ seed: string }>(`/api/play/${mode}/livre`, {});
   return r.ok ? ({ ok: true, data: r.data.seed } as const) : r;
 };
 
 export const jogadorState = (ref: GameRef, guesses: string[]) => call<JogadorState>('/api/play/jogador', { ...ref, guesses });
 export const top5State = (ref: GameRef, attempts: string[]) => call<Top5State>('/api/play/top5', { ...ref, attempts });
+export const linhaState = (ref: GameRef, attempts: string[]) => call<OrdenarState>('/api/play/lt', { ...ref, attempts });
+export const conexoesState = (ref: GameRef, palpites: string[]) => call<CXState>('/api/play/cx', { ...ref, palpites });
+export const trajetoriaState = (ref: GameRef, guesses: string[]) => call<TrajState>('/api/play/traj', { ...ref, guesses });
+
+let trajCache: PlayerOption[] | null = null;
+/** Lista do autocomplete da Trajetória (só nicks de quem tem trajetória). */
+export async function trajetoriaPlayers(): Promise<PlayResult<PlayerOption[]>> {
+  if (trajCache) return { ok: true, data: trajCache };
+  const r = await call<{ players: PlayerOption[] }>('/api/play/traj/players');
+  if (!r.ok) return r;
+  trajCache = r.data.players;
+  return { ok: true, data: trajCache };
+}
 export const mmState = (ref: GameRef, palpites: string[]) => call<MMState>('/api/play/mm', { ...ref, palpites });
 
 // ------------------------------------------------------------------ Mapas

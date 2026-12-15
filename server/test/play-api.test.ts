@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
 import { serverPromptById } from '../src/catalog';
 import { checkSeed, loadCalendar, newSeed } from '../src/core/calendar';
-import { jogadorDoDiaServer, mmTemaDoDia, top5DoDiaServer, triviaDailyIds } from '../src/core/dailies';
+import { conexoesDoDia, jogadorDoDiaServer, mmTemaDoDia, top5DoDiaServer, trajetoriaDoDiaServer, triviaDailyIds } from '../src/core/dailies';
+import { trajJogadores } from '../data/trajetoria';
 import { PRIOR_WEIGHT, dailyPromptIds, learnedRarity } from '../src/core/trivia';
 import { serverPrompts } from '../src/catalog';
 import { REVEAL_LIMIT, playableDate } from '../src/routes/play';
@@ -336,6 +337,72 @@ describe('Maior ou menor: um valor por vez', () => {
     expect(r.status).toBe(200);
     expect(r.json.total).toBeGreaterThan(10);
     expect((await call('POST', '/api/play/mm', { body: { seed: 'mm.x', palpites: [] } })).status).toBe(400);
+  });
+});
+
+describe('Linha do tempo, Conexões e Trajetória', () => {
+  it('Linha do tempo: 5 itens sem data; a diária é só a de hoje; modo livre com semente', async () => {
+    const r = await call('POST', '/api/play/lt', { body: { date: TODAY, attempts: [] } });
+    expect(r.status).toBe(200);
+    expect(r.json.items).toHaveLength(5);
+    expect(r.json.answer).toBeUndefined();
+    expect(JSON.stringify(r.json.items)).not.toMatch(/20\d\d/);
+    expect((await call('POST', '/api/play/lt', { body: { date: '2026-12-06', attempts: [] } })).status).toBe(404);
+    expect((await call('POST', '/api/play/lt', { body: { date: TODAY, attempts: ['zzzzz'] } })).status).toBe(422);
+    const s = await call('POST', '/api/play/lt/livre');
+    expect(s.status).toBe(201);
+    expect((await call('POST', '/api/play/lt', { body: { seed: s.json.seed, attempts: [] } })).json.items).toHaveLength(5);
+    expect((await call('POST', '/api/play/lt', { body: { seed: 'lt.x', attempts: [] } })).status).toBe(400);
+    // Semente de outro jogo não vale.
+    const t5 = await call('POST', '/api/play/top5/livre');
+    expect((await call('POST', '/api/play/lt', { body: { seed: t5.json.seed, attempts: [] } })).status).toBe(400);
+  });
+
+  it('Conexões: 16 peças sem os títulos; palpite errado não revela grupo nenhum', async () => {
+    const quadro = conexoesDoDia(TODAY, await loadCalendar(env.DB, clock));
+    const r = await call('POST', '/api/play/cx', { body: { date: TODAY, palpites: [] } });
+    expect(r.status).toBe(200);
+    expect(r.json.pecas).toHaveLength(16);
+    for (const g of quadro.grupos) expect(JSON.stringify(r.json)).not.toContain(g.titulo);
+    // 3 peças do grupo 0 + 1 do grupo 1: erro "quase".
+    const de = (g: number) => [...'abcdefghijklmnop'].filter((_, i) => quadro.pecas[i][0] === g);
+    const quase = [...de(0).slice(0, 3), de(1)[0]].sort().join('');
+    const e = await call('POST', '/api/play/cx', { body: { date: TODAY, palpites: [quase] } });
+    expect(e.json.erros).toBe(1);
+    expect(e.json.jogadas).toEqual([{ letras: quase, ok: false, quase: true }]);
+    expect(e.json.resolvidos).toEqual([]);
+    for (const g of quadro.grupos) expect(JSON.stringify(e.json)).not.toContain(g.titulo);
+    const ok = await call('POST', '/api/play/cx', { body: { date: TODAY, palpites: [quase, de(2).join('')] } });
+    expect(ok.json.resolvidos).toEqual([{ cor: 2, titulo: quadro.grupos[2].titulo, itens: quadro.grupos[2].itens }]);
+    expect(ok.json.pecas).toHaveLength(12);
+    expect((await call('POST', '/api/play/cx', { body: { date: TODAY, palpites: ['abcz'] } })).status).toBe(422);
+    expect((await call('POST', '/api/play/cx', { body: { date: '2026-12-06', palpites: [] } })).status).toBe(404);
+    const s = await call('POST', '/api/play/cx/livre');
+    expect((await call('POST', '/api/play/cx', { body: { seed: s.json.seed, palpites: [] } })).json.pecas).toHaveLength(16);
+  });
+
+  it('Trajetória: autocomplete só com nicks; o nome e os times seguintes só saem com os erros', async () => {
+    const lista = await call('GET', '/api/play/traj/players');
+    expect(lista.json.players.length).toBe(trajJogadores.length);
+    for (const p of lista.json.players) expect(Object.keys(p).filter((k) => !['id', 'nome', 'aliases'].includes(k))).toEqual([]);
+    const secreto = trajetoriaDoDiaServer(TODAY, await loadCalendar(env.DB, clock));
+    const r = await call('POST', '/api/play/traj', { body: { date: TODAY, guesses: [] } });
+    expect(r.status).toBe(200);
+    expect(r.json.total).toBe(secreto.times.length);
+    expect(r.json.passagens.length).toBeLessThan(secreto.times.length);
+    expect(r.json.secret).toBeUndefined();
+    expect(JSON.stringify(r.json)).not.toContain(`"${secreto.nome}"`);
+    const outro = trajJogadores.find((j) => j.id !== secreto.id)!;
+    const e = await call('POST', '/api/play/traj', { body: { date: TODAY, guesses: [outro.id] } });
+    expect(e.json.passagens.length).toBe(Math.min(secreto.times.length, r.json.passagens.length + 1));
+    expect(e.json.done).toBe(false);
+    const ok = await call('POST', '/api/play/traj', { body: { date: TODAY, guesses: [outro.id, secreto.id] } });
+    expect(ok.json.won).toBe(true);
+    expect(ok.json.secret.nome).toBe(secreto.nome);
+    expect((await call('POST', '/api/play/traj', { body: { date: TODAY, guesses: ['ninguem'] } })).status).toBe(422);
+    expect((await call('POST', '/api/play/traj', { body: { date: '2026-12-04', guesses: [] } })).status).toBe(404);
+    const s = await call('POST', '/api/play/traj/livre');
+    expect((await call('POST', '/api/play/traj', { body: { seed: s.json.seed, guesses: [] } })).status).toBe(200);
   });
 });
 

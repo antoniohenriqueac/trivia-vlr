@@ -31,12 +31,12 @@ describe('hub: card do Modo streamer', () => {
   });
 });
 
-describe('hub: os 6 jogos iguais', () => {
-  it('com a API: 6 cards do mesmo tipo, nenhum largo, na ordem', async () => {
+describe('hub: os 9 jogos iguais', () => {
+  it('com a API: 9 cards do mesmo tipo, nenhum largo, na ordem', async () => {
     const html = await menu('https://api.exemplo.dev');
     expect(html).not.toContain('mode-wide');
     const ids = [...html.matchAll(/data-mode="([^"]+)"/g)].map((m) => m[1]);
-    expect(ids).toEqual(['mapas', 'trivia', 'jogador', 'top5', 'maior-menor', 'stream']);
+    expect(ids).toEqual(['mapas', 'trivia', 'jogador', 'top5', 'maior-menor', 'linha-do-tempo', 'conexoes', 'trajetoria', 'stream']);
   });
 
   it('Mapas tem 1x1 ao vivo e por link, como Trivia, Jogador e Top 5', async () => {
@@ -47,9 +47,9 @@ describe('hub: os 6 jogos iguais', () => {
     }
   });
 
-  it('sem API: só os 4 jogos diários', async () => {
+  it('sem API: só os 7 jogos diários', async () => {
     const html = await menu('');
-    expect([...html.matchAll(/data-mode="([^"]+)"/g)].map((m) => m[1])).toEqual(['trivia', 'jogador', 'top5', 'maior-menor']);
+    expect([...html.matchAll(/data-mode="([^"]+)"/g)].map((m) => m[1])).toEqual(['trivia', 'jogador', 'top5', 'maior-menor', 'linha-do-tempo', 'conexoes', 'trajetoria']);
   });
 });
 

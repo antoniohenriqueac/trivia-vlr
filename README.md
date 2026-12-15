@@ -96,6 +96,16 @@ com **30 segundos** cada. Qualquer resposta válida pontua, mas **quanto mais ra
 - **Top 5** (`#/top5`): os 5 primeiros de uma estatística em um evento do VCT aparecem embaralhados; coloque em
   ordem em até 3 tentativas (toque, setas ou arrastar). Tem modo livre, sequência e card de emojis. As rodadas ficam em
   `src/data/top5.ts` (geradas das estatísticas de evento do VLR.gg, com a data de corte no topo do arquivo).
+- **Linha do tempo** (`#/linha-do-tempo`): 5 acontecimentos do VALORANT (lançamento de agente, lançamento de mapa ou
+  grande final de torneio internacional do VCT) aparecem embaralhados; coloque do mais antigo ao mais recente em até 3
+  tentativas, como no Top 5. Entre dois itens da mesma rodada há sempre pelo menos 30 dias. Os itens ficam em
+  `server/data/linha-do-tempo.json` e **só entra data que bate em duas conferências** (ver "Fontes e créditos").
+- **Conexões** (`#/conexoes`): 16 nomes que formam 4 grupos de 4; marque quatro que têm algo em comum, errando no
+  máximo 4 vezes. Os grupos saem das perguntas da própria Trivia que têm critério objetivo e lista fechada
+  (`server/data/conexoes.ts`), e o quadro só é aceito se **nenhum nome couber em outro grupo dele**.
+- **Trajetória** (`#/trajetoria`): adivinhe o pro player do VCT pelos times em que jogou, do primeiro ao mais recente,
+  em até 6 palpites; cada erro mostra o time seguinte e, no fim, o país e a função. Os dados ficam em
+  `server/data/trajetoria.json` (regras em "Fontes e créditos").
 - **Jogador do dia** (`#/jogador`): modo estilo Wordle — adivinhe o pro player secreto do VCT em até 8 palpites,
   com pistas de time, região, país, função e agente em 2026, idade e ano de entrada na liga de franquia do VCT. Tem modo livre, sequência e card de
   compartilhamento em emojis. Os dados ficam em `src/data/players.ts` (com a data de corte no topo do arquivo).
@@ -158,12 +168,17 @@ src/
     top5.ts               # regras do modo "Top 5" (ordenar, pistas, travas, rodada do dia)
     maiormenor.ts         # regras do modo "Maior ou menor" (sequência, acertos, tema do dia)
     jogador.ts            # regras do modo "Jogador do dia" (comparação de atributos, jogador do dia, busca)
+    linha.ts              # regras da "Linha do tempo" (5 itens com 30 dias ou mais entre si)
+    conexoes.ts           # regras do "Conexões" (monta o quadro sem nome ambíguo, corrige as jogadas)
+    trajetoria.ts         # regras da "Trajetória" (times visíveis a cada palpite, jogador do dia)
     storage.ts            # localStorage: partidas, estatísticas, sequências
     share.ts              # texto de compartilhamento sem spoiler
     challenge.ts          # desafio 1x1: codifica/decodifica o link e compara os placares
   ui/                     # telas (TypeScript puro, sem framework)
   main.ts                 # roteador por hash (#/diaria, #/arquivo, …)
   online/                 # cliente da API: jogos (play.ts), ranking (fila, apelido, payloads) e salas 1x1 ao vivo
+scripts/linha-do-tempo/   # coleta e conferência das datas da "Linha do tempo" (coletar, eventos, gerar)
+scripts/trajetoria/       # coleta do histórico de partidas no VLR.gg e geração da "Trajetória" (fora.json: quem ficou de fora e por quê)
 scripts/bundle-guard.ts   # trava do build: derruba o `vite build` se um gabarito aparecer em dist/
 tests/                    # Vitest
 server/                   # API: Cloudflare Worker (Hono) + D1 — ver seção "API do ranking"
@@ -172,6 +187,9 @@ server/                   # API: Cloudflare Worker (Hono) + D1 — ver seção "
     top5.ts               # rodadas do modo "Top 5" (estatísticas por evento)
     maiormenor.ts         # temas do modo "Maior ou menor" (jogadores e valores por evento)
     players.ts            # pro players do modo "Jogador do dia" (times, países, agentes, nascimento)
+    linha-do-tempo.json   # itens da "Linha do tempo" (gerado por scripts/linha-do-tempo)
+    conexoes.ts           # quais perguntas da Trivia viram grupo do "Conexões", por família
+    trajetoria.json       # carreira de cada pro player (gerado por scripts/trajetoria)
   src/routes/play.ts      # API dos jogos: diária de hoje rodada a rodada, correção palpite a palpite
   src/core/calendar.ts    # sal secreto do calendário (no D1) e sementes assinadas do modo livre
   src/live/               # motor das salas 1x1 ao vivo (Durable Object) e as regras de cada modo
@@ -404,6 +422,19 @@ O campo `note` de cada pergunta indica a fonte usada. Obrigado a quem mantém es
 (conteúdo do wiki sob [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/); as screenshots são da Riot Games).
 Os minimapas (displayIcon) e os nomes oficiais dos callouts vêm da [valorant-api.com](https://valorant-api.com). Tudo é
 cópia servida pelo próprio site (`public/mapas`), sem hotlink.
+
+**Linha do tempo:** a data de lançamento de cada agente e mapa é conferida em até três lugares: o campo de estreia
+da página no [VALORANT Wiki](https://wiki.playvalorant.com), a data das notas do patch de estreia no wiki do Fandom e,
+para agentes, a `releaseDate` da [valorant-api.com](https://valorant-api.com). O item só entra quando **pelo menos duas
+datas são iguais**; o que diverge fica de fora (por isso não há agentes e mapas do beta fechado). A grande final de cada
+torneio internacional vem do [VLR.gg](https://www.vlr.gg): o último dia do evento precisa bater com o dia da partida
+"Grand Final" (até 1 dia de diferença, por fuso), e por isso o jogo mostra só mês e ano das finais.
+
+**Trajetória:** vem de duas listas independentes do [VLR.gg](https://www.vlr.gg) para cada jogador: o histórico de
+partidas e a lista de times do perfil. Uma passagem só conta com **5 partidas seguidas ou mais** pelo time **e** o time
+na lista do perfil (sem ser "stand-in"); seleções nacionais não contam; os anos são os da primeira e da última partida.
+O jogador fica de fora se as duas listas discordam em uma passagem longa, se tem menos de 3 times ou se a carreira é
+igual à de outro (`scripts/trajetoria/fora.json` lista cada um com o motivo).
 
 **Competitivo:** os emblemas das ligas são os do Valorant (arte da Riot Games), copiados da valorant-api.com
 (`competitivetiers`, divisão 1 de cada liga) para `public/ranked/ligas`.

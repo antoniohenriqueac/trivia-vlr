@@ -2,6 +2,8 @@ import { dailyNumber } from '../game/daily';
 import { MAX_PALPITES } from '../game/jogador';
 import { MAX_TENTATIVAS } from '../game/top5';
 import { RODADAS_DIARIA } from '../game/maiormenor';
+import { MAX_ERROS } from '../game/conexoes';
+import { MAX_PALPITES_TRAJ } from '../game/trajetoria';
 import { formatPoints } from '../game/scoring';
 import type { Store } from '../game/storage';
 import { esc } from './html';
@@ -91,6 +93,51 @@ export const MODES: GameMode[] = [
       return n ? `Em andamento · ${n}/${RODADAS_DIARIA}` : 'Sequência de hoje disponível';
     },
   },
+  {
+    id: 'linha-do-tempo',
+    href: '#/linha-do-tempo',
+    emoji: '⏳',
+    name: 'Linha do tempo',
+    desc: `O que veio primeiro? Ordene 5 lançamentos e finais do VALORANT em até ${MAX_TENTATIVAS} tentativas.`,
+    badge: 'Novo',
+    hue: 28,
+    status: (store, today) => {
+      const rec = store.linha.dailies[today];
+      if (rec) return `Hoje: ${rec.won ? rec.guesses.length : 'X'}/${MAX_TENTATIVAS} ${rec.won ? '✓' : ''}`.trim();
+      const n = store.linha.daily?.key === today ? store.linha.daily.guesses.length : 0;
+      return n ? `Em andamento · ${n}/${MAX_TENTATIVAS} tentativas` : 'Linha do tempo de hoje disponível';
+    },
+  },
+  {
+    id: 'conexoes',
+    href: '#/conexoes',
+    emoji: '🧩',
+    name: 'Conexões',
+    desc: `16 nomes, 4 grupos de 4. Ache o que eles têm em comum errando no máximo ${MAX_ERROS} vezes.`,
+    badge: 'Novo',
+    hue: 262,
+    status: (store, today) => {
+      const rec = store.conexoes.dailies[today];
+      if (rec) return rec.won ? `Hoje: fechou o quadro ✓` : 'Hoje: X';
+      const n = store.conexoes.daily?.key === today ? store.conexoes.daily.guesses.length : 0;
+      return n ? `Em andamento · ${n} palpite${n === 1 ? '' : 's'}` : 'Quadro de hoje disponível';
+    },
+  },
+  {
+    id: 'trajetoria',
+    href: '#/trajetoria',
+    emoji: '🧳',
+    name: 'Trajetória',
+    desc: `De quem é essa carreira? Adivinhe o pro player pelos times em que jogou, em até ${MAX_PALPITES_TRAJ} palpites.`,
+    badge: 'Novo',
+    hue: 320,
+    status: (store, today) => {
+      const rec = store.trajetoria.dailies[today];
+      if (rec) return `Hoje: ${rec.won ? rec.guesses.length : 'X'}/${MAX_PALPITES_TRAJ} ${rec.won ? '✓' : ''}`.trim();
+      const n = store.trajetoria.daily?.key === today ? store.trajetoria.daily.guesses.length : 0;
+      return n ? `Em andamento · ${n}/${MAX_PALPITES_TRAJ} palpites` : 'Trajetória de hoje disponível';
+    },
+  },
 ];
 
 /**
@@ -175,7 +222,7 @@ function cardHtml(m: Card, live: boolean): string {
     }</div>`;
 }
 
-/** Os jogos do hub, todos do mesmo tamanho: com a API ativa, o Mapas primeiro, os 4 diários e o Modo streamer. */
+/** Os jogos do hub, todos do mesmo tamanho: com a API ativa, o Mapas primeiro, os 7 diários e o Modo streamer. */
 export function modesMenu(store: Store, today: string): string {
   const live = onlineEnabled();
   const cards: Card[] = MODES.map((m) => ({ ...m, status: m.status(store, today) }));

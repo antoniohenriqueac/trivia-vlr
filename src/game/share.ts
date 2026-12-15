@@ -87,3 +87,22 @@ export function shareMapasText(opts: { key: string; score: number; max: number; 
     `${SITE_URL}#/mapas/diario`,
   ].join('\n');
 }
+
+/** Card dos jogos diários novos (Linha do tempo, Conexões, Trajetória): placar e quadradinhos — nunca nomes. */
+function shareSimples(nome: string, rota: string, emoji: string, opts: { mode: 'diaria' | 'livre'; key: string; placar: string; grid: string }): string {
+  const title = opts.mode === 'diaria' ? `Trivia VLR · ${nome} #${dailyNumber(opts.key)} · ${formatDateBR(opts.key)}` : `Trivia VLR · ${nome} (modo livre)`;
+  return [title, `${emoji} ${opts.placar}`, opts.grid, `${SITE_URL}#/${rota}`].filter(Boolean).join('\n');
+}
+
+export function shareLinhaText(o: { mode: 'diaria' | 'livre'; key: string; won: boolean; guesses: number; max: number; grid: string }): string {
+  return shareSimples('Linha do tempo', 'linha-do-tempo', '⏳', { mode: o.mode, key: o.key, placar: `${o.won ? o.guesses : 'X'}/${o.max}`, grid: o.grid });
+}
+
+export function shareCXText(o: { mode: 'diaria' | 'livre'; key: string; won: boolean; erros: number; max: number; grid: string }): string {
+  const placar = o.won ? (o.erros === 0 ? 'sem errar' : `${o.erros} erro${o.erros === 1 ? '' : 's'}`) : 'não fechou';
+  return shareSimples('Conexões', 'conexoes', '🧩', { mode: o.mode, key: o.key, placar, grid: o.grid });
+}
+
+export function shareTrajText(o: { mode: 'diaria' | 'livre'; key: string; won: boolean; guesses: number; max: number; grid: string }): string {
+  return shareSimples('Trajetória', 'trajetoria', '🧳', { mode: o.mode, key: o.key, placar: `${o.won ? o.guesses : 'X'}/${o.max}`, grid: o.grid });
+}
