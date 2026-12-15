@@ -330,12 +330,15 @@ export function iniciarBarraAmigos() {
     if (!getAccount()) return;
     const r = await getFriends();
     if (!r.ok || !getAccount()) return;
-    // Mensagem nova de um amigo cuja conversa não está aberta (a aberta já toca ao chegar): um "plim".
-    if (chegouMensagem(lista, r.data, conversa?.nick ?? null)) tocar('mensagem');
+    const msgNova = chegouMensagem(lista, r.data, conversa?.nick ?? null);
     lista = r.data;
     // Convite novo abre a barra, para o jogador ver.
     const novos = (lista.invites ?? []).filter((i) => !vistos.has(`${i.nickname}:${i.code}`));
     for (const i of lista.invites ?? []) vistos.add(`${i.nickname}:${i.code}`);
+    // Convite de partida novo toca o som de convite; senão, mensagem nova de um amigo cuja conversa não
+    // está aberta (a aberta já toca ao chegar) toca o "plim".
+    if (novos.length) tocar('convite');
+    else if (msgNova) tocar('mensagem');
     if (novos.length && !aberta) aberta = true;
     if (chamando && !lista.friends.some((f) => f.nickname === chamando && f.online)) chamando = null;
     if (conversa) lidas(conversa.nick);
