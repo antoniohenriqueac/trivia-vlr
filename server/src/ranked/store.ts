@@ -15,6 +15,7 @@ import { isUniqueViolation, ZERAR_TOTAIS } from '../db';
 import { DONO_KEY } from '../core/nickname';
 import { FIM_TEMPORADA, FUNDADOR_ATE, PRIMEIRA_LIGA_COM_SELO, TEMPORADA_ATUAL } from '../../../src/game/temporada';
 import type { Resultado } from '../core/ranked-stats';
+import { stmtsMaestria, type RodadaMaestria } from './maestria';
 
 /** Banco do ranked e das contas (D1): vínculos (Discord, Google), rating, partidas, grupos e a virada da semana. */
 
@@ -483,6 +484,8 @@ export interface RankedMatchInput {
   winner: number | null;
   /** Itens da partida (chaves "f:"/"c:"), para o sorteio das próximas evitar. */
   items: string[];
+  /** As rodadas de foto da partida, para a maestria por mapa dos dois (ver ranked/maestria.ts). */
+  maestria?: RodadaMaestria[];
   now: number;
 }
 
@@ -553,11 +556,19 @@ export async function applyRankedMatch(db: D1Database, m: RankedMatchInput): Pro
       );
     }
   }
+  // A maestria vai no fim do lote; sem a tabela (migração pendente), a partida é gravada sem ela.
+  const maestria = m.maestria?.length ? ([0, 1] as const).flatMap((seat) => stmtsMaestria(db, ps[seat].playerId, seat, m.maestria!, m.now)) : [];
   try {
-    await db.batch(stmts);
+    await db.batch([...stmts, ...maestria]);
   } catch (e) {
     if (isUniqueViolation(e)) return { applied: false, deltas: [0, 0], points: [0, 0] };
-    throw e;
+    if (!maestria.length || !/map_mastery/i.test(String((e as Error)?.message ?? e))) throw e;
+    try {
+      await db.batch(stmts);
+    } catch (e2) {
+      if (isUniqueViolation(e2)) return { applied: false, deltas: [0, 0], points: [0, 0] };
+      throw e2;
+    }
   }
   // Fim da colocação: a liga inicial sai do rating (só uma vez — `league IS NULL`).
   for (const [seat, p] of ps.entries()) {

@@ -111,6 +111,8 @@ export interface RoomInfo {
   pixels?: (string | null)[];
   /** Partida do ranked (criada pela fila). */
   ranked?: boolean;
+  /** Partida de campeonato: o código dele. */
+  torneio?: string;
   /** Só por link: quem já jogou, quem ganhou e o prazo (null depois do resultado). */
   played?: boolean[];
   winner?: number | null;
@@ -195,6 +197,9 @@ export interface RoomView<G = unknown> {
   ranked?: boolean;
   /** Ranked: liga de cada assento (null = na colocação). */
   leagues?: (number | null)[];
+  /** Partida de campeonato (larga sozinha como a do ranked, sem liga): o código dele e o prazo para entrar. */
+  torneio?: string;
+  prazo?: number;
   /** Ranked: foto de cada assento (null = sem foto). */
   avatars?: (string | null)[];
   /** O último avatar pixel salvo de cada assento (o boneco do placar e da vitória). */

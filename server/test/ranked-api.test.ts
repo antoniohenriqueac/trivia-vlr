@@ -316,6 +316,20 @@ describe('fila e partida ranked', () => {
     expect(perfA.json).toMatchObject({ nickname: 'Ana Clara', league: 3, rating: { value: 1020 }, record: { games: 1, wins: 1 }, form: ['win'], matches: [{ opponent: 'Beto Vlr', outcome: 'win' }] });
     const perfB = await call('GET', '/api/ranked/profile/Beto%20Vlr');
     expect(perfB.json).toMatchObject({ league: null, rating: null, placement: { played: 1, done: false }, matches: [{ opponent: 'Ana Clara', outcome: 'loss' }] });
+
+    // Maestria: Ana cravou todos os lugares da partida (1.000 em cada rodada); Beto jogou as mesmas rodadas sem cravar nenhum.
+    expect((await call('GET', '/api/ranked/mastery')).status).toBe(401);
+    const mtA = (await call('GET', '/api/ranked/mastery', { token: a.token })).json;
+    const mtB = (await call('GET', '/api/ranked/mastery', { token: b.token })).json;
+    const rodadas = ha[0].rounds.length;
+    expect(mtA).toMatchObject({ threshold: 900, rounds: rodadas, mastered: rodadas, seen: rodadas });
+    expect(mtB).toMatchObject({ rounds: rodadas, mastered: 0, seen: rodadas });
+    expect(mtA.places).toBeGreaterThan(rodadas);
+    expect(mtA.maps.filter((m: { rounds: number }) => m.rounds > 0).every((m: { average: number; wins: number; rounds: number }) => m.average === 1000 && m.wins === m.rounds)).toBe(true);
+    expect(perfA.json.mastery).toEqual(mtA);
+    expect(perfB.json.mastery).toEqual(mtB);
+    // Nada de id de foto na resposta (o id diz o lugar).
+    expect(JSON.stringify(mtA)).not.toMatch(/lugares|"f:/);
     // O rating escondido (980) não aparece como valor em lugar nenhum (o id da partida é sorteado e pode ter esses dígitos).
     expect(JSON.stringify(perfB.json)).not.toMatch(/[:[,]980[,}\]]/);
     // Replay público: o perfil diz qual é a partida e qualquer um a revê, do lado do dono do perfil.

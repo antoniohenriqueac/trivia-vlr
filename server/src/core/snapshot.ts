@@ -13,7 +13,7 @@ import type { D1Database } from '@cloudflare/workers-types';
  * - `ate` é o `at` mais novo que o retrato cobre. Se o log tem linha mais nova (alguém gravou por
  *   fora, ou a atualização do retrato falhou), o leitor relê o log e regrava o retrato.
  */
-export type ChaveSnapshot = 'cameras' | 'detalhes';
+export type ChaveSnapshot = 'cameras' | 'detalhes' | 'comunidade';
 
 /** Teto do JSON (o D1 aceita até 2 MB por valor). Acima disso o retrato é apagado e vale o log. */
 export const LIMITE_SNAPSHOT = 1_500_000;
@@ -21,6 +21,8 @@ export const LIMITE_SNAPSHOT = 1_500_000;
 const MAX_AT: Record<ChaveSnapshot, string> = {
   cameras: 'COALESCE((SELECT MAX(at) FROM map_cameras_log), 0)',
   detalhes: 'MAX(COALESCE((SELECT MAX(at) FROM map_details_log), 0), COALESCE((SELECT MAX(at) FROM map_details_publish), 0))',
+  // Fotos da comunidade: o retrato guarda as aprovadas; muda a cada decisão do dono.
+  comunidade: 'COALESCE((SELECT MAX(reviewed_at) FROM map_submissions), 0)',
 };
 
 /** A versão do retrato e se ele está em dia com o log (3 leituras por índice: não varre nada). */

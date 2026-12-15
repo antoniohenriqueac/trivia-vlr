@@ -2,7 +2,10 @@ import type { D1Database } from '@cloudflare/workers-types';
 import { todayBRT } from '../core/dates';
 import { insertLiveResults } from '../db';
 import { applyRankedMatch } from '../ranked/store';
+import { rodadasDeMaestria } from '../ranked/maestria';
 import { applyDuplasMatch } from '../ranked/duplas-store';
+import { registrarResultadoTorneio } from '../core/torneio';
+import { RE_CODIGO_TORNEIO } from '../../../src/game/torneio';
 import { chaveItem, type DueloItem } from './modes/duelo';
 import { lerOpcoesSala } from '../../../src/game/duelo';
 import { loadCalendar } from '../core/calendar';
@@ -11,6 +14,7 @@ import {
   LIVE_RESULT_MODE,
   RANKED_DUPLAS_RESULT_MODE,
   RANKED_RESULT_MODE,
+  TORNEIO_RESULT_MODE,
   newRankedRoom,
   tickRanked,
   isExpired,
@@ -169,7 +173,7 @@ export class RoomHost {
             playerId: p.playerId,
             // Duplas: o "oponente" gravado é o primeiro da outra dupla (o resumo traz os quatro).
             opponentId: s.seats[isTeams(s) ? (teamOf(i) === 0 ? 2 : 0) : 1 - i].playerId,
-            mode: s.ranked ? (isTeams(s) ? RANKED_DUPLAS_RESULT_MODE : RANKED_RESULT_MODE) : LIVE_RESULT_MODE[s.mode],
+            mode: s.torneio ? TORNEIO_RESULT_MODE : s.ranked ? (isTeams(s) ? RANKED_DUPLAS_RESULT_MODE : RANKED_RESULT_MODE) : LIVE_RESULT_MODE[s.mode],
             date,
             outcome: o.result,
             reason: r.reason,
@@ -178,7 +182,8 @@ export class RoomHost {
             attempts: o.attempts,
             timeMs: o.timeMs,
             data: {
-              kind: s.ranked ? 'ranked' : (s.kind ?? 'live'),
+              kind: s.torneio ? 'torneio' : s.ranked ? 'ranked' : (s.kind ?? 'live'),
+              ...(s.torneio ? { torneio: s.torneio } : {}),
               seat: i,
               ...(isTeams(s) ? { players: s.seats.map((x) => x.nickname) } : {}),
               matchNo: s.matchNo,
@@ -191,7 +196,10 @@ export class RoomHost {
           };
         }),
       );
-      if (s.ranked) {
+      if (s.torneio) {
+        // Campeonato: não mexe em liga; só avança a chave (resultado repetido não muda nada).
+        await registrarResultadoTorneio(this.p.db, s.torneio, s.code, r.winner, r.reason, r.endedAt);
+      } else if (s.ranked) {
         // Rating, pontos da semana e itens vistos (idempotente pela partida).
         const itens = ((r.summary as { itens?: DueloItem[] } | null)?.itens ?? []).slice(0, (r.summary as { rodadas?: unknown[] } | null)?.rodadas?.length ?? 0);
         if (isTeams(s)) {
@@ -202,6 +210,7 @@ export class RoomHost {
             players: [s.seats[0].playerId, s.seats[1].playerId],
             winner: r.winner,
             items: itens.map(chaveItem),
+            maestria: rodadasDeMaestria(r.summary),
             now: r.endedAt,
           });
         }
@@ -236,13 +245,16 @@ export class RoomHost {
     }
     if (req.method === 'POST' && url.pathname === '/init-ranked') {
       // Chamado só pela fila do ranked (nunca exposto pelo Worker): os dois já entram sentados.
-      const body = (await req.json().catch(() => null)) as { code?: string; mode?: string; players?: PlayerRef[]; evitar?: string[]; leagues?: unknown[]; avatars?: unknown[]; pixels?: unknown[] } | null;
+      const body = (await req.json().catch(() => null)) as { code?: string; mode?: string; players?: PlayerRef[]; evitar?: string[]; leagues?: unknown[]; avatars?: unknown[]; pixels?: unknown[]; torneio?: unknown } | null;
       if (!body?.code || !isRoomCode(body.code) || !isLiveMode(body.mode) || body.players?.length !== seatsOf(body.mode)) return json({ error: 'pedido inválido' }, 400);
+      // Confronto de campeonato: só o Duelo de Mapas 1x1.
+      const torneio = body.torneio === undefined ? undefined : typeof body.torneio === 'string' && RE_CODIGO_TORNEIO.test(body.torneio) && body.mode === 'duelo' ? body.torneio : null;
+      if (torneio === null) return json({ error: 'pedido inválido' }, 400);
       const existing = await this.room();
       if (existing && !isExpired(existing, now)) return json({ error: 'código em uso' }, 409);
       const tickets = body.players.map(() => newTicket());
       const hashes = await Promise.all(tickets.map(sha256));
-      const s = newRankedRoom(body.code, body.mode, body.players.map((p, i) => ({ ...p, ticketHash: hashes[i] })), body.evitar ?? [], now, body.leagues, body.avatars, body.pixels);
+      const s = newRankedRoom(body.code, body.mode, body.players.map((p, i) => ({ ...p, ticketHash: hashes[i] })), body.evitar ?? [], now, body.leagues, body.avatars, body.pixels, torneio);
       this.state = s;
       await this.commit(s);
       return json({ code: s.code, mode: s.mode, tickets }, 201);
@@ -255,7 +267,7 @@ export class RoomHost {
         code: s.code,
         mode: s.mode,
         kind: s.kind ?? 'live',
-        ...(s.ranked ? { ranked: true } : {}),
+        ...(s.torneio ? { torneio: s.torneio } : s.ranked ? { ranked: true } : {}),
         ...(s.opts ? { opts: s.opts } : {}),
         phase: s.phase,
         players: s.seats.map((p) => p.nickname),
@@ -272,7 +284,7 @@ export class RoomHost {
       // um palpite da rodada aberta. Só o Duelo de Mapas; o Worker decide quem pode assistir.
       if (s.mode !== 'duelo' || isLink(s) || s.seats.length < 2) return json({ error: 'só dá para assistir partidas do Duelo de Mapas' }, 409);
       tick(s, now, this.rules);
-      return json({ playerIds: s.seats.map((p) => p.playerId), view: { ...view(s, 0, now, this.rules), spectator: true } });
+      return json({ playerIds: s.seats.map((p) => p.playerId), ...(s.torneio ? { torneio: s.torneio } : {}), view: { ...view(s, 0, now, this.rules), spectator: true } });
     }
     if (req.method === 'POST' && url.pathname === '/join') {
       const body = (await req.json().catch(() => null)) as { player?: PlayerRef } | null;

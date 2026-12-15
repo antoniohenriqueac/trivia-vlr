@@ -14,7 +14,7 @@ import { esc } from './html';
 
 const MAPAS = (dadosJson as { mapas: MapaInfo[] }).mapas;
 const mapaDe = (id: string) => MAPAS.find((m) => m.id === id) ?? { id, nome: id, minimapa: '' };
-const urlAsset = (caminho: string) => `${import.meta.env.BASE_URL}${caminho.replace(/^\/+/, '')}`;
+const urlAsset = (caminho: string) => (/^https?:\/\//.test(caminho) ? caminho : `${import.meta.env.BASE_URL}${caminho.replace(/^\/+/, '')}`);
 
 /** Abaixo disso, percentil e histograma não dizem nada: mostra só a contagem. */
 export const MIN_JOGADORES_STATS = 5;

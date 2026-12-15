@@ -74,7 +74,8 @@ describe('StreamHost: sala, papéis e ingressos', () => {
     expect(ws.att).toEqual(expect.objectContaining({ role: 'viewer', nick: 'Fã Número 1' }));
     expect(ws.state.role).toBe('viewer');
     const [r, vid, nick, sig] = t.json.ticket.split('.');
-    expect(await room.host.authorize(`${r}.${vid}.${nick}.${sig.slice(0, -1)}x`)).toBeNull();
+    // Troca o PRIMEIRO caractere da assinatura: o último pode já ser o mesmo, ou só mudar bits de sobra do base64.
+    expect(await room.host.authorize(`${r}.${vid}.${nick}.${sig[0] === 'A' ? 'B' : 'A'}${sig.slice(1)}`)).toBeNull();
     expect(await room.host.authorize(`o.${vid}.${nick}.${sig}`)).toBeNull(); // trocar o papel invalida a assinatura
     const other = new FakeStream(db.db, now);
     await other.call('init', { code: 'ABC234', player: { playerId: 'ph', nickname: 'S' } });

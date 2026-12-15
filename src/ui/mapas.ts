@@ -44,8 +44,11 @@ import { mountRankingPanel } from './ranking';
 export const MAPAS: MapaInfo[] = (dadosJson as { mapas: MapaInfo[] }).mapas;
 export const mapaDe = (id: string): MapaInfo => MAPAS.find((m) => m.id === id) ?? { id, nome: id, minimapa: '' };
 
-/** Fotos e minimapas são servidos pelo próprio site (public/mapas), respeitando o BASE_PATH do build. */
-export const urlAsset = (caminho: string) => `${import.meta.env.BASE_URL}${caminho.replace(/^\/+/, '')}`;
+/**
+ * Fotos e minimapas são servidos pelo próprio site (public/mapas), respeitando o BASE_PATH do build.
+ * As fotos enviadas por jogadores vêm com o endereço completo (são servidas pela API) e passam como estão.
+ */
+export const urlAsset = (caminho: string) => (/^https?:\/\//.test(caminho) ? caminho : `${import.meta.env.BASE_URL}${caminho.replace(/^\/+/, '')}`);
 
 export interface MapasOptions {
   modo: 'solo' | 'diario';
@@ -117,7 +120,7 @@ export function creditosMapas(): string {
  * (em pt-BR). O recorte é sorteado por `sal` (a partida) + foto: igual em todo re-render e resize.
  * A img fica maior que o quadro 16:9 (overflow escondido), sem pinça nem arrasto.
  */
-export function pistaHtml(r: RodadaPublica & { det?: [number, number] }, regras: RegrasDificuldade = REGRAS_DUELO, sal = ''): string {
+export function pistaHtml(r: RodadaPublica & { det?: [number, number]; autor?: string }, regras: RegrasDificuldade = REGRAS_DUELO, sal = ''): string {
   const mapa = mapaDe(r.mapa);
   if (!r.foto) {
     return `<div class="mp-nome-card"><span class="mp-nome-rot">Callout</span><b class="mp-nome">${esc(nomeExibido(r))}</b><span class="mp-nome-mapa">${esc(mapa.nome)}</span></div>`;
@@ -148,7 +151,10 @@ export function pistaHtml(r: RodadaPublica & { det?: [number, number] }, regras:
         zoom ? `<figcaption class="mp-foto-zoom-tag">${esc(regras.nome)} · zoom ${fmtX(rec.zoom)}</figcaption>` : ''
       }${avisoDesfoque}${
         r.det ? `<i class="mp-foto-det${zoom ? ' mp-foto-det-zoom' : ''}" style="left:${Math.round(r.det[0] * 1e4) / 1e2}%;top:${Math.round(r.det[1] * 1e4) / 1e2}%" title="O detalhe que valia nesta rodada" aria-hidden="true"></i>` : ''
-      }</figure>${r.det ? `<p class="mp-foto-dica mp-foto-dica-det${zoom ? ' mp-foto-nota-det' : ''}"><span aria-hidden="true">🎯</span> <span>Nesta rodada valia o lugar do <b>ponto marcado na foto</b>, não o da câmera.</span></p>` : ''}${dicaZoom}`;
+      }</figure>${r.det ? `<p class="mp-foto-dica mp-foto-dica-det${zoom ? ' mp-foto-nota-det' : ''}"><span aria-hidden="true">🎯</span> <span>Nesta rodada valia o lugar do <b>ponto marcado na foto</b>, não o da câmera.</span></p>` : ''}${
+    // Foto enviada por um jogador: o crédito aparece só depois do palpite (o servidor só manda o autor na revelação).
+    r.autor ? `<p class="mp-foto-autor">📸 Foto enviada por <a href="#/perfil/${encodeURIComponent(r.autor)}">${esc(r.autor)}</a></p>` : ''
+  }${dicaZoom}`;
 }
 
 /** Depois de montar a pista: dispara o "desfoque que some" e, ao revelar, mostra a foto inteira. */
@@ -418,7 +424,7 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
       st.vistas = registrarVista(st.vistas ?? [], view.atual.foto);
       persist();
     }
-    const publica: RodadaPublica & { det?: [number, number] } = revelada ? { mapa: rodadaAtual!.mapa, foto: rodadaAtual!.foto, nome: rodadaAtual!.foto ? undefined : rodadaAtual!.nome, det: rodadaAtual!.det } : view.atual!;
+    const publica: RodadaPublica & { det?: [number, number]; autor?: string } = revelada ? { mapa: rodadaAtual!.mapa, foto: rodadaAtual!.foto, nome: rodadaAtual!.foto ? undefined : rodadaAtual!.nome, det: rodadaAtual!.det, autor: rodadaAtual!.autor } : view.atual!;
     root.innerHTML = `<section class="card mapas">
         ${cabecalho()}
         ${subtitulo()}
@@ -763,6 +769,7 @@ export function mountMapasMenu(root: HTMLElement, store: Store, opts: MapasMenuO
         ${extra('#/mapas/arquivo', '📚', 'Arquivo', `${archiveDates(opts.today).length} dias`)}
         ${extra('#/1x1/novo/mapas', '⚔️', '1x1', '')}
         ${extra('#/mapas/chat', '🎥', 'No chat da live', '')}
+        ${extra('#/mapas/enviar', '📸', 'Enviar uma foto', '')}
       </nav>`;
   } else {
     const v = opts.tela;

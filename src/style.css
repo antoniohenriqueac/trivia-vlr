@@ -2114,6 +2114,174 @@ a.rkp-diaria:hover, a.rkp-diaria:focus-visible { border-color: var(--accent); }
 .rk-perfil .rk-pips { width: 100%; max-width: 180px; justify-content: center; }
 .rk-lado .rk-forma { justify-content: center; margin-top: 14px; gap: 4px; flex-wrap: nowrap; }
 .rk-lado .rk-res { width: 1.55em; height: 1.55em; }
+/* Fotos enviadas pelos jogadores: a página de envio (#/mapas/enviar) e a fila do dono (#/admin/envios). */
+.env-page { max-width: 1100px; margin-left: auto; margin-right: auto; }
+.env-regras { margin: 10px 0 18px; padding-left: 20px; display: grid; gap: 6px; font-size: 0.92rem; }
+.env-form { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 820px) { .env-form { grid-template-columns: 1fr; } }
+.env-passo h2 { font-size: 1.05rem; margin: 0 0 8px; }
+.env-foto { aspect-ratio: 16 / 9; border: 1px dashed var(--line); border-radius: 12px; display: grid; place-items: center; overflow: hidden; background: var(--bg-2); margin-bottom: 10px; }
+.env-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.env-foto p { margin: 0; }
+.env-arquivo { cursor: pointer; }
+.env-mapa { display: grid; gap: 4px; font-weight: 700; font-size: 0.9rem; margin-bottom: 10px; }
+.env-mapa select, .env-motivo input { font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); min-width: 0; }
+.env-sem-mapa { padding: 24px 0; }
+.env-enviar { margin-top: 18px; display: grid; gap: 6px; justify-items: start; }
+.env-enviar .feedback:empty { display: none; }
+.env-enviar .good { color: var(--t-comum); }
+.env-minhas-tit { font-size: 1.05rem; margin: 26px 0 8px; display: flex; gap: 10px; align-items: baseline; }
+.env-minhas-tit small { color: var(--muted); font-weight: 600; font-size: 0.82rem; }
+.env-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.env-item { display: flex; gap: 12px; align-items: center; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0; }
+.env-mini { width: 112px; height: 63px; object-fit: cover; border-radius: 8px; flex: none; display: block; background: var(--bg-2); }
+.env-mini-vazia { display: grid; place-items: center; color: var(--muted); font-weight: 800; }
+.env-item-txt { min-width: 0; display: grid; gap: 2px; }
+.env-item-txt small { color: var(--muted); font-size: 0.8rem; overflow-wrap: anywhere; }
+.env-selo { font-size: 0.72rem; font-weight: 800; padding: 1px 8px; border-radius: 999px; background: var(--surface-3); white-space: nowrap; }
+.env-aprovada .env-selo { background: #1f8f5f; color: #fff; }
+.env-recusada .env-selo { background: #c0424f; color: #fff; }
+.env-motivo { display: grid; gap: 4px; font-size: 0.86rem; font-weight: 700; margin-top: 12px; }
+.env-motivos { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+.env-filtros { margin-bottom: 14px; display: flex; flex-wrap: wrap; max-width: none; width: fit-content; }
+.env-filtros > * { flex: 0 0 auto; overflow: visible; text-overflow: clip; white-space: nowrap; }
+.env-linha { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+/* Crédito de quem enviou a foto, embaixo dela, depois do palpite. */
+.mp-foto-autor { margin: 6px 0 0; font-size: 0.82rem; color: var(--muted); }
+/* Campeonato (#/torneio): chave do mata-mata, inscritos e a tela das partidas ao vivo. */
+.torneio h2 { margin: 22px 0 10px; font-size: 1.05rem; }
+.torneio h2 small { color: var(--muted); font-weight: 600; font-size: 0.82rem; margin-left: 6px; }
+.tn-tit { margin-bottom: 6px; overflow-wrap: anywhere; }
+.tn-sub { margin: 0 0 16px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tn-status { font-size: 0.72rem; font-weight: 800; padding: 2px 9px; border-radius: 999px; background: var(--surface-3); color: var(--text); white-space: nowrap; }
+.tn-status-inscricoes { background: rgba(93, 219, 148, 0.18); color: var(--t-comum); }
+.tn-status-andamento { background: var(--accent-glow); color: var(--accent-2); }
+.tn-status-encerrado { background: rgba(255, 204, 77, 0.16); color: var(--t-lendaria); }
+.tn-duas { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin: 18px 0; }
+.tn-criar, .tn-entrar { display: grid; gap: 10px; align-content: start; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.tn-criar h2, .tn-entrar h2 { margin: 0; }
+.tn-criar p, .tn-entrar p { margin: 0; }
+.tn-criar label, .tn-entrar label { display: grid; gap: 4px; font-size: 0.85rem; font-weight: 700; }
+.tn-criar input[type="text"], .tn-entrar input[type="text"], .tn-criar select, .tt-atraso select { padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--bg-2); color: var(--text); font: inherit; font-weight: 500; min-width: 0; }
+.tn-entrar input[type="text"] { text-transform: uppercase; letter-spacing: 0.2em; }
+.tn-criar .tn-check { display: flex; gap: 8px; align-items: center; font-weight: 500; }
+.tn-criar button, .tn-entrar button { justify-self: start; }
+.tn-erro { margin: 6px 0 0; min-height: 1.2em; font-size: 0.85rem; }
+.tn-convite { padding: 12px 14px; border: 1px dashed var(--line-strong); border-radius: 14px; }
+.tn-convite p { margin: 0 0 8px; }
+.tn-inscritos, .tn-meus, .tn-jogos, .tt-grade { list-style: none; margin: 0; padding: 0; }
+.tn-inscritos { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.tn-inscritos li { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0; }
+.tn-inscritos a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.tn-inscritos .tn-voce, .tn-lado.tn-voce { border-color: var(--accent); }
+.tn-foto, .tt-foto { width: 26px; height: 26px; flex: none; }
+.tn-remover { color: var(--muted); padding: 0 4px; }
+.tn-acoes { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 16px 0 0; }
+.tn-acoes p { margin: 0; }
+.tn-confirma { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.9rem; }
+.tn-dono { margin-top: 18px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.tn-dono h2 { margin: 0 0 4px; }
+.tn-dono p { margin: 0; }
+.tn-regras { margin: 22px 0 0; padding-left: 20px; color: var(--muted); font-size: 0.9rem; display: grid; gap: 6px; }
+.tn-meus { display: grid; gap: 8px; }
+.tn-meus a { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-decoration: none; color: inherit; }
+.tn-sua { margin: 0 0 16px; padding: 14px 16px; border: 2px solid var(--accent); border-radius: 14px; background: var(--accent-glow); display: grid; gap: 8px; justify-items: start; }
+.tn-sua p { margin: 0; }
+.tn-sua-tit { font-size: 1.1rem; font-weight: 800; }
+.tn-espera { margin: 0 0 14px; }
+.tn-campeao { display: flex; align-items: center; gap: 14px; margin: 0 0 18px; padding: 14px 16px; border: 2px solid var(--t-lendaria); border-radius: 14px; background: rgba(255, 204, 77, 0.1); }
+.tn-campeao p { margin: 0; display: grid; }
+.tn-campeao span { font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--t-lendaria); }
+.tn-campeao b { font-size: 1.5rem; overflow-wrap: anywhere; }
+.tn-foto-campeao { width: 64px; height: 64px; flex: none; }
+/* A chave: uma coluna por fase; os jogos de cada fase se espalham na altura da coluna. */
+.tn-chave { display: flex; gap: 14px; overflow-x: auto; padding: 4px 2px 10px; align-items: stretch; }
+.tn-fase { flex: 1 0 172px; min-width: 172px; max-width: 260px; display: flex; flex-direction: column; }
+.tn-fase h3 { margin: 0 0 8px; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.tn-jogos { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 10px; }
+.tn-jogo { position: relative; display: grid; gap: 2px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.tn-jogo-vivo { border-color: var(--accent); }
+.tn-lado { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border: 1px solid transparent; border-radius: 8px; min-width: 0; min-height: 36px; }
+.tn-nick { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 0.9rem; }
+.tn-vago .tn-nick { color: var(--faint); font-weight: 500; font-style: italic; }
+.tn-venceu { background: var(--surface-3); }
+.tn-venceu .tn-nick { font-weight: 800; }
+.tn-perdeu { opacity: 0.5; }
+.tn-vit { font-weight: 800; font-variant-numeric: tabular-nums; }
+.tn-aovivo, .tn-nota { position: absolute; top: -9px; right: 8px; padding: 0 6px; border-radius: 999px; font-size: 0.66rem; font-weight: 800; background: var(--bg-2); color: var(--muted); border: 1px solid var(--line); }
+.tn-aovivo { color: var(--accent-2); border-color: var(--accent); }
+/* Partidas ao vivo em miniatura. */
+.tt-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px 16px; }
+.tt-topo h1 { margin-bottom: 0; overflow-wrap: anywhere; }
+.tt-ctrl { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.tt-atraso { display: grid; gap: 3px; font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+.tt-aviso { margin: 12px 0 16px; padding: 8px 12px; border-left: 3px solid var(--warn); background: var(--surface); border-radius: 0 10px 10px 0; font-size: 0.88rem; }
+.tt-vazio { padding: 28px 12px; text-align: center; }
+.tt-grade { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.tt-grade-1 { grid-template-columns: minmax(0, 560px); }
+.tt-grade-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tt-tela > a { display: grid; gap: 6px; height: 100%; align-content: start; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: inherit; text-decoration: none; }
+.tt-tela > a:hover, .tt-tela > a:focus-visible { border-color: var(--accent); }
+.tt-cab { margin: 0; display: flex; justify-content: space-between; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.tt-lado { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 8px; align-items: center; }
+.tt-quem { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tt-quem b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.92rem; }
+.tt-st { font-size: 0.7rem; color: var(--muted); white-space: nowrap; }
+.tt-ok { color: var(--t-comum); font-weight: 700; }
+.tt-off { color: var(--warn); font-weight: 700; }
+.tt-vida { grid-column: 1; height: 7px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.tt-vida > span { display: block; height: 100%; background: var(--accent); border-radius: inherit; transition: width 0.4s ease; }
+.tt-vida-num { grid-column: 2; grid-row: 1 / span 2; font-weight: 800; font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+.tt-venceu .tt-quem b { color: var(--t-lendaria); }
+.tt-pista { position: relative; display: grid; gap: 4px; margin-top: 2px; }
+.tt-pista .mp-foto { margin: 0; }
+.tt-pista .mp-foto-dica, .tt-pista .mp-foto-aviso, .tt-pista .mp-foto-zoom-tag, .tt-pista .mp-foto-autor { display: none; }
+.tt-pista .mp-nome-card { padding: 14px 8px; }
+.tt-tempo { display: block; height: 4px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.tt-tempo > span { display: block; height: 100%; background: var(--warn); }
+.tt-mapa, .tt-result { margin: 0; font-size: 0.78rem; color: var(--muted); }
+.tt-result { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; }
+.tt-result b { color: var(--text); }
+.tt-espera { display: grid; place-items: center; align-content: center; gap: 4px; min-height: 120px; padding: 10px; border: 1px dashed var(--line-strong); border-radius: 10px; text-align: center; font-size: 0.9rem; }
+.tt-espera p { margin: 0; }
+.tt-fim { border-style: solid; border-color: var(--t-lendaria); }
+.as-atraso { margin: 14px 0 0; }
+@media (max-width: 560px) {
+  .tt-grade-2 { grid-template-columns: minmax(0, 1fr); }
+}
+/* Maestria por mapa (aba Mapas do competitivo e perfil). */
+.mt-total { margin: 4px 0 14px; }
+.mt-total-num { margin: 0 0 6px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.mt-total-num span b { font-size: 1.15rem; }
+.mt-total-num small { color: var(--muted); font-weight: 700; }
+.mt-barra { height: 8px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.mt-barra i { display: block; height: 100%; border-radius: inherit; background: var(--accent, #ff4655); min-width: 0; }
+.mt-barra-total { height: 10px; }
+.mt-mapas { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 8px; }
+.mt-mapa { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0; }
+.mt-mapa-novo { opacity: 0.65; }
+.mt-nome { margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.mt-nivel { font-size: 0.72rem; font-weight: 800; padding: 1px 8px; border-radius: 999px; background: var(--surface-3); white-space: nowrap; }
+.mt-mestre { border-color: #d9a93a; }
+.mt-mestre .mt-nivel { background: #d9a93a; color: #1b1400; }
+.mt-mestre .mt-barra i { background: #d9a93a; }
+.mt-especialista .mt-nivel { background: #7a5cd6; color: #fff; }
+.mt-conhecedor .mt-nivel { background: #1f8f5f; color: #fff; }
+.mt-num { margin: 8px 0 0; font-size: 0.86rem; }
+.mt-sub { margin: 2px 0 0; font-size: 0.78rem; color: var(--muted); }
+.pf-maestria { margin-top: 20px; }
+/* Mapas da semana (rotação do competitivo), no painel do jogador. */
+.rk-rot { margin-top: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-align: left; }
+.rk-rot-tit { margin: 0 0 8px; font-weight: 800; font-size: 0.9rem; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.rk-rot-tit small { font-weight: 600; color: var(--muted); font-size: 0.78rem; white-space: nowrap; }
+.rk-rot-sub, .rk-rot-troca { margin: 0 0 8px; font-size: 0.8rem; color: var(--muted); }
+.rk-rot-troca { margin: 8px 0 0; }
+.rk-rot-mapas { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; }
+.rk-rot-mapas li { padding: 2px 8px; border-radius: 999px; background: var(--surface-3); font-size: 0.8rem; font-weight: 700; }
+.rk-rot-mapas-fora li { font-weight: 600; color: var(--muted); background: none; border: 1px dashed var(--line); }
+.rk-rot-fora { margin-top: 8px; font-size: 0.8rem; color: var(--muted); }
+.rk-rot-fora summary { cursor: pointer; }
+.rk-rot-fora ul { margin-top: 6px; }
 .rk-lado-fim { margin-top: auto; padding-top: 18px; display: grid; gap: 10px; }
 .rk-lado .rk-fila { margin: 0; justify-items: stretch; }
 .rk-lado .rk-fila .btn { width: 100%; justify-content: center; }
@@ -2122,7 +2290,7 @@ a.rkp-diaria:hover, a.rkp-diaria:focus-visible { border-color: var(--accent); }
 .rk-lado .feedback:empty { display: none; }
 .rk-login-mini { margin: 0; font-size: 0.8rem; color: var(--muted); }
 .rk-cartao { display: flex; flex-direction: column; min-width: 0; }
-.rk-seletor { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.25); }
+.rk-seletor { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.25); }
 .rk-seletor button {
   font: 700 0.9rem var(--font); color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 10px;
   padding: 9px 4px; cursor: pointer; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -2555,7 +2723,8 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 /* ---- Competitivo, fase 3: amigos ---- */
 .rk-conta { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 0.72rem; font-weight: 800; }
 .rk-perfil-amigo { margin-top: 10px !important; }
-@media (max-width: 560px) { .rk-seletor { gap: 1px; padding: 3px; } .rk-seletor button { font-size: 0.7rem; padding-left: 0; padding-right: 0; letter-spacing: -0.01em; } }
+/* No celular as 6 abas ficam em duas fileiras de 3. */
+@media (max-width: 560px) { .rk-seletor { gap: 1px; padding: 3px; grid-template-columns: repeat(3, minmax(0, 1fr)); } .rk-seletor button { font-size: 0.7rem; padding-left: 0; padding-right: 0; letter-spacing: -0.01em; } }
 
 /* ---- Barra de amigos (site todo) ---- */
 .ab {

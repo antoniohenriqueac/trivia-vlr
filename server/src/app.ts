@@ -73,6 +73,9 @@ import { semanalRoutes } from './routes/mapas-semanal';
 import { chatRoutes } from './routes/chat';
 import { BAN_SEMPRE, adminUsersRoutes } from './routes/admin-users';
 import { FOTO_MAX_BYTES, FOTO_UPLOAD_PATH, fotoGetRoute, fotoRoutes } from './routes/foto';
+import { ENVIO_PATH, envioFotoRoute, enviosRoutes } from './routes/envios';
+import { podeAssistirTorneio, torneiosRoutes } from './routes/torneios';
+import { ENVIO_MAX_BYTES } from '../../src/game/envios';
 import { sequenciaDe } from '../../src/game/streak';
 
 export interface Env {
@@ -119,6 +122,10 @@ export interface AppOptions {
   now?: () => Date;
   /** `fetch` para serviços externos (Discord, Google), injetável nos testes. */
   fetch?: typeof fetch;
+  /** Sorteio do id das fotos de mapa enviadas, injetável nos testes. */
+  novoIdEnvio?: () => string;
+  /** Campeonato: a ordem do sorteio da chave. Nos testes, fixa. */
+  embaralharTorneio?: (n: number) => number[];
 }
 
 type Vars = { player: PlayerRow | null };
@@ -242,10 +249,14 @@ export function createApp(opts: AppOptions = {}) {
   );
   // A foto de perfil é servida antes dos outros middlewares: só lê o R2 (nada de D1 nem limite de leituras por imagem).
   fotoGetRoute(app as never);
-  // Corpo: até 16 KB; só o envio da foto de perfil aceita até 300 KB.
+  envioFotoRoute(app as never);
+  // Corpo: até 16 KB; só o envio da foto de perfil (até 300 KB) e o de foto de mapa (até 700 KB) aceitam mais.
   const corpoPadrao = bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ error: 'corpo grande demais' }, 413) });
   const corpoFoto = bodyLimit({ maxSize: FOTO_MAX_BYTES, onError: (c) => c.json({ error: 'foto grande demais (máximo 300 KB)' }, 413) });
-  app.use('/api/*', (c, next) => (c.req.path === FOTO_UPLOAD_PATH && c.req.method === 'POST' ? corpoFoto(c, next) : corpoPadrao(c, next)));
+  const corpoEnvio = bodyLimit({ maxSize: ENVIO_MAX_BYTES, onError: (c) => c.json({ error: `foto grande demais (máximo ${Math.round(ENVIO_MAX_BYTES / 1024)} KB)` }, 413) });
+  app.use('/api/*', (c, next) =>
+    c.req.method !== 'POST' ? corpoPadrao(c, next) : c.req.path === FOTO_UPLOAD_PATH ? corpoFoto(c, next) : c.req.path === ENVIO_PATH ? corpoEnvio(c, next) : corpoPadrao(c, next),
+  );
 
   const ipKey = async (c: C) => sha256(`ip|${c.req.header('CF-Connecting-IP') ?? 'local'}`);
 
@@ -797,6 +808,8 @@ export function createApp(opts: AppOptions = {}) {
     const ids = (r.data.playerIds as string[] | undefined) ?? [];
     let pode = isStatsOwner(player.nickname) || ids.includes(player.id);
     for (const id of ids) pode ||= (await amizade(c.env.DB, player.id, id))?.status === 'accepted';
+    // Partida de campeonato: o organizador e os inscritos também assistem.
+    if (!pode && typeof r.data.torneio === 'string') pode = await podeAssistirTorneio(c.env.DB, r.data.torneio, player.id);
     if (!pode) return err(c, 403, 'só amigos dos jogadores podem assistir a esta partida');
     return c.json(r.data.view as object);
   });
@@ -1211,6 +1224,15 @@ export function createApp(opts: AppOptions = {}) {
     isOwner: isStatsOwner,
   });
   fotoRoutes(app as never, { now, onAvatarChanged: avisarChatDaFoto });
+  enviosRoutes(app as never, { now, isOwner: isStatsOwner, novoId: opts.novoIdEnvio });
+  torneiosRoutes(app as never, {
+    now,
+    isOwner: isStatsOwner,
+    writeLimit: (c, route, limit, windowSec) => writeLimit(c as never, route, limit, windowSec),
+    fotoDe,
+    pixelDe,
+    embaralhar: opts.embaralharTorneio,
+  });
 
   rankedRoutes(app as never, {
     now,

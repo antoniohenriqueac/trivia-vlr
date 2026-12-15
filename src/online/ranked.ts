@@ -217,7 +217,31 @@ export interface RankedGroupRow {
   me: boolean;
 }
 
+/** Rotação de mapas do competitivo: os mapas da semana e o que muda na próxima virada. */
+export interface RankedRotation {
+  since: string;
+  total: number;
+  /** Nomes dos mapas desta semana; null = todos os mapas (a rotação não está valendo). */
+  maps: string[] | null;
+  out: string[];
+  next: { at: number; maps: string[]; in: string[]; out: string[] } | null;
+}
+
+/** Maestria por mapa (lugares cravados nas partidas da fila). */
+export interface RankedMastery {
+  /** Pontos a partir dos quais um lugar conta como cravado. */
+  threshold: number;
+  places: number;
+  seen: number;
+  mastered: number;
+  rounds: number;
+  maps: { id: string; name: string; places: number; seen: number; mastered: number; rounds: number; average: number | null; wins: number }[];
+}
+/** A maestria do jogador logado. */
+export const getRankedMastery = () => api<RankedMastery>('/api/ranked/mastery');
+
 export interface RankedMe {
+  rotation?: RankedRotation;
   /** O ranked está aberto neste servidor (fila e salas configuradas)? */
   open: boolean;
   /** Suspenso do competitivo até este instante (depois de uma denúncia procedente); null = livre. */
@@ -404,6 +428,8 @@ export interface RankedProfile {
   matches: { matchId?: string; at: number; opponent: string; opponentAvatar?: string | null; outcome: RankedOutcome; rounds?: number; life?: { me: number; opp: number } | null }[];
   /** Ausente em servidor antigo. */
   badges?: RankedBadges;
+  /** Maestria por mapa. Ausente em servidor antigo. */
+  mastery?: RankedMastery;
   /** Pontos das diárias (Geral) hoje, na semana e desde sempre. Ausente em servidor antigo. */
   daily?: { day: DailyPeriodPoints; week: DailyPeriodPoints; all: DailyPeriodPoints };
   /** O último avatar pixel montado ("av:x:…"), mesmo se agora usa uma foto. Ausente = nunca montou (ou servidor antigo). */

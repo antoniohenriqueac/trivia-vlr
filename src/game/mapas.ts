@@ -110,6 +110,8 @@ export interface LocalFoto extends Ponto {
    */
   det?: [number, number];
   foco?: [number, number];
+  /** Foto enviada por um jogador: o apelido de quem mandou (aparece como crédito depois do palpite). */
+  autor?: string;
 }
 
 /** Mínimo de fotos marcadas para o diário passar a usar só elas (abaixo disso, repetiria demais). */
@@ -146,8 +148,10 @@ export interface FotoCandidata {
   mapa: string;
   /** Título do arquivo na wiki (sem o nome do mapa). */
   nome: string;
-  /** Caminho neutro (public/mapas/c/<hash>.webp). */
+  /** Caminho neutro (public/mapas/c/<hash>.webp) ou, nas fotos enviadas por jogadores, o endereço completo da imagem. */
   foto: string;
+  /** Foto enviada por um jogador: o apelido dele. */
+  autor?: string;
 }
 
 export interface DadosMapas {
@@ -292,6 +296,8 @@ export interface RodadaRevelada {
   mapaErrado?: string;
   /** Rodada que valeu pelo detalhe: o ponto dele na foto (0..1), para marcar na foto inteira. */
   det?: [number, number];
+  /** Foto enviada por um jogador: o apelido dele. */
+  autor?: string;
 }
 
 export interface MapasView {
@@ -322,6 +328,7 @@ export function revelar(l: Local, p: PalpiteRede): RodadaRevelada {
     pontos: d === null ? 0 : pontosPorDistancia(d),
     ...(errado ? { mapaErrado: errado } : {}),
     ...(temFoto(l) && l.det ? { det: l.det } : {}),
+    ...(temFoto(l) && l.autor ? { autor: l.autor } : {}),
   };
 }
 
@@ -574,7 +581,7 @@ export function semanaDe(dia: string): string {
 export const VISTAS_MAX = 240;
 
 /** "mapas/f/2332bf36bf03c14d.webp" → "2332bf36bf03c14d" (o que viaja na rede). */
-export const codigoFoto = (foto: string): string | null => /(?:^|\/)([0-9a-f]{16})\.webp$/.exec(foto)?.[1] ?? null;
+export const codigoFoto = (foto: string): string | null => /(?:^|\/)([0-9a-f]{16})\.(?:webp|jpg)$/.exec(foto)?.[1] ?? null;
 
 /** Marca a foto como vista: vai para o fim da lista (a mais recente) e a lista não passa de VISTAS_MAX. */
 export function registrarVista(vistas: string[], foto: string | undefined): string[] {

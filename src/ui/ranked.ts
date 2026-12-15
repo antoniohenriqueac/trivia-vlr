@@ -9,6 +9,8 @@ import {
   fmtQuando,
   getLeagueBoard,
   getRankedHistory,
+  getRankedMastery,
+  type RankedMastery,
   getRankedMe,
   getRankedTop,
   avatarHtml,
@@ -39,6 +41,10 @@ import { abrirTrocaBorda } from './trocar-borda';
 import { graficoRating } from './ranked-perfil';
 import { bordasHtml, proximaBordaHtml } from './ranked-bordas';
 import { setEstadoPresenca } from './amigos-barra';
+import { rotacaoHtml } from './ranked-rotacao';
+import { maestriaHtml } from './ranked-maestria';
+import { MAPAS_NA_ROTACAO, TROCAS_POR_SEMANA } from '../game/rotacao';
+import { PONTOS_CRAVADO } from '../game/maestria';
 import { FIM_TEMPORADA, FUNDADOR_ATE, TEMPORADA_ATUAL, diaMesBR } from '../game/temporada';
 
 /**
@@ -53,11 +59,12 @@ import { FIM_TEMPORADA, FUNDADOR_ATE, TEMPORADA_ATUAL, diaMesBR } from '../game/
 const chips = (atual: number | null = null) =>
   `<ul class="ranked-ligas" aria-label="Ligas">${LIGAS.map((l, i) => `<li class="${classeLiga(i)}${i === atual ? ' liga-atual' : ''}">${emblemaHtml(i)}${l}</li>`).join('')}</ul>`;
 
-type Aba = 'grupo' | 'bordas' | 'melhores' | 'historico' | 'numeros';
+type Aba = 'grupo' | 'bordas' | 'melhores' | 'historico' | 'numeros' | 'mapas';
 const ABAS: [Aba, string][] = [
   ['grupo', 'Grupo'],
   ['melhores', 'Ranking'],
   ['historico', 'Histórico'],
+  ['mapas', 'Mapas'],
   ['numeros', 'Números'],
   ['bordas', 'Bordas'],
 ];
@@ -101,6 +108,8 @@ const regrasLista = () => `
       Quem não palpita conta como o mais longe possível.</li>
     <li><b>Pressa:</b> quem palpita primeiro deixa só ${APRESSA_MS / 1000} s para o outro.</li>
     <li><b>Multiplicador:</b> cresce a cada rodada seguida que você vence e nas rodadas finais. A partida só acaba quando a vida de alguém zera.</li>
+    <li><b>Mapas da semana:</b> as partidas da fila sorteiam fotos de ${MAPAS_NA_ROTACAO} mapas por semana. Toda virada saem ${TROCAS_POR_SEMANA} e entram ${TROCAS_POR_SEMANA}; o painel mostra quais. No mapa escondido (rodada 10 em diante) pode cair qualquer mapa.</li>
+    <li><b>Maestria:</b> fazer ${formatPoints(PONTOS_CRAVADO)} pontos ou mais num lugar numa partida da fila <b>crava</b> esse lugar. A aba Mapas mostra quantos lugares de cada mapa você já cravou.</li>
     <li><b>Colocação:</b> as 3 primeiras partidas definem a sua liga inicial (de Ferro I a Ouro I).</li>
     <li><b>Semana:</b> cada liga é dividida em grupos de até 20 (as três divisões da liga jogam juntas). Vitória vale 25 pontos (+5 por liga que o adversário estiver acima), derrota tira 10.
       Só as 3 primeiras partidas da semana contra o mesmo adversário valem pontos.</li>
@@ -138,6 +147,8 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   /** Histórico e ranking da liga: carregados só quando a aba abre. `'erro'` = falhou (a aba oferece tentar de novo). */
   let historico: RankedHistoryMatch[] | 'erro' | null = null;
   let board: LeagueBoard | 'erro' | null = null;
+  /** Maestria por mapa (aba Mapas). */
+  let maestria: RankedMastery | 'erro' | null = null;
   /** Ranking global por rating (aba Melhores); vazio = ninguém com rating visível ainda (a aba mostra a liga). */
   let top: RankedTop | null = null;
   /** O Discord já era de outra conta: código para entrar nela (e, se quiser, juntar o histórico). */
@@ -392,6 +403,13 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       ([id, rot]) => `<button type="button" data-rk-tab="${id}"${id === aba ? ' aria-current="page"' : ''}>${rot}</button>`,
     ).join('')}</nav>`;
 
+  /** Aba Mapas: a maestria em cada mapa. */
+  function mapasHtml(): string {
+    if (maestria === null) return '<p class="muted">Carregando a sua maestria…</p>';
+    if (maestria === 'erro') return `<p class="muted">Não deu para carregar a maestria agora.</p><button class="btn" data-act="rk-aba-retry">Tentar de novo</button>`;
+    return `<div class="rk-aba-topo"><h2>🗺️ Maestria nos mapas</h2></div>${maestriaHtml(maestria)}`;
+  }
+
   const abaHtml = (m: RankedMe) =>
     aba === 'grupo'
       ? grupoHtml(m)
@@ -401,7 +419,9 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
         ? melhoresHtml(m)
         : aba === 'historico'
           ? historicoHtml()
-          : numerosHtml(m);
+          : aba === 'mapas'
+            ? mapasHtml()
+            : numerosHtml(m);
 
   /** Redesenha só o corpo da aba (a fila, acima, continua como está). */
   function drawAba() {
@@ -414,6 +434,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
     el.innerHTML = abaHtml(me);
     el.querySelector('[data-act="rk-aba-retry"]')?.addEventListener('click', () => {
       if (aba === 'historico') historico = null;
+      else if (aba === 'mapas') maestria = null;
       else {
         board = null;
         top = null;
@@ -431,6 +452,11 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       if (!alive) return;
       historico = r.ok ? r.data.matches : 'erro';
       if (aba === 'historico') drawAba();
+    } else if (aba === 'mapas' && maestria === null) {
+      const r = await getRankedMastery();
+      if (!alive) return;
+      maestria = r.ok ? r.data : 'erro';
+      if (aba === 'mapas') drawAba();
     } else if (aba === 'melhores' && board === null) {
       const t = await getRankedTop();
       if (!alive) return;
@@ -507,6 +533,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
           <aside class="card rk-lado">
             ${perfilHtml(me, acc.nickname)}
             ${formaHtml(me)}
+            ${rotacaoHtml(me.rotation)}
             <div class="rk-lado-fim">
               <div data-rk-fila>${filaHtml()}</div>
               ${me.hasLogin ? '' : loginHtml()}

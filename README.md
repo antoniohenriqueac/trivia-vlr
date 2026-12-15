@@ -309,6 +309,45 @@ as do **modo streamer**, outro (`StreamRoom`, binding `STREAMS`, migration `v2-s
 O binding e a migration do Durable Object estão no `server/wrangler.toml` e são aplicados pelo próprio
 `wrangler deploy` do workflow — não há passo manual nem permissão extra no token.
 
+**Rotação de mapas do competitivo:** a partir da semana de 21/12/2026, as partidas da fila (1x1 e duplas) sorteiam fotos
+de só 7 dos 13 mapas por semana; a cada virada saem 2 e entram 2. Os mapas ficam numa roda de ordem fixa e a semana pega
+uma janela dela (`src/game/rotacao.ts`), então o painel do competitivo já mostra o que entra e o que sai na próxima virada
+(`rotation` em `GET /api/ranked/me`). Como a semana tem menos fotos, o sorteio com rotação põe primeiro as que os dois não
+viram há pouco e só depois as vistas. Se os mapas da semana tiverem menos de 40 fotos com detalhe publicado, a rotação
+não vale e o sorteio volta a usar todos (`rotacaoDoCompetitivo` em `server/src/live/modes/duelo.ts`). A rotação vale até a
+rodada 9: do mapa escondido em diante o sorteio usa todos os mapas, para a lista da semana não ajudar a adivinhar. Salas
+entre amigos, solo, diária e desafio semanal continuam com todos os mapas.
+
+**Maestria por mapa (aba Mapas do competitivo e perfil):** cada foto que o competitivo sorteia é um "lugar"; fazer 900
+pontos ou mais nele numa partida da fila (1x1) **crava** o lugar, e vale a melhor pontuação (cravado não se perde). A tela
+mostra, por mapa, quantos lugares foram cravados, o nível (Turista, Explorador, Conhecedor, Especialista, Mestre), a média
+de pontos e as rodadas. Fica em `map_mastery` (migração `0034`), uma linha por jogador + mapa com o JSON das melhores
+pontuações, gravada no mesmo lote da partida (`server/src/ranked/maestria.ts`); `GET /api/ranked/mastery` e `mastery` no
+perfil público. As respostas não levam id de foto. As duplas ainda não contam.
+
+**Fotos da comunidade (`#/mapas/enviar` e aba Envios do admin):** quem tem conta manda um screenshot de um lugar do mapa
+e marca no minimapa onde a câmera estava. O navegador corta o meio em 16:9, reduz para 1280×720 e manda em WebP (até
+700 KB; o original precisa ter 1280×720 ou mais); o Worker confere o formato e o tamanho pelo cabeçalho do arquivo e
+guarda no R2 em `mapas/<id>.webp` (mesmo bucket dos avatares), com a linha em `map_submissions` (migração `0035`).
+Limites: 5 envios por dia e 10 em análise por jogador (`src/game/envios.ts`). Só a conta dona aprova ou recusa
+(`GET/POST /api/admin/envios`): aprovar marca a câmera no ponto do jogador (ou no corrigido) e a foto vira uma candidata
+`com-<id>`, que entra no jogo no dia seguinte como as demais e mostra "Foto enviada por <apelido>" na revelação; recusar
+apaga o arquivo e guarda o motivo, que o jogador lê em "Minhas fotos". Para o competitivo e os modos de zoom a foto
+ainda precisa de um detalhe publicado na aba Detalhes. A lista de aprovadas é lida pelo retrato `comunidade`
+(`server/src/core/comunidade.ts`), sem varrer a tabela a cada pedido.
+
+**Campeonato (`#/torneio`):** mata-mata de Duelo de Mapas que qualquer conta cria (até 2 abertos por organizador, 4 a 32
+vagas, final opcional em melhor de 3). O organizador manda o link, a galera se inscreve e, ao começar, o servidor sorteia a
+chave (sobrando vaga, os primeiros passam direto). Cada confronto abre uma sala do duelo que larga sozinha quando os dois
+entram, como a do competitivo (rota interna `/init-ranked` com `torneio`), com 3 minutos para entrar: quem falta perde por
+W.O. Não vale liga, não usa a rotação e fica fora do ranking do 1x1 (modo `torneio_duelo` em `live_results`). O estado
+inteiro fica numa linha de `torneios` (migração `0036`), lida e gravada pela chave primária com uma `versao` para dois
+pedidos não se atropelarem (`server/src/core/torneio.ts`); a lógica da chave é pura, em `src/game/torneio.ts`. Quem abre as
+salas é o próprio pedido da chave (`GET /api/torneios/:code`), e a sala avisa o campeonato quando acaba. A chave é pública;
+as partidas ao vivo (`#/torneio/<código>/telas`, `GET /api/torneios/:code/telas`) são do organizador e dos inscritos: todas
+as partidas em miniatura numa tela (foto da rodada, vida, quem já palpitou), com atraso opcional de 10 a 30 s feito no
+navegador, para transmitir sem o chat soprar a resposta. Clicar numa miniatura abre a partida inteira (`#/assistir`).
+
 **Ranked (`#/ranked`, Duelo de Mapas com ligas):** a fila usa mais um Durable Object (`MatchQueue`, binding
 `QUEUE`) e a virada da semana roda no cron de segunda 03h00 UTC (00h00 de Brasília). Qualquer conta joga o ranked
 (o Discord é só uma das formas de entrar na conta). Para ligar o login com Discord:
