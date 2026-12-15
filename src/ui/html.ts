@@ -87,6 +87,15 @@ export function reportLink(prompt: { id: string; question: string }, guesses: st
     <a href="${esc(url)}" target="_blank" rel="noopener">Avise aqui</a> — a lista é atualizada.</p>`;
 }
 
+/**
+ * Aviso dos jogos com dados do VCT: valem até o Champions 2026, com os times do Stage 2. As trocas da
+ * janela de transferências (offseason 2026→2027) só entram quando ela fechar.
+ */
+export function avisoTemporadaHtml(): string {
+  return `<p class="aviso-temporada" role="note"><span aria-hidden="true">📅</span><span>Dados da <b>temporada VCT 2026, até o Champions</b>, com os times do Stage 2.
+    Estamos esperando a <b>janela de transferências</b> fechar para atualizar os elencos de 2027.</span></p>`;
+}
+
 /** Compartilha pelo menu nativo (celular) ou copia para a área de transferência, avisando em `status`. */
 export async function shareOrCopy(text: string, status: HTMLElement): Promise<void> {
   try {

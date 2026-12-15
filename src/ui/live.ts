@@ -311,10 +311,11 @@ export function mountLiveCreate(main: HTMLElement, mode: string, kind: RoomKind 
     const lead = main.querySelector<HTMLElement>('[data-lead]')!;
     const voltar = kind === 'live' ? '<button type="button" class="btn small ghost live-mp-voltar" data-mp-voltar>← Trocar o modo</button>' : '';
     const telaModos = () => {
-      lead.textContent = 'Dois jeitos de jogar: por pontos ou com vida, igual ao competitivo.';
+      lead.textContent = 'Dois jeitos de jogar: por pontos ou com vida, igual ao competitivo. Ou monte um campeonato com a galera.';
       box.innerHTML = `<p class="rk-title">Qual modo?</p><div class="live-mp-botoes live-mp-modos">
           <button type="button" class="btn live-mp-btn" data-mp-modo="semclass"><b>💥 Sem classificação</b><small>igual ao competitivo, com 6.000 de vida e dano, mas sem valer rating</small></button>
           <button type="button" class="btn live-mp-btn" data-mp-modo="pontos"><b>🎯 Por pontos</b><small>5 rodadas com fotos ou callouts, no nível que você escolher: mais pontos vence</small></button>
+          <a class="btn live-mp-btn" href="#/torneio"><b>🏆 Campeonato</b><small>mata-mata de Duelo de Mapas: crie, mande o link e a galera se inscreve</small></a>
         </div>`;
     };
     const telaPontos = () => {

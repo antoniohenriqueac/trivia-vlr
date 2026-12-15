@@ -4,7 +4,7 @@ import { dailyNumber, formatDateBR, msUntilNextDaily } from '../game/daily';
 import { RODADAS_DIARIA, computeMMStats, gradeMM, type MMAndamento, type Palpite } from '../game/maiormenor';
 import { shareMMText } from '../game/share';
 import { saveStore, type Store } from '../game/storage';
-import { esc, loadingHtml, shareOrCopy, showFailure } from './html';
+import { esc, loadingHtml, shareOrCopy, showFailure, avisoTemporadaHtml } from './html';
 import { isSeed, mmState, newSeed, type GameRef, type MMState as View } from '../online/play';
 
 type Cartao = { nome: string; time: string; texto?: string };
@@ -149,6 +149,7 @@ export function mountMaiorMenor(root: HTMLElement, store: Store, opts: MaiorMeno
             ? `<b>${total} comparações</b> de ${esc(v.explica)}. Errou, acabou — a sequência é a mesma para todo mundo hoje.`
             : `Compare ${esc(v.explica)} até errar. Quantos você acerta em sequência?`
         }</p>
+        ${avisoTemporadaHtml()}
         ${progresso}
         ${fim ? fimHtml(v) : jogoHtml(v)}
         <p class="fine">Fonte: estatísticas do evento no VLR.gg (jogadores com ${MIN_ROUNDS_MM} rounds ou mais). A sigla é o
