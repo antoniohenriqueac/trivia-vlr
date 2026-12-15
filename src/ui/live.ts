@@ -100,7 +100,7 @@ export function escolhaMapas1x1Html(): string {
 }
 
 const HINT_PCT = Math.round((1 - HINT_MULTIPLIER) * 100);
-const KIND_LABEL: Record<RoomKind, string> = { live: '1x1 ao vivo', link: '1x1 por link' };
+const KIND_LABEL: Record<RoomKind, string> = { live: '1x1 ao vivo', link: '1x1 offline' };
 const LINK_RULE = `Cada um joga quando puder (até ${LINK_DAYS} dias), com o próprio relógio. O resultado aparece quando o segundo terminar.`;
 
 function offlineHtml(): string {
@@ -117,11 +117,11 @@ export function liveInviteBox(mode: LiveMode, title = 'Desafie alguém no 1x1'):
   if (!liveEnabled()) return '';
   return `<div class="live-cta" style="--hue:${HUE[mode]}">
     <p class="live-cta-title"><span aria-hidden="true">⚔️</span> ${esc(title)}</p>
-    <p class="muted">${esc(RULE[mode])} <b>Ao vivo</b>: vocês largam juntos. <b>Por link</b>: cada um joga quando puder
+    <p class="muted">${esc(RULE[mode])} <b>Ao vivo</b>: vocês largam juntos. <b>Offline</b>: cada um joga quando puder
       (até ${LINK_DAYS} dias) e o resultado aparece para os dois.</p>
     <div class="live-cta-actions">
       <a class="btn primary" href="#/1x1/novo/${mode}">⚔️ Ao vivo</a>
-      <a class="btn" href="#/1x1/novo/${mode}/link">⏳ Por link</a>
+      <a class="btn" href="#/1x1/novo/${mode}/link">⏳ Offline</a>
     </div>
   </div>`;
 }
@@ -144,7 +144,7 @@ export function mountLiveLobby(main: HTMLElement): () => void {
       </span>
     </div><div class="mode-duels">
       <a class="mode-duel" href="#/1x1/novo/${m}" aria-label="Criar sala ao vivo de ${esc(LIVE_MODE_LABEL[m])}">⚔️ Ao vivo</a>
-      ${LIVE_ONLY_MODES.includes(m) ? '' : `<a class="mode-duel" href="#/1x1/novo/${m}/link" aria-label="Criar desafio por link de ${esc(LIVE_MODE_LABEL[m])}">⏳ Por link</a>`}
+      ${LIVE_ONLY_MODES.includes(m) ? '' : `<a class="mode-duel" href="#/1x1/novo/${m}/link" aria-label="Criar desafio offline de ${esc(LIVE_MODE_LABEL[m])}">⏳ Offline</a>`}
     </div></div>`,
   ).join('');
   main.innerHTML = `<section class="card live-lobby">
@@ -169,7 +169,7 @@ export function mountLiveLobby(main: HTMLElement): () => void {
     </div>
     <ul class="live-kinds">
       <li><b>⚔️ Ao vivo</b> — vocês entram na mesma sala, largam juntos e veem o progresso um do outro na hora.</li>
-      <li><b>⏳ Por link</b> — mande o link e <b>cada um joga quando puder</b> (até ${LINK_DAYS} dias). O resultado aparece
+      <li><b>⏳ Offline</b> — mande o link e <b>cada um joga quando puder</b> (até ${LINK_DAYS} dias). O resultado aparece
         para os dois quando o segundo terminar.</li>
     </ul>
     <nav class="modes live-modes" aria-label="Escolha o jogo do 1x1">${cards}</nav>
@@ -269,7 +269,7 @@ export function mountLiveCreate(main: HTMLElement, mode: string, kind: RoomKind 
   const what = kind === 'link' ? 'o desafio' : 'a sala';
   main.innerHTML = `<section class="card live-lobby">
     <p class="eyebrow">${esc(KIND_LABEL[kind])} · ${esc(LIVE_MODE_LABEL[m])}</p>
-    <h1>${LIVE_MODE_EMOJI[m]} ${kind === 'link' ? 'Novo desafio por link' : 'Nova sala'} de ${esc(LIVE_MODE_LABEL[m])}</h1>
+    <h1>${LIVE_MODE_EMOJI[m]} ${kind === 'link' ? 'Novo desafio offline' : 'Nova sala'} de ${esc(LIVE_MODE_LABEL[m])}</h1>
     <p class="lead">${esc(RULE[m])}${kind === 'link' ? ` ${esc(LINK_RULE)}` : ''}</p>
     <div data-box><p class="muted">Criando ${what}…</p></div>
   </section>`;
@@ -407,7 +407,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
 
   const NOT_FOUND =
     '<h1>Sala não encontrada</h1><p class="lead">Ela não existe ou expirou: salas ao vivo somem depois de 2 horas paradas; ' +
-    `desafios por link, depois de ${LINK_DAYS} dias.</p>`;
+    `desafios offline, depois de ${LINK_DAYS} dias.</p>`;
   const fail = (html: string) => {
     vsEl.innerHTML = '';
     mainEl.innerHTML = `${html}<div class="hero-actions"><a class="btn primary" href="#/1x1">Criar outra sala</a><a class="btn" href="#/">Jogos</a></div>`;
@@ -472,7 +472,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     withAccount(
       mainEl,
       link
-        ? `<p class="rk-title">⏳ <b>${esc(host)}</b> te desafiou no 1x1 por link de ${esc(rotuloModo(info.data.mode, info.data.opts))}!</p>
+        ? `<p class="rk-title">⏳ <b>${esc(host)}</b> te desafiou no 1x1 offline de ${esc(rotuloModo(info.data.mode, info.data.opts))}!</p>
            <p class="muted">${esc(regraDe(info.data.mode, info.data.opts))} ${esc(LINK_RULE)}${info.data.played?.[0] ? ` <b>${esc(host)} já jogou.</b>` : ''}</p>`
         : `<p class="rk-title">⚔️ <b>${esc(host)}</b> te chamou para um 1x1 ao vivo de ${esc(rotuloModo(info.data.mode, info.data.opts))}!</p>
            <p class="muted">${esc(regraDe(info.data.mode, info.data.opts))}</p>`,

@@ -21,8 +21,10 @@ export interface GameMode {
   badge?: string;
   /** Matiz (0–360) do destaque do card. */
   hue: number;
-  /** Modo do 1x1 deste jogo (botões "Ao vivo" e "Por link" no card). */
+  /** Modo do 1x1 deste jogo (botões "Ao vivo" e "Offline" no card). */
   live?: 'trivia' | 'jogador' | 'top5' | 'mapas';
+  /** Ganha também o botão do Duelo de Mapas (1x1 ao vivo com vida) na barra "Desafiar 1x1". */
+  duelo?: boolean;
   /**
    * Para onde o card leva, quando não é a tela inicial do jogo (`href`): a Trivia abre direto a diária,
    * sem passar pela tela inicial dela.
@@ -125,6 +127,7 @@ export const MAPAS_MODE = {
   status: 'Diário com ranking · 3 dificuldades',
   hue: 182,
   live: 'mapas',
+  duelo: true,
 } as const;
 
 /** Situação do diário de mapas no card do hub. */
@@ -142,6 +145,7 @@ interface Card {
   badge?: string;
   hue: number;
   live?: GameMode['live'];
+  duelo?: boolean;
   direto?: string;
   status: string;
   /** Texto do botão do card; sem ele, sai da situação de hoje (Jogar / Continuar / Ver resultado). */
@@ -170,7 +174,9 @@ function cardHtml(m: Card, live: boolean): string {
       live && m.live
         ? `<div class="mode-duels"><span class="mode-duels-label">Desafiar 1x1</span>
             <a class="mode-duel" href="#/1x1/novo/${m.live}" aria-label="Desafiar alguém no 1x1 ao vivo de ${esc(m.name)}">⚔️ Ao vivo</a>
-            <a class="mode-duel" href="#/1x1/novo/${m.live}/link" aria-label="Desafiar alguém por link no ${esc(m.name)} (cada um joga quando puder)">⏳ Por link</a></div>`
+            <a class="mode-duel" href="#/1x1/novo/${m.live}/link" aria-label="Desafiar alguém offline no ${esc(m.name)} (cada um joga quando puder)">⏳ Offline</a>${
+              m.duelo ? `<a class="mode-duel" href="#/1x1/novo/duelo" aria-label="Criar sala de Duelo de Mapas (1x1 ao vivo, com vida)">💥 Duelo</a>` : ''
+            }</div>`
         : ''
     }</div>`;
 }

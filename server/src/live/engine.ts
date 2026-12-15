@@ -357,7 +357,7 @@ export type OpResult = { ok: true; changed: boolean; reply?: Record<string, unkn
 
 /** `cal` = calendário secreto das diárias (para o 1x1 nunca sortear a diária de ninguém). */
 export function setReady(s: RoomState, seat: number, ready: boolean, now: number, rules: Registry, cal?: Calendar | null): OpResult {
-  if (isLink(s)) return { ok: false, error: 'no desafio por link cada um joga quando quiser' };
+  if (isLink(s)) return { ok: false, error: 'no desafio offline cada um joga quando quiser' };
   if (s.phase === 'created') return { ok: false, error: isTeams(s) ? 'espere os quatro jogadores entrarem na sala' : 'espere o oponente entrar na sala' };
   if (s.phase !== 'waiting') return { ok: false, error: 'a partida já começou' };
   const p = s.seats[seat];

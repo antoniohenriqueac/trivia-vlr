@@ -581,7 +581,7 @@ function viewChallengeHome() {
     ${
       onlineEnabled()
         ? `<div class="live-cta" style="--hue:352"><p class="live-cta-title">1x1 na Trivia, no Jogador do dia, no Top 5 e nos Mapas</p>
-            <p class="muted"><b>Ao vivo</b>: vocês largam juntos e veem o placar um do outro. <b>Por link</b>: cada um joga
+            <p class="muted"><b>Ao vivo</b>: vocês largam juntos e veem o placar um do outro. <b>Offline</b>: cada um joga
               quando puder (até ${LINK_DAYS} dias) e o resultado aparece para os dois. Os dois contam no ranking do 1x1.</p>
             <a class="btn primary" href="#/1x1">Abrir o 1x1 <span aria-hidden="true">→</span></a></div>
           <h2>Ou desafie com as perguntas que você jogou</h2>`
@@ -1167,7 +1167,7 @@ function viewHelp(secao?: string) {
         % dos jogadores você ficou na frente; depois que o dia vira, também onde todo mundo marcou cada foto.</li>
       <li><b>Arquivo de diários</b> (<a href="#/mapas/arquivo">#/mapas/arquivo</a>): jogue os dias que você perdeu, com
         as estatísticas e o mapa de calor de cada dia. Não vale para o ranking nem para a sequência.</li>
-      <li><b>1x1:</b> desafie alguém ao vivo ou por link: as mesmas fotos para os dois, 60 s por rodada.</li>
+      <li><b>1x1:</b> desafie alguém ao vivo ou offline: as mesmas fotos para os dois, 60 s por rodada.</li>
       <li><b>Chat da live</b> (<a href="#/mapas/chat">#/mapas/chat</a>): o streamer mostra a foto e o chat da Twitch ou da Kick responde
         <code>!r &lt;callout&gt;</code> (ex.: <code>!r a main</code> ou <code>!r a principal</code>); cada callout citado vale pela distância até o lugar certo. Opcional: sobreposição no OBS (link para fonte de navegador)
         e <b>streamer contra o chat</b> (o streamer marca no minimapa; o chat vale pelo callout mais votado). Dá para escolher a
@@ -1178,7 +1178,7 @@ function viewHelp(secao?: string) {
     </ul>
     <a class="btn" href="#/mapas">Jogar Mapas</a>
     `)}
-    ${sec('1x1', '⚔️', '1x1', `Desafie alguém ao vivo ou por link`, `
+    ${sec('1x1', '⚔️', '1x1', `Desafie alguém ao vivo ou offline`, `
     <h3>Ao vivo</h3>
     <p>Desafie alguém em tempo real na <b>Trivia</b>, no <b>Jogador do dia</b> ou no <b>Top 5</b>: crie uma sala, mande o
       link, os dois confirmam que estão prontos e a largada é no mesmo instante. O servidor confere cada jogada.</p>
@@ -1192,7 +1192,7 @@ function viewHelp(secao?: string) {
         estourar o tempo conta como derrota. No fim, dá para pedir <b>revanche</b> na mesma sala.</li>
       <li>As partidas entram no <b>ranking do 1x1</b> (vitórias e taxa de vitória), separado do ranking das diárias.</li>
     </ul>
-    <h3>Por link</h3>
+    <h3>Offline</h3>
     <p>Sem combinar horário: crie o desafio, mande o link e <b>cada um joga quando puder</b> (o desafio vale por
       ${LINK_DAYS} dias). É o mesmo desafio para os dois, com as mesmas regras e o mesmo relógio do ao vivo — só que cada
       um tem o seu. Quem recebe vê se você já jogou e como foi (sem spoiler); quando o segundo terminar, o resultado
@@ -1324,7 +1324,7 @@ function route() {
     setTitle('1x1 ao vivo');
     cleanup = mountLiveLobby(main);
   } else if (a === '1x1' && b === 'novo' && c) {
-    setTitle(d === 'link' ? 'Novo desafio por link' : 'Nova sala 1x1');
+    setTitle(d === 'link' ? 'Novo desafio offline' : 'Nova sala 1x1');
     cleanup = mountLiveCreate(main, c, d === 'link' ? 'link' : 'live');
   } else if (a === '1x1' && b && !c) {
     setTitle(`Sala ${b.toUpperCase()} · 1x1`);

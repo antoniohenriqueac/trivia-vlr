@@ -376,7 +376,7 @@ export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug
     PERIODS.map((p) => ({ href: `#/ranking/${tab.slug}/${p.slug}${tab.duel ? `/${duel.slug}` : ''}`, label: p.short ?? p.label, on: p === per })),
   );
   const explain = tab.duel
-    ? 'Partidas do 1x1 (ao vivo e por link): ordem por vitórias, depois taxa de vitória. Abandono, desistência e tempo esgotado contam como derrota. Fica separado do Geral, que soma só as diárias.'
+    ? 'Partidas do 1x1 (ao vivo e offline): ordem por vitórias, depois taxa de vitória. Abandono, desistência e tempo esgotado contam como derrota. Fica separado do Geral, que soma só as diárias.'
     : tab.mode === 'all'
       ? 'Soma dos quatro jogos diários. Cada jogo vale de 0 a 1.000 pontos por dia, para nenhum dominar o outro.'
       : tab.mode === 'trivia_daily'
