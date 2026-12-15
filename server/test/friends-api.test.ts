@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app';
 import { MAX_AMIGOS } from '../src/ranked/friends';
 import { createTestDb } from './d1-sqlite';
@@ -311,7 +311,7 @@ describe('avisos em tempo real', () => {
     expect((await call('POST', '/api/me/avisos/ticket')).status).toBe(401);
     const r = await call('POST', '/api/me/avisos/ticket', { token: a.token });
     expect(r.json).toEqual({ ticket: 'ingresso-de-teste', room: f.hex(a.playerId) });
-    expect(f.chamadas).toEqual([{ nome: a.playerId, url: 'https://avisos/ticket', body: null }]);
+    expect(f.chamadas).toEqual([{ nome: a.playerId, url: 'https://avisos/ticket', body: { pid: a.playerId } }]);
   });
 
   it('pedido, aceite e remoção de amizade avisam o outro lado na hora', async () => {
@@ -349,5 +349,48 @@ describe('avisos em tempo real', () => {
     // Já fora do ar, sair de novo não avisa.
     await call('POST', '/api/presence', { token: a.token, body: { state: 'off' } });
     expect(f.chamadas).toHaveLength(3);
+  });
+
+  it('fechou o navegador sem avisar: quando a última conexão cai e nada volta, sai do ar e os amigos ficam sabendo', async () => {
+    const { a, b } = await amigos();
+    const f = avisosFalsos();
+    env.AVISOS = f.ns;
+    await call('POST', '/api/presence', { token: a.token, body: { state: 'online' } });
+    await call('POST', '/api/presence', { token: b.token, body: { state: 'online' } });
+    f.chamadas.length = 0;
+    // O objeto de avisos da Ana, com um armazenamento e abas de mentira.
+    (globalThis as { WebSocketRequestResponsePair?: unknown }).WebSocketRequestResponsePair ??= class {};
+    const guardado = new Map<string, unknown>([['pid', a.playerId]]);
+    let alarme: number | null = null;
+    const abas: { readyState: number; close(): void }[] = [];
+    const ctx = {
+      setWebSocketAutoResponse() {},
+      getWebSockets: () => abas,
+      storage: {
+        get: async (k: string) => guardado.get(k),
+        put: async (k: string, v: unknown) => void guardado.set(k, v),
+        setAlarm: async (t: number) => void (alarme = t),
+        deleteAlarm: async () => void (alarme = null),
+      },
+    };
+    const { Avisos } = await import('../src/avisos/room');
+    const o = new Avisos(ctx as never, { DB: env.DB as never, AVISOS: f.ns as never });
+    const aba = { readyState: 3, close() {} };
+    abas.push(aba);
+    await o.webSocketClose(aba as never);
+    expect(alarme).not.toBeNull();
+    // Bateu a presença depois da queda (outra aba sem avisos): continua no ar.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(clock + 16_000);
+    guardado.set('caiu', 0);
+    await o.alarm();
+    expect((await call('GET', '/api/friends', { token: b.token })).json.friends[0].online).toBe(true);
+    // Nada voltou: sai do ar e o Beto é avisado.
+    guardado.set('caiu', clock + 1000);
+    vi.setSystemTime(clock + 16_000);
+    await o.alarm();
+    vi.useRealTimers();
+    expect((await call('GET', '/api/friends', { token: b.token })).json.friends[0].online).toBe(false);
+    expect(f.chamadas.map((x) => [x.nome, x.body])).toEqual([[b.playerId, { t: 'amigos' }]]);
   });
 });
