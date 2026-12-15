@@ -2,6 +2,7 @@ import type { D1Database } from '@cloudflare/workers-types';
 import { todayBRT } from '../core/dates';
 import { insertLiveResults } from '../db';
 import { applyRankedMatch } from '../ranked/store';
+import { rodadasDeMaestria } from '../ranked/maestria';
 import { applyDuplasMatch } from '../ranked/duplas-store';
 import { chaveItem, type DueloItem } from './modes/duelo';
 import { lerOpcoesSala } from '../../../src/game/duelo';
@@ -202,6 +203,7 @@ export class RoomHost {
             players: [s.seats[0].playerId, s.seats[1].playerId],
             winner: r.winner,
             items: itens.map(chaveItem),
+            maestria: rodadasDeMaestria(r.summary),
             now: r.endedAt,
           });
         }

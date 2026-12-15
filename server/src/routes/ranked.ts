@@ -15,6 +15,7 @@ import { registrarAcao } from '../core/admin-log';
 import { DIAS_SUSPENSAO, MAX_NOTA_DENUNCIA, contarAbertas, denunciaPorId, denunciar, isMotivoDenuncia, isStatusDenuncia, jaDenunciou, julgarDenuncia, listarDenuncias, suspender, suspensoAte } from '../ranked/reports';
 import { MIN_PARTIDAS_RANKING_DUPLAS, duplasHistory, duplasPlayer, duplasRank, duplasTop } from '../ranked/duplas-store';
 import { amizade } from '../ranked/friends';
+import { lerMaestria, maestriaJson } from '../ranked/maestria';
 import { avatarOf, buscarPorApelido, ensureEntry, entryOf, groupRows, lastClosedEntry, leagueCounts, divisionCounts, leagueRows, linksOf, primeirosDasLigas, selosDe, subiramDeLiga, topDaSemana, rankedHistory, rankedLog, rankedMatchOf, rankedGeral, rankedPlayer, rankedTop, type RankedHistoryRow } from '../ranked/store';
 
 /**
@@ -22,6 +23,7 @@ import { avatarOf, buscarPorApelido, ensureEntry, entryOf, groupRows, lastClosed
  *   GET    /api/ranked/status          público: o ranked está aberto? (fila e salas configuradas)
  *   GET    /api/ranked/leaderboard?league=N   público: classificação de uma liga na semana
  *   GET    /api/ranked/me              situação do jogador: liga, colocação, grupo da semana, forma e sequências
+ *   GET    /api/ranked/mastery         a maestria do jogador em cada mapa (lugares cravados nas partidas da fila)
  *   GET    /api/ranked/history         as últimas partidas do jogador, com o resumo rodada a rodada
  *   GET    /api/ranked/match/:id       uma partida do jogador, rodada a rodada, com os dois palpites (tela de resultados e replay)
  *   GET    /api/ranked/top             público: ranking global por rating (só quem já tem rating visível, de Ouro para cima); sem ninguém lá, `all` traz todas as ligas juntas
@@ -338,6 +340,14 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
     });
   });
 
+  /** A maestria do jogador em cada mapa. O perfil público traz a mesma coisa em `mastery`. */
+  app.get('/api/ranked/mastery', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'token ausente ou inválido');
+    c.header('Cache-Control', 'no-store');
+    return c.json(maestriaJson(await lerMaestria(c.env.DB, player.id), deps.now().getTime()));
+  });
+
   /** As últimas partidas do jogador, da mais nova para a mais antiga, com o resumo de cada rodada. */
   app.get('/api/ranked/history', async (c) => {
     const player = c.get('player');
@@ -482,12 +492,13 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       ? await c.env.DB.prepare('SELECT id, nickname, avatar_pixel AS pixel FROM players WHERE nickname_key = ?').bind(key).first<{ id: string; nickname: string; pixel: string | null }>()
       : null;
     if (!p) return err(c, 404, 'jogador não encontrado');
-    const [rp, log, foto, partidas, selos] = await Promise.all([
+    const [rp, log, foto, partidas, selos, maestria] = await Promise.all([
       rankedPlayer(c.env.DB, p.id),
       rankedLog(c.env.DB, p.id),
       avatarOf(c.env.DB, p.id),
       rankedHistory(c.env.DB, p.id, 10),
       selosDe(c.env.DB, p.id),
+      lerMaestria(c.env.DB, p.id),
     ]);
     const diarias = deps.dailyPoints ? await deps.dailyPoints(c.env.DB, p.id) : undefined;
     const resultados = log.map((r) => r.outcome);
@@ -514,6 +525,7 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
         return { matchId: m.matchId, at: m.at, opponent: m.opponent, opponentAvatar: m.opponentAvatar ?? null, outcome: m.outcome, rounds: h.rounds.length, life: h.life };
       }),
       badges: selosMostrados,
+      mastery: maestriaJson(maestria, deps.now().getTime()),
       ...(diarias ? { daily: diarias } : {}),
       // O último avatar pixel montado (o boneco inteiro no topo do perfil), mesmo se ele agora usa uma foto.
       ...(p.pixel ? { pixel: p.pixel } : {}),

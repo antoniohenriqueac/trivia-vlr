@@ -1,3 +1,4 @@
+import { maestriaHtml } from './ranked-maestria';
 import { codigoPixel, lerPixel } from '../game/avatar-pixel';
 import { bonecoDe } from '../game/avatar';
 import { pixelGiroHtml } from './avatar-pixel';
@@ -153,7 +154,8 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
         }
       </div>
       ${selosHtml(p)}
-      ${corpo}`);
+      ${corpo}
+      ${p.mastery && p.mastery.rounds > 0 ? `<section class="pf-bloco pf-maestria"><h2 class="rk-perfil-h2">Maestria nos mapas</h2>${maestriaHtml(p.mastery, meu)}</section>` : ''}`);
     // O próprio boneco: clicar abre o editor pixel; salvo, o perfil se redesenha com o avatar novo.
     main.querySelector<HTMLButtonElement>('[data-pf-editar]')?.addEventListener('click', async (e) => {
       const novo = await editarMeuPixel(e.currentTarget as HTMLButtonElement, pixel);

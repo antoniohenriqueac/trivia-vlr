@@ -2114,6 +2114,26 @@ a.rkp-diaria:hover, a.rkp-diaria:focus-visible { border-color: var(--accent); }
 .rk-perfil .rk-pips { width: 100%; max-width: 180px; justify-content: center; }
 .rk-lado .rk-forma { justify-content: center; margin-top: 14px; gap: 4px; flex-wrap: nowrap; }
 .rk-lado .rk-res { width: 1.55em; height: 1.55em; }
+/* Maestria por mapa (aba Mapas do competitivo e perfil). */
+.mt-total { margin: 4px 0 14px; }
+.mt-total-num { margin: 0 0 6px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.mt-total-num small { color: var(--muted); font-weight: 700; }
+.mt-barra { height: 8px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.mt-barra i { display: block; height: 100%; border-radius: inherit; background: var(--accent, #ff4655); min-width: 0; }
+.mt-barra-total { height: 10px; }
+.mt-mapas { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.mt-mapa { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0; }
+.mt-mapa-novo { opacity: 0.65; }
+.mt-nome { margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.mt-nivel { font-size: 0.72rem; font-weight: 800; padding: 1px 8px; border-radius: 999px; background: var(--surface-3); white-space: nowrap; }
+.mt-mestre { border-color: #d9a93a; }
+.mt-mestre .mt-nivel { background: #d9a93a; color: #1b1400; }
+.mt-mestre .mt-barra i { background: #d9a93a; }
+.mt-especialista .mt-nivel { background: #7a5cd6; color: #fff; }
+.mt-conhecedor .mt-nivel { background: #1f8f5f; color: #fff; }
+.mt-num { margin: 8px 0 0; font-size: 0.86rem; }
+.mt-sub { margin: 2px 0 0; font-size: 0.78rem; color: var(--muted); }
+.pf-maestria { margin-top: 20px; }
 /* Mapas da semana (rotação do competitivo), no painel do jogador. */
 .rk-rot { margin-top: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-align: left; }
 .rk-rot-tit { margin: 0 0 8px; font-weight: 800; font-size: 0.9rem; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }

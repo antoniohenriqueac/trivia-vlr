@@ -16,7 +16,7 @@ import {
   type DueloRodada,
   type DueloView,
 } from '../../../../src/game/duelo';
-import { lerPalpites, prng, revelar, rodadaPublica, rodadasAleatorias, temFoto, type Local, type PalpiteRede } from '../../../../src/game/mapas';
+import { lerPalpites, prng, revelar, rodadaPublica, rodadasAleatorias, temFoto, type Local, type LocalFoto, type PalpiteRede } from '../../../../src/game/mapas';
 import { calloutById, dadosMapas, fotoById, fotosDasDiarias, idsMapas } from '../../core/mapas';
 import { todayBRT } from '../../core/dates';
 import { inicioDoDiaBRT } from '../../core/cameras';
@@ -130,6 +130,16 @@ export function rotacaoDoCompetitivo(now: number): string[] | null {
   const detalhes = detalhesAte(corteDetalhes(inicioDoDiaBRT(todayBRT(new Date(now)))));
   const dentro = new Set(mapas);
   return dadosMapas.fotos.filter((l) => dentro.has(l.mapa) && detalhes.has(l.id)).length >= MIN_FOTOS_ROTACAO ? mapas : null;
+}
+
+/**
+ * As fotos que o competitivo sorteia hoje, em todos os mapas (sem a rotação): as que têm detalhe
+ * publicado ou, com menos de MIN_FOTOS_COM_DETALHE assim, todas. São os "lugares" da maestria.
+ */
+export function fotosDoCompetitivo(now: number): LocalFoto[] {
+  const detalhes = detalhesAte(corteDetalhes(inicioDoDiaBRT(todayBRT(new Date(now)))));
+  const comDetalhe = dadosMapas.fotos.filter((l) => detalhes.has(l.id));
+  return comDetalhe.length >= MIN_FOTOS_COM_DETALHE ? comDetalhe : dadosMapas.fotos;
 }
 
 /**
