@@ -1,15 +1,16 @@
 /**
- * Seletor dos jeitos de jogar com o chat (topo do modo streamer): coop (StreamRoom),
- * x1 contra o chat (VsRoom), subathon (SubathonRoom), Mapas no chat e o campeonato (#/torneio, que não usa o chat: a galera joga e o streamer transmite as partidas). Puro.
+ * Seletor dos jeitos de jogar com o chat (topo do modo streamer): o campeonato (#/torneio, que não usa o
+ * chat: a galera joga e o streamer transmite as partidas) vem primeiro e é a página padrão do modo streamer;
+ * depois coop (StreamRoom), x1 contra o chat (VsRoom), subathon (SubathonRoom) e Mapas no chat. Puro.
  */
 export type StreamModeId = 'coop' | 'vs' | 'subathon' | 'mapas' | 'campeonato';
 
 const MODES: { id: StreamModeId; href: string; emoji: string; name: string; desc: string }[] = [
+  { id: 'campeonato', href: '#/torneio', emoji: '🏆', name: 'Campeonato', desc: 'Mata-mata da galera, ao vivo' },
   { id: 'coop', href: '#/stream', emoji: '🤝', name: 'Coop com o chat', desc: 'Você joga e o chat ajuda votando' },
   { id: 'vs', href: '#/streamer-vs-chat', emoji: '⚔️', name: 'x1 contra o chat', desc: 'Você x o chat, placar por partida' },
   { id: 'subathon', href: '#/subathon', emoji: '⏱️', name: 'Subathon', desc: 'Perguntas em loop, só o chat' },
   { id: 'mapas', href: '#/mapas/chat', emoji: '🗺️', name: 'Mapas no chat', desc: 'O chat acha o lugar da foto' },
-  { id: 'campeonato', href: '#/torneio', emoji: '🏆', name: 'Campeonato', desc: 'Mata-mata da galera, ao vivo' },
 ];
 
 export const streamModesHtml = (current: StreamModeId) =>

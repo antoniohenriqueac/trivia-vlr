@@ -142,16 +142,16 @@ export const MODES: GameMode[] = [
 
 /**
  * Modo streamer: card à parte (não é um jogo diário, então fica fora de MODES e
- * do menu por jogo). Leva ao lobby #/stream; o apelido é pedido lá, na hora de
- * criar a sala, igual ao 1x1. Os links #/palpite e #/overlay são do streamer
+ * do menu por jogo). Leva ao Campeonato (#/torneio), a página padrão do modo streamer; as abas do
+ * topo levam ao coop (#/stream), x1, subathon e Mapas no chat. Os links #/palpite e #/overlay são do streamer
  * para o chat/OBS e não aparecem aqui.
  */
 export const STREAM_MODE = {
   id: 'stream',
-  href: '#/stream',
+  href: '#/torneio',
   emoji: '🎥',
   name: 'Modo streamer',
-  desc: 'Jogue a Trivia com o seu chat ao vivo: a galera palpita pelo celular e você trava a resposta.',
+  desc: 'Campeonato mata-mata da galera, ao vivo, e jogos com o seu chat: coop, x1, subathon e Mapas.',
   badge: 'Beta',
   status: 'Para a sua live · overlay para o OBS',
   cta: 'Abrir',
