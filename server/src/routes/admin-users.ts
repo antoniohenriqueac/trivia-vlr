@@ -8,7 +8,7 @@ import { suspender } from '../ranked/reports';
 import { prazoTexto, registrarAcao, ultimasAcoes } from '../core/admin-log';
 import { avatarSql } from '../ranked/store';
 import { apagarFotoEnviada } from './foto';
-import { EXCLUSIVOS_PIXEL, codigoPixel, exclusivoDoAvatar, lerPixel } from '../../../src/game/avatar-pixel';
+import { EXCLUSIVOS_PIXEL, codigoPixel, exclusivoDoAvatar, lerPixel, semPoseAlheia } from '../../../src/game/avatar-pixel';
 
 /**
  * Painel de usuários (só o dono do site): procurar qualquer conta, ver a situação dela e agir.
@@ -143,7 +143,7 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
       bannedUntil: ativo(n('bannedUntil'), agora),
       suspendedUntil: ativo(n('suspendedUntil'), agora),
       /** As skins exclusivas e se a conta tem cada uma. */
-      exclusives: EXCLUSIVOS_PIXEL.map((x) => ({ id: x.id, name: x.nome, granted: temExclusiva.has(x.id) })),
+      exclusives: EXCLUSIVOS_PIXEL.map((x) => ({ id: x.id, name: x.nome, extras: x.poses, granted: temExclusiva.has(x.id) })),
     };
   }
 
@@ -280,7 +280,8 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
           const px = exclusivoDoAvatar(s) === sk.id ? lerPixel(s) : null;
           if (!px) return null;
           delete px.especial;
-          return codigoPixel(px);
+          // A pose só dele (a "E daança") sai junto.
+          return codigoPixel(semPoseAlheia(px));
         };
         // O pixel guardado para o perfil também perde o personagem.
         const guardado = semEle(atual?.g);

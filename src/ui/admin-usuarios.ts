@@ -132,7 +132,7 @@ export function fichaHtml(u: AdminUser | null, erro = '', now = Date.now(), log?
         <ul class="adm-skins">${u.exclusives
           .map(
             (x) =>
-              `<li><span>${esc(x.name)}${x.granted ? ' <b>· liberada</b>' : ''}</span>${
+              `<li><span>${esc(x.name)}${x.extras?.length ? ` <small class="muted">+ ${esc(x.extras.map((e) => `dança “${e}”`).join(', '))}</small>` : ''}${x.granted ? ' <b>· liberada</b>' : ''}</span>${
                 x.granted
                   ? `<button type="button" class="btn small" data-adm-acao="revoke-skin" data-adm-skin="${esc(x.id)}">Tirar</button>`
                   : `<button type="button" class="btn small primary" data-adm-acao="grant-skin" data-adm-skin="${esc(x.id)}">Liberar</button>`
