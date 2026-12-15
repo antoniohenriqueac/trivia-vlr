@@ -113,3 +113,11 @@ describe('chegouPedido', () => {
     expect(chegouPedido(com('ana'), com('ana'))).toBe(false);
   });
 });
+
+describe('sons dos avisos na barra', () => {
+  it('a barra mostra as chaves de som de mensagem e de convite, ligadas por padrão', () => {
+    const html = barraHtml(lista(), { meuNick: 'eu' });
+    expect(html).toContain('data-ab-som="mensagem" checked');
+    expect(html).toContain('data-ab-som="convite" checked');
+  });
+});

@@ -29,7 +29,11 @@ export const somLigado = () => modoSom() !== 'mudo';
 
 /** Passa para o próximo modo: tudo → só efeitos → mudo → tudo. */
 export function alternarSom(): ModoSom {
-  const m: ModoSom = modoSom() === 'tudo' ? 'efeitos' : modoSom() === 'efeitos' ? 'mudo' : 'tudo';
+  return definirSom(modoSom() === 'tudo' ? 'efeitos' : modoSom() === 'efeitos' ? 'mudo' : 'tudo');
+}
+
+/** Escolhe o modo de som (fica guardado no navegador). */
+export function definirSom(m: ModoSom): ModoSom {
   try {
     localStorage.setItem(CHAVE, m === 'mudo' ? '0' : m === 'efeitos' ? 'fx' : '1');
   } catch {
@@ -90,7 +94,33 @@ function ruido(c: AudioContext, dest: AudioNode, o: { t: number; dur: number; vo
   src.start(o.t);
 }
 
+/** Os avisos da barra de amigos que o jogador pode calar um a um (o resto segue o modo geral). */
+export type SomDeAviso = 'mensagem' | 'convite';
+const CHAVE_AVISOS = 'triviavlr:som-avisos';
+let avisosNaMemoria: Partial<Record<SomDeAviso, boolean>> | null = null;
+
+function avisosCalados(): Partial<Record<SomDeAviso, boolean>> {
+  if (avisosNaMemoria) return avisosNaMemoria;
+  try {
+    const v = JSON.parse(localStorage.getItem(CHAVE_AVISOS) ?? '{}') as unknown;
+    return v && typeof v === 'object' ? (v as Partial<Record<SomDeAviso, boolean>>) : {};
+  } catch {
+    return {};
+  }
+}
+/** Esse aviso toca som? (ligado, a não ser que o jogador tenha calado). */
+export const somDoAviso = (e: SomDeAviso) => avisosCalados()[e] !== true;
+export function ligarSomDoAviso(e: SomDeAviso, ligar: boolean) {
+  const v = { ...avisosCalados(), [e]: !ligar };
+  try {
+    localStorage.setItem(CHAVE_AVISOS, JSON.stringify(v));
+  } catch {
+    avisosNaMemoria = v; // sem armazenamento: vale só nesta página
+  }
+}
+
 export function tocar(e: Efeito) {
+  if ((e === 'mensagem' || e === 'convite') && !somDoAviso(e)) return;
   const c = audio();
   if (!c || !saida) return;
   const t = c.currentTime + 0.01;
