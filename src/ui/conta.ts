@@ -1,4 +1,5 @@
 import { lerAvatar, lerPessoa, lerSkin, pixelDoNick } from '../game/avatar';
+import { ROTULO_SOM, definirSom, ligarSomDoAviso, modoSom, somDoAviso, tocar, type ModoSom } from './som';
 import { lerPixel } from '../game/avatar-pixel';
 import { avisarSkins } from './skin-nova';
 import { formatPoints } from '../game/scoring';
@@ -146,7 +147,7 @@ function olhos(root: HTMLElement) {
 }
 
 /** As abas da página da conta (`#/conta/<aba>`). */
-export const ABAS_CONTA = ['perfil', 'login', 'trocar', 'admin'] as const;
+export const ABAS_CONTA = ['perfil', 'login', 'sons', 'trocar', 'admin'] as const;
 export const isAbaConta = (s: string | undefined): s is (typeof ABAS_CONTA)[number] => (ABAS_CONTA as readonly string[]).includes(s ?? '');
 
 export function mountConta(main: HTMLElement, provider?: Provider, motivo?: string, abaInicial?: (typeof ABAS_CONTA)[number]): () => void {
@@ -164,6 +165,7 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
     [
       { id: 'perfil', ico: '👤', label: 'Perfil' },
       { id: 'login', ico: '🔐', label: 'Login', title: 'Formas de entrar, senha, e-mail e chave de acesso' },
+      { id: 'sons', ico: '🔊', label: 'Sons', title: 'Som do jogo e dos avisos de amigos' },
       { id: 'trocar', ico: '🔁', label: 'Trocar conta', title: 'Entrar em outra conta ou sair deste aparelho' },
       ...(isOwner() ? [{ id: 'admin', ico: '🛠️', label: 'Admin' }] : []),
     ] as { id: Aba; ico: string; label: string; title?: string }[];
@@ -506,6 +508,22 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
 
       </div>
 
+      <div class="conta-painel" data-painel="sons">
+      <div class="conta-bloco">
+        <h2>🔊 Som do jogo</h2>
+        <p class="muted">Vale para as partidas (contagem, GO!, golpe, vitória…) e para a música das rodadas valendo. Fica salvo neste navegador.</p>
+        <div class="conta-sons" role="radiogroup" aria-label="Som do jogo">${(['tudo', 'efeitos', 'mudo'] as ModoSom[])
+          .map((m) => `<label class="conta-check"><input type="radio" name="modo-som" value="${m}" data-modo-som${modoSom() === m ? ' checked' : ''} /><span>${ROTULO_SOM[m]}</span></label>`)
+          .join('')}</div>
+      </div>
+      <div class="conta-bloco">
+        <h2>🔔 Avisos de amigos</h2>
+        <p class="muted">Também dá para ligar e desligar na própria barra de amigos. No modo mudo, nada toca.</p>
+        <label class="ab-chave"><input type="checkbox" role="switch" data-som-aviso="mensagem"${somDoAviso('mensagem') ? ' checked' : ''} /><span>Som de mensagem privada e pedido de amizade</span></label>
+        <label class="ab-chave"><input type="checkbox" role="switch" data-som-aviso="convite"${somDoAviso('convite') ? ' checked' : ''} /><span>Som de convite de partida</span></label>
+      </div>
+      </div>
+
       <div class="conta-painel" data-painel="trocar">
       <div class="conta-bloco">
         <h2>Entrar em outra conta</h2>
@@ -529,6 +547,17 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
 
     </section>`;
     mostrarAba(aba);
+    // Sons: modo do jogo e cada aviso de amigos (tocam uma vez ao ligar, para ouvir como soa).
+    main.querySelector<HTMLElement>('[data-painel="sons"]')?.addEventListener('change', (e) => {
+      const t = e.target as HTMLInputElement;
+      if (t.matches('[data-modo-som]') && t.checked) {
+        if (definirSom(t.value as ModoSom) !== 'mudo') tocar('conta');
+      } else if (t.dataset.somAviso) {
+        const qual = t.dataset.somAviso === 'convite' ? 'convite' : 'mensagem';
+        ligarSomDoAviso(qual, t.checked);
+        if (t.checked) tocar(qual);
+      }
+    });
     // O lápis na foto abre o mini modal de trocar a foto; fecha com Esc, clique fora ou ao escolher.
     const lapis = main.querySelector<HTMLButtonElement>('[data-foto-editar]')!;
     const menuFoto = (abrir: boolean) => {

@@ -19,6 +19,7 @@ export function itensMenuConta(nick: string, o: { owner?: boolean } = {}): ItemM
     { id: 'perfil', icon: '🏅', titulo: 'Perfil competitivo', desc: 'Liga, partidas e histórico', href: `#/perfil/${encodeURIComponent(nick)}` },
     { id: 'indique', icon: '🎁', titulo: 'Indique um amigo', desc: 'Chame a galera e ganhe bordas', href: '#/indique' },
     { id: 'login', icon: '🔑', titulo: 'Login', desc: 'Senha, e-mail, Google e Discord', href: '#/conta/login' },
+    { id: 'sons', icon: '🔊', titulo: 'Sons', desc: 'Som do jogo, mensagens e convites', href: '#/conta/sons' },
     { id: 'dica', icon: '💡', titulo: 'Enviar uma dica', desc: 'Erro ou sugestão' },
     ...(o.owner ? [{ id: 'admin', icon: '🛠️', titulo: 'Admin', desc: 'Painel do dono do site', href: '#/admin' }] : []),
     { id: 'trocar', icon: '🚪', titulo: 'Trocar conta ou sair', desc: 'Entrar em outra conta ou sair deste aparelho', href: '#/conta/trocar' },

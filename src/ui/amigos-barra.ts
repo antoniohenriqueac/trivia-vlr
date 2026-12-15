@@ -24,7 +24,7 @@ import { createDuplasRoom } from './duplas';
 import { abrirAmigosModal } from './amigos-modal';
 import { abrirConversa, type Conversa } from './amigos-conversa';
 import { esc } from './html';
-import { tocar } from './som';
+import { ligarSomDoAviso, somDoAviso, tocar } from './som';
 
 /**
  * Barra de amigos, no site todo: quem está online (e o que está fazendo), pedidos de amizade, convites
@@ -171,6 +171,8 @@ export function barraHtml(l: FriendsList | null, o: { chamando?: string | null; 
       <p class="ab-fb" role="status" data-ab-fb>${o.aviso ?? ''}</p>
       <button type="button" class="btn small ab-link" data-ab-link title="Abre a tela do seu link de convite: quem entrar por ele já vira seu amigo, e as indicações valem bordas.">🎁 Convidar amigo <small>ganhe bordas</small></button>
       ${l ? `<label class="ab-chave" title="Desligado, ninguém consegue te mandar pedido de amizade. Você ainda pode adicionar quem quiser."><input type="checkbox" role="switch" data-ab-receber${l.acceptRequests === false ? '' : ' checked'} /><span>Receber pedidos de amizade</span></label>` : ''}
+      <label class="ab-chave" title="Desligado, mensagem privada e pedido de amizade chegam sem o plim."><input type="checkbox" role="switch" data-ab-som="mensagem"${somDoAviso('mensagem') ? ' checked' : ''} /><span>Som de mensagem</span></label>
+      <label class="ab-chave" title="Desligado, o convite de partida chega sem tocar."><input type="checkbox" role="switch" data-ab-som="convite"${somDoAviso('convite') ? ' checked' : ''} /><span>Som de convite de partida</span></label>
     </div>`;
 }
 
@@ -544,6 +546,14 @@ export function iniciarBarraAmigos() {
   window.addEventListener('resize', posicionarCartao);
 
   barra.addEventListener('change', async (e) => {
+    const som = (e.target as HTMLElement).closest<HTMLInputElement>('[data-ab-som]');
+    if (som) {
+      const qual = som.dataset.abSom === 'convite' ? 'convite' : 'mensagem';
+      ligarSomDoAviso(qual, som.checked);
+      // Ligou: toca uma vez, para o jogador saber como soa.
+      if (som.checked) tocar(qual);
+      return;
+    }
     const chave = (e.target as HTMLElement).closest<HTMLInputElement>('[data-ab-receber]');
     if (!chave || !lista) return;
     const quer = chave.checked;
