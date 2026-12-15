@@ -610,6 +610,9 @@ main { flex: 1; width: 100%; max-width: var(--page); margin: 0 auto; padding: 24
 .jd-dot { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.12); }
 
 .jd-end { text-align: center; outline: none; }
+/* Derrota: a grade de duas colunas do .reveal.miss (feita para o resultado da rodada) espalhava o fim do jogo;
+   aqui tudo fica numa coluna só, centralizado, como na vitória. */
+.reveal.jd-end.miss { display: block; padding: 20px; }
 .jd-end.jd-win { --tc: var(--t-comum); }
 /* A resposta do Jogador do dia, no fim: grande e numa moldura, para ninguém precisar procurar. */
 .jd-resposta {
