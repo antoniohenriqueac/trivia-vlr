@@ -31,5 +31,6 @@ export function rotacaoHtml(r: RankedRotation | undefined): string {
       ${lista(r.maps)}
       ${r.out.length ? `<details class="rk-rot-fora"><summary>Fora nesta semana (${r.out.length})</summary>${lista(r.out, 'rk-rot-mapas-fora')}</details>` : ''}
       ${troca}
+      <p class="rk-rot-troca">No mapa escondido (rodada 10 em diante) pode cair qualquer mapa.</p>
     </div>`;
 }

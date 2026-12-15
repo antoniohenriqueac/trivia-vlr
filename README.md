@@ -314,8 +314,9 @@ de só 7 dos 13 mapas por semana; a cada virada saem 2 e entram 2. Os mapas fica
 uma janela dela (`src/game/rotacao.ts`), então o painel do competitivo já mostra o que entra e o que sai na próxima virada
 (`rotation` em `GET /api/ranked/me`). Como a semana tem menos fotos, o sorteio com rotação põe primeiro as que os dois não
 viram há pouco e só depois as vistas. Se os mapas da semana tiverem menos de 40 fotos com detalhe publicado, a rotação
-não vale e o sorteio volta a usar todos (`rotacaoDoCompetitivo` em `server/src/live/modes/duelo.ts`). Salas entre amigos,
-solo, diária e desafio semanal continuam com todos os mapas.
+não vale e o sorteio volta a usar todos (`rotacaoDoCompetitivo` em `server/src/live/modes/duelo.ts`). A rotação vale até a
+rodada 9: do mapa escondido em diante o sorteio usa todos os mapas, para a lista da semana não ajudar a adivinhar. Salas
+entre amigos, solo, diária e desafio semanal continuam com todos os mapas.
 
 **Maestria por mapa (aba Mapas do competitivo e perfil):** cada foto que o competitivo sorteia é um "lugar"; fazer 900
 pontos ou mais nele numa partida da fila (1x1) **crava** o lugar, e vale a melhor pontuação (cravado não se perde). A tela

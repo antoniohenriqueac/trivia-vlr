@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { RODADA_MAPA_OCULTO } from '../../src/game/duelo';
 import { ROTACAO_INICIO, rotacaoDaSemana } from '../../src/game/rotacao';
 import { zerarCacheDetalhes, type Linha } from '../src/core/detalhes';
 import { dadosMapas, idsMapas } from '../src/core/mapas';
@@ -21,9 +22,16 @@ describe('rotação de mapas no competitivo', () => {
     comTodas();
     expect(rotacaoDoCompetitivo(antes)).toBeNull();
     expect(rotacaoDoCompetitivo(dentro)).toEqual(daSemana);
-    const itens = Array.from({ length: 12 }, (_, i) => dueloItens(`s${i}`, dentro, null, [], 1, undefined, true)).flat();
-    expect(itens.length).toBeGreaterThan(0);
-    expect(itens.every((it) => daSemana.includes(localDoItem(it).mapa))).toBe(true);
+    const partidas = Array.from({ length: 12 }, (_, i) => dueloItens(`s${i}`, dentro, null, [], 1, undefined, true));
+    const itens = partidas.flatMap((p) => p.slice(0, RODADA_MAPA_OCULTO));
+    expect(itens.length).toBe(12 * RODADA_MAPA_OCULTO);
+    expect(itens.every((it) => !it.oculto && daSemana.includes(localDoItem(it).mapa))).toBe(true);
+    // Do mapa escondido em diante cai qualquer mapa, sem repetir foto da partida.
+    const escondidas = partidas.flatMap((p) => p.slice(RODADA_MAPA_OCULTO));
+    expect(escondidas.every((it) => it.oculto)).toBe(true);
+    expect(escondidas.some((it) => !daSemana.includes(localDoItem(it).mapa))).toBe(true);
+    expect(new Set(escondidas.map((it) => localDoItem(it).mapa)).size).toBe(idsMapas.length);
+    for (const p of partidas) expect(new Set(p.map((it) => it.id)).size).toBe(p.length);
     // Os 7 mapas da semana aparecem nas 7 primeiras rodadas (mapas diferentes enquanto houver).
     expect(new Set(dueloItens('s0', dentro, null, [], 1, undefined, true).slice(0, daSemana.length).map((it) => localDoItem(it).mapa)).size).toBe(daSemana.length);
   });
@@ -64,9 +72,9 @@ describe('rotação de mapas no competitivo', () => {
     comTodas();
     expect(dueloItens('x', dentro, null, [], 1, undefined, true)).toEqual(dueloItens('x', dentro, null, [], 1, undefined, true));
     const g = dueloRules.create({ seed: 'fila-1', startsAt: dentro, seats: 2, cal: null, rotacao: true });
-    expect(g.itens.every((it) => daSemana.includes(localDoItem(it).mapa))).toBe(true);
+    expect(g.itens.slice(0, RODADA_MAPA_OCULTO).every((it) => daSemana.includes(localDoItem(it).mapa))).toBe(true);
     const d = duplasRules.create({ seed: 'fila-2', startsAt: dentro, seats: 4, cal: null, rotacao: true });
-    expect(d.itens.every((it) => daSemana.includes(localDoItem(it).mapa))).toBe(true);
+    expect(d.itens.slice(0, RODADA_MAPA_OCULTO).every((it) => daSemana.includes(localDoItem(it).mapa))).toBe(true);
   });
 
   it('o site recebe os mapas da semana, os de fora e a próxima troca', () => {

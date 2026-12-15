@@ -146,8 +146,9 @@ export function fotosDoCompetitivo(now: number): LocalFoto[] {
  * Sorteio da partida: fotos com detalhe em zoom de 3,5× (ou o que a sala pediu), mapas diferentes enquanto houver, fora das
  * diárias de mapas e de `evitar` (chaves de `chaveItem`: o que os dois viram em partidas recentes).
  * O mesmo lugar não aparece duas vezes (como foto e como callout) na mesma partida.
- * `rotacao` (só as partidas da fila): o sorteio fica nos mapas da semana e, como eles são menos,
- * as fotos que ninguém viu há pouco vêm primeiro e as vistas (e as das diárias) só depois de elas acabarem.
+ * `rotacao` (só as partidas da fila): até o mapa escondido o sorteio fica nos mapas da semana e, como eles são
+ * menos, as fotos que ninguém viu há pouco vêm primeiro e as vistas (e as das diárias) só depois de elas acabarem.
+ * Do mapa escondido em diante (RODADA_MAPA_OCULTO) o sorteio volta a usar todos os mapas.
  */
 export function dueloItens(seed: string, now: number, cal: Parameters<typeof fotosDasDiarias>[1], evitar: string[] = [], horizonDays = 1, so?: OpcoesDuelo['tipo'], rotacao = false): DueloItem[] {
   const diarias = fotosDasDiarias(todayBRT(new Date(now)), cal, horizonDays).map((id) => `f:${id}`);
@@ -169,7 +170,11 @@ export function dueloItens(seed: string, now: number, cal: Parameters<typeof fot
     const novas = pool.filter((l) => !dasDiarias.has(l.id) && !jaVistas.has(l.id));
     const repetidas = pool.filter((l) => !dasDiarias.has(l.id) && jaVistas.has(l.id));
     const ultimas = pool.filter((l) => dasDiarias.has(l.id));
-    return [novas, repetidas, ultimas].flatMap((parte) => rodadasAleatorias(parte, MAX_RODADAS, [], rand));
+    const semana = [novas, repetidas, ultimas].flatMap((parte) => rodadasAleatorias(parte, MAX_RODADAS, [], rand)).slice(0, RODADA_MAPA_OCULTO);
+    // Do mapa escondido em diante vale qualquer mapa: saber os mapas da semana não pode ajudar a adivinhar.
+    const usadas = new Set(semana.map((l) => l.id));
+    const todas: Local[] = fotos.map((l) => ({ ...l, id: `f:${l.id}` })).filter((l) => !usadas.has(l.id));
+    return [...semana, ...rodadasAleatorias(todas, MAX_RODADAS, fora, rand)];
   })();
   const locais = sorteados
     .filter((l) => {
