@@ -22,6 +22,7 @@ import { saltFor, type Calendar } from './calendar';
 import { camerasAte, historicoCameras, inicioDoDiaBRT, sincronizarCameras } from './cameras';
 import { comDetalhe, soComDetalhe, descartadasAte, historicoDescartes, sincronizarDescartes, sincronizarDetalhes } from './detalhes';
 import { todayBRT } from './dates';
+import { fotosDaComunidade, sincronizarComunidade } from './comunidade';
 import { MIN_FOTOS_CAMERA_DIARIO } from '../../../src/game/mapas';
 
 /**
@@ -37,7 +38,9 @@ const base: LocalFoto[] = [...brutos.fotos];
 const baseIds = new Set(base.map((f) => f.id));
 /** true = é uma das fotos de sempre (não uma foto nova). */
 export const fotoBaseById = (id: string) => baseIds.has(id);
-const candidatasLista: readonly FotoCandidata[] = brutos.candidatas ?? [];
+/** As fotos novas: as da wiki (fixas, do JSON) e, depois delas, as enviadas por jogadores e aprovadas (ver `aplicarComunidade`). */
+const candidatasLista: FotoCandidata[] = [...(brutos.candidatas ?? [])];
+const candidatasFixas = candidatasLista.length;
 
 /** Callout mais perto de um ponto, no mesmo mapa: dá o nome de lugar a uma foto nova (o título da wiki não serve). */
 function calloutMaisPerto(mapa: string, p: { x: number; y: number }): LocalCallout | undefined {
@@ -54,7 +57,7 @@ function calloutMaisPerto(mapa: string, p: { x: number; y: number }): LocalCallo
 /** Foto nova como foto do jogo: vale a câmera marcada; o nome é o do callout mais perto dela. */
 function candidataComoFoto(c: FotoCandidata, camera: { x: number; y: number }): LocalFoto {
   const perto = calloutMaisPerto(c.mapa, camera);
-  return { id: c.id, mapa: c.mapa, nome: perto?.nome ?? c.nome, ...(perto?.nomePt ? { nomePt: perto.nomePt } : {}), site: 0, foto: c.foto, x: camera.x, y: camera.y, camera: true };
+  return { id: c.id, mapa: c.mapa, nome: perto?.nome ?? c.nome, ...(perto?.nomePt ? { nomePt: perto.nomePt } : {}), site: 0, foto: c.foto, x: camera.x, y: camera.y, camera: true, ...(c.autor ? { autor: c.autor } : {}) };
 }
 
 /**
@@ -88,16 +91,38 @@ export function fotosNoDia(date: string): LocalFoto[] {
   ];
 }
 
-let aplicado: { hist: unknown; desc: unknown; dia: string } | null = null;
+/**
+ * Troca as fotos da comunidade (aprovadas pelo dono) na lista de fotos novas. Uma foto aprovada
+ * não sai mais da lista (tirar do jogo é o descarte), então as partidas antigas continuam abrindo.
+ */
+let comunidadeAplicada: readonly FotoCandidata[] | null = null;
+function aplicarComunidade(lista: readonly FotoCandidata[]) {
+  for (const c of candidatasLista.slice(candidatasFixas)) candidataPorId.delete(c.id);
+  candidatasLista.length = candidatasFixas;
+  // Um id que bata com uma foto que já existe (não deve acontecer) fica de fora.
+  for (const c of lista) {
+    if (baseIds.has(c.id) || candidataPorId.has(c.id) || !idsMapas.includes(c.mapa)) continue;
+    candidatasLista.push(c);
+    candidataPorId.set(c.id, c);
+    const codigo = codigoFoto(c.foto);
+    if (codigo) porCodigo.set(codigo, c.id);
+  }
+  comunidadeAplicada = lista;
+}
+
+let aplicado: { hist: unknown; desc: unknown; com: unknown; dia: string } | null = null;
 /** Relê as câmeras do D1 (com cache) e ajusta as fotos para as de hoje. Chame antes de usar posições. */
 export async function prepararCameras(db: D1Database | null | undefined, agora: Date) {
   await sincronizarCameras(db, agora.getTime());
   await sincronizarDescartes(db, agora.getTime());
   await sincronizarDetalhes(db, agora.getTime());
+  await sincronizarComunidade(db, agora.getTime());
+  const com = fotosDaComunidade();
+  if (com !== comunidadeAplicada) aplicarComunidade(com);
   const dia = todayBRT(agora);
   const hist = historicoCameras();
   const desc = historicoDescartes();
-  if (aplicado && aplicado.hist === hist && aplicado.desc === desc && aplicado.dia === dia) return;
+  if (aplicado && aplicado.hist === hist && aplicado.desc === desc && aplicado.com === com && aplicado.dia === dia) return;
   const doDia = fotosNoDia(dia);
   const hoje = new Map(doDia.map((f) => [f.id, f]));
   for (const f of base) {
@@ -114,7 +139,7 @@ export async function prepararCameras(db: D1Database | null | undefined, agora: 
   brutos.fotos.push(...base.filter((f) => hoje.has(f.id)), ...novas);
   fotoPorId.clear();
   for (const f of brutos.fotos) fotoPorId.set(f.id, f);
-  aplicado = { hist, desc, dia };
+  aplicado = { hist, desc, com, dia };
 }
 const porId = new Map<string, Local>([...dadosMapas.fotos, ...dadosMapas.callouts].map((l) => [l.id, l]));
 /** Ids dos mapas (o que vale como "mapa escolhido" na Extrema). */

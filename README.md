@@ -324,6 +324,17 @@ de pontos e as rodadas. Fica em `map_mastery` (migração `0034`), uma linha por
 pontuações, gravada no mesmo lote da partida (`server/src/ranked/maestria.ts`); `GET /api/ranked/mastery` e `mastery` no
 perfil público. As respostas não levam id de foto. As duplas ainda não contam.
 
+**Fotos da comunidade (`#/mapas/enviar` e aba Envios do admin):** quem tem conta manda um screenshot de um lugar do mapa
+e marca no minimapa onde a câmera estava. O navegador corta o meio em 16:9, reduz para 1280×720 e manda em WebP (até
+700 KB; o original precisa ter 1280×720 ou mais); o Worker confere o formato e o tamanho pelo cabeçalho do arquivo e
+guarda no R2 em `mapas/<id>.webp` (mesmo bucket dos avatares), com a linha em `map_submissions` (migração `0035`).
+Limites: 5 envios por dia e 10 em análise por jogador (`src/game/envios.ts`). Só a conta dona aprova ou recusa
+(`GET/POST /api/admin/envios`): aprovar marca a câmera no ponto do jogador (ou no corrigido) e a foto vira uma candidata
+`com-<id>`, que entra no jogo no dia seguinte como as demais e mostra "Foto enviada por <apelido>" na revelação; recusar
+apaga o arquivo e guarda o motivo, que o jogador lê em "Minhas fotos". Para o competitivo e os modos de zoom a foto
+ainda precisa de um detalhe publicado na aba Detalhes. A lista de aprovadas é lida pelo retrato `comunidade`
+(`server/src/core/comunidade.ts`), sem varrer a tabela a cada pedido.
+
 **Ranked (`#/ranked`, Duelo de Mapas com ligas):** a fila usa mais um Durable Object (`MatchQueue`, binding
 `QUEUE`) e a virada da semana roda no cron de segunda 03h00 UTC (00h00 de Brasília). Qualquer conta joga o ranked
 (o Discord é só uma das formas de entrar na conta). Para ligar o login com Discord:

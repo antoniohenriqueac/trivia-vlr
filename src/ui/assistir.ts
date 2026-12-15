@@ -66,7 +66,7 @@ export function assistirHtml(v: Vista): string {
       voce: false,
     };
     return `${titulo}<div class="mapas live-mapas duelo">${placarHtml(v, g, r)}${resultadoRodadaHtml(fechada)}${avisoOcultoHtml(g, g.vida.me <= 0 || g.vida.opp <= 0)}
-      <div class="mp-jogo"><div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}</div>
+      <div class="mp-jogo"><div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det, autor: r.autor } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}</div>
         <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
           <div class="mp-acoes">${revelaDueloHtml(esc(nomeExibido(r)), esc(mapa.nome), fechada)}</div>
           <p class="live-pulse">Próxima rodada em <b data-as-next></b>…</p></div></div></div>`;

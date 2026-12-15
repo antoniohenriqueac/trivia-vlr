@@ -35,7 +35,7 @@ export function maestriaHtml(m: RankedMastery, dono = true): string {
   const total = fracaoMaestria(m.mastered, m.places);
   return `<div class="mt">
       <div class="mt-total">
-        <p class="mt-total-num"><b>${m.mastered}</b> de ${m.places} lugares cravados <small>${pct(total)}%</small></p>
+        <p class="mt-total-num"><span><b>${m.mastered}</b> de ${m.places} lugares cravados</span><small>${pct(total)}%</small></p>
         <div class="mt-barra mt-barra-total" aria-hidden="true"><i style="width:${pct(total)}%"></i></div>
       </div>
       <ul class="mt-mapas">${cartoes}</ul>

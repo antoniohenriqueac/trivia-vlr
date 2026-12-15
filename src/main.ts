@@ -839,6 +839,22 @@ function startMapas(t0: TelaMapas) {
     });
 }
 
+/** Envio de fotos de mapa pelos jogadores (`#/mapas/enviar`), em chunk separado. */
+function startMapasEnviar() {
+  setTitle('Mapas · enviar uma foto');
+  const seq = viewSeq;
+  main.innerHTML = loadingHtml('Abrindo o envio de fotos…');
+  import('./ui/mapas-enviar')
+    .then(({ mountMapasEnviar }) => {
+      if (!stillOn(seq)) return;
+      cleanup = mountMapasEnviar(main);
+    })
+    .catch(() => {
+      if (!stillOn(seq)) return;
+      showFailure(main, { offline: true, error: '' }, () => route());
+    });
+}
+
 /** Desafio semanal de mapas (`#/mapas/semanal`), em chunk separado. */
 function startMapasSemanal() {
   setTitle('Mapas · desafio semanal');
@@ -1282,6 +1298,7 @@ function route() {
     startMapas({ tela: 'jogo', variante: b === 'fotos' ? 'foto' : 'nome', dificuldade: c });
   else if (a === 'mapas' && b === 'chat' && !c) startMapasChat();
   else if (a === 'mapas' && b === 'semanal' && !c) startMapasSemanal();
+  else if (a === 'mapas' && b === 'enviar' && !c) startMapasEnviar();
   else if (a === 'mapas' && b === 'chat' && c === 'overlay' && d && !parts[4]) startMapasOverlay(d, query);
   else if (a === 'jogador' && !b) startJogador('diaria');
   else if (a === 'jogador' && b === 'livre' && !c) startJogador('livre');
