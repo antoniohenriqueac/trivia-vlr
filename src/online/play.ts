@@ -4,7 +4,7 @@ import type { Celula } from '../game/jogador';
 import type { MetricaId } from '../data/top5';
 import type { PlayerCard, PlayerOption } from '../data/players';
 import type { Passagem } from '../game/trajetoria';
-import { api, getAccount, onlineEnabled } from './api';
+import { RESULT_EVENT, api, getAccount, onlineEnabled } from './api';
 import { addDays as addDaysKey } from '../game/daily';
 
 /**
@@ -299,6 +299,8 @@ export function anotarAcerto(jogo: 'linha' | 'conexoes' | 'trajetoria', date: st
   const campo = jogo === 'linha' ? 'attempts' : jogo === 'conexoes' ? 'palpites' : 'guesses';
   void api('/api/play/acerto', { method: 'POST', body: { jogo, date, [campo]: jogadas } }).then((r) => {
     // Aceito ou recusado de vez (fora do prazo, jogadas inválidas): não tenta de novo. Rede/servidor fora: tenta depois.
+    // Partida anotada: o foguinho (e as skins) conferem de novo.
+    if (r.ok && typeof window !== 'undefined') window.dispatchEvent(new Event(RESULT_EVENT));
     if (r.ok || r.status === 400 || r.status === 404 || r.status === 422) {
       try {
         localStorage.setItem(ACERTOS_KEY, JSON.stringify([...feitos.filter((x) => x.split('|')[1] >= addDaysKey(date, -7)), k]));

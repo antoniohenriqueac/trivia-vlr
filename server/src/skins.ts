@@ -10,8 +10,16 @@ import { degrau } from './core/leagues';
  * (tabela player_skins). As metas em si ficam em src/game/skins.ts, que o site também usa.
  */
 
+/**
+ * Dias em que a conta terminou pelo menos um jogo diário (o foguinho): os do ranking (Trivia, Jogador do
+ * dia, Top 5, Mapas) e os anotados para o passe (Linha do tempo, Conexões, Trajetória), vencidos ou não.
+ */
+export function diasJogados(db: D1Database, playerId: string) {
+  return db.prepare('SELECT date FROM results WHERE player_id = ?1 UNION SELECT date FROM acertos_diarios WHERE player_id = ?1').bind(playerId).all<{ date: string }>();
+}
+
 export async function progressoDe(db: D1Database, playerId: string, agora: number): Promise<ProgressoSkins> {
-  const datas = db.prepare('SELECT DISTINCT date FROM results WHERE player_id = ?').bind(playerId).all<{ date: string }>();
+  const datas = diasJogados(db, playerId);
   const r = await db
     .prepare(
       `SELECT (SELECT COUNT(DISTINCT date) FROM results WHERE player_id = ?1) AS dias,

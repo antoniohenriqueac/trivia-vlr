@@ -78,6 +78,7 @@ import { passeRoutes } from './routes/passe';
 import { podeAssistirTorneio, torneiosRoutes } from './routes/torneios';
 import { ENVIO_MAX_BYTES } from '../../src/game/envios';
 import { sequenciaDe } from '../../src/game/streak';
+import { diasJogados } from './skins';
 
 export interface Env {
   DB: D1Database;
@@ -355,7 +356,7 @@ export function createApp(opts: AppOptions = {}) {
   app.get('/api/me/streak', async (c) => {
     const p = c.get('player');
     if (!p) return err(c, 401, 'token ausente ou inválido');
-    const r = await c.env.DB.prepare('SELECT DISTINCT date FROM results WHERE player_id = ?').bind(p.id).all<{ date: string }>();
+    const r = await diasJogados(c.env.DB, p.id);
     c.header('Cache-Control', 'no-store');
     return c.json(sequenciaDe((r.results ?? []).map((x) => x.date), todayBRT(now())));
   });
