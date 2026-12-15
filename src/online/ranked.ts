@@ -81,9 +81,9 @@ export function pixelGuardado(): string | null {
     return null;
   }
 }
-/** O boneco inteiro da conta: o último pixel montado (o mesmo do perfil), senão o da foto/apelido. */
+/** O boneco inteiro da conta: o avatar atual, se é pixel (o mesmo do perfil e do chip); senão o último pixel montado, ou o da foto/apelido. */
 export function meuBoneco(nick: string): BonecoPixel {
-  return lerPixel(pixelGuardado()) ?? bonecoDe(fotoGuardada(), nick);
+  return lerPixel(fotoGuardada()) ?? lerPixel(pixelGuardado()) ?? bonecoDe(fotoGuardada(), nick);
 }
 /** Guarda a foto; `pixel` (o último avatar pixel) fica como estava quando não vem. */
 export function guardarFoto(url: string | null | undefined, pixel?: string | null) {
