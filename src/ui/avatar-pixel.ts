@@ -3,7 +3,7 @@
  * com o fundo em degradê. Em miniatura (fotos do ranking, chat, topo) aparece só o rosto; com `corpo`, o boneco inteiro.
  */
 import { FUNDOS_AVATAR } from '../game/avatar';
-import { CONJUNTOS_PIXEL, PECAS_PIXEL, POSES_PIXEL, indicePose, exclusivoDoConjunto, camadasPixel, codigoPixel, pixelAleatorio, vestirConjunto, type BonecoPixel, type ItemPixel, type PecaPixel } from '../game/avatar-pixel';
+import { CONJUNTOS_PIXEL, PECAS_PIXEL, POSES_PIXEL, indicePose, poseServe, exclusivoDoConjunto, camadasPixel, codigoPixel, pixelAleatorio, vestirConjunto, type BonecoPixel, type ItemPixel, type PecaPixel } from '../game/avatar-pixel';
 import { esc } from './html';
 
 const base = () => `${import.meta.env.BASE_URL}pixel/avatar/`;
@@ -24,7 +24,8 @@ export function pixelHtml(b: BonecoPixel, cls: string, o: { corpo?: boolean; sem
  */
 export function pixelGiroHtml(b: BonecoPixel, cls: string, rotulo = ''): string {
   // Com uma pose (POSES_PIXEL), a animação dela, de frente, no lugar do giro.
-  const pose = b.pose ? POSES_PIXEL[b.pose] : null;
+  const escolhida = b.pose ? POSES_PIXEL[b.pose] : null;
+  const pose = escolhida && poseServe(escolhida, b) ? escolhida : null;
   const pasta = pose ? `pose-${pose.id}` : 'giro';
   const n = pose?.quadros ?? 8;
   const imgs = camadasPixel(b)
@@ -81,6 +82,8 @@ export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel, tenho:
       }).join('');
     if (aba === 'pose')
       return POSES_PIXEL.map((p, i) => {
+        // As poses de um corpo especial (a "E daança" do Soca Fofo) só aparecem com ele.
+        if (!poseServe(p, b)) return '';
         const on = (b.pose ?? 0) === i;
         return `<button type="button" class="av-ed-op av-ed-boneco av-px-op av-px-conj${on ? ' on' : ''}" data-px-peca="pose" data-i="${i}" aria-pressed="${on}" aria-label="${esc(p.nome)}" title="${esc(p.nome)}">${pixelGiroHtml({ ...b, pose: i }, 'av-px-mini')}<span class="av-px-conj-nome">${esc(p.nome)}</span></button>`;
       }).join('');

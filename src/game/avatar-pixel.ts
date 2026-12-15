@@ -133,16 +133,26 @@ export const CAMADAS_PIXEL: readonly PecaPixel[] = ['calca', 'tenis', 'roupa', '
  * O que o boneco inteiro faz no hub e no perfil: 0 = gira pelos 8 ângulos; as outras são animações de frente
  * (public/pixel/avatar/pose-<id>/, uma tira de `quadros` quadros por camada). Só acrescente no fim.
  */
-export const POSES_PIXEL = [
+export interface PosePixel {
+  id: string;
+  nome: string;
+  quadros: number;
+  /** Pose só de um corpo especial (o id em ESPECIAIS_PIXEL): nos outros bonecos, ele gira. */
+  soEspecial?: string;
+}
+export const POSES_PIXEL: readonly PosePixel[] = [
   { id: 'giro', nome: 'Girando', quadros: 8 },
   { id: 'double-biceps', nome: 'Double bíceps', quadros: 7 },
   { id: 'comemorar', nome: 'Comemorar', quadros: 9 },
   { id: 'acenar', nome: 'Mãos pra cima', quadros: 7 },
   { id: 'danca', nome: 'Dancinha', quadros: 9 },
-] as const;
+  { id: 'edaanca', nome: 'E daança', quadros: 8, soEspecial: 'soca-fofo' },
+];
 
 /** A posição de uma pose em POSES_PIXEL pelo id (0 = giro, se não achar). */
 export const indicePose = (id: string) => Math.max(0, POSES_PIXEL.findIndex((p) => p.id === id));
+/** A pose vale para este boneco? (as de um corpo especial só com ele) */
+export const poseServe = (p: PosePixel, b: BonecoPixel) => !p.soEspecial || ESPECIAIS_PIXEL[b.especial ?? 0]?.id === p.soEspecial;
 
 /**
  * Corpos inteiros, desenhados de uma vez (não aceitam as peças): no lugar das camadas vai o arquivo

@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { avatarDoSite, lerPessoa, lerSkin, skinDoAvatar } from '../src/game/avatar';
 import { SKINS, skinsFaltando, idSkin } from '../src/game/skins';
 import { ESPECIAIS_PIXEL, ORDEM_PIXEL, PECAS_PIXEL, PIXEL_PADRAO, POSES_PIXEL, camadasPixel, codigoPixel, lerPixel, pixelAleatorio } from '../src/game/avatar-pixel';
+import { pixelGiroHtml } from '../src/ui/avatar-pixel';
 
 describe('avatar em pixel art', () => {
   it('guarda a borda no final do código, e o servidor confere se ela foi ganha', () => {
@@ -82,7 +83,7 @@ const arquivos = (it: { arq: string }) => (it.arq ? [it.arq] : []);
 
 describe('avatar pixel girando e nas poses', () => {
   it('toda camada tem a tira de 8 ângulos e a de cada pose', () => {
-    const pastas = ['giro', ...POSES_PIXEL.slice(1).map((p) => `pose-${p.id}`)];
+    const pastas = ['giro', ...POSES_PIXEL.slice(1).filter((p) => !p.soEspecial).map((p) => `pose-${p.id}`)];
     for (const pasta of pastas)
       for (const k of ORDEM_PIXEL)
         for (const it of PECAS_PIXEL[k]) for (const a of arquivos(it)) expect(existsSync(`public/pixel/avatar/${pasta}/${a}.png`), `${pasta}/${a}`).toBe(true);
@@ -101,10 +102,18 @@ describe('avatar pixel girando e nas poses', () => {
     expect(camadasPixel({ ...PIXEL_PADRAO, pele: 4, especial: 2 })).toEqual(['especial-soca-fofo']);
     for (const e of ESPECIAIS_PIXEL.slice(1))
       for (let t = 0; t < (e.semTons ? 1 : PECAS_PIXEL.pele.length); t++)
-        for (const pasta of ['', 'giro/', ...POSES_PIXEL.slice(1).map((p) => `pose-${p.id}/`)]) {
+        for (const pasta of ['', 'giro/', ...POSES_PIXEL.slice(1).filter((p) => !p.soEspecial || p.soEspecial === e.id).map((p) => `pose-${p.id}/`)]) {
           const a = `public/pixel/avatar/${pasta}especial-${e.id}${t ? `-pele-${t + 1}` : ''}.png`;
           expect(existsSync(a), a).toBe(true);
         }
+  });
+
+  it('pose de um corpo especial: só ele faz (a "E daança" do Soca Fofo); os outros giram', () => {
+    const i = POSES_PIXEL.findIndex((p) => p.id === 'edaanca');
+    const soca = ESPECIAIS_PIXEL.findIndex((e) => e.id === 'soca-fofo');
+    expect(pixelGiroHtml({ ...PIXEL_PADRAO, especial: soca, pose: i }, 'x')).toContain('pose-edaanca/especial-soca-fofo.png');
+    expect(pixelGiroHtml({ ...PIXEL_PADRAO, pose: i }, 'x')).toContain('giro/');
+    expect(pixelGiroHtml({ ...PIXEL_PADRAO, pose: i }, 'x')).not.toContain('edaanca');
   });
 
   it('a pose vai no código junto da borda', () => {

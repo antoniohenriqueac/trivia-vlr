@@ -3637,10 +3637,12 @@ body.px .px-meu:hover, body.px .px-meu:focus-visible { filter: drop-shadow(3px 3
 /* As outras poses: a tira inteira em laço (Comemorar e Dancinha, 9 quadros; Mãos pra cima, 7). */
 .av-px-pose-comemorar .av-px-giro-q img { width: 900%; animation: av-px-giro 1.35s steps(9) infinite; }
 .av-px-pose-danca .av-px-giro-q img { width: 900%; animation: av-px-giro 1.2s steps(9) infinite; }
+.av-px-pose-edaanca .av-px-giro-q img { width: 800%; animation: av-px-giro 0.9s steps(8) infinite; }
 .av-px-pose-acenar .av-px-giro-q img { width: 700%; animation: av-px-giro 1.05s steps(7) infinite; }
 @media (prefers-reduced-motion: reduce) {
   .av-px-pose-comemorar .av-px-giro-q img, .av-px-pose-danca .av-px-giro-q img { animation: none; transform: translateX(-44.4444%); }
   .av-px-pose-acenar .av-px-giro-q img { animation: none; transform: translateX(-57.1429%); }
+  .av-px-pose-edaanca .av-px-giro-q img { animation: none; transform: translateX(-12.5%); }
 }
 /* Corpo especial (mais alto, cabeça mais baixa no quadro): o rosto é recortado um pouco mais acima (y 6–54). */
 .av-px-esp:not(.av-px-corpo) .av-px-q { top: -12.5%; }
