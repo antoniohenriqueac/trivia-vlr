@@ -285,7 +285,7 @@ export const trajetoriaState = (ref: GameRef, guesses: string[]) => call<TrajSta
  * o servidor guarda só a primeira. Erro de rede fica para a próxima vez que a tela abrir.
  */
 const ACERTOS_KEY = 'triviavlr:acertos-enviados';
-export function anotarAcerto(jogo: 'linha' | 'conexoes' | 'trajetoria', date: string, jogadas: string[]): void {
+export function anotarAcerto(jogo: 'linha' | 'conexoes' | 'trajetoria' | 'maiormenor', date: string, jogadas: string[]): void {
   if (!onlineEnabled() || !getAccount()) return;
   const k = `${jogo}|${date}`;
   let feitos: string[] = [];
@@ -296,7 +296,7 @@ export function anotarAcerto(jogo: 'linha' | 'conexoes' | 'trajetoria', date: st
   }
   if (!Array.isArray(feitos)) feitos = [];
   if (feitos.includes(k)) return;
-  const campo = jogo === 'linha' ? 'attempts' : jogo === 'conexoes' ? 'palpites' : 'guesses';
+  const campo = jogo === 'linha' ? 'attempts' : jogo === 'conexoes' || jogo === 'maiormenor' ? 'palpites' : 'guesses';
   void api('/api/play/acerto', { method: 'POST', body: { jogo, date, [campo]: jogadas } }).then((r) => {
     // Aceito ou recusado de vez (fora do prazo, jogadas inválidas): não tenta de novo. Rede/servidor fora: tenta depois.
     // Partida anotada: o foguinho (e as skins) conferem de novo.

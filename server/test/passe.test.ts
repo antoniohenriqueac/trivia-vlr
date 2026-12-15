@@ -3,7 +3,8 @@ import { pixelDoNick } from '../../src/game/avatar';
 import { PECAS_PIXEL, codigoPixel, PIXEL_PADRAO, type ItemPixel } from '../../src/game/avatar-pixel';
 import { JOGOS_DE_ACERTO, PONTOS_MISSAO_DIA, PONTOS_MISSAO_SEMANA, TRILHA, idPremio, jogosDoDia, missoesDaSemana, missoesDoDia, premiosDoBoneco, type JogoDeAcerto, type Missao } from '../../src/game/passe';
 import { loadCalendar } from '../src/core/calendar';
-import { trajetoriaDoDiaServer } from '../src/core/dailies';
+import { mmSementeDoDia, mmTemaDoDia, trajetoriaDoDiaServer } from '../src/core/dailies';
+import { RODADAS_DIARIA, respostaCerta, sequencia } from '../../src/game/maiormenor';
 import { trajJogadores } from '../data/trajetoria';
 import { createApp } from '../src/app';
 import { createTestDb } from './d1-sqlite';
@@ -209,5 +210,23 @@ describe('missão de acerto: 2 jogos que mudam a cada dia', () => {
     expect(linhas()).toEqual([{ jogo: 'trajetoria', date: HOJE, won: 1 }]);
     expect((await anotar({ guesses: Array(6).fill(outro.id) }, a.token)).status).toBe(422); // palpite repetido
     expect(linhas()).toEqual([{ jogo: 'trajetoria', date: HOJE, won: 1 }]);
+  });
+});
+
+describe('Maior ou menor no foguinho', () => {
+  it('fim da diária com conta é anotado (sem errar = acertou) e conta como dia jogado, mas não nas missões de acerto', async () => {
+    const a = await novo('Ana Clara');
+    const k = await loadCalendar(env.DB, new Date(clock));
+    const tema = mmTemaDoDia(HOJE, k);
+    const seq = sequencia(tema, mmSementeDoDia(HOJE, k), RODADAS_DIARIA + 1);
+    const certos = Array.from({ length: seq.length - 1 }, (_, i) => respostaCerta(seq, i));
+    const anotar = (palpites: string[]) => call('POST', '/api/play/acerto', { token: a.token, body: { jogo: 'maiormenor', date: HOJE, palpites } });
+    expect((await anotar(certos.slice(0, 2))).status).toBe(422); // ainda não acabou
+    const errado = certos[2] === 'maior' ? 'menor' : 'maior';
+    expect(await anotar([...certos.slice(0, 2), errado])).toMatchObject({ status: 200, json: { won: false } });
+    expect(db.raw.prepare('SELECT jogo, won FROM acertos_diarios WHERE player_id = ?').all(a.playerId)).toEqual([{ jogo: 'maiormenor', won: 0 }]);
+    expect((await call('GET', '/api/me/streak', { token: a.token })).json).toMatchObject({ current: 1, last: HOJE });
+    const p = await passe(a.token);
+    expect(p.daily.missions.find((m: { id: string }) => m.id.startsWith('d-acerto')).progress).toBe(0);
   });
 });

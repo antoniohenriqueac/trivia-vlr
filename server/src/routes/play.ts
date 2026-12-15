@@ -325,7 +325,7 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
   // ---------------------------------------------------------------- acerto para as missões do passe
 
   /**
-   * Fim de uma diária da Linha do tempo, do Conexões ou da Trajetória com conta: o servidor refaz a partida
+   * Fim de uma diária da Linha do tempo, do Conexões, da Trajetória ou do Maior ou menor com conta: o servidor refaz a partida
    * com as jogadas e anota se acertou (para as missões de acerto do passe). Só a diária de hoje (ou de
    * ontem, na janela de envio); a primeira partida anotada do dia é a que vale.
    */
@@ -334,9 +334,9 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
     if (!player) return error(c, 401, 'entre na sua conta');
     const body = await readBody(c);
     const jogo = body.jogo;
-    if (jogo !== 'linha' && jogo !== 'conexoes' && jogo !== 'trajetoria') return error(c, 400, 'jogo inválido');
+    if (jogo !== 'linha' && jogo !== 'conexoes' && jogo !== 'trajetoria' && jogo !== 'maiormenor') return error(c, 400, 'jogo inválido');
     if (typeof body.seed === 'string') return error(c, 400, 'só a diária conta');
-    const r = await resolve(c, jogo === 'linha' ? 'lt' : jogo === 'conexoes' ? 'cx' : 'traj', body);
+    const r = await resolve(c, jogo === 'linha' ? 'lt' : jogo === 'conexoes' ? 'cx' : jogo === 'trajetoria' ? 'traj' : 'mm', body);
     if (!r.ok) return error(c, r.status, r.error);
     const date = r.daily!;
     let fim: { done: boolean; won: boolean };
@@ -349,10 +349,16 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
       const v = conexoesState(conexoesDoDia(date, r.cal), body.palpites);
       if (!v.ok) return error(c, 422, v.error);
       fim = v.view;
-    } else {
+    } else if (jogo === 'trajetoria') {
       const v = trajetoriaState(trajetoriaDoDiaServer(date, r.cal), body.guesses);
       if (!v.ok) return error(c, 422, v.error);
       fim = v.view;
+    } else {
+      // Maior ou menor: "acertou" é chegar ao fim sem errar (só o foguinho usa; não está nas missões de acerto).
+      const tema = mmTemaDoDia(date, r.cal);
+      const v = mmState(tema, sequencia(tema, mmSementeDoDia(date, r.cal), RODADAS_DIARIA + 1), body.palpites, true);
+      if (!v.ok) return error(c, 422, v.error);
+      fim = { done: v.view.done, won: v.view.done && !v.view.errou };
     }
     if (!fim.done) return error(c, 422, 'a partida ainda não acabou');
     await anotarAcerto(c.env.DB, player.id, jogo, date, fim.won, now().getTime());
