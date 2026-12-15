@@ -3,6 +3,7 @@ import { REGRAS_DUELO, nomeExibido } from '../game/mapas';
 import { formatPoints } from '../game/scoring';
 import { getAccount, onlineEnabled } from '../online/api';
 import { watchRoom, type RoomView } from '../online/live';
+import { FilaComAtraso, atrasoSalvo } from '../online/torneio';
 import { avatarHtml, hrefPerfil } from '../online/ranked';
 import { avisoOcultoHtml, placarDueloHtml, relogio as relogioTxt, resultadoRodadaHtml, revelaDueloHtml, type RodadaFechada } from './duelo';
 import { esc } from './html';
@@ -36,7 +37,7 @@ function placarHtml(v: Vista, g: DueloView, ultima: DueloRodada | null, encerrad
 
 export function assistirHtml(v: Vista): string {
   const [a, b] = v.players;
-  const titulo = `<div class="as-topo"><p class="eyebrow"><span class="as-aovivo">${v.phase === 'finished' ? 'Encerrada' : '● Ao vivo'}</span> ${v.ranked ? 'Competitivo' : '1x1'} · Duelo de Mapas</p>
+  const titulo = `<div class="as-topo"><p class="eyebrow"><span class="as-aovivo">${v.phase === 'finished' ? 'Encerrada' : '● Ao vivo'}</span> ${v.torneio ? 'Campeonato' : v.ranked ? 'Competitivo' : '1x1'} · Duelo de Mapas</p>
       <h1><a href="${hrefPerfil(a.nickname)}">${esc(a.nickname)}</a> <small>contra</small> <a href="${hrefPerfil(b.nickname)}">${esc(b.nickname)}</a></h1></div>`;
   const g = v.game;
   if (!g || (v.phase !== 'playing' && v.phase !== 'finished')) return `${titulo}<p class="muted live-pulse">A partida ainda vai começar…</p>`;
@@ -88,7 +89,13 @@ export function mountAssistir(main: HTMLElement, code: string): () => void {
   let poll: number | undefined;
   let relogio: number | undefined;
 
-  const casca = (corpo: string) => `<section class="card live as">${corpo}<p class="as-voltar"><a class="btn" href="#/ranked">← Competitivo</a></p></section>`;
+  // Partida de campeonato: volta para as partidas dele, e vale o atraso escolhido lá (para transmitir).
+  const fila = new FilaComAtraso<Vista>();
+  const atrasoMs = () => (v?.torneio || fila.em(Date.now(), 0)?.v.torneio ? atrasoSalvo() * 1000 : 0);
+  const casca = (corpo: string) =>
+    `<section class="card live as">${corpo}${atrasoMs() ? `<p class="fine as-atraso">Tela com ${atrasoMs() / 1000} s de atraso (escolhido nas partidas do campeonato).</p>` : ''}<p class="as-voltar">${
+      v?.torneio ? `<a class="btn" href="#/torneio/${esc(v.torneio)}/telas">← Partidas do campeonato</a>` : '<a class="btn" href="#/ranked">← Competitivo</a>'
+    }</p></section>`;
   if (!onlineEnabled() || !getAccount()) {
     main.innerHTML = casca('<h1>Assistir partida</h1><p class="muted">Entre na sua conta para assistir às partidas dos seus amigos.</p>');
     return () => {};
@@ -117,7 +124,7 @@ export function mountAssistir(main: HTMLElement, code: string): () => void {
   function tick() {
     const g = v?.game;
     if (!v || !g || v.phase !== 'playing') return;
-    const now = Date.now() + offset;
+    const now = Date.now() - atrasoMs() + offset;
     const next = main.querySelector<HTMLElement>('[data-as-next]');
     const rel = main.querySelector<HTMLElement>('[data-du-rel]');
     if (next && g.revealUntil !== null) {
@@ -141,6 +148,19 @@ export function mountAssistir(main: HTMLElement, code: string): () => void {
     }
   }
 
+  /** Põe na tela o estado mais novo que já pode aparecer (com atraso, o de alguns segundos atrás). */
+  function mostrar() {
+    const x = fila.em(Date.now(), atrasoMs());
+    if (!x) return;
+    v = x.v;
+    offset = v.serverNow - x.at;
+    const k = chaveAssistir(v);
+    if (k !== chave) {
+      chave = k;
+      draw();
+    } else tick();
+  }
+
   async function load() {
     if (!alive) return;
     if (!document.hidden || !v) {
@@ -155,22 +175,17 @@ export function mountAssistir(main: HTMLElement, code: string): () => void {
           return;
         }
       } else {
-        v = r.data as Vista;
-        offset = v.serverNow - Date.now();
-        const k = chaveAssistir(v);
-        if (k !== chave) {
-          chave = k;
-          draw();
-        } else tick();
-        // Partida encerrada não muda mais.
-        if (v.phase === 'finished') return;
+        fila.por(r.data as Vista, Date.now());
+        mostrar();
+        // Partida encerrada não muda mais (com atraso, o relógio da tela leva a fila até o fim).
+        if ((r.data as Vista).phase === 'finished') return;
       }
     }
     poll = window.setTimeout(() => void load(), ASSISTIR_MS);
   }
 
   main.innerHTML = casca('<h1>Assistir partida</h1><p class="muted">Abrindo a partida…</p>');
-  relogio = window.setInterval(tick, 250);
+  relogio = window.setInterval(() => (fila.em(Date.now(), 0) ? mostrar() : tick()), 250);
   void load();
   return () => {
     alive = false;

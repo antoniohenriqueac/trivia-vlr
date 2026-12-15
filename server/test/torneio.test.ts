@@ -185,6 +185,9 @@ describe('campeonato', () => {
     ]);
     expect(telas.json.torneio.dono).toBe(true);
     await jogar(s0, js[0], js[3], 1);
+    // O fim da partida fica mais 15 s na tela; depois, só as que estão em curso.
+    expect((await call('GET', `/api/torneios/${code}/telas`, { token: js[2].token })).json.telas.map((x: any) => [x.sala, x.view.phase])).toEqual([[s0, 'finished'], [s1, 'waiting']]);
+    clock += 16_000;
     expect((await call('GET', `/api/torneios/${code}/telas`, { token: js[2].token })).json.telas.map((x: any) => x.sala)).toEqual([s1]);
   });
 

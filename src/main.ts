@@ -72,6 +72,8 @@ import { mountIndique } from './ui/indique';
 import { resgatarPendente } from './online/convite';
 import { mountRankedPartida } from './ui/ranked-partida';
 import { mountAssistir } from './ui/assistir';
+import { mountTorneio, mountTorneios } from './ui/torneio';
+import { mountTorneioTelas } from './ui/torneio-telas';
 import { mountDuplasNova, mountDuplasRoom } from './ui/duplas';
 import { mountRankedPerfil } from './ui/ranked-perfil';
 import { mountRanked } from './ui/ranked';
@@ -1323,6 +1325,12 @@ function route() {
   } else if (a === 'duplas' && b && !c) {
     setTitle(`Sala ${b.toUpperCase()} · Duo`);
     cleanup = mountDuplasRoom(main, b);
+  } else if (a === 'torneio' && !b) {
+    setTitle('Campeonato');
+    cleanup = mountTorneios(main);
+  } else if (a === 'torneio' && /^[A-Za-z0-9]{6}$/.test(b ?? '') && (!c || c === 'telas') && !d) {
+    setTitle(c ? 'Campeonato · partidas ao vivo' : 'Campeonato');
+    cleanup = c ? mountTorneioTelas(main, b!.toUpperCase()) : mountTorneio(main, b!.toUpperCase());
   } else if (a === 'assistir' && /^[A-Za-z0-9]{6}$/.test(b ?? '') && !c) {
     setTitle('Assistir partida');
     cleanup = mountAssistir(main, b!.toUpperCase());

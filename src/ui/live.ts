@@ -177,6 +177,7 @@ export function mountLiveLobby(main: HTMLElement): () => void {
     <p class="fine">${acc ? `Você joga como <b>${esc(acc.nickname)}</b>. ` : 'Precisa só de um apelido (sem cadastro nem e-mail). '}
       Ao vivo, ficar mais de 45 s fora (2 min no Mapas sem classificação) ou desistir conta como derrota. As partidas dos dois tipos entram no
       <a href="#/ranking/1x1">ranking do 1x1</a> (vitórias e taxa de vitória), separado do ranking das diárias.</p>
+    <p class="fine stream-entry">🏆 Quer juntar a galera? Monte um <a href="#/torneio">campeonato</a> de Duelo de Mapas, com chave e partidas ao vivo.</p>
     <p class="fine stream-entry">🎥 Faz live? Experimente o <a href="#/stream">modo streamer</a>: você joga a Trivia e o chat vota nas respostas.</p>
   </section>`;
   const form = main.querySelector<HTMLFormElement>('.live-code-form')!;
@@ -498,7 +499,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     }
     const host = info.data.players[0] ?? 'Alguém';
     const link = info.data.kind === 'link';
-    root.querySelector('[data-eyebrow]')!.textContent = `${info.data.ranked ? 'Competitivo' : KIND_LABEL[info.data.kind]} · ${rotuloModo(info.data.mode, info.data.opts)}`;
+    root.querySelector('[data-eyebrow]')!.textContent = `${info.data.torneio ? 'Campeonato' : info.data.ranked ? 'Competitivo' : KIND_LABEL[info.data.kind]} · ${rotuloModo(info.data.mode, info.data.opts)}`;
     if (info.data.players.length >= 2) {
       return fail('<h1>Sala cheia</h1><p class="lead">Essa sala já tem dois jogadores. Se você é um deles, abra o link no aparelho em que entrou.</p>');
     }
@@ -609,7 +610,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
 
   function render() {
     if (!v) return;
-    root.querySelector('[data-eyebrow]')!.textContent = `${v.ranked ? 'Competitivo' : KIND_LABEL[v.kind]} · ${rotuloModo(v.mode, v.opts)}${v.matchNo > 1 ? ` · partida ${v.matchNo}` : ''}`;
+    root.querySelector('[data-eyebrow]')!.textContent = `${v.torneio ? 'Campeonato' : v.ranked ? 'Competitivo' : KIND_LABEL[v.kind]} · ${rotuloModo(v.mode, v.opts)}${v.matchNo > 1 ? ` · partida ${v.matchNo}` : ''}`;
     root.dataset.mode = v.mode;
     root.dataset.kind = v.kind;
     root.dataset.phase = v.phase;
@@ -805,7 +806,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       case 'created':
         return s.link ? linkWaitHtml() : createdHtml();
       case 'waiting':
-        return s.link ? linkWaitHtml() : s.ranked ? rankedWaitHtml() : waitingHtml();
+        return s.link ? linkWaitHtml() : s.ranked || s.torneio ? rankedWaitHtml() : waitingHtml();
       case 'ready':
         return `<div class="live-countdown"><p class="reveal-label">${s.link ? 'Seu jogo começa em' : 'Largada sincronizada'}</p>
           <p class="live-cd live-cd-reserva" data-cd>3</p><p class="muted">${esc(regraDe(s.mode, s.opts))}</p></div>`;
@@ -890,9 +891,9 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
   function rankedWaitHtml(): string {
     return `<div class="live-wait">
       ${confrontoHtml()}
-      <h1>Partida encontrada!</h1>
+      <h1>${v!.torneio ? 'Partida do campeonato' : 'Partida encontrada!'}</h1>
       <p class="live-pulse"><span class="resume-dot" aria-hidden="true"></span> A partida começa sozinha quando os dois entrarem.</p>
-      ${regrasHtml(`Quem não aparecer em 30 s perde a partida. Durante a partida, ficar mais de ${tempoAbandono(v!.mode)} sem conexão conta como derrota.`)}
+      ${regrasHtml(`Quem não aparecer em ${v!.torneio ? '3 min' : '30 s'} perde a partida. Durante a partida, ficar mais de ${tempoAbandono(v!.mode)} sem conexão conta como derrota.`)}
     </div>`;
   }
 
@@ -1410,7 +1411,9 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     const wantMe = s.rematch.includes(meSeat);
     const wantOpp = s.rematch.includes(oSeat);
     const oppGone = !s.players[oSeat]?.connected;
-    const rematch = s.ranked
+    const rematch = s.torneio
+      ? `<a class="btn primary big" href="#/torneio/${esc(s.torneio)}">Voltar ao campeonato</a>`
+      : s.ranked
       ? `<a class="btn primary big" href="#/ranked" data-rk-de-novo>Jogar de novo</a>
          `
       : s.link
@@ -1421,10 +1424,10 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
           wantOpp ? `<p class="live-pulse"><b>${esc(oName)}</b> quer revanche!</p>` : oppGone ? `<p class="fine">${esc(oName)} saiu da sala.</p>` : ''
         }`;
     const shareText = [
-      s.ranked ? '🏅 Trivia VLR · Competitivo (Duelo de Mapas)' : `${s.link ? '⏳' : '⚔️'} Trivia VLR · ${KIND_LABEL[s.kind]} de ${LIVE_MODE_LABEL[s.mode]}`,
+      s.torneio ? '🏆 Trivia VLR · Campeonato (Duelo de Mapas)' : s.ranked ? '🏅 Trivia VLR · Competitivo (Duelo de Mapas)' : `${s.link ? '⏳' : '⚔️'} Trivia VLR · ${KIND_LABEL[s.kind]} de ${LIVE_MODE_LABEL[s.mode]}`,
       `${res.winner === meSeat ? '🏆 ' : ''}${meName} ${scoreShort(meSeat)} × ${scoreShort(oSeat)} ${oName}${res.winner === oSeat ? ' 🏆' : ''}`,
-      s.ranked ? 'Vem pro competitivo:' : 'Me desafia também:',
-      `${location.href.split('#')[0]}${s.ranked ? '#/ranked' : '#/1x1'}`,
+      s.torneio ? 'Acompanhe a chave:' : s.ranked ? 'Vem pro competitivo:' : 'Me desafia também:',
+      `${location.href.split('#')[0]}${s.torneio ? `#/torneio/${s.torneio}` : s.ranked ? '#/ranked' : '#/1x1'}`,
     ].join('\n');
     return `<div class="live-result">
       <h1 class="lv-fim lv-fim-${tom}">${headline}</h1>
@@ -1435,7 +1438,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       <div class="lv-acoes" data-share-box>
         <pre hidden>${esc(shareText)}</pre>
         <button class="btn small" data-act="share-result">Compartilhar</button>
-        ${s.ranked ? '' : '<a class="btn small ghost" href="#/1x1">Novo desafio</a><a class="btn small ghost" href="#/ranking/1x1">Ranking</a>'}
+        ${s.ranked || s.torneio ? '' : '<a class="btn small ghost" href="#/1x1">Novo desafio</a><a class="btn small ghost" href="#/ranking/1x1">Ranking</a>'}
         <a class="btn small ghost" href="#/">Jogos</a>
         <p class="fine" role="status" data-share-status></p>
       </div>

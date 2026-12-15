@@ -42,6 +42,8 @@ export interface Confronto {
   sala: string | null;
   /** Quando a sala aberta foi criada. */
   salaEm?: number;
+  /** A última sala que acabou e quando (a tela das partidas ainda mostra o fim dela por alguns segundos). */
+  ultima?: { sala: string; em: number };
   /** Partidas já jogadas da série. */
   jogadas: number;
   fim: boolean;
@@ -172,6 +174,14 @@ export function semSala(t: Torneio): { fase: number; jogo: number; c: Confronto 
   return t.rodadas.flatMap((r, fase) => r.flatMap((c, jogo) => (!c.fim && c.sala === null && c.a !== null && c.b !== null && c.a >= 0 && c.b >= 0 ? [{ fase, jogo, c }] : [])));
 }
 
+/** Por quanto tempo uma partida acabada continua na tela das partidas. */
+export const TORNEIO_FIM_NA_TELA_MS = 15_000;
+
+/** Salas que acabaram há pouco (o fim da partida ainda aparece na tela das partidas). */
+export function acabouAgora(t: Torneio, now: number): { fase: number; jogo: number; sala: string }[] {
+  return t.rodadas.flatMap((r, fase) => r.flatMap((c, jogo) => (c.ultima && now - c.ultima.em <= TORNEIO_FIM_NA_TELA_MS ? [{ fase, jogo, sala: c.ultima.sala }] : [])));
+}
+
 /** Confrontos com sala aberta (partidas em curso). */
 export function comSala(t: Torneio): { fase: number; jogo: number; c: Confronto }[] {
   if (t.status !== 'andamento') return [];
@@ -197,6 +207,7 @@ export function aplicarResultado(t: Torneio, sala: string, vencedor: number | nu
   if (!c) return false;
   c.sala = null;
   delete c.salaEm;
+  c.ultima = { sala, em: now };
   c.jogadas++;
   if (vencedor === 0 || vencedor === 1) {
     c.vit[vencedor]++;

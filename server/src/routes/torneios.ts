@@ -6,6 +6,7 @@ import {
   TORNEIO_INSCRICOES_MS,
   TORNEIO_VAGAS,
   abrirSala,
+  acabouAgora,
   cancelar,
   comSala,
   desinscrever,
@@ -238,6 +239,13 @@ export function torneiosRoutes(app: Hono<{ Bindings: TorneiosEnv; Variables: Var
           const r = await sala(rooms, x.sala!, 'watch').catch(() => ({ status: 0, data: {} as Record<string, unknown> }));
           if (r.status === 200) telas.push({ sala: x.sala!, fase, jogo, view: r.data.view });
           else if (r.status === 404 && now - (x.salaEm ?? now) > CONFERIR_SALA_MS) sumidas.push(x.sala!);
+        }),
+      );
+      // O fim de uma partida fica mais alguns segundos na tela (o último golpe e quem venceu).
+      await Promise.all(
+        acabouAgora(t, now).map(async (x) => {
+          const r = await sala(rooms, x.sala, 'watch').catch(() => ({ status: 0, data: {} as Record<string, unknown> }));
+          if (r.status === 200) telas.push({ sala: x.sala, fase: x.fase, jogo: x.jogo, view: r.data.view });
         }),
       );
     }
