@@ -147,18 +147,39 @@ export const PRESENCA_ONLINE_MS = 150_000;
 export const ESTADOS_PRESENCA = ['online', 'fila', 'partida'] as const;
 export type EstadoPresenca = (typeof ESTADOS_PRESENCA)[number];
 
-export async function baterPresenca(db: D1Database, id: string, state: EstadoPresenca, now: number, room: string | null = null, ranked = false): Promise<void> {
+/**
+ * Bate a presença. Devolve true quando o que os amigos veem mudou: ele entrou no ar, trocou de estado
+ * (online, fila, partida) ou de sala. Aí os amigos que estão no ar recebem um aviso na hora.
+ */
+export async function baterPresenca(db: D1Database, id: string, state: EstadoPresenca, now: number, room: string | null = null, ranked = false): Promise<boolean> {
+  const antes = await db.prepare('SELECT seen_at AS seenAt, state, room FROM presence WHERE player_id = ?').bind(id).first<{ seenAt: number | null; state: string | null; room: string | null }>();
   await db
     .prepare(
       'INSERT INTO presence (player_id, seen_at, state, room, ranked) VALUES (?, ?, ?, ?, ?) ON CONFLICT (player_id) DO UPDATE SET seen_at = excluded.seen_at, state = excluded.state, room = excluded.room, ranked = excluded.ranked',
     )
     .bind(id, now, state, room, state === 'partida' && ranked ? 1 : 0)
     .run();
+  const estavaNoAr = !!antes?.seenAt && now - antes.seenAt < PRESENCA_ONLINE_MS;
+  return !estavaNoAr || antes!.state !== state || (antes!.room ?? null) !== room;
 }
 
-/** Sai do ar na hora (fechou o site ou saiu da conta). */
-export async function sairDoAr(db: D1Database, id: string): Promise<void> {
-  await db.prepare('UPDATE presence SET seen_at = 0 WHERE player_id = ?').bind(id).run();
+/** Sai do ar na hora (fechou o site ou saiu da conta). Devolve true se ele estava no ar. */
+export async function sairDoAr(db: D1Database, id: string, now = Date.now()): Promise<boolean> {
+  const r = await db.prepare('UPDATE presence SET seen_at = 0 WHERE player_id = ? AND seen_at > ?').bind(id, now - PRESENCA_ONLINE_MS).run();
+  return (r.meta?.changes ?? 0) > 0;
+}
+
+/** Os amigos aceitos do jogador que estão no ar agora (os que têm a lista aberta para ver a mudança). */
+export async function amigosNoAr(db: D1Database, id: string, now: number): Promise<string[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT pr.player_id AS id FROM friendships f
+       JOIN presence pr ON pr.player_id = CASE WHEN f.player_lo = ?1 THEN f.player_hi ELSE f.player_lo END
+       WHERE (f.player_lo = ?1 OR f.player_hi = ?1) AND f.status = 'accepted' AND pr.seen_at > ?2`,
+    )
+    .bind(id, now - PRESENCA_ONLINE_MS)
+    .all<{ id: string }>();
+  return results.map((r) => r.id);
 }
 
 /**

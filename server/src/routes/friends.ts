@@ -28,6 +28,7 @@ import {
   pedirAmizade,
   removerAmizade,
   sairDoAr,
+  amigosNoAr,
   type AmigoRow,
   type EstadoPresenca,
 } from '../ranked/friends';
@@ -81,6 +82,22 @@ export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { pla
   /** Manda um aviso curto para as abas abertas de um jogador. */
   const avisar = (c: C, playerId: string, t: AvisoTipo) =>
     c.env.AVISOS!.get(c.env.AVISOS!.idFromName(playerId)).fetch('https://avisos/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t }) });
+  /**
+   * Avisa "a lista de amigos mudou" a esses jogadores, sem segurar a resposta (depois dela, com
+   * waitUntil). Falhar não faz mal: a lista também é conferida de tempos em tempos.
+   */
+  const avisarAmigos = async (c: C, ids: string[]) => {
+    if (!c.env.AVISOS || !ids.length) return;
+    const p = Promise.all(ids.map((id) => avisar(c, id, 'amigos').catch(() => null)));
+    let ctx: { waitUntil(p: Promise<unknown>): void } | null = null;
+    try {
+      ctx = c.executionCtx;
+    } catch {
+      ctx = null;
+    }
+    if (ctx) ctx.waitUntil(p);
+    else await p;
+  };
 
   /** O jogador do apelido no corpo do pedido (null se não existe). */
   async function alvo(c: C, corpo?: { nickname?: unknown } | null): Promise<{ id: string; nickname: string; fechado: number } | null> {
@@ -137,6 +154,7 @@ export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { pla
     // Quem desligou os pedidos não recebe pedido novo (aceitar um pedido que ELE fez continua valendo).
     if (outro.fechado && !(await amizade(c.env.DB, player.id, outro.id))) return err(c, 409, `${outro.nickname} não está recebendo pedidos de amizade`);
     const r = await pedirAmizade(c.env.DB, player.id, outro.id, deps.now().getTime());
+    await avisarAmigos(c, [outro.id]);
     return c.json({ nickname: outro.nickname, status: r.status });
   });
 
@@ -156,6 +174,7 @@ export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { pla
     if (!player) return err(c, 401, 'token ausente ou inválido');
     const outro = await alvo(c);
     if (!outro || !(await aceitarAmizade(c.env.DB, player.id, outro.id, deps.now().getTime()))) return err(c, 404, 'esse pedido de amizade não existe mais');
+    await avisarAmigos(c, [outro.id]);
     return c.json({ nickname: outro.nickname, status: 'accepted' });
   });
 
@@ -191,6 +210,7 @@ export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { pla
     }
     const agora = deps.now().getTime();
     await amizadeDireta(c.env.DB, player.id, dono.id, agora);
+    await avisarAmigos(c, [dono.id]);
     // Indique um amigo: só conta quem acabou de criar a conta (e cada conta é indicada por uma pessoa só).
     const eu = await c.env.DB.prepare('SELECT created_at AS criada FROM players WHERE id = ?').bind(player.id).first<{ criada: number }>();
     if (eu && agora - eu.criada <= JANELA_INDICACAO_MS)
@@ -254,7 +274,10 @@ export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { pla
     const player = c.get('player');
     if (!player) return err(c, 401, 'token ausente ou inválido');
     const outro = await alvo(c);
-    if (outro) await apagarConvite(c.env.DB, outro.id, player.id, deps.now().getTime());
+    if (outro) {
+      await apagarConvite(c.env.DB, outro.id, player.id, deps.now().getTime());
+      await avisarAmigos(c, [outro.id]);
+    }
     return c.json({ ok: true });
   });
 
@@ -284,13 +307,17 @@ export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { pla
     const player = c.get('player');
     if (!player) return err(c, 401, 'token ausente ou inválido');
     const b = (await c.req.json().catch(() => null)) as { state?: unknown; room?: unknown; ranked?: unknown } | null;
-    if (b?.state === 'off') await sairDoAr(c.env.DB, player.id);
+    const agora = deps.now().getTime();
+    let mudou: boolean;
+    if (b?.state === 'off') mudou = await sairDoAr(c.env.DB, player.id, agora);
     else {
       const state = ESTADOS_PRESENCA.includes(b?.state as EstadoPresenca) ? (b!.state as EstadoPresenca) : 'online';
       // A sala só vale em partida (é ela que os amigos assistem).
       const room = state === 'partida' && typeof b?.room === 'string' && isRoomCode(b.room) ? b.room : null;
-      await baterPresenca(c.env.DB, player.id, state, deps.now().getTime(), room, b?.ranked === true);
+      mudou = await baterPresenca(c.env.DB, player.id, state, agora, room, b?.ranked === true);
     }
+    // Entrou ou saiu do ar, ou de partida: os amigos no ar veem na hora.
+    if (mudou && c.env.AVISOS) await avisarAmigos(c, await amigosNoAr(c.env.DB, player.id, agora));
     c.header('Cache-Control', 'no-store');
     return c.json({ everyMs: PRESENCA_BATIDA_MS, requests: await pedidosRecebidos(c.env.DB, player.id) });
   });
@@ -303,6 +330,7 @@ export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { pla
       // A conversa dos dois some junto (pedido recusado ou cancelado nunca teve conversa: não custa nada).
       await c.env.DB.prepare('DELETE FROM dm_unread WHERE (player_id = ?1 AND from_id = ?2) OR (player_id = ?2 AND from_id = ?1)').bind(player.id, outro.id).run();
       if (c.env.DMS) await conversa(c, player.id, outro.id).fetch('https://dm/fim', { method: 'POST', body: '{}' }).catch(() => null);
+      await avisarAmigos(c, [outro.id]);
     }
     return c.json({ ok: true });
   });

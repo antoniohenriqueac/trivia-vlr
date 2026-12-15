@@ -27,11 +27,11 @@ class Stmt {
     return { results: this.db.prepare(this.sql).all(...this.p()) as T[], success: true };
   }
   async run() {
-    this.runSync();
-    return { success: true };
+    const r = this.runSync();
+    return { success: true, meta: { changes: Number(r.changes) } };
   }
   runSync() {
-    this.db.prepare(this.sql).run(...this.p());
+    return this.db.prepare(this.sql).run(...this.p());
   }
 }
 

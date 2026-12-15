@@ -184,6 +184,13 @@ export function chegouMensagem(antes: Pick<FriendsList, 'friends'> | null, depoi
   return depois.friends.some((f) => f.nickname !== aberta && (f.unread ?? 0) > (tinha.get(f.nickname) ?? 0));
 }
 
+/** Chegou pedido de amizade novo desde a última conferida? (na primeira carga, não). */
+export function chegouPedido(antes: Pick<FriendsList, 'incoming'> | null, depois: Pick<FriendsList, 'incoming'>): boolean {
+  if (!antes) return false;
+  const tinha = new Set(antes.incoming.map((f) => f.nickname));
+  return depois.incoming.some((f) => !tinha.has(f.nickname));
+}
+
 export function pilulaHtml(l: FriendsList | null): string {
   const online = l ? l.friends.filter((f) => f.online).length : 0;
   const avisos = (l?.invites?.length ?? 0) + (l?.incoming.length ?? 0) + mensagensNovas(l);
@@ -331,13 +338,13 @@ export function iniciarBarraAmigos() {
     if (!getAccount()) return;
     const r = await getFriends();
     if (!r.ok || !getAccount()) return;
-    const msgNova = chegouMensagem(lista, r.data, conversa?.nick ?? null);
+    const msgNova = chegouMensagem(lista, r.data, conversa?.nick ?? null) || chegouPedido(lista, r.data);
     lista = r.data;
     // Convite novo abre a barra, para o jogador ver.
     const novos = (lista.invites ?? []).filter((i) => !vistos.has(`${i.nickname}:${i.code}`));
     for (const i of lista.invites ?? []) vistos.add(`${i.nickname}:${i.code}`);
     // Convite de partida novo toca o som de convite; senão, mensagem nova de um amigo cuja conversa não
-    // está aberta (a aberta já toca ao chegar) toca o "plim".
+    // está aberta (a aberta já toca ao chegar) ou pedido de amizade novo toca o "plim".
     if (novos.length) tocar('convite');
     else if (msgNova) tocar('mensagem');
     if (novos.length && !aberta) aberta = true;
@@ -579,7 +586,8 @@ export function iniciarBarraAmigos() {
 
   document.addEventListener('visibilitychange', ligar);
 
-  // Avisos em tempo real: convite de partida chega na hora (confere a lista, que abre a barra e toca o som).
+  // Avisos em tempo real: convite, mensagem, pedido de amizade e amigo entrando ou saindo do ar chegam
+  // na hora (confere a lista, que atualiza a barra e toca o som quando é o caso).
   let avisos: RoomSocket<Aviso> | null = null;
   let avisosDe: string | null = null;
   async function ligarAvisos() {
