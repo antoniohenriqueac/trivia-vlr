@@ -380,7 +380,7 @@ describe('detalhes nos modos de zoom 3,5×', () => {
     expect(revelarRodada(dadosJogo.fotos[0], null)).not.toHaveProperty('det');
   });
 
-  it('diária e semanal: o publicado vale na hora, inclusive no dia e na semana em andamento', () => {
+  it('diária: o publicado vale na hora; semanais antigas: o que valia até 15/12', () => {
     zerarCacheDetalhes(todas(t0), null);
     expect(mapasDoDiaJogo('2026-12-08', null)).toEqual(mapasDoDiaServer('2026-12-08', null));
     expect(mapasDaSemanaJogo('2026-12-07', null)).toEqual(mapasDaSemana('2026-12-07', null));
@@ -443,6 +443,14 @@ describe('modos de zoom 3,5×: o sorteio só usa fotos com detalhe publicado', (
   it('semanal: a semana seguinte à publicação só tem fotos com detalhe', () => {
     zerarCacheDetalhes(linhas, pub);
     expect(mapasDaSemanaJogo('2026-12-21', null).every((l) => ids.has(l.id) && l.det)).toBe(true);
+  });
+
+  it('semanal: detalhe publicado no meio da semana não muda o lugar certo dela', () => {
+    zerarCacheDetalhes(linhas, pub);
+    const antes = mapasDaSemanaJogo('2026-12-21', null);
+    const mais = dadosJogo.fotos.map((f): Linha => ({ foto_id: f.id, slot: 1, estado: 'ok', fx: 0.6, fy: 0.6, x: 0.8, y: 0.8, at: Date.parse('2026-12-22T15:00:00Z') }));
+    zerarCacheDetalhes([...linhas, ...mais], [pub, Date.parse('2026-12-22T16:00:00Z')]);
+    expect(mapasDaSemanaJogo('2026-12-21', null)).toEqual(antes);
   });
 
   it('solo e 1x1 ao vivo: só quando a partida é de zoom 3,5×', async () => {
