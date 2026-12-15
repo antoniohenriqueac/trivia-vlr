@@ -2734,8 +2734,9 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .live-mp-btn small { font-weight: 400; color: var(--muted); }
 /* Duelo: as opções uma embaixo da outra, mais fáceis de ler. */
 .live-mp-botoes.live-mp-lista { grid-template-columns: minmax(0, 560px); }
-.live-mp-semclass { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
-.live-mp-sub { margin: -2px 0 10px; font-size: 0.86rem; max-width: 62ch; }
+.live-mp-modos .live-mp-btn { padding: 14px 16px; }
+.live-mp-modos .live-mp-btn b { font-size: 1.05rem; }
+.live-mp-voltar { margin-bottom: 12px; }
 .ab-vazio { margin: 6px 2px; font-size: 0.84rem; color: var(--muted); }
 .ab-fim { flex: none; padding-top: 10px; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .ab-form { display: flex; gap: 6px; }

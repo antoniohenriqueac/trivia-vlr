@@ -96,7 +96,7 @@ export function escolhaMapas1x1Html(): string {
     `<div class="live-mp-grupo"><p class="live-mp-tit">${titulo}</p><div class="live-mp-botoes">${ESCOLHAS_MAPAS_1X1.filter((e) => e.variante === v)
       .map((e) => `<button type="button" class="btn live-mp-btn" data-mp-var="${e.variante}" data-mp-dif="${e.dificuldade}"><b>${esc(e.nome)}</b><small>${esc(e.desc)}</small></button>`)
       .join('')}</div></div>`;
-  return `<div class="live-mp-escolha">${grupo('foto', '📷 Fotos (por pontos): de onde a foto foi tirada?')}${grupo('nome', '🏷️ Callouts (por pontos): onde fica o lugar com esse nome?')}</div>`;
+  return `<div class="live-mp-escolha">${grupo('foto', '📷 Fotos: de onde a foto foi tirada?')}${grupo('nome', '🏷️ Callouts: onde fica o lugar com esse nome?')}</div>`;
 }
 
 const HINT_PCT = Math.round((1 - HINT_MULTIPLIER) * 100);
@@ -271,7 +271,7 @@ export function mountLiveCreate(main: HTMLElement, mode: string, kind: RoomKind 
   main.innerHTML = `<section class="card live-lobby">
     <p class="eyebrow">${esc(KIND_LABEL[kind])} · ${esc(LIVE_MODE_LABEL[m])}</p>
     <h1>${LIVE_MODE_EMOJI[m]} ${kind === 'link' ? 'Novo desafio offline' : 'Nova sala'} de ${esc(LIVE_MODE_LABEL[m])}</h1>
-    <p class="lead">${esc(RULE[m])}${kind === 'link' ? ` ${esc(LINK_RULE)}` : ''}</p>
+    <p class="lead" data-lead>${m === 'mapas' && kind === 'live' ? 'Dois jeitos de jogar: por pontos ou com vida, igual ao competitivo.' : esc(RULE[m])}${kind === 'link' ? ` ${esc(LINK_RULE)}` : ''}</p>
     <div data-box><p class="muted">Criando ${what}…</p></div>
   </section>`;
   const box = main.querySelector<HTMLElement>('[data-box]')!;
@@ -305,18 +305,35 @@ export function mountLiveCreate(main: HTMLElement, mode: string, kind: RoomKind 
     seguir();
   };
   if (m === 'mapas') {
-    // Mapas: antes de criar, quem desafia escolhe fotos ou callouts e o nível (por pontos) ou, ao vivo,
-    // o sem classificação (vida e dano, igual ao competitivo).
-    const semClass =
-      kind === 'live'
-        ? `<div class="live-mp-grupo live-mp-semclass"><p class="live-mp-tit">💥 Sem classificação: igual ao competitivo, sem valer rating</p>
-            <p class="muted live-mp-sub">${esc(RULE.duelo)}</p>${botoesDuelo()}</div>`
-        : '';
-    box.innerHTML = `<p class="rk-title">Como vai ser a partida?</p>${escolhaMapas1x1Html()}${semClass}`;
+    // Mapas ao vivo: primeiro o jeito de jogar (por pontos ou sem classificação, com vida); depois as opções dele.
+    // Offline só tem por pontos (o sem classificação só existe ao vivo).
+    const lead = main.querySelector<HTMLElement>('[data-lead]')!;
+    const voltar = kind === 'live' ? '<button type="button" class="btn small ghost live-mp-voltar" data-mp-voltar>← Trocar o modo</button>' : '';
+    const telaModos = () => {
+      lead.textContent = 'Dois jeitos de jogar: por pontos ou com vida, igual ao competitivo.';
+      box.innerHTML = `<p class="rk-title">Qual modo?</p><div class="live-mp-botoes live-mp-lista live-mp-modos">
+          <button type="button" class="btn live-mp-btn" data-mp-modo="pontos"><b>🎯 Por pontos</b><small>5 rodadas com fotos ou callouts, no nível que você escolher: mais pontos vence</small></button>
+          <button type="button" class="btn live-mp-btn" data-mp-modo="semclass"><b>💥 Sem classificação</b><small>igual ao competitivo, com 6.000 de vida e dano, mas sem valer rating</small></button>
+        </div>`;
+    };
+    const telaPontos = () => {
+      lead.textContent = RULE.mapas + (kind === 'link' ? ` ${LINK_RULE}` : '');
+      box.innerHTML = `${voltar}<p class="rk-title">Como vai ser a partida?</p>${escolhaMapas1x1Html()}`;
+    };
+    const telaSemClass = () => {
+      lead.textContent = RULE.duelo;
+      box.innerHTML = `${voltar}<p class="rk-title">💥 Sem classificação: o que aparece nas rodadas?</p><div class="live-mp-escolha">${botoesDuelo()}</div>`;
+    };
+    if (kind === 'live') telaModos();
+    else telaPontos();
     box.addEventListener('click', (e) => {
-      const d = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-du-tipo]');
+      const t = e.target as HTMLElement;
+      const modo = t.closest<HTMLButtonElement>('[data-mp-modo]');
+      if (modo) return modo.dataset.mpModo === 'semclass' ? telaSemClass() : telaPontos();
+      if (t.closest('[data-mp-voltar]')) return telaModos();
+      const d = t.closest<HTMLButtonElement>('[data-du-tipo]');
       if (d) return escolherDuelo(d);
-      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-mp-var]');
+      const b = t.closest<HTMLButtonElement>('[data-mp-var]');
       const o = b && lerOpcoesMapas1x1({ variante: b.dataset.mpVar, dificuldade: b.dataset.mpDif });
       if (!o || o === 'erro' || opts || escolheu) return;
       escolheu = true;
