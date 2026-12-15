@@ -3713,6 +3713,9 @@ body.px .btn.ghost { background: #1a1e2b; color: var(--text); }
 body.px .btn.danger { background: #3a1420; color: var(--accent-2); }
 body.px .btn:hover { filter: brightness(1.12); }
 body.px .btn:disabled { filter: grayscale(0.6); }
+/* A descrição pequena dentro de um botão (as opções do 1x1 de Mapas e do Duelo): na fonte pixel não se lia;
+   fica na fonte do texto, e o título continua em pixel. Vale também para os convites da barra de amigos. */
+body.px .btn small { font-family: var(--font); font-weight: 500; letter-spacing: 0; }
 /* Campos de texto: caixa funda de pixel. */
 body.px input:not([type="radio"]):not([type="checkbox"]):not([type="range"]), body.px select, body.px textarea {
   border: 0; background: #0d0f16; box-shadow: inset 2px 2px 0 var(--px-tinta), 0 0 0 2px #ffffff1f;
