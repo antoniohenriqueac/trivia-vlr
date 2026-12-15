@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
 import { avatarDoSite, lerPessoa, lerSkin, skinDoAvatar } from '../src/game/avatar';
 import { SKINS, skinsFaltando, idSkin } from '../src/game/skins';
-import { ESPECIAIS_PIXEL, ORDEM_PIXEL, PECAS_PIXEL, PIXEL_PADRAO, POSES_PIXEL, camadasPixel, codigoPixel, lerPixel, pixelAleatorio } from '../src/game/avatar-pixel';
+import { ESPECIAIS_PIXEL, ORDEM_PIXEL, PECAS_PIXEL, PIXEL_PADRAO, POSES_PIXEL, camadasPixel, codigoPixel, combinaComEspecial, lerPixel, pixelAleatorio } from '../src/game/avatar-pixel';
 import { pixelGiroHtml } from '../src/ui/avatar-pixel';
 
 describe('avatar em pixel art', () => {
@@ -106,6 +106,30 @@ describe('avatar pixel girando e nas poses', () => {
           const a = `public/pixel/avatar/${pasta}especial-${e.id}${t ? `-pele-${t + 1}` : ''}.png`;
           expect(existsSync(a), a).toBe(true);
         }
+  });
+
+  it('corpo especial veste cabelo, cabeça e costas que combinam (desenhos próprios em todo ângulo e pose)', () => {
+    const soca = ESPECIAIS_PIXEL.findIndex((e) => e.id === 'soca-fofo');
+    const cartola = PECAS_PIXEL.cabeca.findIndex((x) => x.arq === 'cabeca-cartola');
+    const asas = PECAS_PIXEL.costas.findIndex((x) => x.arq === 'costas-asas');
+    const b = { ...PIXEL_PADRAO, especial: soca, cabeca: cartola, costas: asas, veste: 2 | 4 };
+    expect(lerPixel(codigoPixel(b))).toEqual(b);
+    expect(camadasPixel(b)).toEqual(['especial-soca-fofo', 'costas-asas-em-soca-fofo', 'cabeca-cartola-em-soca-fofo']);
+    // Código antigo (sem "veste"): o especial não veste nada, mesmo com peças guardadas.
+    expect(camadasPixel({ ...b, veste: undefined })).toEqual(['especial-soca-fofo']);
+    // "veste" sem corpo especial não é código válido.
+    expect(lerPixel('av:x:6.0.0.0.0.0.0.0~0.0.0.2')).toBeNull();
+    // A barra não combina (flutua nas poses); roupa, calça e calçado não servem.
+    expect(combinaComEspecial('costas', 'costas-barra')).toBe(false);
+    expect(combinaComEspecial('roupa', 'roupa-camiseta')).toBe(false);
+    for (const e of ESPECIAIS_PIXEL.slice(1))
+      for (const k of ['cabelo', 'cabeca', 'costas'] as const)
+        for (const it of PECAS_PIXEL[k])
+          if (it.arq && combinaComEspecial(k, it.arq))
+            for (const pasta of ['', 'giro/', ...POSES_PIXEL.slice(1).filter((p) => !p.soEspecial || p.soEspecial === e.id).map((p) => `pose-${p.id}/`)]) {
+              const a = `public/pixel/avatar/${pasta}${it.arq}-em-${e.id}.png`;
+              expect(existsSync(a), a).toBe(true);
+            }
   });
 
   it('pose de um corpo especial: só ele faz (a "E daança" do Soca Fofo); os outros giram', () => {

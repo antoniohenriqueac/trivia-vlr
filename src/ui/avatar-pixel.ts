@@ -3,7 +3,7 @@
  * com o fundo em degradê. Em miniatura (fotos do ranking, chat, topo) aparece só o rosto; com `corpo`, o boneco inteiro.
  */
 import { FUNDOS_AVATAR } from '../game/avatar';
-import { CONJUNTOS_PIXEL, PECAS_PIXEL, POSES_PIXEL, indicePose, poseServe, exclusivoDoConjunto, camadasPixel, codigoPixel, pixelAleatorio, vestirConjunto, type BonecoPixel, type ItemPixel, type PecaPixel } from '../game/avatar-pixel';
+import { CONJUNTOS_PIXEL, ESPECIAIS_PIXEL, VESTE_ESPECIAL, combinaComEspecial, PECAS_PIXEL, POSES_PIXEL, indicePose, poseServe, exclusivoDoConjunto, camadasPixel, codigoPixel, pixelAleatorio, vestirConjunto, type BonecoPixel, type ItemPixel, type PecaPixel } from '../game/avatar-pixel';
 import { esc } from './html';
 
 const base = () => `${import.meta.env.BASE_URL}pixel/avatar/`;
@@ -93,6 +93,26 @@ export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel, tenho:
           `<button type="button" class="av-ed-op av-ed-cor${b.fundo === i ? ' on' : ''}" data-px-peca="fundo" data-i="${i}" aria-pressed="${b.fundo === i}" aria-label="Fundo ${i + 1}" style="background:linear-gradient(135deg,${c1},${c2})"></button>`,
       ).join('');
     const k = aba;
+    const bit = VESTE_ESPECIAL[k];
+    if (b.especial && k !== 'pele') {
+      // Corpo especial: veste o que combina (cabelo, cabeça, costas); o resto fica borrado.
+      const nomeEsp = ESPECIAIS_PIXEL[b.especial]?.nome ?? 'personagem';
+      const veste = b.veste ?? 0;
+      return (PECAS_PIXEL[k] as readonly ItemPixel[])
+        .map((it, i) => {
+          const ok = combinaComEspecial(k, it.arq);
+          const on = ok && (bit && veste & bit ? b[k] === i : !it.arq && !!bit);
+          const prova = { ...b, [k]: i, veste: bit ? (it.arq ? veste | bit : veste & ~bit) : veste };
+          const titulo = ok ? it.nome : `${it.nome}: não combina com o ${nomeEsp}`;
+          return `<button type="button" class="av-ed-op av-ed-boneco av-px-op${on ? ' on' : ''}${ok ? '' : ' av-ed-nao'}" data-px-peca="${k}" data-i="${i}" aria-pressed="${on}"${ok ? '' : ' disabled'} aria-label="${esc(titulo)}" title="${esc(titulo)}">${pixelHtml(
+            // O que não combina aparece no corpo normal, borrado (dá para ver qual peça é).
+            ok ? prova : { ...b, [k]: i, especial: 0, veste: 0 },
+            'av-px-mini',
+            { corpo: ok || k === 'calca' || k === 'tenis' || k === 'roupa' || k === 'costas', semFundo: true },
+          )}${it.arq ? '' : '<i class="av-ed-sem" aria-hidden="true">∅</i>'}</button>`;
+        })
+        .join('');
+    }
     return (PECAS_PIXEL[k] as readonly ItemPixel[])
       .map((it, i) => {
         const on = b[k] === i && (k === 'pele' || !b.especial);
@@ -107,6 +127,12 @@ export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel, tenho:
   // A prévia grande: arrastar (mouse ou dedo) gira o boneco pelos 8 ângulos, para ver as costas.
   let angulo = 0;
   const especialSemPecas = () => !!b.especial && aba !== 'personagens' && aba !== 'pose' && aba !== 'pele' && aba !== 'fundo';
+  const avisoEspecial = () => {
+    const nome = ESPECIAIS_PIXEL[b.especial ?? 0]?.nome ?? 'personagem';
+    return VESTE_ESPECIAL[aba as PecaPixel]
+      ? `O ${nome} tem o corpo diferente: as peças que não combinam com ele ficam borradas.`
+      : `O ${nome} tem o corpo diferente: essas peças não servem nele. Dá para vestir cabelo, cabeça e costas.`;
+  };
   const previaHtml = () => {
     const [c1, c2] = FUNDOS_AVATAR[b.fundo] ?? FUNDOS_AVATAR[0];
     // Girando à mão, ou sem pose: o quadro do ângulo, parado. Com pose e de frente: a animação da pose.
@@ -163,7 +189,7 @@ export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel, tenho:
           (x) => `<button type="button" role="tab" class="av-ed-cat${x === aba ? ' on' : ''}" aria-selected="${x === aba}" data-px-aba="${x}">${TITULOS[x]}</button>`,
         ).join('')}</div>
         <p class="conta-avatar-rot">${TITULOS[aba]}</p>
-        ${especialSemPecas() ? '<p class="av-ed-aviso">Este personagem é um corpo inteiro desenhado de uma vez: ele não veste as peças. Escolher uma peça troca para o corpo normal.</p>' : ''}
+        ${especialSemPecas() ? `<p class="av-ed-aviso">${esc(avisoEspecial())}</p>` : ''}
         <div class="av-ed-grade" role="group" aria-label="${TITULOS[aba]}">${opcoes()}</div>
         <p class="fine">Peças novas chegam com o tempo. Arte em pixel gerada no PixelLab.</p>
       </div>
@@ -190,9 +216,15 @@ export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel, tenho:
     box.querySelectorAll<HTMLButtonElement>('[data-px-peca]').forEach((x) =>
       x.addEventListener('click', () => {
         const k = x.dataset.pxPeca as Aba;
-        b = { ...b, [k]: Number(x.dataset.i) };
-        // Escolher uma peça tira o corpo especial (ele não veste peças); pele, fundo e pose valem para ele também.
-        if (k !== 'pele' && k !== 'fundo' && k !== 'pose') delete b.especial;
+        const i = Number(x.dataset.i);
+        b = { ...b, [k]: i };
+        const bit = k !== 'pele' && k !== 'fundo' && k !== 'pose' ? VESTE_ESPECIAL[k as PecaPixel] : undefined;
+        if (b.especial && bit) {
+          // O corpo especial veste a peça (ou tira, no "nenhum"); ele continua.
+          const veste = (PECAS_PIXEL[k as PecaPixel][i] as ItemPixel).arq ? (b.veste ?? 0) | bit : (b.veste ?? 0) & ~bit;
+          if (veste) b.veste = veste;
+          else delete b.veste;
+        }
         desenhar();
         box.querySelector<HTMLElement>(`[data-px-peca="${k}"][data-i="${x.dataset.i}"]`)?.focus({ preventScroll: true });
       }),
