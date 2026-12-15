@@ -122,7 +122,7 @@ export function placarDuplasHtml(v: Vista, g: DuplasView, ultima: DuplasRodada |
         <ul class="dp-jogs">${jogadores}</ul></div>`;
   };
   // Os bonecos pixel de cada dupla em cima do placar (a dupla A à esquerda, como os painéis).
-  const av = (t: number) => [t * 2, t * 2 + 1].map((s) => ({ avatar: v.avatars?.[s] ?? null, nick: v.players[s]?.nickname ?? '?' }));
+  const av = (t: number) => [t * 2, t * 2 + 1].map((s) => ({ avatar: v.avatars?.[s] ?? null, pixel: v.pixels?.[s] ?? null, nick: v.players[s]?.nickname ?? '?' }));
   const venceu = ultima && ultima.alvo !== null ? (ultima.alvo === 0 ? 'opp' : 'me') : null;
   return `${lutadoresHtml(av(0), av(1), venceu)}<div class="sb">${lado(0)}${meioPlacarHtml(`Rodada ${g.round + 1}`, ultima ? '' : relogio(g.roundEnd - Date.now()))}${lado(1)}</div>
     <div class="sb-sub sb-sub-dp">${pe(0)}<span></span>${pe(1)}</div>`;
@@ -599,7 +599,7 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
       // O boneco de quem venceu (os dois da dupla) bem grande na tela, uma vez por partida.
       if (v.result) {
         const w = v.result.winner;
-        const dupla = (t: number) => [t * 2, t * 2 + 1].map((s) => ({ nick: v!.players[s]?.nickname ?? '?', avatar: v!.avatars?.[s] ?? null }));
+        const dupla = (t: number) => [t * 2, t * 2 + 1].map((s) => ({ nick: v!.players[s]?.nickname ?? '?', avatar: v!.avatars?.[s] ?? null, pixel: v!.pixels?.[s] ?? null }));
         const minha = duplaDe(v.you);
         mostrarVitoria(`${v.code}:${v.matchNo}:${v.result.endedAt}`, {
           vencedores: w === null ? [] : dupla(w),

@@ -21,6 +21,7 @@ import {
   view,
   type LiveMode,
   type RoomState,
+  newRankedRoom,
 } from '../src/live/engine';
 import { RULES } from '../src/live/modes';
 import { LATE_GRACE_MS, REVEAL_MS, ROUND_MS, livePromptIds, type TriviaGame } from '../src/live/modes/trivia';
@@ -199,6 +200,17 @@ describe('sala: estados created → waiting → ready → playing → finished',
     // Voltou com outra foto (ou de outro aparelho): a sala passa a mostrar a nova.
     join(s, { playerId: 'pb', nickname: 'Beto', ticketHash: 'hb2', avatar: 'https://cdn.exemplo/b.png' }, T0);
     expect(view(s, 1, T0, RULES).avatars).toEqual(['av:1-2-3', 'https://cdn.exemplo/b.png']);
+  });
+
+  it('o avatar pixel salvo de cada um vai na visão (o boneco do placar e da vitória, mesmo com foto)', () => {
+    const s = newRoom('ABC234', 'duelo', { playerId: 'pa', nickname: 'Ana', ticketHash: 'ha', pixel: 'av:x:4.7.10.8.1.2.4.0~28' }, T0);
+    join(s, { playerId: 'pb', nickname: 'Beto', ticketHash: 'hb' }, T0);
+    expect(view(s, 1, T0, RULES).pixels).toEqual(['av:x:4.7.10.8.1.2.4.0~28', null]);
+    join(s, { playerId: 'pb', nickname: 'Beto', ticketHash: 'hb2', pixel: 'av:x:1.0.0.0.0.0.0.0' }, T0);
+    expect(view(s, 0, T0, RULES).pixels).toEqual(['av:x:4.7.10.8.1.2.4.0~28', 'av:x:1.0.0.0.0.0.0.0']);
+    // Do ranked: a fila manda; o que não é um código pixel fica de fora.
+    const r = newRankedRoom('ABC235', 'duelo', [{ playerId: 'pa', nickname: 'Ana', ticketHash: 'ha' }, { playerId: 'pb', nickname: 'Beto', ticketHash: 'hb' }], [], T0, [], [], ['av:x:2.0.0.0.0.0.0.0', '<script>']);
+    expect(view(r, 0, T0, RULES).pixels).toEqual(['av:x:2.0.0.0.0.0.0.0', null]);
   });
 });
 

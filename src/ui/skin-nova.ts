@@ -31,6 +31,8 @@ function achar(ids: readonly string[]): Achada[] {
   return ids
     .map((id) => (itemDaSkin(id) ? TODAS_SKINS.find((x) => idSkin(x.peca, x.i) === id) : undefined))
     .filter((x): x is Achada => !!x)
+    // Só as bordas aparecem no avatar de hoje (o pixel): fundo, acessório, moldura e mascote eram do avatar antigo.
+    .filter((x) => x.peca === 'borda')
     .sort((a, b) => ORDEM.indexOf(b.item.raridade!) - ORDEM.indexOf(a.item.raridade!));
 }
 

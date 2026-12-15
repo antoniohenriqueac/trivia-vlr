@@ -207,6 +207,16 @@ async function fotoDe(db: D1Database | null | undefined, playerId: string): Prom
   }
 }
 
+/** O último avatar pixel montado por um jogador (o boneco do placar e da vitória); null sem um ou se o D1 falhar. */
+async function pixelDe(db: D1Database | null | undefined, playerId: string): Promise<string | null> {
+  if (!db) return null;
+  try {
+    return (await db.prepare('SELECT avatar_pixel AS pixel FROM players WHERE id = ?').bind(playerId).first<{ pixel: string | null }>())?.pixel ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** O chat guarda a foto em cada mensagem: troca nas que já estão lá e nas conexões abertas. */
 async function avisarChatDaFoto(c: { env: unknown }, playerId: string, url: string | null): Promise<void> {
   const papo = (c.env as Env).PAPO;
@@ -759,10 +769,10 @@ export function createApp(opts: AppOptions = {}) {
     // Mapas: quem cria escolhe fotos ou callouts e o nível; Duelo: só fotos ou só callouts (sem opções, o de sempre).
     const opts = lerOpcoesSala(body.mode, body.opts);
     if (opts === 'erro') return err(c, 400, 'opções da sala inválidas');
-    const avatar = await fotoDe(c.env.DB, player.id);
+    const [avatar, pixel] = await Promise.all([fotoDe(c.env.DB, player.id), pixelDe(c.env.DB, player.id)]);
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = newRoomCode();
-      const r = await roomCall(c, code, 'init', { code, mode: body.mode, kind, ...(opts ? { opts } : {}), player: { playerId: player.id, nickname: player.nickname, avatar } });
+      const r = await roomCall(c, code, 'init', { code, mode: body.mode, kind, ...(opts ? { opts } : {}), player: { playerId: player.id, nickname: player.nickname, avatar, pixel } });
       if (r.status !== 409) return relay(c, r);
     }
     return err(c, 409, 'não deu para criar a sala, tente de novo');
@@ -797,7 +807,8 @@ export function createApp(opts: AppOptions = {}) {
     if (!player) return err(c, 401, 'crie um apelido para entrar na sala');
     const code = c.req.param('code').toUpperCase();
     if (!isRoomCode(code)) return err(c, 404, 'sala não encontrada');
-    return relay(c, await roomCall(c, code, 'join', { player: { playerId: player.id, nickname: player.nickname, avatar: await fotoDe(c.env.DB, player.id) } }));
+    const [avatar, pixel] = await Promise.all([fotoDe(c.env.DB, player.id), pixelDe(c.env.DB, player.id)]);
+    return relay(c, await roomCall(c, code, 'join', { player: { playerId: player.id, nickname: player.nickname, avatar, pixel } }));
   });
 
   // ---------------------------------------------------------------- modo streamer (MVP)
