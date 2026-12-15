@@ -10,7 +10,7 @@ describe('menu da conta', () => {
   });
   it('admin só aparece para o dono', () => {
     expect(itensMenuConta('a').some((i) => i.id === 'admin')).toBe(false);
-    expect(itensMenuConta('a', { owner: true }).find((i) => i.id === 'admin')!.href).toBe('#/conta/admin');
+    expect(itensMenuConta('a', { owner: true }).find((i) => i.id === 'admin')!.href).toBe('#/admin');
   });
   it('html: links para as páginas, botões para as ações, e o apelido escapado', () => {
     const html = menuContaHtml('a"b');

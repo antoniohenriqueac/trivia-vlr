@@ -159,7 +159,7 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
   if (provider) history.replaceState(null, '', '#/conta');
 
   type Aba = (typeof ABAS_CONTA)[number];
-  let aba: Aba = abaInicial && (abaInicial !== 'admin' || isOwner()) ? abaInicial : 'perfil';
+  let aba: Aba = abaInicial && abaInicial !== 'admin' ? abaInicial : 'perfil';
   const abas = () =>
     [
       { id: 'perfil', ico: '👤', label: 'Perfil' },
@@ -527,7 +527,6 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
       </div>
       </div>
 
-      ${isOwner() ? '<div class="conta-painel" data-painel="admin"><div class="conta-bloco conta-dono"><h2>🔒 Só para você</h2><p class="hero-actions"><a class="btn small" href="#/numeros">📊 Números do site</a><a class="btn small" href="#/admin">🛠️ Admin de Mapas (detalhes e câmeras)</a></p></div></div>' : ''}
     </section>`;
     mostrarAba(aba);
     // O lápis na foto abre o mini modal de trocar a foto; fecha com Esc, clique fora ou ao escolher.
@@ -552,6 +551,8 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
     });
     main.querySelectorAll<HTMLButtonElement>('[data-conta-aba]').forEach((b) =>
       b.addEventListener('click', () => {
+        // Admin não tem painel aqui: vai direto para as ferramentas do dono.
+        if (b.dataset.contaAba === 'admin') return void (location.hash = '#/admin');
         aba = b.dataset.contaAba as Aba;
         mostrarAba(aba);
         history.replaceState(null, '', `#/conta/${aba}`);

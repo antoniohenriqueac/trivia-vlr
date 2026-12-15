@@ -36,7 +36,7 @@ import { RODADAS_DIARIA, computeMMStats } from './game/maiormenor';
 import { MAX_TENTATIVAS } from './game/top5';
 import { DIFICULDADES, RODADAS_MAPAS, isDificuldade, type Dificuldade, type Variante } from './game/mapas';
 import { modesMenu } from './ui/modes';
-import { isOwner, mountNumbersPage } from './ui/numeros';
+import { isOwner } from './ui/numeros';
 import { isAbaAdmin, mountAdminPage, type AbaAdmin } from './ui/admin';
 import { iniciarMenuConta } from './ui/menu-conta';
 import { fimDoDiaHtml, ligarContagem } from './ui/fim-dia';
@@ -1364,12 +1364,12 @@ function route() {
   else if (a === 'ranking') {
     setTitle('Ranking');
     cleanup = mountRankingPage(main, b, c, d, /(^|&)eu(=|&|$)/.test(query));
+  } else if (a === 'conta' && b === 'admin' && !c && isOwner()) {
+    // A aba Admin da conta é a própria página do admin.
+    location.replace('#/admin');
   } else if (a === 'conta' && (!b || (isProvider(b) && c && !d) || (isAbaConta(b) && !c))) {
     setTitle('Minha conta');
     cleanup = isAbaConta(b) ? mountConta(main, undefined, undefined, b) : mountConta(main, isProvider(b) ? b : undefined, c);
-  } else if (a === 'numeros' && !b && isOwner()) {
-    setTitle('Números');
-    cleanup = mountNumbersPage(main);
   } else if (isOwner() && a === 'admin' && b === 'denuncias' && /^\d{1,9}$/.test(c ?? '') && !d) {
     // A partida de uma denúncia, vista por quem denunciou.
     setTitle('Admin · denúncia');
@@ -1379,9 +1379,9 @@ function route() {
     setTitle('Admin · usuário');
     cleanup = mountAdminPage(main, 'usuarios', c);
   } else if (isOwner() && ((a === 'admin' && !c && (!b || isAbaAdmin(b))) || (isAbaAdmin(a) && !b && a !== 'usuarios'))) {
-    // #/admin (detalhes) e #/admin/cameras; #/detalhes e #/cameras (endereços antigos) abrem a mesma página.
+    // #/admin (detalhes), #/admin/<aba>; #/detalhes, #/cameras e #/numeros (endereços antigos) abrem a mesma página.
     const aba = a === 'admin' ? (isAbaAdmin(b) ? b : 'detalhes') : (a as AbaAdmin);
-    setTitle(aba === 'usuarios' ? 'Admin · usuários' : aba === 'cameras' ? 'Admin · câmeras' : aba === 'denuncias' ? 'Admin · denúncias' : 'Admin · detalhes');
+    setTitle(aba === 'numeros' ? 'Admin · números' : aba === 'usuarios' ? 'Admin · usuários' : aba === 'cameras' ? 'Admin · câmeras' : aba === 'denuncias' ? 'Admin · denúncias' : 'Admin · detalhes');
     cleanup = mountAdminPage(main, aba);
   } else if (a === 'estatisticas') viewStats();
   else if (a === 'como-jogar') viewHelp(b);

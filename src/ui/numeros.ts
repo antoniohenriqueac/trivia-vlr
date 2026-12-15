@@ -232,8 +232,7 @@ export function mountNumbersPage(main: HTMLElement): () => void {
     <p class="fine nm-foot">Contam só as partidas registradas no servidor: diárias enviadas por quem tem apelido no ranking e
       duelos do 1x1 ao vivo (cada duelo conta como uma partida). Partidas jogadas sem apelido, no modo livre, ilimitado,
       arquivo ou categoria não entram. Atualiza sozinho a cada minuto. O "online agora" conta quem está numa conta
-      com o site aberto na frente (visitante sem apelido não aparece) e atualiza a cada 30 s. <a href="#/ranking">Ver o ranking →</a>
-      · <a href="#/admin">🛠️ Admin de Mapas: detalhes e câmeras →</a></p>
+      com o site aberto na frente (visitante sem apelido não aparece) e atualiza a cada 30 s. <a href="#/ranking">Ver o ranking →</a></p>
   </section>`;
   const box = main.querySelector<HTMLElement>('[data-nm]')!;
   if (!onlineEnabled()) {
