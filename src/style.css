@@ -3488,7 +3488,8 @@ body.overlay .snc { display: none !important; }
    ============================================================ */
 body.px {
   --px: 4px;
-  --px-fonte: 'Pixelify Sans', 'Space Grotesk', system-ui, sans-serif;
+  /* A Handjet vem só com os algarismos (o resto cai na Pixelify): o 8 da Pixelify parece um S. */
+  --px-fonte: 'Handjet', 'Pixelify Sans', 'Space Grotesk', system-ui, sans-serif;
   --px-tinta: #07080c;
   background:
     radial-gradient(#ffffff0d 1px, transparent 1.5px) 0 0 / 8px 8px,
@@ -3679,6 +3680,9 @@ body.px .card, body.px .conta-painel, body.px .rk-panel, body.px .stream-panel, 
     calc(var(--px) * 2) calc(var(--px) * 2) 0 0 var(--px-tinta),
     inset 0 2px 0 #ffffff14;
 }
+/* O painel da conta não tinha caixa (nem respiro) fora do tema pixel: com a caixa, o texto encostava na borda. */
+body.px .conta-painel { padding: 18px 20px 20px; margin-top: 8px; }
+@media (max-width: 600px) { body.px .conta-painel { padding: 14px 14px 16px; } }
 /* Espaço para a sombra; com :where não ganha de quem centraliza a caixa (margin-inline: auto). */
 :where(body.px .card) { margin-left: var(--px); margin-right: calc(var(--px) * 3); }
 body.px dialog::backdrop { backdrop-filter: none; -webkit-backdrop-filter: none; }
