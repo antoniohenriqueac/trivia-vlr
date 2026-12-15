@@ -3823,3 +3823,54 @@ body.px table th { font-family: var(--px-fonte); }
   .rk-liga.liga-radiante, .rk-liga.liga-radiante::after, .rk-liga.liga-radiante .rk-liga-nome { animation: none; }
   .rk-liga.liga-radiante::after { display: none; }
 }
+
+/* As ligas altas também brilham, cada uma um pouco mais que a de baixo (o Radiante é o máximo, acima). */
+.liga-brilho-5 { --brilho: 197, 139, 255; }
+.liga-brilho-6 { --brilho: 79, 220, 138; }
+.liga-brilho-7 { --brilho: 255, 90, 120; }
+.liga-emblema-brilho { animation: liga-pulso 3s ease-in-out infinite; }
+@keyframes liga-pulso {
+  0%, 100% { filter: drop-shadow(0 0 3px rgba(var(--brilho), 0.45)); }
+  50% { filter: drop-shadow(0 0 9px rgba(var(--brilho), 0.85)); }
+}
+/* Ouro e Platina: um halo parado no card. */
+.rk-liga.liga-ouro, .rk-liga.liga-platina { box-shadow: 0 0 22px -10px currentColor, inset 0 0 30px -20px currentColor; }
+.liga-ouro .rk-emblema, .liga-platina .rk-emblema { filter: drop-shadow(0 0 8px color-mix(in srgb, currentColor 55%, transparent)); }
+/* Diamante para cima: halo mais forte e um brilho que passa pelo card. */
+.rk-liga.liga-diamante, .rk-liga.liga-ascendente, .rk-liga.liga-imortal {
+  position: relative; overflow: hidden; border-width: 2px;
+  box-shadow: 0 0 26px -8px currentColor, inset 0 0 36px -18px currentColor;
+}
+.rk-liga.liga-diamante::after, .rk-liga.liga-ascendente::after, .rk-liga.liga-imortal::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: -40%; width: 26%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, color-mix(in srgb, currentColor 16%, transparent), transparent);
+  transform: skewX(-18deg); animation: rad-varre 7s ease-in-out infinite;
+}
+.liga-diamante .rk-emblema-box::after, .liga-ascendente .rk-emblema-box::after, .liga-imortal .rk-emblema-box::after {
+  content: ''; position: absolute; inset: -10%; border-radius: 50%; z-index: 0; pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, currentColor 35%, transparent), transparent 65%);
+  animation: rad-respira 3s ease-in-out infinite;
+}
+.rk-liga.liga-ascendente .rk-emblema, .rk-liga.liga-imortal .rk-emblema { width: 96px; height: 96px; }
+/* Ascendente e Imortal: raios girando, mais devagar e mais fracos que os do Radiante. */
+.liga-ascendente .rk-emblema-box::before, .liga-imortal .rk-emblema-box::before {
+  content: ''; position: absolute; inset: -30%; border-radius: 50%; z-index: 0; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, currentColor 30%, transparent) 0deg 5deg, transparent 5deg 36deg);
+  -webkit-mask: radial-gradient(circle, #000 18%, transparent 66%); mask: radial-gradient(circle, #000 18%, transparent 66%);
+  animation: rad-raios 22s linear infinite;
+}
+.liga-imortal .rk-emblema-box::before { background: repeating-conic-gradient(from 0deg, color-mix(in srgb, currentColor 42%, transparent) 0deg 6deg, transparent 6deg 30deg); animation-duration: 16s; }
+/* Imortal: o nome com um brilho que corre, como o do Radiante, nas cores dele. */
+.rk-liga.liga-imortal .rk-liga-nome {
+  background: linear-gradient(90deg, #ff5a78, #ffd0da 30%, #ff5a78 55%, #ffd0da 80%, #ff5a78) 0 0 / 200% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 8px rgba(255, 90, 120, 0.45)); animation: rad-nome 5s linear infinite;
+}
+/* Na escada: os degraus de Diamante para cima com uma borda leve na cor deles. */
+.rk-degrau.liga-diamante, .rk-degrau.liga-ascendente, .rk-degrau.liga-imortal { border-color: color-mix(in srgb, currentColor 30%, transparent); }
+@media (prefers-reduced-motion: reduce) {
+  .liga-emblema-brilho, .rk-liga.liga-imortal .rk-liga-nome,
+  .liga-diamante .rk-emblema-box::after, .liga-ascendente .rk-emblema-box::after, .liga-imortal .rk-emblema-box::after,
+  .liga-ascendente .rk-emblema-box::before, .liga-imortal .rk-emblema-box::before { animation: none; }
+  .rk-liga.liga-diamante::after, .rk-liga.liga-ascendente::after, .rk-liga.liga-imortal::after { display: none; }
+}
