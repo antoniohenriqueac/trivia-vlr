@@ -1406,10 +1406,12 @@ function route() {
     // A ficha de uma conta, com as ações do dono.
     setTitle('Admin · usuário');
     cleanup = mountAdminPage(main, 'usuarios', c);
-  } else if (isOwner() && ((a === 'admin' && !c && (!b || isAbaAdmin(b))) || (isAbaAdmin(a) && !b && a !== 'usuarios'))) {
-    // #/admin (detalhes), #/admin/<aba>; #/detalhes, #/cameras e #/numeros (endereços antigos) abrem a mesma página.
-    const aba = a === 'admin' ? (isAbaAdmin(b) ? b : 'detalhes') : (a as AbaAdmin);
-    setTitle(aba === 'numeros' ? 'Admin · números' : aba === 'usuarios' ? 'Admin · usuários' : aba === 'cameras' ? 'Admin · câmeras' : aba === 'denuncias' ? 'Admin · denúncias' : 'Admin · detalhes');
+  } else if (isOwner() && ((a === 'admin' && !c && (!b || isAbaAdmin(b) || b === 'cameras')) || ((isAbaAdmin(a) || a === 'cameras') && !b && a !== 'usuarios'))) {
+    // #/admin (números), #/admin/<aba>; #/detalhes e #/numeros (endereços antigos) abrem a mesma página.
+    // A aba das câmeras saiu (a câmera se marca nos detalhes): #/cameras e #/admin/cameras abrem os detalhes.
+    const alvo = a === 'admin' ? b : a;
+    const aba: AbaAdmin = alvo === 'cameras' ? 'detalhes' : isAbaAdmin(alvo) ? alvo : 'numeros';
+    setTitle(aba === 'numeros' ? 'Admin · números' : aba === 'usuarios' ? 'Admin · usuários' : aba === 'denuncias' ? 'Admin · denúncias' : aba === 'chat' ? 'Admin · chat' : 'Admin · detalhes');
     cleanup = mountAdminPage(main, aba);
   } else if (a === 'estatisticas') viewStats();
   else if (a === 'como-jogar') viewHelp(b);

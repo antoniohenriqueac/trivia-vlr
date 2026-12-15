@@ -43,7 +43,7 @@ import {
  *   GET    /api/friends/link/:code (público) quem convidou: { nickname, avatar }
  *   POST   /api/friends/link/:code vira amigo de quem convidou na hora, sem pedido
  *   POST   /api/friends/chat/ticket  { nickname }: ingresso do WebSocket da conversa com esse amigo ({ ticket, room })
- *   POST   /api/presence           { state }: "estou com o site aberto" (online | fila | partida | off); só os amigos veem
+ *   POST   /api/presence           { state, room?, ranked? }: "estou com o site aberto" (online | fila | partida | off); só os amigos veem
  */
 
 interface FriendsEnv {
@@ -259,13 +259,13 @@ export function friendsRoutes(app: Hono<{ Bindings: FriendsEnv; Variables: { pla
   app.post('/api/presence', async (c) => {
     const player = c.get('player');
     if (!player) return err(c, 401, 'token ausente ou inválido');
-    const b = (await c.req.json().catch(() => null)) as { state?: unknown; room?: unknown } | null;
+    const b = (await c.req.json().catch(() => null)) as { state?: unknown; room?: unknown; ranked?: unknown } | null;
     if (b?.state === 'off') await sairDoAr(c.env.DB, player.id);
     else {
       const state = ESTADOS_PRESENCA.includes(b?.state as EstadoPresenca) ? (b!.state as EstadoPresenca) : 'online';
       // A sala só vale em partida (é ela que os amigos assistem).
       const room = state === 'partida' && typeof b?.room === 'string' && isRoomCode(b.room) ? b.room : null;
-      await baterPresenca(c.env.DB, player.id, state, deps.now().getTime(), room);
+      await baterPresenca(c.env.DB, player.id, state, deps.now().getTime(), room, b?.ranked === true);
     }
     c.header('Cache-Control', 'no-store');
     return c.json({ everyMs: PRESENCA_BATIDA_MS, requests: await pedidosRecebidos(c.env.DB, player.id) });

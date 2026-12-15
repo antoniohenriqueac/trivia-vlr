@@ -543,7 +543,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     // Para os amigos: "em partida" só com a partida ao vivo rolando (não na espera nem no resultado).
     // No Duelo de Mapas vai também a sala, para o botão de assistir.
     const rolando = next.kind !== 'link' && (next.phase === 'playing' || next.phase === 'ready');
-    setEstadoPresenca(rolando ? 'partida' : 'online', rolando && next.mode === 'duelo' ? code : null);
+    setEstadoPresenca(rolando ? 'partida' : 'online', rolando && next.mode === 'duelo' ? code : null, rolando && !!next.ranked);
     render();
   }
 

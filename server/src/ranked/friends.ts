@@ -147,10 +147,12 @@ export const PRESENCA_ONLINE_MS = 150_000;
 export const ESTADOS_PRESENCA = ['online', 'fila', 'partida'] as const;
 export type EstadoPresenca = (typeof ESTADOS_PRESENCA)[number];
 
-export async function baterPresenca(db: D1Database, id: string, state: EstadoPresenca, now: number, room: string | null = null): Promise<void> {
+export async function baterPresenca(db: D1Database, id: string, state: EstadoPresenca, now: number, room: string | null = null, ranked = false): Promise<void> {
   await db
-    .prepare('INSERT INTO presence (player_id, seen_at, state, room) VALUES (?, ?, ?, ?) ON CONFLICT (player_id) DO UPDATE SET seen_at = excluded.seen_at, state = excluded.state, room = excluded.room')
-    .bind(id, now, state, room)
+    .prepare(
+      'INSERT INTO presence (player_id, seen_at, state, room, ranked) VALUES (?, ?, ?, ?, ?) ON CONFLICT (player_id) DO UPDATE SET seen_at = excluded.seen_at, state = excluded.state, room = excluded.room, ranked = excluded.ranked',
+    )
+    .bind(id, now, state, room, state === 'partida' && ranked ? 1 : 0)
     .run();
 }
 
@@ -159,12 +161,18 @@ export async function sairDoAr(db: D1Database, id: string): Promise<void> {
   await db.prepare('UPDATE presence SET seen_at = 0 WHERE player_id = ?').bind(id).run();
 }
 
-/** Quantos jogadores estão com o site aberto agora, pelo que fazem (para os números do dono). */
-export async function contarOnline(db: D1Database, now: number): Promise<{ total: number; online: number; fila: number; partida: number }> {
-  const { results } = await db.prepare('SELECT state, COUNT(*) AS n FROM presence WHERE seen_at > ? GROUP BY state').bind(now - PRESENCA_ONLINE_MS).all<{ state: string | null; n: number }>();
-  const r = { total: 0, online: 0, fila: 0, partida: 0 };
+/**
+ * Quantos jogadores estão com o site aberto agora, pelo que fazem (para os números do dono): `fila` = na fila do
+ * competitivo; `competitivo` = em partida do competitivo; `partida` = em outra partida do 1x1 (não vale rating).
+ */
+export async function contarOnline(db: D1Database, now: number): Promise<{ total: number; online: number; fila: number; partida: number; competitivo: number }> {
+  const { results } = await db
+    .prepare('SELECT state, ranked, COUNT(*) AS n FROM presence WHERE seen_at > ? GROUP BY state, ranked')
+    .bind(now - PRESENCA_ONLINE_MS)
+    .all<{ state: string | null; ranked: number; n: number }>();
+  const r = { total: 0, online: 0, fila: 0, partida: 0, competitivo: 0 };
   for (const x of results) {
-    const e = x.state === 'fila' || x.state === 'partida' ? x.state : 'online';
+    const e = x.state === 'fila' ? 'fila' : x.state === 'partida' ? (Number(x.ranked) ? 'competitivo' : 'partida') : 'online';
     r[e] += Number(x.n);
     r.total += Number(x.n);
   }
