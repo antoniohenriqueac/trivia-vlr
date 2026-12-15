@@ -1254,7 +1254,10 @@ function route() {
   nav.innerHTML = navHtml(a, b);
   nav.querySelector<HTMLElement>('[aria-current]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   // Tema pixel em todas as páginas (o hub tem o botão de trocar); os overlays do OBS ficam como estão.
+  const eraPx = document.body.classList.contains('px');
   document.body.classList.toggle('px', !isOverlay && temaPixel());
+  // O emblema do botão da conta depende do tema (pixel ou não): o botão é desenhado antes da primeira rota.
+  if (eraPx !== document.body.classList.contains('px')) drawMeChip();
   if (!a) viewHub();
   else if (a === 'trivia' && !b) viewHome();
   else if (a === 'diaria') startDaily();
