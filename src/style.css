@@ -3593,6 +3593,15 @@ body.px .ranked-ligas li { display: inline-flex; align-items: center; }
 .av-px-q img { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
 .rk-avatar.av-px { object-fit: initial; }
 .av-px-grande { width: 176px; height: 176px; border-radius: 18px; border: 3px solid var(--line-strong); }
+/* Prévia do editor: maior, e arrastar gira o boneco (dá para ver as costas). */
+.av-ed-girar { position: relative; width: 240px; height: 240px; border-radius: 18px; border: 3px solid var(--line-strong); cursor: grab; touch-action: pan-y; user-select: none; overflow: hidden; }
+.av-ed-girar.girando { cursor: grabbing; }
+.av-ed-girar:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.av-ed-girar-b { position: absolute; inset: 0; width: 100%; height: 100%; }
+.av-ed-girar-dica { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font: 600 0.72rem var(--font); color: #fff; text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.7); opacity: 0.85; pointer-events: none; }
+.av-ed-girar.girando .av-ed-girar-dica { opacity: 0; }
+.av-ed-aviso { margin: -4px 0 12px; padding: 8px 10px; border: 1px dashed var(--line-strong); color: var(--muted); font-size: 0.85rem; }
+@media (max-width: 560px) { .av-ed-girar { width: 176px; height: 176px; } }
 .av-px-mini { width: 100%; height: 100%; }
 .av-px-op { position: relative; width: 72px; height: 72px; padding: 0; overflow: hidden; }
 .conta-chip-px { font-family: 'Pixelify Sans', var(--font); }
