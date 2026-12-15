@@ -3,7 +3,7 @@
  * com o fundo em degradê. Em miniatura (fotos do ranking, chat, topo) aparece só o rosto; com `corpo`, o boneco inteiro.
  */
 import { FUNDOS_AVATAR } from '../game/avatar';
-import { CONJUNTOS_PIXEL, PECAS_PIXEL, POSES_PIXEL, indicePose, exclusivoDoConjunto, camadasPixel, codigoPixel, pixelAleatorio, vestirConjunto, type BonecoPixel, type ItemPixel, type PecaPixel } from '../game/avatar-pixel';
+import { CONJUNTOS_PIXEL, PECAS_PIXEL, POSES_PIXEL, indicePose, poseServe, exclusivoDoConjunto, camadasPixel, codigoPixel, pixelAleatorio, vestirConjunto, type BonecoPixel, type ItemPixel, type PecaPixel } from '../game/avatar-pixel';
 import { esc } from './html';
 
 const base = () => `${import.meta.env.BASE_URL}pixel/avatar/`;
@@ -24,7 +24,8 @@ export function pixelHtml(b: BonecoPixel, cls: string, o: { corpo?: boolean; sem
  */
 export function pixelGiroHtml(b: BonecoPixel, cls: string, rotulo = ''): string {
   // Com uma pose (POSES_PIXEL), a animação dela, de frente, no lugar do giro.
-  const pose = b.pose ? POSES_PIXEL[b.pose] : null;
+  const escolhida = b.pose ? POSES_PIXEL[b.pose] : null;
+  const pose = escolhida && poseServe(escolhida, b) ? escolhida : null;
   const pasta = pose ? `pose-${pose.id}` : 'giro';
   const n = pose?.quadros ?? 8;
   const imgs = camadasPixel(b)
@@ -81,6 +82,8 @@ export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel, tenho:
       }).join('');
     if (aba === 'pose')
       return POSES_PIXEL.map((p, i) => {
+        // As poses de um corpo especial (a "E daança" do Soca Fofo) só aparecem com ele.
+        if (!poseServe(p, b)) return '';
         const on = (b.pose ?? 0) === i;
         return `<button type="button" class="av-ed-op av-ed-boneco av-px-op av-px-conj${on ? ' on' : ''}" data-px-peca="pose" data-i="${i}" aria-pressed="${on}" aria-label="${esc(p.nome)}" title="${esc(p.nome)}">${pixelGiroHtml({ ...b, pose: i }, 'av-px-mini')}<span class="av-px-conj-nome">${esc(p.nome)}</span></button>`;
       }).join('');
@@ -101,19 +104,71 @@ export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel, tenho:
       })
       .join('');
   };
+  // A prévia grande: arrastar (mouse ou dedo) gira o boneco pelos 8 ângulos, para ver as costas.
+  let angulo = 0;
+  const especialSemPecas = () => !!b.especial && aba !== 'personagens' && aba !== 'pose' && aba !== 'pele' && aba !== 'fundo';
+  const previaHtml = () => {
+    const [c1, c2] = FUNDOS_AVATAR[b.fundo] ?? FUNDOS_AVATAR[0];
+    // Girando à mão, ou sem pose: o quadro do ângulo, parado. Com pose e de frente: a animação da pose.
+    const boneco = b.pose && angulo === 0 ? pixelGiroHtml(b, 'av-ed-girar-b') : pixelGiroHtml({ ...b, pose: 0 }, 'av-ed-girar-b av-px-parado');
+    return `<div class="av-ed-girar" data-px-girar role="img" aria-label="Prévia do avatar: arraste para girar" title="Arraste para girar" style="background:linear-gradient(135deg,${c1},${c2})">${boneco}<span class="av-ed-girar-dica" aria-hidden="true">⟲ arraste para girar</span></div>`;
+  };
+  const mostrarAngulo = (el: HTMLElement) => {
+    el.querySelectorAll<HTMLImageElement>('.av-px-giro-q img').forEach((img) => (img.style.transform = `translateX(${-12.5 * angulo}%)`));
+  };
+  const ligarGiro = () => {
+    const el = box.querySelector<HTMLElement>('[data-px-girar]');
+    if (!el) return;
+    if (!(b.pose && angulo === 0)) mostrarAngulo(el);
+    let x0: number | null = null;
+    let a0 = 0;
+    el.addEventListener('pointerdown', (e) => {
+      x0 = e.clientX;
+      a0 = angulo;
+      el.setPointerCapture(e.pointerId);
+      el.classList.add('girando');
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (x0 === null) return;
+      // Cada 28px arrastados, um ângulo (arrastar para a direita gira para a direita).
+      const novo = (((a0 - Math.round((e.clientX - x0) / 28)) % 8) + 8) % 8;
+      if (novo === angulo && el.querySelector('.av-px-parado')) return;
+      const eraPose = !el.querySelector('.av-px-parado');
+      angulo = novo;
+      if (eraPose) el.querySelector('.av-ed-girar-b')!.outerHTML = pixelGiroHtml({ ...b, pose: 0 }, 'av-ed-girar-b av-px-parado');
+      mostrarAngulo(el);
+    });
+    const soltar = () => {
+      x0 = null;
+      el.classList.remove('girando');
+    };
+    el.addEventListener('pointerup', soltar);
+    el.addEventListener('pointercancel', soltar);
+    // Teclado: setas giram também.
+    el.tabIndex = 0;
+    el.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      angulo = (angulo + (e.key === 'ArrowLeft' ? 1 : 7)) % 8;
+      el.querySelector('.av-ed-girar-b')!.outerHTML = pixelGiroHtml({ ...b, pose: 0 }, 'av-ed-girar-b av-px-parado');
+      mostrarAngulo(el);
+    });
+  };
   const desenhar = () => {
     box.innerHTML = `<div class="av-ed">
-      <div class="av-ed-previa">${b.pose ? pixelGiroHtml(b, 'av-px-grande') : pixelHtml(b, 'av-px-grande', { corpo: true })}
+      <div class="av-ed-previa">${previaHtml()}
         <button type="button" class="btn small" data-px-sortear>🎲 Aleatório</button></div>
       <div class="av-ed-lado">
         <div class="av-ed-cats" role="tablist">${ABAS.map(
           (x) => `<button type="button" role="tab" class="av-ed-cat${x === aba ? ' on' : ''}" aria-selected="${x === aba}" data-px-aba="${x}">${TITULOS[x]}</button>`,
         ).join('')}</div>
         <p class="conta-avatar-rot">${TITULOS[aba]}</p>
+        ${especialSemPecas() ? '<p class="av-ed-aviso">Este personagem é um corpo inteiro desenhado de uma vez: ele não veste as peças. Escolher uma peça troca para o corpo normal.</p>' : ''}
         <div class="av-ed-grade" role="group" aria-label="${TITULOS[aba]}">${opcoes()}</div>
         <p class="fine">Peças novas chegam com o tempo. Arte em pixel gerada no PixelLab.</p>
       </div>
     </div>`;
+    ligarGiro();
     box.querySelector('[data-px-sortear]')!.addEventListener('click', () => {
       b = { ...pixelAleatorio(), fundo: b.fundo, borda: b.borda, pose: b.pose };
       desenhar();
