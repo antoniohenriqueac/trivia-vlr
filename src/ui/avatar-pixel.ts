@@ -49,7 +49,7 @@ export function pixelLutadorHtml(b: BonecoPixel, cls: string, olha: 'dir' | 'esq
 }
 
 const TITULOS: Record<PecaPixel | 'fundo' | 'personagens' | 'pose', string> = {
-  pose: 'Pose',
+  pose: '🕺 Pose',
   fundo: 'Fundo',
   cabelo: 'Cabelo',
   cabeca: 'Cabeça',
@@ -61,7 +61,7 @@ const TITULOS: Record<PecaPixel | 'fundo' | 'personagens' | 'pose', string> = {
   personagens: 'Personagens',
 };
 type Aba = PecaPixel | 'fundo' | 'personagens' | 'pose';
-const ABAS: Aba[] = ['personagens', 'pele', 'cabelo', 'cabeca', 'roupa', 'calca', 'tenis', 'costas', 'fundo', 'pose'];
+const ABAS: Aba[] = ['personagens', 'pose', 'pele', 'cabelo', 'cabeca', 'roupa', 'calca', 'tenis', 'costas', 'fundo'];
 
 /** Monta o editor em `box`; `codigo()` dá o código do boneco escolhido. */
 /** `tenho`: as skins da conta; os personagens exclusivos só aparecem para quem tem a skin deles. */
