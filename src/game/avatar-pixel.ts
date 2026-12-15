@@ -192,8 +192,8 @@ export type BonecoPixel = { fundo: number; borda?: number; pose?: number; especi
 
 /** As peças que um corpo especial pode vestir (as do corpo normal, levadas para a cabeça e os ombros dele), e o bit de cada uma. */
 export const VESTE_ESPECIAL: Partial<Record<PecaPixel, number>> = { cabelo: 1, cabeca: 2, costas: 4 };
-/** Peças dessas abas que não combinam com o corpo especial (a barra sai flutuando nas poses). */
-const FORA_DO_ESPECIAL = new Set(['costas-barra']);
+/** Peças dessas abas que não combinam com o corpo especial (hoje todas combinam; a barra some nas poses de braço pra cima). */
+const FORA_DO_ESPECIAL = new Set<string>();
 /** A peça cabe no corpo especial? (as outras ficam borradas no editor) */
 export const combinaComEspecial = (k: PecaPixel, arq: string) => !!VESTE_ESPECIAL[k] && (!arq || !FORA_DO_ESPECIAL.has(arq));
 

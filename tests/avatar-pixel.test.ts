@@ -119,8 +119,8 @@ describe('avatar pixel girando e nas poses', () => {
     expect(camadasPixel({ ...b, veste: undefined })).toEqual(['especial-soca-fofo']);
     // "veste" sem corpo especial não é código válido.
     expect(lerPixel('av:x:6.0.0.0.0.0.0.0~0.0.0.2')).toBeNull();
-    // A barra não combina (flutua nas poses); roupa, calça e calçado não servem.
-    expect(combinaComEspecial('costas', 'costas-barra')).toBe(false);
+    // A barra combina (o marombeiro com o peso); roupa, calça e calçado não servem.
+    expect(combinaComEspecial('costas', 'costas-barra')).toBe(true);
     expect(combinaComEspecial('roupa', 'roupa-camiseta')).toBe(false);
     for (const e of ESPECIAIS_PIXEL.slice(1))
       for (const k of ['cabelo', 'cabeca', 'costas'] as const)
