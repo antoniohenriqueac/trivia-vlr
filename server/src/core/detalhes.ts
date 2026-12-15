@@ -296,12 +296,12 @@ export function detalhesAte(corte: number, linhas: Linha[] = historico): Map<str
 }
 
 /** Para testes: esquece o cache dos detalhes do jogo (ou põe um histórico no lugar). */
-export function zerarCacheDetalhes(linhas: Linha[] = [], pub: number | null = null) {
+export function zerarCacheDetalhes(linhas: Linha[] = [], pub: number | number[] | null = null) {
   historico = linhas;
   historicoDe = null;
   tudo = null;
-  publicado = pub;
-  publicacoes = pub === null ? [] : [pub];
+  publicado = Array.isArray(pub) ? (pub.length ? Math.max(...pub) : null) : pub;
+  publicacoes = pub === null ? [] : Array.isArray(pub) ? [...pub].sort((a, b) => a - b) : [pub];
   porCorte = new Map();
   historicoEm = linhas.length ? Infinity : -Infinity;
 }

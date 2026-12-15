@@ -262,6 +262,18 @@ export function mapasDaSemana(semana: string, cal: Calendar | null | undefined):
   return rodadasDoDia(`semanal|${semana}${salt ? `|${salt}` : ''}`, semana === SEMANA_SEM_FILTRO ? fotosNoDia(semana) : soComDetalhe(fotosNoDia(semana), semana, MIN_FOTOS_CAMERA_DIARIO));
 }
 
-/** O desafio semanal como ele é JOGADO (regras da Extrema, zoom 3,5×): vale o detalhe publicado, na hora em que o dono publica. */
+/** Até a semana de 14/12 o detalhe seguia o que estava publicado na hora; fica congelado no que valia aqui. */
+const DETALHE_SEMANAL_ANTIGO = Date.parse('2026-12-15T23:10:00Z');
+
+/** Momento cujo detalhe publicado vale a semana inteira: o começo da semana (00:00 de Brasília). */
+export function corteDetalheSemanal(semana: string): number {
+  const inicio = Date.parse(`${semana}T03:00:00Z`);
+  return inicio < DETALHE_SEMANAL_ANTIGO ? DETALHE_SEMANAL_ANTIGO : inicio;
+}
+
+/**
+ * O desafio semanal como ele é JOGADO (zoom 3,5×): vale o detalhe publicado antes de a semana começar.
+ * Publicar detalhes no meio da semana não muda o lugar certo de quem já jogou (todos jogam a mesma coisa).
+ */
 export const mapasDaSemanaJogo = (semana: string, cal: Calendar | null | undefined): LocalFoto[] =>
-  mapasDaSemana(semana, cal).map((l) => comDetalhe(l, `semanal|${semana}`, Infinity));
+  mapasDaSemana(semana, cal).map((l) => comDetalhe(l, `semanal|${semana}`, corteDetalheSemanal(semana)));

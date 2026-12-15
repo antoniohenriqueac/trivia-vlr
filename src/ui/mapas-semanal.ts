@@ -13,13 +13,14 @@ import { nickForm, wireNickForm } from './ranking';
 
 /**
  * Desafio semanal de mapas (`#/mapas/semanal`): as mesmas 5 fotos da semana para todo mundo,
- * com as regras da Extrema (mapa escondido, zoom 3,5×, 45 s). Uma tentativa por apelido.
+ * com as regras da Extrema, mais curto (mapa escondido, zoom 3,5×, 30 s). Uma tentativa por apelido.
  * Nada é revelado durante a semana: depois de cada palpite aparece só "Palpite guardado";
  * no fim, o total e a posição. Quando a semana vira, a semana anterior mostra as respostas,
  * os seus palpites e onde todo mundo marcou.
  */
 
-const REGRAS = DIFICULDADES.extrema;
+/** Extrema com menos tempo: 30 s por rodada, nítido por 15 s antes de pixelar. */
+const REGRAS = { ...DIFICULDADES.extrema, tempo: 30, nitidezMs: 15_000 };
 const MAX = RODADAS_MAPAS * 1000 * REGRAS.mult;
 const sal = (semana: string) => `semanal|${semana}`;
 
@@ -84,7 +85,7 @@ export function mountMapasSemanal(root: HTMLElement, store: Store): () => void {
 
   function telaApelido() {
     root.innerHTML = `<section class="card mapas prose">${cabecalho()}
-      <p class="lead">As mesmas ${RODADAS_MAPAS} fotos para todo mundo a semana inteira, com as regras da <b>Extrema</b>: descubra o mapa e o lugar.
+      <p class="lead">As mesmas ${RODADAS_MAPAS} fotos para todo mundo a semana inteira, com as regras da <b>Extrema</b>, mas só 30 s por foto: descubra o mapa e o lugar.
         Ranking próprio, revelado só quando a semana vira.</p>
       <p>Para entrar no ranking você precisa de um <b>apelido</b> (uma tentativa por apelido):</p>
       <div data-nick>${nickForm('sem-nick', 'Criar apelido')}</div>
