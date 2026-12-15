@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
 import { avatarDoSite, lerPessoa, lerSkin, skinDoAvatar } from '../src/game/avatar';
 import { SKINS, skinsFaltando, idSkin } from '../src/game/skins';
-import { ESPECIAIS_PIXEL, ORDEM_PIXEL, PECAS_PIXEL, PIXEL_PADRAO, POSES_PIXEL, camadasPixel, codigoPixel, combinaComEspecial, lerPixel, pixelAleatorio } from '../src/game/avatar-pixel';
+import { CONJUNTOS_PIXEL, EXCLUSIVOS_PIXEL, vestirConjunto, ESPECIAIS_PIXEL, ORDEM_PIXEL, PECAS_PIXEL, PIXEL_PADRAO, POSES_PIXEL, camadasPixel, codigoPixel, combinaComEspecial, lerPixel, pixelAleatorio } from '../src/game/avatar-pixel';
 import { pixelGiroHtml } from '../src/ui/avatar-pixel';
 
 describe('avatar em pixel art', () => {
@@ -169,5 +169,13 @@ describe('avatar pixel no lugar dos antigos', () => {
     expect(bonecoDe('https://cdn.exemplo.com/a.png', 'Ana', salvo)).toEqual(lerPixel(salvo));
     // Quem está com um avatar pixel agora usa ele, não o salvo antes.
     expect(bonecoDe('av:x:1.0.0.0.0.0.0.0', 'Ana', salvo)).toEqual(lerPixel('av:x:1.0.0.0.0.0.0.0'));
+  });
+  it('o Soca Fofo vem com a "E daança", que sai quando troca de personagem', () => {
+    const soca = CONJUNTOS_PIXEL.find((c) => c.id === 'soca-fofo')!;
+    const maromba = CONJUNTOS_PIXEL.find((c) => c.id === 'marombeiro')!;
+    const com = vestirConjunto({ ...PIXEL_PADRAO }, soca);
+    expect(POSES_PIXEL[com.pose ?? 0].id).toBe('edaanca');
+    expect(vestirConjunto(com, maromba).pose ?? 0).toBe(0);
+    expect(EXCLUSIVOS_PIXEL.find((x) => x.id === 'exclusivo:soca-fofo')?.poses).toEqual(['E daança']);
   });
 });

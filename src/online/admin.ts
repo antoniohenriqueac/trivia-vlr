@@ -37,7 +37,8 @@ export interface AdminUser {
   upload?: string | null;
   uploadBlocked?: boolean;
   /** As skins exclusivas (de pessoas reais) e se a conta tem cada uma; falta em servidor antigo. */
-  exclusives?: { id: string; name: string; granted: boolean }[];
+  /** extras: as poses que vão junto com a skin (a "E daança" do Soca Fofo). */
+  exclusives?: { id: string; name: string; extras?: string[]; granted: boolean }[];
 }
 
 /** Uma ação do dono no registro. */

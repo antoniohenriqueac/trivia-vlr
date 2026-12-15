@@ -175,7 +175,12 @@ export const ESPECIAIS_PIXEL: readonly EspecialPixel[] = [
 /** O id da skin exclusiva (guardado em player_skins, como as outras skins ganhas). */
 export const idExclusivo = (id: string) => `exclusivo:${id}`;
 /** As skins exclusivas, para o painel do dono. */
-export const EXCLUSIVOS_PIXEL = ESPECIAIS_PIXEL.filter((e) => e.exclusivo).map((e) => ({ id: idExclusivo(e.id), nome: e.nome }));
+export const EXCLUSIVOS_PIXEL = ESPECIAIS_PIXEL.filter((e) => e.exclusivo).map((e) => ({
+  id: idExclusivo(e.id),
+  nome: e.nome,
+  /** As poses só dele, que vão junto com a skin. */
+  poses: POSES_PIXEL.filter((p) => p.soEspecial === e.id).map((p) => p.nome),
+}));
 /** A skin exclusiva que um código de avatar usa; null se não usa nenhuma. */
 export function exclusivoDoAvatar(s: unknown): string | null {
   const e = lerPixel(s)?.especial;
@@ -293,7 +298,8 @@ export const CONJUNTOS_PIXEL: readonly ConjuntoPixel[] = [
   { id: 'marombeiro', nome: 'Marombeiro', pecas: { cabelo: 'cabelo-castanho', cabeca: 'cabeca-faixa', roupa: 'roupa-regata-academia', calca: 'calca-short-academia', tenis: 'tenis-branco', costas: 'costas-barra' }, especial: 1 },
   { id: 'roqueiro', nome: 'Roqueiro', pecas: { cabelo: 'cabelo-moicano', cabeca: 'cabeca-oculos-rock', roupa: 'roupa-camiseta-banda', calca: 'calca-preta-rasgada', tenis: 'tenis-coturno', costas: 'costas-guitarra' } },
   { id: 'caster', nome: 'Caster', pecas: { cabelo: 'cabelo-castanho', cabeca: 'cabeca-headset-caster', roupa: 'roupa-blazer', calca: 'calca-social', tenis: 'tenis-sapato-social', costas: '' } },
-  { id: 'soca-fofo', nome: 'Soca Fofo', pecas: {}, especial: 2 },
+  // A "E daança" vem junto: quem tem o Soca Fofo já entra dançando (dá para trocar na aba Pose).
+  { id: 'soca-fofo', nome: 'Soca Fofo', pecas: {}, especial: 2, pose: indicePose('edaanca') },
   { id: 'duelista', nome: 'Duelista', pecas: { cabelo: 'cabelo-azul', cabeca: 'cabeca-oculos-duelista', roupa: 'roupa-jaqueta-duelista', calca: 'calca-preta-rasgada', tenis: 'tenis-coturno', costas: 'costas-facas' } },
   { id: 'controlador', nome: 'Controlador', pecas: { cabelo: 'cabelo-preto-longo', cabeca: 'cabeca-mascara-gas', roupa: 'roupa-sobretudo', calca: 'calca-social', tenis: 'tenis-coturno', costas: 'costas-fumaca' } },
   { id: 'sentinela', nome: 'Sentinela', pecas: { cabelo: 'cabelo-loiro-chanel', cabeca: 'cabeca-capacete-sentinela', roupa: 'roupa-colete-tatico', calca: 'calca-caqui', tenis: 'tenis-coturno', costas: 'costas-torreta' } },
@@ -308,6 +314,12 @@ export function exclusivoDoConjunto(c: ConjuntoPixel): string | null {
 }
 
 /** Veste um conjunto: cada peça dele pelo arquivo; o resto (pele, fundo) fica como está. */
+/** Tira a pose de outro corpo especial (a "E daança" sem o Soca Fofo): volta a girar. */
+export function semPoseAlheia(b: BonecoPixel): BonecoPixel {
+  const p = POSES_PIXEL[b.pose ?? 0];
+  if (p && !poseServe(p, b)) delete b.pose;
+  return b;
+}
 export function vestirConjunto(b: BonecoPixel, c: ConjuntoPixel): BonecoPixel {
   const r = { ...b };
   if (c.pose !== undefined) r.pose = c.pose;
@@ -318,5 +330,5 @@ export function vestirConjunto(b: BonecoPixel, c: ConjuntoPixel): BonecoPixel {
     const i = (PECAS_PIXEL[k] as readonly ItemPixel[]).findIndex((x) => x.arq === arq);
     if (i >= 0) r[k] = i;
   }
-  return r;
+  return semPoseAlheia(r);
 }

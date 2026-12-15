@@ -206,7 +206,7 @@ describe('painel de usuários', () => {
     expect((await usar(a.token)).status).toBe(403);
     // O dono tem todas.
     expect((await usar(d.token)).status).toBe(200);
-    expect((await call('GET', '/api/admin/users/Ana Clara', { token: d.token })).json.user.exclusives).toEqual([{ id: SKIN, name: 'Soca Fofo', granted: false }]);
+    expect((await call('GET', '/api/admin/users/Ana Clara', { token: d.token })).json.user.exclusives).toEqual([{ id: SKIN, name: 'Soca Fofo', extras: ['E daança'], granted: false }]);
     expect((await agir(d.token, { nickname: 'Ana Clara', action: 'grant-skin', skin: 'exclusivo:nada' })).status).toBe(400);
     const g = await agir(d.token, { nickname: 'Ana Clara', action: 'grant-skin', skin: SKIN });
     expect(g.json.user.exclusives[0].granted).toBe(true);
@@ -218,5 +218,10 @@ describe('painel de usuários', () => {
     expect(t.json.user.exclusives[0].granted).toBe(false);
     expect(db.raw.prepare('SELECT avatar_custom AS c FROM players WHERE id = ?').get(a.playerId)).toEqual({ c: 'av:x:6.0.0.0.0.0.0.0~0.1' });
     expect((await usar(a.token)).status).toBe(403);
+    // Com a "E daança" (a pose só dele): ao tirar a skin, a dança sai junto e o boneco volta a girar.
+    await agir(d.token, { nickname: 'Ana Clara', action: 'grant-skin', skin: SKIN });
+    expect((await call('POST', '/api/me/avatar', { token: a.token, body: { custom: 'av:x:6.0.0.0.0.0.0.0~0.5.2' } })).status).toBe(200);
+    await agir(d.token, { nickname: 'Ana Clara', action: 'revoke-skin', skin: SKIN });
+    expect(db.raw.prepare('SELECT avatar_custom AS c FROM players WHERE id = ?').get(a.playerId)).toEqual({ c: 'av:x:6.0.0.0.0.0.0.0' });
   });
 });
