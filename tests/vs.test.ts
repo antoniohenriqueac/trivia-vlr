@@ -177,4 +177,8 @@ describe('modo streamer: seletor Coop / x1 / Subathon', () => {
     expect(html).toContain('href="#/torneio"');
     expect(streamModesHtml('campeonato')).toContain('href="#/torneio" aria-current="page"');
   });
+
+  it('o Campeonato é a primeira aba (página padrão do modo streamer)', () => {
+    expect(streamModesHtml('coop').match(/href="([^"]+)"/)?.[1]).toBe('#/torneio');
+  });
 });

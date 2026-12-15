@@ -62,7 +62,7 @@ export function navItems(a: string | undefined, _b?: string): NavItem[] {
     { href: '#/ranking', label: 'Ranking', icon: '🏆', aria: 'Ranking das diárias', current: a === 'ranking' },
     // 1x1: o ao vivo (#/1x1) e o desafio por link da Trivia (#/desafio).
     { href: '#/1x1', label: '1x1', icon: '⚔️', aria: 'Desafio 1x1', current: umX1 },
-    { href: '#/stream', label: 'Streamer', icon: '🎥', aria: 'Modo streamer', current: a === 'stream' || a === 'subathon' || a === 'streamer-vs-chat' || a === 'torneio' },
+    { href: '#/torneio', label: 'Streamer', icon: '🎥', aria: 'Modo streamer', current: a === 'stream' || a === 'subathon' || a === 'streamer-vs-chat' || a === 'torneio' },
     { href: '#/estatisticas', label: 'Stats', icon: '📊', current: a === 'estatisticas' },
     { href: '#/como-jogar', label: '?', icon: '❓', largo: 'Ajuda', aria: 'Como jogar', current: a === 'como-jogar' },
   ];

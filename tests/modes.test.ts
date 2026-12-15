@@ -12,9 +12,9 @@ async function menu(apiUrl: string) {
 afterEach(() => vi.unstubAllEnvs());
 
 describe('hub: card do Modo streamer', () => {
-  it('aparece com o online ligado e leva ao lobby #/stream', async () => {
+  it('aparece com o online ligado e leva ao Campeonato (#/torneio), a página padrão do streamer', async () => {
     const html = await menu('https://api.exemplo.dev');
-    expect(html).toContain('href="#/stream"');
+    expect(html).toContain('href="#/torneio"');
     expect(html).toContain('Modo streamer');
   });
 
@@ -26,7 +26,7 @@ describe('hub: card do Modo streamer', () => {
 
   it('some sem API (igual aos atalhos do 1x1)', async () => {
     const html = await menu('');
-    expect(html).not.toContain('#/stream');
+    expect(html).not.toContain('#/torneio');
     expect(html).not.toContain('#/1x1/novo');
   });
 });
