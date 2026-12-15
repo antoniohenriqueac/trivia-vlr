@@ -352,34 +352,8 @@ export interface OnlineAgora {
 }
 export const getOnlineAgora = () => api<OnlineAgora>('/api/stats/online');
 
-// ---------------------------------------------------------------- câmeras do modo Mapas (só o dono)
+// ---------------------------------------------------------------- câmeras do modo Mapas (só o dono; marcadas na tela dos detalhes)
 
-export interface CameraFoto {
-  id: string;
-  mapa: string;
-  nome: string;
-  nomePt: string;
-  site: 0 | 1;
-  foto: string;
-  /** true = foto nova, ainda fora do jogo (sem callout). */
-  nova?: boolean;
-  /** Marcador do callout na wiki (o alvo antigo); as fotos novas não têm. */
-  callout: { x: number; y: number } | null;
-  /** Última câmera marcada (null = sem marcação). */
-  camera: { x: number; y: number } | null;
-  /** true = a câmera já vale hoje (foi marcada antes de hoje começar). */
-  valendo: boolean;
-}
-
-export interface CamerasView {
-  mapas: { id: string; nome: string; minimapa: string }[];
-  minimo: number;
-  valendoHoje: number;
-  fotos: CameraFoto[];
-}
-
-/** Fotos e câmeras (o servidor confere se a conta é a do dono). */
-export const getCameras = () => api<CamerasView>('/api/admin/cameras');
 /** Marca a câmera de uma foto (null = apagar). Vale a partir de amanhã. */
 export const setCamera = (id: string, p: { x: number; y: number } | null) =>
   api<{ ok: true }>('/api/admin/cameras', { method: 'POST', body: { id, x: p ? p.x : null, y: p ? p.y : null } });
