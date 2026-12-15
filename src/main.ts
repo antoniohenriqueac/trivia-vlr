@@ -113,7 +113,7 @@ let viewSeq = 0;
 const stillOn = (seq: number) => seq === viewSeq;
 
 function setTitle(t: string) {
-  document.title = t ? `${t} · Trivia VLR` : 'Trivia VLR — trivia de respostas raras de Valorant';
+  document.title = t ? `${t} · Trivia VLR` : 'Trivia VLR — jogos diários de Valorant';
 }
 
 function go(hash: string) {
