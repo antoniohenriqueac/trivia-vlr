@@ -60,11 +60,13 @@ export interface Lutador {
 
 /**
  * Os bonecos pixel de quem joga, em pé em cima do placar, um lado virado para o outro (no Duo, os dois de cada
- * dupla). `venceu` = o lado que ganhou a rodada (faz o double bíceps; o outro leva o golpe).
+ * dupla). `venceu` = o lado que ganhou a rodada (faz o double bíceps; o outro leva o golpe); com `fim`, a partida (comemora).
  */
-export function lutadoresHtml(me: readonly Lutador[], opp: readonly Lutador[], venceu: 'me' | 'opp' | null = null): string {
+export function lutadoresHtml(me: readonly Lutador[], opp: readonly Lutador[], venceu: 'me' | 'opp' | null = null, fim = false): string {
+  // Rodada vencida: double bíceps; a partida, a comemoração.
+  const pose = fim ? 'comemorar' : 'double-biceps';
   const lado = (quem: 'me' | 'opp', lutadores: readonly Lutador[]) =>
-    lutadores.map((l) => pixelLutadorHtml(bonecoDe(l.avatar, l.nick), 'sb-boneco', quem === 'me' ? 'dir' : 'esq', venceu === quem)).join('');
+    lutadores.map((l) => pixelLutadorHtml(bonecoDe(l.avatar, l.nick), 'sb-boneco', quem === 'me' ? 'dir' : 'esq', venceu === quem ? pose : null)).join('');
   const esq = lado('me', me);
   const dir = lado('opp', opp);
   const cls = (quem: 'me' | 'opp') => `sb-bonecos sb-bonecos-${quem}${venceu && venceu !== quem ? ' sb-apanha' : ''}`;
@@ -142,7 +144,7 @@ export function placarDueloHtml(
   const venceu: 'me' | 'opp' | null = o.encerrada
     ? g.vida.me > g.vida.opp ? 'me' : g.vida.opp > g.vida.me ? 'opp' : null
     : ultima?.alvo ? (ultima.alvo === 'me' ? 'opp' : 'me') : null;
-  return `${lutadoresHtml([{ avatar: o.me.avatar, nick: o.me.nome }], [{ avatar: o.opp.avatar, nick: o.opp.nome }], venceu)}<div class="sb">
+  return `${lutadoresHtml([{ avatar: o.me.avatar, nick: o.me.nome }], [{ avatar: o.opp.avatar, nick: o.opp.nome }], venceu, !!o.encerrada)}<div class="sb">
       ${lado('me')}
       ${meioPlacarHtml(o.encerrada ? 'Fim' : `Rodada ${g.round + 1}`, ultima || o.encerrada ? '' : relogio(g.roundEnd - Date.now()))}
       ${lado('opp')}

@@ -3,7 +3,7 @@
  * com o fundo em degradê. Em miniatura (fotos do ranking, chat, topo) aparece só o rosto; com `corpo`, o boneco inteiro.
  */
 import { FUNDOS_AVATAR } from '../game/avatar';
-import { CONJUNTOS_PIXEL, PECAS_PIXEL, POSES_PIXEL, exclusivoDoConjunto, camadasPixel, codigoPixel, pixelAleatorio, vestirConjunto, type BonecoPixel, type ItemPixel, type PecaPixel } from '../game/avatar-pixel';
+import { CONJUNTOS_PIXEL, PECAS_PIXEL, POSES_PIXEL, indicePose, exclusivoDoConjunto, camadasPixel, codigoPixel, pixelAleatorio, vestirConjunto, type BonecoPixel, type ItemPixel, type PecaPixel } from '../game/avatar-pixel';
 import { esc } from './html';
 
 const base = () => `${import.meta.env.BASE_URL}pixel/avatar/`;
@@ -36,11 +36,10 @@ export function pixelGiroHtml(b: BonecoPixel, cls: string, rotulo = ''): string 
 
 /**
  * O boneco inteiro numa partida (1x1, Duo): parado de três-quartos, virado para o meio do placar (`olha`), ou,
- * com `comemora`, fazendo o double bíceps de frente (quem venceu a rodada). Sem fundo; `cls` vai no <span>.
+ * com `comemora` (o id de uma pose), fazendo ela de frente: quem venceu a rodada ou a partida. Sem fundo; `cls` vai no <span>.
  */
-export function pixelLutadorHtml(b: BonecoPixel, cls: string, olha: 'dir' | 'esq', comemora = false): string {
-  const pose = POSES_PIXEL.find((p) => p.id === 'double-biceps');
-  if (comemora && pose) return pixelGiroHtml({ ...b, pose: POSES_PIXEL.indexOf(pose) }, `${cls} av-px-comemora`);
+export function pixelLutadorHtml(b: BonecoPixel, cls: string, olha: 'dir' | 'esq', comemora: string | null = null): string {
+  if (comemora) return pixelGiroHtml({ ...b, pose: indicePose(comemora) }, `${cls} av-px-comemora`);
   // A tira do giro (sul, sudoeste, ..., sudeste): o quadro 7 olha para a direita; o 1, para a esquerda.
   const quadro = olha === 'dir' ? 7 : 1;
   const imgs = camadasPixel({ ...b, pose: undefined })

@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { vitoriaHtml } from '../src/ui/vitoria';
 
 describe('tela de vitória', () => {
-  it('quem venceu aparece fazendo o double bíceps, com o apelido', () => {
+  it('quem venceu aparece comemorando, com o apelido', () => {
     const h = vitoriaHtml({ vencedores: [{ nick: 'Ana', avatar: 'av:x:6.3.0.0.0.0.0.0' }], voce: true });
     expect(h).toContain('VITÓRIA!');
-    expect(h).toContain('pose-double-biceps/');
+    expect(h).toContain('pose-comemorar/');
     expect(h).toContain('>Ana</p>');
   });
 

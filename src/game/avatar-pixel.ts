@@ -124,7 +124,13 @@ export const CAMADAS_PIXEL: readonly PecaPixel[] = ['calca', 'tenis', 'roupa', '
 export const POSES_PIXEL = [
   { id: 'giro', nome: 'Girando', quadros: 8 },
   { id: 'double-biceps', nome: 'Double bíceps', quadros: 7 },
+  { id: 'comemorar', nome: 'Comemorar', quadros: 9 },
+  { id: 'acenar', nome: 'Mãos pra cima', quadros: 7 },
+  { id: 'danca', nome: 'Dancinha', quadros: 9 },
 ] as const;
+
+/** A posição de uma pose em POSES_PIXEL pelo id (0 = giro, se não achar). */
+export const indicePose = (id: string) => Math.max(0, POSES_PIXEL.findIndex((p) => p.id === id));
 
 /**
  * Corpos inteiros, desenhados de uma vez (não aceitam as peças): no lugar das camadas vai o arquivo

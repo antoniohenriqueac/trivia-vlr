@@ -20,6 +20,10 @@ describe('bonecos pixel em cima do placar da partida', () => {
     expect(h).not.toContain('sb-bonecos-me sb-apanha');
   });
 
+  it('no fim da partida, quem venceu comemora', () => {
+    expect(lutadoresHtml([eu], [eu], 'opp', true)).toContain('pose-comemorar/');
+  });
+
   it('no Duo, os dois de cada dupla', () => {
     const h = lutadoresHtml([eu, eu], [{ nick: 'X' }, eu]);
     expect(h.match(/class="sb-boneco /g)).toHaveLength(4);
