@@ -126,6 +126,8 @@ export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel, tenho:
   };
   // A prévia grande: arrastar (mouse ou dedo) gira o boneco pelos 8 ângulos, para ver as costas.
   let angulo = 0;
+  // Até arrastar, a prévia mostra a pose escolhida mexendo (o "Girando" gira sozinho); arrastou, fica no ângulo.
+  let aMao = false;
   const especialSemPecas = () => !!b.especial && aba !== 'personagens' && aba !== 'pose' && aba !== 'pele' && aba !== 'fundo';
   const avisoEspecial = () => {
     const nome = ESPECIAIS_PIXEL[b.especial ?? 0]?.nome ?? 'personagem';
@@ -135,8 +137,7 @@ export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel, tenho:
   };
   const previaHtml = () => {
     const [c1, c2] = FUNDOS_AVATAR[b.fundo] ?? FUNDOS_AVATAR[0];
-    // Girando à mão, ou sem pose: o quadro do ângulo, parado. Com pose e de frente: a animação da pose.
-    const boneco = b.pose && angulo === 0 ? pixelGiroHtml(b, 'av-ed-girar-b') : pixelGiroHtml({ ...b, pose: 0 }, 'av-ed-girar-b av-px-parado');
+    const boneco = !aMao ? pixelGiroHtml(b, 'av-ed-girar-b') : pixelGiroHtml({ ...b, pose: 0 }, 'av-ed-girar-b av-px-parado');
     return `<div class="av-ed-girar" data-px-girar role="img" aria-label="Prévia do avatar: arraste para girar" title="Arraste para girar" style="background:linear-gradient(135deg,${c1},${c2})">${boneco}<span class="av-ed-girar-dica" aria-hidden="true">⟲ arraste para girar</span></div>`;
   };
   const mostrarAngulo = (el: HTMLElement) => {
@@ -145,7 +146,7 @@ export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel, tenho:
   const ligarGiro = () => {
     const el = box.querySelector<HTMLElement>('[data-px-girar]');
     if (!el) return;
-    if (!(b.pose && angulo === 0)) mostrarAngulo(el);
+    if (aMao) mostrarAngulo(el);
     let x0: number | null = null;
     let a0 = 0;
     el.addEventListener('pointerdown', (e) => {
@@ -159,7 +160,8 @@ export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel, tenho:
       // Cada 28px arrastados, um ângulo (arrastar para a direita gira para a direita).
       const novo = (((a0 - Math.round((e.clientX - x0) / 28)) % 8) + 8) % 8;
       if (novo === angulo && el.querySelector('.av-px-parado')) return;
-      const eraPose = !el.querySelector('.av-px-parado');
+      const eraPose = !aMao;
+      aMao = true;
       angulo = novo;
       if (eraPose) el.querySelector('.av-ed-girar-b')!.outerHTML = pixelGiroHtml({ ...b, pose: 0 }, 'av-ed-girar-b av-px-parado');
       mostrarAngulo(el);
@@ -176,11 +178,15 @@ export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel, tenho:
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
       e.preventDefault();
       angulo = (angulo + (e.key === 'ArrowLeft' ? 1 : 7)) % 8;
+      aMao = true;
       el.querySelector('.av-ed-girar-b')!.outerHTML = pixelGiroHtml({ ...b, pose: 0 }, 'av-ed-girar-b av-px-parado');
       mostrarAngulo(el);
     });
   };
   const desenhar = () => {
+    // Mudou algo no boneco: volta a mostrar a pose mexendo, de frente.
+    aMao = false;
+    angulo = 0;
     box.innerHTML = `<div class="av-ed">
       <div class="av-ed-previa">${previaHtml()}
         <button type="button" class="btn small" data-px-sortear>🎲 Aleatório</button></div>
