@@ -12,7 +12,7 @@ export async function editarMeuPixel(b: HTMLButtonElement, atual: string | null 
   b.disabled = true;
   try {
     const [m, sk] = await Promise.all([import('./avatar-pixel'), getMinhasSkins()]);
-    const code = await m.abrirEditorPixel(px, sk.ok ? sk.data.owned : []);
+    const code = await m.abrirEditorPixel(px, sk.ok ? sk.data.owned : [], sk.ok ? (sk.data.passe ?? null) : null);
     if (!code) return null;
     const r = await setAvatarCustom(code);
     if (!r.ok) return null;

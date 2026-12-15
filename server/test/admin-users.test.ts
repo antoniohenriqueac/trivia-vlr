@@ -203,6 +203,8 @@ describe('painel de usuários', () => {
     const SKIN = 'exclusivo:soca-fofo';
     const COD = 'av:x:6.0.0.0.0.0.0.0~0.1.2';
     const usar = (token: string) => call('POST', '/api/me/avatar', { token, body: { custom: COD } });
+    // A pose do código é um prêmio do passe: a Ana já tem (o teste é da skin exclusiva).
+    db.raw.prepare("INSERT INTO player_skins (player_id, skin, origem, created_at) VALUES (?, 'px:pose:double-biceps', 'passe', 0)").run(a.playerId);
     expect((await usar(a.token)).status).toBe(403);
     // O dono tem todas.
     expect((await usar(d.token)).status).toBe(200);

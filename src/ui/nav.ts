@@ -50,7 +50,7 @@ export function navItems(a: string | undefined, _b?: string): NavItem[] {
   const game = gameOfRoute(a);
   const umX1 = a === '1x1' || a === 'desafio';
   return [
-    { href: '#/', label: 'Jogos', icon: '🎮', aria: 'Todos os jogos', current: !umX1 && (!a || game !== null) },
+    { href: '#/', label: 'Jogos', icon: '🎮', aria: 'Todos os jogos', current: !umX1 && (!a || game !== null || a === 'passe') },
     // Ranked (elo, Ferro a Radiante) ≠ Ranking (pontos das diárias): itens separados e com cara diferente.
     { href: '#/ranked', label: 'Competitivo', icon: '🏅', aria: 'Competitivo: partidas valendo elo', current: a === 'ranked', cls: 'nav-ranked' },
     { href: '#/ranking', label: 'Ranking', icon: '🏆', aria: 'Ranking das diárias', current: a === 'ranking' },

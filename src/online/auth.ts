@@ -95,7 +95,8 @@ export const removeUploadedAvatar = () => api<{ avatar: AvatarInfo }>('/api/me/a
 export const setAvatarCustom = (custom: string | null) => api<{ avatar: AvatarInfo }>('/api/me/avatar', { method: 'POST', body: { custom } });
 /** Esconde ou volta a mostrar a foto de perfil. */
 /** As skins do avatar que a conta já ganhou e os números das metas (`novas`: ganhas agora). */
-export const getMinhasSkins = () => api<{ progress: import('../game/skins').ProgressoSkins; owned: string[]; novas: string[] }>('/api/me/skins');
+/** `passe`: as peças do passe que a conta tem ("px:…"); ausente em servidor antigo. */
+export const getMinhasSkins = () => api<{ progress: import('../game/skins').ProgressoSkins; owned: string[]; novas: string[]; passe?: string[] }>('/api/me/skins');
 /** Põe (ou tira, com 0) uma borda em volta da foto do login vinculado. */
 export const setPhotoBorder = (photoBorder: number) => api<{ avatar: AvatarInfo }>('/api/me/avatar', { method: 'POST', body: { photoBorder } });
 /** Passa a usar a foto guardada de um login já vinculado (não abre o login do provedor). */

@@ -4,6 +4,7 @@
  */
 import { FUNDOS_AVATAR } from '../game/avatar';
 import { CONJUNTOS_PIXEL, ESPECIAIS_PIXEL, VESTE_ESPECIAL, combinaComEspecial, PECAS_PIXEL, POSES_PIXEL, indicePose, poseServe, exclusivoDoConjunto, camadasPixel, codigoPixel, pixelAleatorio, vestirConjunto, type BonecoPixel, type ItemPixel, type PecaPixel } from '../game/avatar-pixel';
+import { NIVEL_DO_PREMIO, premiosFaltando, soComOQueTenho } from '../game/passe';
 import { esc } from './html';
 
 const base = () => `${import.meta.env.BASE_URL}pixel/avatar/`;
@@ -65,8 +66,18 @@ type Aba = PecaPixel | 'fundo' | 'personagens' | 'pose';
 const ABAS: Aba[] = ['personagens', 'pose', 'pele', 'cabelo', 'cabeca', 'roupa', 'calca', 'tenis', 'costas', 'fundo'];
 
 /** Monta o editor em `box`; `codigo()` dá o código do boneco escolhido. */
-/** `tenho`: as skins da conta; os personagens exclusivos só aparecem para quem tem a skin deles. */
-export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel, tenho: readonly string[] = []): { codigo: () => string } {
+/**
+ * `tenho`: as skins da conta; os personagens exclusivos só aparecem para quem tem a skin deles.
+ * `passe`: as peças do passe que a conta tem ("px:…"); as outras do passe aparecem com cadeado e o nível
+ * em que saem. null = não deu para saber (nada fica trancado aqui; o servidor confere ao salvar).
+ */
+export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel, tenho: readonly string[] = [], passe: readonly string[] | null = null): { codigo: () => string } {
+  const meus = new Set(passe ?? []);
+  /** O nível do passe em que o prêmio sai, se a conta ainda não tem; 0 = livre. */
+  const trava = (id: string) => (passe && !meus.has(id) ? (NIVEL_DO_PREMIO.get(id) ?? 0) : 0);
+  const cadeado = '<i class="av-ed-cadeado" aria-hidden="true">🔒</i>';
+  /** O recado da peça trancada que a pessoa tocou. */
+  let recado = '';
   const conjuntos = CONJUNTOS_PIXEL.filter((c) => {
     const ex = exclusivoDoConjunto(c);
     return !ex || tenho.includes(ex);
@@ -78,6 +89,13 @@ export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel, tenho:
       return conjuntos.map((c) => {
         const vestido = vestirConjunto(b, c);
         const on = codigoPixel(vestido) === codigoPixel(b);
+        // Personagem com peça do passe que a conta ainda não tem: trancado, com o que falta.
+        const falta = passe ? premiosFaltando(vestido, meus) : [];
+        if (falta.length) {
+          const ultimo = Math.max(...falta.map((id) => NIVEL_DO_PREMIO.get(id) ?? 0));
+          const txt = `${c.nome}: ${falta.length === 1 ? 'falta 1 peça' : `faltam ${falta.length} peças`} do passe (completo no nível ${ultimo})`;
+          return `<button type="button" class="av-ed-op av-ed-boneco av-px-op av-px-conj av-ed-trancada" data-px-trava="${esc(txt)}" aria-label="${esc(txt)}" title="${esc(txt)}">${pixelHtml(vestido, 'av-px-mini', { corpo: true, semFundo: true })}${cadeado}<span class="av-px-conj-nome">${esc(c.nome)}</span></button>`;
+        }
         return `<button type="button" class="av-ed-op av-ed-boneco av-px-op av-px-conj${on ? ' on' : ''}" data-px-conj="${c.id}" aria-pressed="${on}" aria-label="${esc(c.nome)}" title="${esc(c.nome)}">${pixelHtml(vestido, 'av-px-mini', { corpo: true, semFundo: true })}<span class="av-px-conj-nome">${esc(c.nome)}</span></button>`;
       }).join('');
     if (aba === 'pose')
@@ -85,6 +103,11 @@ export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel, tenho:
         // As poses de um corpo especial (a "E daança" do Soca Fofo) só aparecem com ele.
         if (!poseServe(p, b)) return '';
         const on = (b.pose ?? 0) === i;
+        const nv = p.soEspecial ? 0 : trava(`px:pose:${p.id}`);
+        if (nv) {
+          const txt = `${p.nome}: sai no nível ${nv} do passe`;
+          return `<button type="button" class="av-ed-op av-ed-boneco av-px-op av-px-conj av-ed-trancada" data-px-trava="${esc(txt)}" aria-label="${esc(txt)}" title="${esc(txt)}">${pixelGiroHtml({ ...b, pose: i }, 'av-px-mini')}${cadeado}<span class="av-px-conj-nome">${esc(p.nome)}</span></button>`;
+        }
         return `<button type="button" class="av-ed-op av-ed-boneco av-px-op av-px-conj${on ? ' on' : ''}" data-px-peca="pose" data-i="${i}" aria-pressed="${on}" aria-label="${esc(p.nome)}" title="${esc(p.nome)}">${pixelGiroHtml({ ...b, pose: i }, 'av-px-mini')}<span class="av-px-conj-nome">${esc(p.nome)}</span></button>`;
       }).join('');
     if (aba === 'fundo')
@@ -103,8 +126,9 @@ export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel, tenho:
           const ok = combinaComEspecial(k, it.arq);
           const on = ok && (bit && veste & bit ? b[k] === i : !it.arq && !!bit);
           const prova = { ...b, [k]: i, veste: bit ? (it.arq ? veste | bit : veste & ~bit) : veste };
-          const titulo = ok ? it.nome : `${it.nome}: não combina com o ${nomeEsp}`;
-          return `<button type="button" class="av-ed-op av-ed-boneco av-px-op${on ? ' on' : ''}${ok ? '' : ' av-ed-nao'}" data-px-peca="${k}" data-i="${i}" aria-pressed="${on}"${ok ? '' : ' disabled'} aria-label="${esc(titulo)}" title="${esc(titulo)}">${pixelHtml(
+          const nv = ok && it.arq ? trava(`px:${k}:${it.arq}`) : 0;
+          const titulo = nv ? `${it.nome}: sai no nível ${nv} do passe` : ok ? it.nome : `${it.nome}: não combina com o ${nomeEsp}`;
+          return `<button type="button" class="av-ed-op av-ed-boneco av-px-op${on ? ' on' : ''}${ok ? '' : ' av-ed-nao'}${nv ? ' av-ed-trancada' : ''}" ${nv ? `data-px-trava="${esc(titulo)}"` : `data-px-peca="${k}" data-i="${i}" aria-pressed="${on}"`}${ok ? '' : ' disabled'} aria-label="${esc(titulo)}" title="${esc(titulo)}">${nv ? cadeado : ''}${pixelHtml(
             // O que não combina aparece no corpo normal, borrado (dá para ver qual peça é).
             ok ? prova : { ...b, [k]: i, especial: 0, veste: 0 },
             'av-px-mini',
@@ -116,7 +140,9 @@ export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel, tenho:
     return (PECAS_PIXEL[k] as readonly ItemPixel[])
       .map((it, i) => {
         const on = b[k] === i && (k === 'pele' || !b.especial);
-        return `<button type="button" class="av-ed-op av-ed-boneco av-px-op${on ? ' on' : ''}" data-px-peca="${k}" data-i="${i}" aria-pressed="${on}" aria-label="${esc(it.nome)}" title="${esc(it.nome)}">${pixelHtml(
+        const nv = it.arq && k !== 'pele' ? trava(`px:${k}:${it.arq}`) : 0;
+        const titulo = nv ? `${it.nome}: sai no nível ${nv} do passe` : it.nome;
+        return `<button type="button" class="av-ed-op av-ed-boneco av-px-op${on ? ' on' : ''}${nv ? ' av-ed-trancada' : ''}" ${nv ? `data-px-trava="${esc(titulo)}"` : `data-px-peca="${k}" data-i="${i}" aria-pressed="${on}"`} aria-label="${esc(titulo)}" title="${esc(titulo)}">${nv ? cadeado : ''}${pixelHtml(
           { ...b, [k]: i, especial: k === 'pele' ? b.especial : 0 },
           'av-px-mini',
           { corpo: k === 'calca' || k === 'tenis' || k === 'roupa' || k === 'costas', semFundo: true },
@@ -196,23 +222,36 @@ export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel, tenho:
         ).join('')}</div>
         <p class="conta-avatar-rot">${TITULOS[aba]}</p>
         ${especialSemPecas() ? `<p class="av-ed-aviso">${esc(avisoEspecial())}</p>` : ''}
+        ${recado ? `<p class="av-ed-aviso av-ed-recado" role="status">🔒 ${esc(recado)}. As missões ficam em <b>Passe</b>, na tela inicial.</p>` : ''}
         <div class="av-ed-grade" role="group" aria-label="${TITULOS[aba]}">${opcoes()}</div>
-        <p class="fine">Peças novas chegam com o tempo. Arte em pixel gerada no PixelLab.</p>
+        <p class="fine">${passe ? 'As peças com 🔒 saem no passe: complete missões para liberar. ' : ''}Peças novas chegam com o tempo. Arte em pixel gerada no PixelLab.</p>
       </div>
     </div>`;
     ligarGiro();
     box.querySelector('[data-px-sortear]')!.addEventListener('click', () => {
-      b = { ...pixelAleatorio(), fundo: b.fundo, borda: b.borda, pose: b.pose };
+      // O sorteio só veste o que a conta tem.
+      const novo = { ...pixelAleatorio(), fundo: b.fundo, borda: b.borda, pose: b.pose };
+      b = passe ? soComOQueTenho(novo, passe) : novo;
+      recado = '';
       desenhar();
     });
     box.querySelectorAll<HTMLButtonElement>('[data-px-aba]').forEach((x) =>
       x.addEventListener('click', () => {
         aba = x.dataset.pxAba as Aba;
+        recado = '';
         desenhar();
+      }),
+    );
+    box.querySelectorAll<HTMLButtonElement>('[data-px-trava]').forEach((x, n) =>
+      x.addEventListener('click', () => {
+        recado = x.dataset.pxTrava ?? '';
+        desenhar();
+        box.querySelectorAll<HTMLElement>('[data-px-trava]')[n]?.focus({ preventScroll: true });
       }),
     );
     box.querySelectorAll<HTMLButtonElement>('[data-px-conj]').forEach((x) =>
       x.addEventListener('click', () => {
+        recado = '';
         const c = conjuntos.find((y) => y.id === x.dataset.pxConj);
         if (c) b = vestirConjunto(b, c);
         desenhar();
@@ -223,6 +262,7 @@ export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel, tenho:
       x.addEventListener('click', () => {
         const k = x.dataset.pxPeca as Aba;
         const i = Number(x.dataset.i);
+        recado = '';
         b = { ...b, [k]: i };
         const bit = k !== 'pele' && k !== 'fundo' && k !== 'pose' ? VESTE_ESPECIAL[k as PecaPixel] : undefined;
         if (b.especial && bit) {
@@ -241,7 +281,7 @@ export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel, tenho:
 }
 
 /** O editor num modal: o código escolhido em "Usar este avatar", ou null se a pessoa cancelar. */
-export function abrirEditorPixel(inicial: BonecoPixel, tenho: readonly string[] = []): Promise<string | null> {
+export function abrirEditorPixel(inicial: BonecoPixel, tenho: readonly string[] = [], passe: readonly string[] | null = null): Promise<string | null> {
   const dlg = document.createElement('dialog');
   dlg.className = 'confirmar-modal av-modal';
   dlg.setAttribute('aria-labelledby', 'px-modal-tit');
@@ -251,7 +291,7 @@ export function abrirEditorPixel(inicial: BonecoPixel, tenho: readonly string[] 
     <div class="confirmar-acoes"><button type="button" class="btn ghost" data-px-cancelar>Cancelar</button>
       <button type="button" class="btn primary" data-px-usar>Usar este avatar</button></div>`;
   document.body.append(dlg);
-  const editor = montarEditorPixel(dlg.querySelector<HTMLElement>('[data-px-monta]')!, inicial, tenho);
+  const editor = montarEditorPixel(dlg.querySelector<HTMLElement>('[data-px-monta]')!, inicial, tenho, passe);
   return new Promise((resolve) => {
     let resposta: string | null = null;
     const fechar = (v: string | null) => {

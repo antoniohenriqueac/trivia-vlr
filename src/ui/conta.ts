@@ -757,7 +757,7 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
         // Quem já tinha borda (no avatar montado ou na foto) continua com ela no avatar pixel.
         const borda = lerSkin(foto.custom)?.borda || (bordaNaFoto ? foto.photoBorder : 0) || undefined;
         // Sem avatar pixel: começa pelo boneco que já aparece para ele (o sorteado pelo apelido).
-        const code = await m.abrirEditorPixel(lerPixel(foto.custom) ?? (lerPixel(foto.pixel) ? { ...lerPixel(foto.pixel)!, borda } : { ...pixelDoNick(info.nickname), borda }), sk.ok ? sk.data.owned : []);
+        const code = await m.abrirEditorPixel(lerPixel(foto.custom) ?? (lerPixel(foto.pixel) ? { ...lerPixel(foto.pixel)!, borda } : { ...pixelDoNick(info.nickname), borda }), sk.ok ? sk.data.owned : [], sk.ok ? (sk.data.passe ?? null) : null);
         if (code && alive) await gravarAvatar(b, code);
       } catch {
         b.disabled = false;

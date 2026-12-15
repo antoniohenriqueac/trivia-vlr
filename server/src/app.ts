@@ -74,6 +74,7 @@ import { chatRoutes } from './routes/chat';
 import { BAN_SEMPRE, adminUsersRoutes } from './routes/admin-users';
 import { FOTO_MAX_BYTES, FOTO_UPLOAD_PATH, fotoGetRoute, fotoRoutes } from './routes/foto';
 import { ENVIO_PATH, envioFotoRoute, enviosRoutes } from './routes/envios';
+import { passeRoutes } from './routes/passe';
 import { podeAssistirTorneio, torneiosRoutes } from './routes/torneios';
 import { ENVIO_MAX_BYTES } from '../../src/game/envios';
 import { sequenciaDe } from '../../src/game/streak';
@@ -1225,6 +1226,7 @@ export function createApp(opts: AppOptions = {}) {
   });
   fotoRoutes(app as never, { now, onAvatarChanged: avisarChatDaFoto });
   enviosRoutes(app as never, { now, isOwner: isStatsOwner, novoId: opts.novoIdEnvio });
+  passeRoutes(app as never, { now, isOwner: isStatsOwner });
   torneiosRoutes(app as never, {
     now,
     isOwner: isStatsOwner,

@@ -1,5 +1,7 @@
 import { avatarDoSite, skinDoAvatar } from '../../../src/game/avatar';
-import { exclusivoDoAvatar } from '../../../src/game/avatar-pixel';
+import { exclusivoDoAvatar, lerPixel } from '../../../src/game/avatar-pixel';
+import { TODOS_PREMIOS, premiosFaltando } from '../../../src/game/passe';
+import { garantirLegado, premiosDe } from '../core/passe';
 import { SKINS, idSkin, skinsFaltando } from '../../../src/game/skins';
 import { skinsDe } from '../skins';
 import type { Context, Hono } from 'hono';
@@ -270,6 +272,11 @@ export function authRoutes(app: Hono<{ Bindings: AuthEnv; Variables: { player: P
         const { owned } = await skinsDe(c.env.DB, player.id, deps.now().getTime(), deps.isOwner?.(player.nickname));
         if (!owned.includes(exclusivo)) return err(c, 403, 'essa skin é exclusiva');
       }
+      // Peças do passe: antes de qualquer troca, guarda o que a conta já vestia; depois, só entra o que ela tem.
+      await garantirLegado(c.env.DB, player, deps.now().getTime());
+      const px = lerPixel(b.custom);
+      if (px && !deps.isOwner?.(player.nickname) && premiosFaltando(px, await premiosDe(c.env.DB, player.id)).length)
+        return err(c, 403, 'essa peça ainda não saiu no seu passe');
       await setAvatarCustom(c.env.DB, player.id, b.custom as string | null);
       // Montar um avatar do site tira a foto enviada (as duas não convivem: a enviada viria na frente).
       if (b.custom !== null) await apagarFotoEnviada(c.env.DB, c.env.AVATARS, player.id);
@@ -302,7 +309,11 @@ export function authRoutes(app: Hono<{ Bindings: AuthEnv; Variables: { player: P
     const player = c.get('player');
     if (!player) return err(c, 401, 'token ausente ou inválido');
     c.header('Cache-Control', 'no-store');
-    return c.json(await skinsDe(c.env.DB, player.id, deps.now().getTime(), deps.isOwner?.(player.nickname)));
+    // `passe`: as peças do passe que a conta tem ("px:…"), para o editor do avatar pixel trancar as outras.
+    await garantirLegado(c.env.DB, player, deps.now().getTime());
+    const dono = deps.isOwner?.(player.nickname);
+    const [skins, passe] = await Promise.all([skinsDe(c.env.DB, player.id, deps.now().getTime(), dono), dono ? [...TODOS_PREMIOS] : premiosDe(c.env.DB, player.id)]);
+    return c.json({ ...skins, passe });
   });
 
   app.post('/api/me/password', async (c) => {

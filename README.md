@@ -318,6 +318,16 @@ não vale e o sorteio volta a usar todos (`rotacaoDoCompetitivo` em `server/src/
 rodada 9: do mapa escondido em diante o sorteio usa todos os mapas, para a lista da semana não ajudar a adivinhar. Salas
 entre amigos, solo, diária e desafio semanal continuam com todos os mapas.
 
+**Passe (`#/passe`, botão no hub):** missões diárias e semanais dão pontos (25 e 75); a cada 100 pontos o passe sobe um
+nível e libera, para sempre, o prêmio daquele nível: peças, poses e personagens do avatar pixel. Não tem prazo nem custa
+nada. A trilha (um prêmio por nível) e as missões ficam em `src/game/passe.ts`; a peça que não está na trilha é básica
+(livre). As missões são iguais para todo mundo no dia/semana (sorteadas pela data, uma de cada grupo) e o progresso sai do
+que o servidor já guarda (`results` e `live_results`, partidas jogadas até o fim): nada é contado no aparelho.
+`GET /api/passe` (`server/src/core/passe.ts`) confere e grava as missões completadas (`passe_missoes`, migração `0037`; as
+de ontem e da semana passada ainda entram) e os prêmios (`player_skins`, ids `px:…`). `POST /api/me/avatar` só aceita peça
+do passe que a conta tem; o editor mostra as outras com cadeado e o nível. Quem já vestia uma peça do passe antes de ele
+existir (no avatar salvo ou no boneco sorteado pelo apelido) fica com ela (origem `legado`, guardada uma vez por conta).
+
 **Maestria por mapa (aba Mapas do competitivo e perfil):** cada detalhe que o competitivo sorteia é um "lugar" (uma foto
 pode ter vários); acertar em cheio (1.000 pontos) nele numa partida da fila (1x1) **crava** o lugar, e cravado não se
 perde. A tela mostra, por mapa, quantos lugares foram cravados (uma conta que só sobe, sem o total: o tamanho do acervo não

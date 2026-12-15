@@ -1,0 +1,182 @@
+import { describe, expect, it } from 'vitest';
+import { pixelDoNick } from '../src/game/avatar';
+import { CONJUNTOS_PIXEL, ESPECIAIS_PIXEL, PECAS_PIXEL, PIXEL_PADRAO, POSES_PIXEL, lerPixel, pixelAleatorio, vestirConjunto, type BonecoPixel, type ItemPixel } from '../src/game/avatar-pixel';
+import {
+  MISSOES_DIA,
+  MISSOES_SEMANA,
+  NIVEL_DO_PREMIO,
+  PONTOS_MISSAO_DIA,
+  PONTOS_MISSAO_SEMANA,
+  PONTOS_POR_NIVEL,
+  TRILHA,
+  idPremio,
+  missoesDaSemana,
+  missoesDoDia,
+  nivelDoPasse,
+  nomePremio,
+  premiosDoBoneco,
+  premiosFaltando,
+  progressoMissao,
+  soComOQueTenho,
+  type FeitoPasse,
+} from '../src/game/passe';
+import type { Passe } from '../src/online/passe';
+import { faltaHtml, passeChamadaHtml, passeHtml } from '../src/ui/passe';
+
+describe('trilha do passe', () => {
+  it('cada prêmio existe no catálogo e aparece uma vez só', () => {
+    expect(new Set(TRILHA.map(idPremio)).size).toBe(TRILHA.length);
+    for (const p of TRILHA) {
+      if (p.tipo === 'peca') expect((PECAS_PIXEL[p.peca] as readonly ItemPixel[]).some((x) => x.arq === p.arq), p.arq).toBe(true);
+      else if (p.tipo === 'pose') expect(POSES_PIXEL.some((x) => x.id === p.id && !x.soEspecial), p.id).toBe(true);
+      else expect(ESPECIAIS_PIXEL.some((x) => x.id === p.id && !x.exclusivo), p.id).toBe(true);
+      expect(nomePremio(p)).not.toBe('');
+    }
+  });
+
+  it('sobra o básico livre em toda aba: dá para montar um boneco sem passe', () => {
+    for (const k of ['cabelo', 'cabeca', 'roupa', 'calca', 'tenis', 'costas'] as const) {
+      const livres = (PECAS_PIXEL[k] as readonly ItemPixel[]).filter((x) => !NIVEL_DO_PREMIO.has(`px:${k}:${x.arq}`));
+      expect(livres.length, k).toBeGreaterThanOrEqual(2);
+    }
+    expect(premiosDoBoneco(PIXEL_PADRAO)).toEqual([]);
+    // Pele e fundo nunca são do passe.
+    expect([...NIVEL_DO_PREMIO.keys()].some((id) => id.startsWith('px:pele') || id.startsWith('px:fundo'))).toBe(false);
+  });
+
+  it('as poses e o personagem ficam nos níveis redondos; o nível sai dos pontos', () => {
+    expect(TRILHA.map((p, i) => (p.tipo === 'peca' ? 0 : i + 1)).filter(Boolean)).toEqual([10, 20, 30, 50, 60]);
+    expect(nivelDoPasse(0)).toBe(0);
+    expect(nivelDoPasse(PONTOS_POR_NIVEL - 1)).toBe(0);
+    expect(nivelDoPasse(PONTOS_POR_NIVEL * 3 + 40)).toBe(3);
+    expect(nivelDoPasse(1e9)).toBe(TRILHA.length);
+  });
+});
+
+describe('o que um boneco usa do passe', () => {
+  const com = (o: Partial<BonecoPixel>): BonecoPixel => ({ ...PIXEL_PADRAO, ...o });
+  const idx = (k: 'cabeca' | 'roupa' | 'costas', arq: string) => (PECAS_PIXEL[k] as readonly ItemPixel[]).findIndex((x) => x.arq === arq);
+
+  it('peças vestidas, pose e corpo inteiro; o que é básico não entra', () => {
+    const b = com({ roupa: idx('roupa', 'roupa-blazer'), cabeca: idx('cabeca', 'cabeca-bone'), pose: POSES_PIXEL.findIndex((p) => p.id === 'danca') });
+    expect(premiosDoBoneco(b).sort()).toEqual(['px:pose:danca', 'px:roupa:roupa-blazer']);
+    expect(premiosFaltando(b, ['px:pose:danca'])).toEqual(['px:roupa:roupa-blazer']);
+    expect(premiosFaltando(b, new Set(['px:pose:danca', 'px:roupa:roupa-blazer']))).toEqual([]);
+  });
+
+  it('com o corpo inteiro só conta o que ele veste; a pose só dele não é do passe', () => {
+    const b = com({ especial: 1, roupa: idx('roupa', 'roupa-blazer'), costas: idx('costas', 'costas-barra'), veste: 4 });
+    expect(premiosDoBoneco(b).sort()).toEqual(['px:costas:costas-barra', 'px:especial:marombeiro']);
+    const soca = lerPixel('av:x:6.0.0.0.0.0.0.0~0.5.2')!;
+    expect(premiosDoBoneco(soca)).toEqual([]);
+  });
+
+  it('"só com o que tenho" troca o que falta por peça livre e mantém o que a conta tem', () => {
+    const hacker = vestirConjunto(PIXEL_PADRAO, CONJUNTOS_PIXEL.find((c) => c.id === 'hacker')!);
+    expect(premiosFaltando(hacker, []).length).toBeGreaterThan(0);
+    const limpo = soComOQueTenho({ ...hacker, pose: 1 }, ['px:roupa:roupa-circuito']);
+    expect(premiosFaltando(limpo, ['px:roupa:roupa-circuito'])).toEqual([]);
+    expect(limpo.roupa).toBe(hacker.roupa);
+    expect(limpo.pose).toBeUndefined();
+    for (let i = 0; i < 200; i++) {
+      let s = i + 1;
+      const rand = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+      expect(premiosFaltando(soComOQueTenho(pixelAleatorio(rand), [], rand), [])).toEqual([]);
+    }
+    const marombeiro = vestirConjunto(PIXEL_PADRAO, CONJUNTOS_PIXEL.find((c) => c.id === 'marombeiro')!);
+    expect(soComOQueTenho(marombeiro, []).especial).toBeUndefined();
+  });
+
+  it('o boneco sorteado pelo apelido pode vestir peça do passe (o servidor guarda como dele)', () => {
+    const usados = ['Ana', 'Beto', 'Caio', 'Duda', 'Edu', 'Fabi', 'Gui', 'Hugo'].flatMap((n) => premiosDoBoneco(pixelDoNick(n)));
+    expect(usados.every((id) => NIVEL_DO_PREMIO.has(id))).toBe(true);
+  });
+});
+
+describe('missões', () => {
+  it('três por dia e três por semana, iguais para todo mundo e uma de cada grupo', () => {
+    const d = missoesDoDia('2026-12-15');
+    expect(d).toEqual(missoesDoDia('2026-12-15'));
+    expect(d.map((m, i) => MISSOES_DIA[i].includes(m))).toEqual([true, true, true]);
+    const s = missoesDaSemana('2026-12-14');
+    expect(s.map((m, i) => MISSOES_SEMANA[i].includes(m))).toEqual([true, true, true]);
+    // Ao longo de dois meses, toda missão do sorteio aparece.
+    const vistas = new Set<string>();
+    for (let i = 1; i <= 60; i++) for (const m of missoesDoDia(`2026-${i <= 30 ? '11' : '12'}-${String(((i - 1) % 30) + 1).padStart(2, '0')}`)) vistas.add(m.id);
+    expect(vistas.size).toBe(MISSOES_DIA.flat().length);
+    const ids = [...MISSOES_DIA.flat(), ...MISSOES_SEMANA.flat()].map((m) => m.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.every((id) => /^[ds]-[a-z0-9-]+$/.test(id))).toBe(true);
+  });
+
+  it('quem faz tudo sobe mais de um nível por dia, e a trilha dura semanas', () => {
+    const porSemana = 7 * 3 * PONTOS_MISSAO_DIA + 3 * PONTOS_MISSAO_SEMANA;
+    expect(porSemana / PONTOS_POR_NIVEL).toBeGreaterThan(7);
+    expect((TRILHA.length * PONTOS_POR_NIVEL) / porSemana).toBeGreaterThan(6);
+  });
+
+  it('o progresso conta só o período da missão e para no alvo', () => {
+    const f: FeitoPasse[] = [
+      { dia: '2026-12-14', tipo: 'diaria' },
+      { dia: '2026-12-15', tipo: 'diaria' },
+      { dia: '2026-12-15', tipo: 'diaria' },
+      { dia: '2026-12-15', tipo: 'partida', venceu: true, rank: true },
+      { dia: '2026-12-15', tipo: 'partida' },
+      { dia: '2026-12-16', tipo: 'partida', venceu: true },
+    ];
+    const ms = (tipo: FeitoPasse['tipo'] | 'vitorias' | 'rank' | 'dias' | 'diarias' | 'partidas', n: number) => ({ id: 'x', tipo: tipo as never, n, texto: '' });
+    expect(progressoMissao(ms('diarias', 3), f, '2026-12-15', '2026-12-15')).toBe(2);
+    expect(progressoMissao(ms('diarias', 1), f, '2026-12-15', '2026-12-15')).toBe(1);
+    expect(progressoMissao(ms('partidas', 5), f, '2026-12-15', '2026-12-15')).toBe(2);
+    expect(progressoMissao(ms('vitorias', 5), f, '2026-12-14', '2026-12-20')).toBe(2);
+    expect(progressoMissao(ms('rank', 5), f, '2026-12-14', '2026-12-20')).toBe(1);
+    expect(progressoMissao(ms('dias', 5), f, '2026-12-14', '2026-12-20')).toBe(3);
+    expect(progressoMissao(ms('dias', 5), f, '2026-12-21', '2026-12-27')).toBe(0);
+  });
+});
+
+describe('tela do passe', () => {
+  const missao = (text: string, progress: number, n: number, points: number) => ({ id: text, text, n, progress, done: progress >= n, points });
+  const p: Passe = {
+    points: 245,
+    level: 2,
+    perLevel: 100,
+    owned: [idPremio(TRILHA[0]), idPremio(TRILHA[1]), idPremio(TRILHA[5])],
+    unlocked: [idPremio(TRILHA[1])],
+    earned: [{ text: 'Jogue 1 jogo <diário>', points: 25 }],
+    daily: { date: '2026-12-15', endsIn: 5 * 3_600_000 + 12 * 60_000, missions: [missao('Jogue 1 jogo diário', 1, 1, 25), missao('Jogue 2 partidas ao vivo', 1, 2, 25), missao('Vença 1 partida ao vivo', 0, 1, 25)] },
+    weekly: { from: '2026-12-14', to: '2026-12-20', endsIn: 5 * 86_400_000, missions: [missao('Jogue em 4 dias diferentes', 2, 4, 75)] },
+  };
+
+  it('mostra nível, o que falta, as missões e o que acabou de sair', () => {
+    const h = passeHtml(p, PIXEL_PADRAO);
+    expect(h).toContain('Nível <b>2</b>');
+    expect(h).toContain(`Faltam <b>55</b> pontos para o nível 3: <b>${nomePremio(TRILHA[2])}</b>`);
+    expect(h).toContain('troca em 5h 12min');
+    expect(h).toContain('troca em 5 dias');
+    expect(h).toContain('1 de 2');
+    expect(h).toContain('+75');
+    expect(h).toContain('Jogue 1 jogo &lt;diário&gt; <b>+25</b>');
+    expect(h).toContain(`Você liberou: <b>${nomePremio(TRILHA[1])}</b>`);
+    expect(h.match(/class="ps-premio/g)!.length - h.match(/class="ps-premio-/g)!.length).toBe(TRILHA.length);
+    expect(h.match(/✓ Liberado/g)).toHaveLength(2);
+    expect(h.match(/✓ Já é seu/g)).toHaveLength(1);
+    expect(h.match(/>Próximo</g)).toHaveLength(1);
+  });
+
+  it('no fim da trilha avisa que liberou tudo', () => {
+    const h = passeHtml({ ...p, points: 99_999, level: TRILHA.length, unlocked: [], earned: [] }, PIXEL_PADRAO);
+    expect(h).toContain('Você liberou tudo');
+    expect(h).toContain('width:100%');
+    expect(h).not.toContain('ps-novo');
+  });
+
+  it('a chamada do hub e o tempo que falta', () => {
+    expect(passeChamadaHtml(p)).toContain('nível 2');
+    expect(passeChamadaHtml(p)).toContain('1 de 3 missões hoje');
+    expect(passeChamadaHtml({ ...p, daily: { ...p.daily, missions: [missao('a', 1, 1, 25)] } })).toContain('completas');
+    expect(faltaHtml(30_000)).toBe('menos de 1 min');
+    expect(faltaHtml(59 * 60_000)).toBe('59 min');
+    expect(faltaHtml(26 * 3_600_000)).toBe('1 dia e 2h');
+  });
+});
