@@ -1323,7 +1323,8 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .ov-panel > .ov-link:last-child { grid-area: link; max-width: none; text-align: left; }
 
 /* ---------------------------------------------------------------- seletor do modo streamer */
-.stream-modes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 6px 0 16px; }
+.stream-modes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 6px 0 16px; }
+@media (max-width: 1100px) { .stream-modes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 900px) { .stream-modes { grid-template-columns: repeat(2, 1fr); } }
 .stream-mode {
   display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line);

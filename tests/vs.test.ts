@@ -174,5 +174,7 @@ describe('modo streamer: seletor Coop / x1 / Subathon', () => {
     expect(html).toContain('href="#/subathon"');
     expect(html).toContain('Coop com o chat');
     expect(html).toContain('x1 contra o chat');
+    expect(html).toContain('href="#/torneio"');
+    expect(streamModesHtml('campeonato')).toContain('href="#/torneio" aria-current="page"');
   });
 });
