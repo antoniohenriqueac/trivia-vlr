@@ -148,7 +148,7 @@ async function prepararUso(d: HTMLDialogElement, s: Achada) {
       if (msg) msg.innerHTML = `<span class="bad">${esc(r.status === 0 ? 'Sem conexão agora.' : r.error)}</span>`;
       return;
     }
-    guardarFoto(r.data.avatar.url);
+    guardarFoto(r.data.avatar.url, r.data.avatar.pixel ?? null);
     d.close();
   });
 }

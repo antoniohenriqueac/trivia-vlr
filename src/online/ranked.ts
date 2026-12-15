@@ -1,6 +1,6 @@
 import { codigoPixel, lerPixel, type BonecoPixel } from '../game/avatar-pixel';
 import { pixelHtml } from '../ui/avatar-pixel';
-import { avatarSvg, codigoPessoa, lerAvatar, lerPessoa, lerSkin, pessoaDoNick, pixelParaMostrar, type Pessoa } from '../game/avatar';
+import { avatarSvg, codigoPessoa, lerAvatar, lerPessoa, lerSkin, pessoaDoNick, bonecoDe, pixelParaMostrar, type Pessoa } from '../game/avatar';
 import type { Skin } from '../game/skins';
 import { ACCOUNT_EVENT, api, getAccount, onlineEnabled, setAccount } from './api';
 import { saveTicket } from './live';
@@ -66,17 +66,35 @@ export function fotoGuardada(): string | null | undefined {
 export function fotoVelha(): boolean {
   try {
     const v = JSON.parse(localStorage.getItem(FOTO_KEY) ?? 'null') as { playerId: string; at: number } | null;
-    return !v || v.playerId !== getAccount()?.playerId || Date.now() - v.at > FOTO_VALE_MS;
+    // Guardada antes de o pixel vir junto: busca de novo, para a tela inicial mostrar o boneco certo.
+    return !v || v.playerId !== getAccount()?.playerId || Date.now() - v.at > FOTO_VALE_MS || !('pixel' in v);
   } catch {
     return true;
   }
 }
-export function guardarFoto(url: string | null | undefined) {
+/** O último avatar pixel montado pela conta (guardado com a foto); null = nenhum ou ainda não buscado. */
+export function pixelGuardado(): string | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(FOTO_KEY) ?? 'null') as { playerId: string; pixel?: string | null } | null;
+    return v && v.playerId === getAccount()?.playerId ? (v.pixel ?? null) : null;
+  } catch {
+    return null;
+  }
+}
+/** O boneco inteiro da conta: o último pixel montado (o mesmo do perfil), senão o da foto/apelido. */
+export function meuBoneco(nick: string): BonecoPixel {
+  return lerPixel(pixelGuardado()) ?? bonecoDe(fotoGuardada(), nick);
+}
+/** Guarda a foto; `pixel` (o último avatar pixel) fica como estava quando não vem. */
+export function guardarFoto(url: string | null | undefined, pixel?: string | null) {
   const acc = getAccount();
   if (!acc || url === undefined) return;
   try {
-    const mudou = fotoGuardada() !== url;
-    localStorage.setItem(FOTO_KEY, JSON.stringify({ playerId: acc.playerId, url, at: Date.now() }));
+    const antes = JSON.parse(localStorage.getItem(FOTO_KEY) ?? 'null') as { playerId: string; pixel?: string | null } | null;
+    const velho = antes && antes.playerId === acc.playerId && 'pixel' in antes ? { pixel: antes.pixel ?? null } : {};
+    const px = pixel !== undefined ? { pixel } : velho;
+    const mudou = fotoGuardada() !== url || ('pixel' in px && px.pixel !== pixelGuardado());
+    localStorage.setItem(FOTO_KEY, JSON.stringify({ playerId: acc.playerId, url, ...px, at: Date.now() }));
     if (mudou) window.dispatchEvent(new Event(ACCOUNT_EVENT));
   } catch {
     /* ignore */
@@ -214,6 +232,8 @@ export interface RankedMe {
   division?: number | null;
   /** Foto de perfil (do login vinculado); null sem foto. */
   avatar?: string | null;
+  /** O último avatar pixel montado (fica mesmo com foto); null = nunca montou. */
+  pixel?: string | null;
   /** Rating e a curva das últimas partidas; null até a liga em que ele fica visível. */
   rating?: RankedRating | null;
   /** A partir de qual liga o rating aparece. */
@@ -459,7 +479,7 @@ export async function getRankedMe() {
   const r = await api<RankedMe>('/api/ranked/me');
   if (r.ok) {
     guardarLiga(r.data);
-    guardarFoto(r.data.avatar);
+    guardarFoto(r.data.avatar, r.data.pixel ?? null);
   }
   return r;
 }

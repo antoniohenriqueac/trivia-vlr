@@ -1,7 +1,6 @@
 import { api, getAccount, onlineEnabled } from '../online/api';
 import { marcarCopiado, urlDoConvite } from '../online/convite';
-import { avatarHtml, carregarPessoas, fotoGuardada, hrefPerfil } from '../online/ranked';
-import { bonecoDe } from '../game/avatar';
+import { avatarHtml, carregarPessoas, hrefPerfil, meuBoneco } from '../online/ranked';
 import { DIAS_INDICADO, NOME_RARIDADE, SKINS_INDICACAO } from '../game/skins';
 import { esc } from './html';
 
@@ -56,7 +55,7 @@ export function mountIndique(main: HTMLElement): () => void {
   main.innerHTML = casca('<p class="muted">Carregando…</p>');
   let desenho: typeof import('./avatar-pessoa') | null = null;
   // O avatar pixel dele (ou o sorteado pelo apelido), com cada borda de indicação.
-  const eu = bonecoDe(fotoGuardada(), acc.nickname);
+  const eu = meuBoneco(acc.nickname);
 
   function draw(d: Indicacoes) {
     const url = urlDoConvite(d.code);

@@ -16,7 +16,7 @@ export async function editarMeuPixel(b: HTMLButtonElement, atual: string | null 
     if (!code) return null;
     const r = await setAvatarCustom(code);
     if (!r.ok) return null;
-    guardarFoto(r.data.avatar.url);
+    guardarFoto(r.data.avatar.url, r.data.avatar.pixel ?? null);
     return r.data.avatar.url;
   } catch {
     return null;
