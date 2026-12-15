@@ -1,3 +1,4 @@
+import { mostrarVitoria } from './vitoria';
 import { MAX_TENTATIVAS } from '../game/top5';
 import type { PlayerOption } from '../data/players';
 import { EMOJI_COR, buscarJogadores, jogadorExato, type Celula } from '../game/jogador';
@@ -594,6 +595,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     mainEl.innerHTML = mainHtml();
     wireMain();
     fimDoRanked();
+    telaDeVitoria();
     const again = kept && mainEl.querySelector<HTMLInputElement>(`input[data-keep="${kept.id}"]`);
     if (again && kept) {
       again.value = kept.value;
@@ -1410,6 +1412,20 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
    * Competitivo, partida acabada: mostra o grupo da semana com a posição mudando. O servidor grava o
    * resultado logo depois de avisar o fim, então a busca insiste um pouco até a partida aparecer.
    */
+  /** No resultado (depois do golpe final), o boneco de quem venceu bem grande na tela, uma vez por partida. */
+  function telaDeVitoria() {
+    const s = v;
+    if (!s || s.phase !== 'finished' || !s.result || noGolpeFinal() || s.result.reason === 'abandono_duplo') return;
+    const lado = (seat: number) => ({ nick: s.players[seat]?.nickname ?? '?', avatar: s.avatars?.[seat] ?? null });
+    const w = s.result.winner;
+    mostrarVitoria(`${code}:${s.matchNo}:${s.result.endedAt}`, {
+      vencedores: w === null ? [] : [lado(w)],
+      empatados: [lado(me()), lado(opp())],
+      voce: w === me(),
+      perdeu: w !== null && w !== me(),
+    });
+  }
+
   function fimDoRanked() {
     const s = v!;
     const el = mainEl.querySelector<HTMLElement>('[data-rk-fim]');
