@@ -1,0 +1,86 @@
+import type { DurableObjectState, WebSocket as CfWebSocket } from '@cloudflare/workers-types';
+
+/**
+ * Avisos em tempo real de UM jogador (binding AVISOS, nome = id do jogador, migration "v10-avisos").
+ * Cada aba aberta com a conta fica ligada aqui por WebSocket (Hibernation API: parada, não gasta);
+ * o servidor manda um aviso curto (ex.: chegou convite de partida) e o site confere a lista de
+ * amigos na hora, em vez de esperar a próxima conferida. Nada de conteúdo passa por aqui.
+ *
+ *   POST https://avisos/ticket   ingresso novo (só o Worker chama, depois de conferir o token da conta)
+ *   GET  /ws?ticket=…            WebSocket do site
+ *   POST https://avisos/push     { t }: manda o aviso para todas as abas ligadas
+ */
+
+/** Quanto vale um ingresso: o site reconecta com o mesmo enquanto ele valer. */
+export const AVISOS_TICKET_MS = 24 * 3_600_000;
+const MAX_TICKETS = 20;
+export const AVISOS_TIPOS = ['convite'] as const;
+export type AvisoTipo = (typeof AVISOS_TIPOS)[number];
+
+type Tickets = Record<string, number>;
+
+/** Ingressos que ainda valem, sem passar do limite (fica com os mais novos). */
+export function podarTickets(t: Tickets, agora: number): Tickets {
+  const vivos = Object.entries(t)
+    .filter(([, exp]) => exp > agora)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, MAX_TICKETS);
+  return Object.fromEntries(vivos);
+}
+
+export class Avisos {
+  constructor(private ctx: DurableObjectState) {
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+  }
+
+  private async tickets(agora: number): Promise<Tickets> {
+    return podarTickets((await this.ctx.storage.get<Tickets>('tickets')) ?? {}, agora);
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    const agora = Date.now();
+    if (url.pathname.endsWith('/ws')) {
+      if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return new Response('esperado WebSocket', { status: 426 });
+      const t = url.searchParams.get('ticket') ?? '';
+      if (!(t in (await this.tickets(agora)))) return new Response('ingresso inválido', { status: 403 });
+      const [client, server] = Object.values(new WebSocketPair());
+      this.ctx.acceptWebSocket(server as unknown as CfWebSocket);
+      return new Response(null, { status: 101, webSocket: client });
+    }
+    if (request.method !== 'POST') return new Response('não encontrado', { status: 404 });
+    if (url.pathname === '/ticket') {
+      const bytes = crypto.getRandomValues(new Uint8Array(24));
+      const ticket = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+      await this.ctx.storage.put('tickets', podarTickets({ ...(await this.tickets(agora)), [ticket]: agora + AVISOS_TICKET_MS }, agora));
+      return Response.json({ ticket });
+    }
+    if (url.pathname === '/push') {
+      const b = (await request.json().catch(() => null)) as { t?: unknown } | null;
+      if (!AVISOS_TIPOS.includes(b?.t as AvisoTipo)) return new Response('aviso inválido', { status: 400 });
+      const msg = JSON.stringify({ t: b!.t });
+      let n = 0;
+      for (const ws of this.ctx.getWebSockets()) {
+        try {
+          ws.send(msg);
+          n++;
+        } catch {
+          /* aba já fechada */
+        }
+      }
+      return Response.json({ enviados: n });
+    }
+    return new Response('não encontrado', { status: 404 });
+  }
+
+  /** O site não manda nada além do "ping" (respondido sem acordar o objeto) e do "sync" ao voltar à aba. */
+  async webSocketMessage() {}
+  async webSocketClose(ws: CfWebSocket) {
+    try {
+      ws.close(1000, 'tchau');
+    } catch {
+      /* já fechado */
+    }
+  }
+  async webSocketError() {}
+}

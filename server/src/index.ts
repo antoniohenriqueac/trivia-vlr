@@ -10,6 +10,7 @@ export { MatchQueue } from './ranked/queue-do';
 export { MapasLiveRoom } from './mapaslive/room';
 export { GlobalChat } from './papo/room';
 export { FriendChat } from './dm/room';
+export { Avisos } from './avisos/room';
 export { KickChatRelay } from './kick/room';
 import { cleanKickSlug } from './kick/core';
 
@@ -50,6 +51,20 @@ export async function routeWebSocket(request: Request, env: Env): Promise<Respon
       return env.DMS.get(env.DMS.idFromString(room)).fetch(request as never) as unknown as Response;
     } catch {
       return new Response('conversa não encontrada', { status: 404 });
+    }
+  }
+  // Avisos em tempo real da conta: um objeto por jogador; o id vem do pedido de ingresso (só com o token da conta).
+  if (path === '/api/me/avisos/ws') {
+    if (!env.AVISOS) return new Response('avisos indisponíveis', { status: 503 });
+    const o = request.headers.get('Origin');
+    if (o && !originAllowed(o, env.EXTRA_ORIGINS)) return new Response('origem não permitida', { status: 403 });
+    if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return new Response('esperado WebSocket', { status: 426 });
+    const room = new URL(request.url).searchParams.get('room') ?? '';
+    if (!/^[0-9a-f]{64}$/.test(room)) return new Response('não encontrado', { status: 404 });
+    try {
+      return env.AVISOS.get(env.AVISOS.idFromString(room)).fetch(request as never) as unknown as Response;
+    } catch {
+      return new Response('não encontrado', { status: 404 });
     }
   }
   // Chat da Kick: uma ponte por canal; o ingresso vem do POST /api/kick/chat/ticket.

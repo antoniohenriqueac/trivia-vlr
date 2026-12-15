@@ -261,3 +261,56 @@ describe('não receber pedidos de amizade', () => {
     expect((await call('GET', '/api/stats/online', { token: dono.token })).json).toEqual({ total: 1, online: 0, fila: 0, partida: 1, competitivo: 0 });
   });
 });
+
+describe('avisos em tempo real', () => {
+  /** Namespace de mentira: guarda para quem (nome) e o que cada objeto recebeu. */
+  function avisosFalsos(o: { falha?: boolean } = {}) {
+    const chamadas: { nome: string; url: string; body: unknown }[] = [];
+    const hex = (n: string) => Buffer.from(n.padEnd(32, '0').slice(0, 32)).toString('hex');
+    const ns = {
+      idFromName: (nome: string) => ({ nome, toString: () => hex(nome) }),
+      get: (id: { nome: string }) => ({
+        fetch: async (url: string, init?: { body?: string }) => {
+          if (o.falha) throw new Error('fora do ar');
+          chamadas.push({ nome: id.nome, url, body: init?.body ? JSON.parse(init.body) : null });
+          return url.endsWith('/ticket') ? Response.json({ ticket: 'ingresso-de-teste' }) : Response.json({ enviados: 1 });
+        },
+      }),
+    };
+    return { ns, chamadas, hex };
+  }
+  async function amigos() {
+    const a = await novo('Ana Clara');
+    const b = await novo('Beto Vlr');
+    await call('POST', '/api/friends', { token: a.token, body: { nickname: 'Beto Vlr' } });
+    await call('POST', '/api/friends/accept', { token: b.token, body: { nickname: 'Ana Clara' } });
+    return { a, b };
+  }
+  const convite = { nickname: 'Beto Vlr', code: 'ABCDEF', mode: 'duelo' };
+
+  it('convite de partida avisa na hora as abas de quem foi convidado', async () => {
+    const { a, b } = await amigos();
+    const f = avisosFalsos();
+    env.AVISOS = f.ns;
+    expect((await call('POST', '/api/friends/invite', { token: a.token, body: convite })).status).toBe(200);
+    expect(f.chamadas).toEqual([{ nome: b.playerId, url: 'https://avisos/push', body: { t: 'convite' } }]);
+  });
+
+  it('com os avisos fora do ar, o convite continua valendo (aparece na lista)', async () => {
+    const { a, b } = await amigos();
+    env.AVISOS = avisosFalsos({ falha: true }).ns;
+    expect((await call('POST', '/api/friends/invite', { token: a.token, body: convite })).status).toBe(200);
+    expect((await call('GET', '/api/friends', { token: b.token })).json.invites).toHaveLength(1);
+  });
+
+  it('ingresso só com conta, para o objeto da própria conta', async () => {
+    const { a } = await amigos();
+    expect((await call('POST', '/api/me/avisos/ticket', { token: a.token })).status).toBe(503); // sem o objeto configurado
+    const f = avisosFalsos();
+    env.AVISOS = f.ns;
+    expect((await call('POST', '/api/me/avisos/ticket')).status).toBe(401);
+    const r = await call('POST', '/api/me/avisos/ticket', { token: a.token });
+    expect(r.json).toEqual({ ticket: 'ingresso-de-teste', room: f.hex(a.playerId) });
+    expect(f.chamadas).toEqual([{ nome: a.playerId, url: 'https://avisos/ticket', body: null }]);
+  });
+});

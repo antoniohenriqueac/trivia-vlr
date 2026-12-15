@@ -15,8 +15,9 @@ import {
 } from '../online/friends';
 import { ESCOLHAS_MAPAS_1X1, lerOpcoesMapas1x1 } from '../game/mapas';
 import { ESCOLHAS_DUELO, lerOpcoesDuelo, type OpcoesSala } from '../game/duelo';
-import { LIVE_MODES, LIVE_MODE_EMOJI, LIVE_MODE_LABEL, createRoom, isLiveMode, rotuloModo, type LiveMode } from '../online/live';
+import { LIVE_MODES, LIVE_MODE_EMOJI, LIVE_MODE_LABEL, createRoom, isLiveMode, rotuloModo, type LiveMode, type RoomSocket } from '../online/live';
 import { CONVITE_EVENT } from '../online/convite';
+import { conectarAvisos, type Aviso } from '../online/avisos';
 import { avatarHtml, emblemaHtml, fmtQuando, hrefPerfil } from '../online/ranked';
 import { confirmar } from './confirmar';
 import { createDuplasRoom } from './duplas';
@@ -577,6 +578,23 @@ export function iniciarBarraAmigos() {
   });
 
   document.addEventListener('visibilitychange', ligar);
+
+  // Avisos em tempo real: convite de partida chega na hora (confere a lista, que abre a barra e toca o som).
+  let avisos: RoomSocket<Aviso> | null = null;
+  let avisosDe: string | null = null;
+  async function ligarAvisos() {
+    const quem = getAccount()?.playerId ?? null;
+    if (quem === avisosDe) return;
+    avisos?.close();
+    avisos = null;
+    avisosDe = quem;
+    if (!quem) return;
+    const s = await conectarAvisos({ onAviso: () => conferirLista(), onConectou: () => conferirLista() });
+    // A conta trocou enquanto conectava: essa conexão já não serve.
+    if (avisosDe !== quem) s?.close();
+    else avisos = s;
+  }
+
   const contaMudou = () => {
     const agora = getAccount()?.playerId ?? null;
     if (agora === conta) return;
@@ -591,9 +609,11 @@ export function iniciarBarraAmigos() {
     vistos.clear();
     draw();
     ligar();
+    void ligarAvisos();
   };
   window.addEventListener(ACCOUNT_EVENT, contaMudou);
   window.addEventListener('storage', contaMudou);
   draw();
   ligar();
+  void ligarAvisos();
 }
