@@ -1,4 +1,5 @@
 import { bonecoDe } from '../game/avatar';
+import { indicePose } from '../game/avatar-pixel';
 import { pixelGiroHtml } from './avatar-pixel';
 import { esc } from './html';
 import { tocar } from './som';
@@ -33,7 +34,7 @@ export function vitoriaHtml(o: { vencedores: Vencedor[]; voce: boolean; empatado
   const empate = !o.vencedores.length;
   const gente = empate ? (o.empatados ?? []) : o.vencedores;
   const bonecos = gente
-    .map((g) => pixelGiroHtml({ ...bonecoDe(g.avatar, g.nick), pose: 1 }, 'vit-boneco', `Avatar de ${g.nick}`))
+    .map((g) => pixelGiroHtml({ ...bonecoDe(g.avatar, g.nick), pose: indicePose(empate ? 'acenar' : 'comemorar') }, 'vit-boneco', `Avatar de ${g.nick}`))
     .join('');
   const titulo = empate ? 'EMPATE!' : o.voce ? 'VITÓRIA!' : gente.length > 1 ? 'VENCEDORES!' : 'VENCEDOR!';
   const nomes = gente.map((g) => esc(g.nick)).join(empate ? ' × ' : ' e ');

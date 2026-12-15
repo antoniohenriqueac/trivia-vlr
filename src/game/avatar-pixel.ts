@@ -124,7 +124,13 @@ export const CAMADAS_PIXEL: readonly PecaPixel[] = ['calca', 'tenis', 'roupa', '
 export const POSES_PIXEL = [
   { id: 'giro', nome: 'Girando', quadros: 8 },
   { id: 'double-biceps', nome: 'Double bíceps', quadros: 7 },
+  { id: 'comemorar', nome: 'Comemorar', quadros: 9 },
+  { id: 'acenar', nome: 'Mãos pra cima', quadros: 7 },
+  { id: 'danca', nome: 'Dancinha', quadros: 9 },
 ] as const;
+
+/** A posição de uma pose em POSES_PIXEL pelo id (0 = giro, se não achar). */
+export const indicePose = (id: string) => Math.max(0, POSES_PIXEL.findIndex((p) => p.id === id));
 
 /**
  * Corpos inteiros, desenhados de uma vez (não aceitam as peças): no lugar das camadas vai o arquivo
@@ -240,10 +246,10 @@ export const CONJUNTOS_PIXEL: readonly ConjuntoPixel[] = [
   { id: 'herbalista', nome: 'Herbalista', pecas: { cabelo: 'cabelo-preto-longo', cabeca: 'cabeca-boina', roupa: 'roupa-cardigan', calca: 'calca-saia-xadrez', tenis: 'tenis-branco', costas: 'costas-cesta' } },
   { id: 'operario', nome: 'Operário', pecas: { cabelo: 'cabelo-castanho', cabeca: 'cabeca-capacete-obra', roupa: 'roupa-colete-obra', calca: 'calca-caqui', tenis: 'tenis-coturno', costas: 'costas-ferramentas' } },
   { id: 'hacker', nome: 'Hacker', pecas: { cabelo: 'cabelo-verde-coques', cabeca: 'cabeca-visor', roupa: 'roupa-circuito', calca: 'calca-jeans', tenis: 'tenis-branco', costas: 'costas-antena' } },
-  { id: 'marombeiro', nome: 'Marombeiro', pecas: { cabelo: 'cabelo-castanho', cabeca: 'cabeca-faixa', roupa: 'roupa-regata-academia', calca: 'calca-short-academia', tenis: 'tenis-branco', costas: 'costas-barra' }, pose: 1, especial: 1 },
+  { id: 'marombeiro', nome: 'Marombeiro', pecas: { cabelo: 'cabelo-castanho', cabeca: 'cabeca-faixa', roupa: 'roupa-regata-academia', calca: 'calca-short-academia', tenis: 'tenis-branco', costas: 'costas-barra' }, especial: 1 },
   { id: 'roqueiro', nome: 'Roqueiro', pecas: { cabelo: 'cabelo-moicano', cabeca: 'cabeca-oculos-rock', roupa: 'roupa-camiseta-banda', calca: 'calca-preta-rasgada', tenis: 'tenis-coturno', costas: 'costas-guitarra' } },
   { id: 'caster', nome: 'Caster', pecas: { cabelo: 'cabelo-castanho', cabeca: 'cabeca-headset-caster', roupa: 'roupa-blazer', calca: 'calca-social', tenis: 'tenis-sapato-social', costas: '' } },
-  { id: 'soca-fofo', nome: 'Soca Fofo', pecas: {}, pose: 1, especial: 2 },
+  { id: 'soca-fofo', nome: 'Soca Fofo', pecas: {}, especial: 2 },
   { id: 'astronauta', nome: 'Astronauta', pecas: { cabelo: 'cabelo-loiro-chanel', cabeca: 'cabeca-astronauta', roupa: 'roupa-astronauta', calca: 'calca-caqui', tenis: 'tenis-galocha', costas: 'costas-jetpack' } },
 ];
 

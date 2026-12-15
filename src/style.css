@@ -337,7 +337,10 @@ main { flex: 1; width: 100%; max-width: var(--page); margin: 0 auto; padding: 24
   background: linear-gradient(135deg, color-mix(in srgb, var(--tc, var(--t-miss)) 18%, transparent), transparent 70%), var(--surface);
   border: 1px solid color-mix(in srgb, var(--tc, var(--t-miss)) 50%, transparent);
 }
-.reveal.miss { --tc: var(--t-miss); }
+.reveal.miss { --tc: var(--t-miss); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; padding: 14px 18px; }
+.reveal.miss .reveal-label { grid-column: 1; font-size: 0.85rem; color: var(--text); }
+.reveal.miss .reveal-why { grid-column: 1; margin: 2px 0 0; }
+.reveal.miss .reveal-pts { grid-column: 2; grid-row: 1 / span 2; font-size: 2rem; }
 .reveal-label { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 700; margin: 0; }
 .reveal-answer { font: 700 1.8rem var(--display); letter-spacing: -0.02em; margin: 4px 0 6px; }
 .reveal-why { color: var(--muted); margin: 0 0 6px; }
@@ -352,9 +355,15 @@ main { flex: 1; width: 100%; max-width: var(--page); margin: 0 auto; padding: 24
   background: var(--surface); border: 1px solid var(--line); box-shadow: inset 3px 0 0 var(--tc); font-size: 0.9rem;
 }
 .ans.mine { border-color: var(--tc); background: color-mix(in srgb, var(--tc) 12%, transparent); }
+/* A barra de popularidade atrás da resposta (largura = quantos deram, perto da mais comum). */
+.ans { position: relative; overflow: hidden; align-items: center; }
+.ans::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--pop, 0%); background: color-mix(in srgb, var(--tc) 16%, transparent); pointer-events: none; }
+.ans > * { position: relative; }
+.ans-name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .ans-meta { display: flex; gap: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ans-pct { color: var(--faint); }
-.ans-pts { font-weight: 700; min-width: 3.2em; text-align: right; }
+.ans-pts { font-weight: 800; min-width: 4.4em; text-align: right; color: var(--tc); }
+.ans-pts small { font-size: 0.7em; font-weight: 600; color: var(--faint); }
 .you { font-size: 0.68rem; background: var(--tc); color: #111; padding: 1px 7px; border-radius: 999px; font-weight: 800; }
 
 /* ---------- resultado ---------- */
@@ -1054,6 +1063,8 @@ main { flex: 1; width: 100%; max-width: var(--page); margin: 0 auto; padding: 24
 .cv-topo .lead { margin: 0; font-size: 1rem; }
 .cv-aro { display: grid; place-items: center; padding: 4px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), #ff8a5c); box-shadow: 0 14px 36px -12px rgba(255, 77, 94, 0.7); }
 .rk-avatar.cv-foto { width: 104px; height: 104px; border-radius: 50%; flex: none; font-size: 2.4rem; border: 4px solid #12151d; }
+.cv-aro:has(.av-com-borda) { padding: 0; background: none; box-shadow: none; }
+.rk-avatar.cv-foto.av-com-borda { width: 104px; height: 104px; margin: 30px; }
 .cv-vantagens { list-style: none; margin: 0 0 20px; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .cv-vantagens li { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 99px; background: var(--surface); border: 1px solid var(--line); font-size: 0.82rem; font-weight: 600; color: var(--muted); }
 .cv .hero-actions { justify-content: center; }
@@ -3620,6 +3631,14 @@ body.px .px-meu:hover, body.px .px-meu:focus-visible { filter: drop-shadow(3px 3
   45%, 100% { transform: translateX(-85.7143%); }
 }
 @media (prefers-reduced-motion: reduce) { .av-px-pose-double-biceps .av-px-giro-q img { animation: none; transform: translateX(-85.7143%); } }
+/* As outras poses: a tira inteira em laço (Comemorar e Dancinha, 9 quadros; Mãos pra cima, 7). */
+.av-px-pose-comemorar .av-px-giro-q img { width: 900%; animation: av-px-giro 1.35s steps(9) infinite; }
+.av-px-pose-danca .av-px-giro-q img { width: 900%; animation: av-px-giro 1.2s steps(9) infinite; }
+.av-px-pose-acenar .av-px-giro-q img { width: 700%; animation: av-px-giro 1.05s steps(7) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .av-px-pose-comemorar .av-px-giro-q img, .av-px-pose-danca .av-px-giro-q img { animation: none; transform: translateX(-44.4444%); }
+  .av-px-pose-acenar .av-px-giro-q img { animation: none; transform: translateX(-57.1429%); }
+}
 /* Corpo especial (mais alto, cabeça mais baixa no quadro): o rosto é recortado um pouco mais acima (y 6–54). */
 .av-px-esp:not(.av-px-corpo) .av-px-q { top: -12.5%; }
 
@@ -3646,7 +3665,7 @@ body.px { --display: var(--px-fonte); --r: 0px; --r-lg: 0px; --shadow: none; }
 body.px h1, body.px h2, body.px h3, body.px .eyebrow, body.px .pill, body.px .tag, body.px .badge { font-family: var(--px-fonte); letter-spacing: 0.01em; }
 body.px h1, body.px h2 { font-weight: 700; text-shadow: 3px 3px 0 var(--px-tinta); }
 /* Cantos retos em tudo, menos no que é redondo de propósito (fotos, avatares, pontinhos, carregando). */
-body.px *:not([class*="avatar"]):not([class*="av-"]):not([class*="foto"]):not([class*="retrato"]):not([class*="dot"]):not([class*="ponto"]):not([class*="bolinha"]):not([class*="spin"]):not([class*="carreg"]):not(input[type="radio"]):not(svg):not(svg *) {
+body.px *:not([class*="avatar"]):not([class*="av-"]):not([class*="foto"]):not([class*="retrato"]):not([class*="aro"]):not([class*="dot"]):not([class*="ponto"]):not([class*="bolinha"]):not([class*="spin"]):not([class*="carreg"]):not(input[type="radio"]):not(svg):not(svg *) {
   border-radius: 0 !important;
 }
 /* Caixas: borda de pixel (4 lados, cantos recortados) e sombra dura. */
