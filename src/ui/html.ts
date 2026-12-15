@@ -18,13 +18,15 @@ export function tierBadge(rarity: number): string {
 export function answersTable(answers: PublicAnswer[] | undefined | null, highlightId: string | null, open = false): string {
   if (!answers) return '<p class="fine muted">A lista de respostas não carregou (sem conexão?). Ela aparece quando a internet voltar.</p>';
   const sorted = [...answers].sort((a, b) => b.rarity - a.rarity);
+  // A barra atrás de cada resposta: quantos a deram, perto da mais comum (a mais comum enche a barra).
+  const topo = Math.max(sorted[0]?.rarity ?? 0, 0.0001);
   const row = (a: (typeof sorted)[number]) => {
     const t = tierFor(a.rarity);
     const mine = a.id === highlightId;
-    return `<li class="ans tier-bg-${t.id}${mine ? ' mine' : ''}">
+    return `<li class="ans tier-bg-${t.id}${mine ? ' mine' : ''}" style="--pop:${Math.max(3, Math.round((a.rarity / topo) * 100))}%">
         <span class="ans-name">${esc(a.name)}${mine ? ' <span class="you">você</span>' : ''}</span>
         <span class="ans-meta"><span class="ans-pct">${formatRarity(a.rarity)}</span>
-        <span class="ans-pts">${formatPoints(pointsForRarity(a.rarity))}</span></span>
+        <span class="ans-pts">${formatPoints(pointsForRarity(a.rarity))}<small> pts</small></span></span>
       </li>`;
   };
   // Listas grandes (ex.: skins com 100+ coleções): mostra as 20 mais comuns
