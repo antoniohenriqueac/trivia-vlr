@@ -80,7 +80,7 @@ export function mountMapasEnviar(main: HTMLElement): () => void {
     const m = mapaDe(mapa);
     const lista = dados.submissions;
     main.innerHTML = casca(`
-      <p class="lead">Tem um canto de mapa que só você conhece? Mande a foto: se for aprovada, ela entra no jogo com o seu apelido nos créditos.</p>
+      <p class="lead">As fotos do jogo vêm da comunidade: cada foto aprovada vira um lugar novo para todo mundo adivinhar. Tem um canto de mapa que só você conhece? Mande a foto: ela entra no jogo com o seu apelido nos créditos.</p>
       ${regrasEnvioHtml()}
       ${
         cheio
@@ -208,7 +208,7 @@ export function mountMapasEnviar(main: HTMLElement): () => void {
 
   if (getAccount()) void load();
   else {
-    main.innerHTML = casca(`<p class="lead">Mande um screenshot de um canto de mapa: se for aprovado, ele entra no jogo com o seu apelido nos créditos.</p>${regrasEnvioHtml()}<div data-env-conta></div>`);
+    main.innerHTML = casca(`<p class="lead">As fotos do jogo vêm da comunidade: mande um screenshot de um canto de mapa e, se for aprovado, ele vira um lugar novo para todo mundo adivinhar, com o seu apelido nos créditos.</p>${regrasEnvioHtml()}<div data-env-conta></div>`);
     withAccount(main.querySelector<HTMLElement>('[data-env-conta]')!, '<p class="rk-title">Para enviar uma foto você precisa de um apelido.</p>', 'Criar apelido', () => void load());
   }
 

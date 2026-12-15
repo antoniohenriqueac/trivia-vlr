@@ -2694,6 +2694,13 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .mp-extra { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line, rgba(255,255,255,.12)); background: rgba(255,255,255,.03); color: var(--text); text-decoration: none; font-size: 0.9rem; transition: background 0.15s, border-color 0.15s; }
 .mp-extra:hover { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.25); }
 .mp-extra small { color: var(--muted, var(--faint)); font-size: 0.78rem; }
+.mp-enviar { display: flex; align-items: center; gap: 14px; margin-top: 18px; padding: 14px 18px; border-radius: 14px; border: 1px dashed rgba(255, 70, 85, .55); background: linear-gradient(90deg, rgba(255, 70, 85, .12), rgba(255, 70, 85, .03)); color: var(--text); text-decoration: none; transition: background 0.15s, border-color 0.15s; }
+.mp-enviar:hover { border-color: rgba(255, 70, 85, .9); background: linear-gradient(90deg, rgba(255, 70, 85, .2), rgba(255, 70, 85, .05)); }
+.mp-enviar-ico { font-size: 1.8rem; line-height: 1; }
+.mp-enviar-txt { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.mp-enviar-txt small { color: var(--muted, var(--faint)); font-size: 0.84rem; line-height: 1.35; }
+.mp-enviar-cta { flex: none; padding: 7px 14px; border-radius: 999px; background: var(--accent, #ff4655); color: #fff; font-weight: 700; font-size: 0.88rem; }
+@media (max-width: 560px) { .mp-enviar-cta { display: none; } }
 .live-join { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line, rgba(255,255,255,.1)); }
 .live-join-tit { margin: 0 0 2px; }
 .live-join .fine { margin: 0; }
