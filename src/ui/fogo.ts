@@ -63,7 +63,7 @@ export function fogoPopHtml(s: Sequencia | null, hoje: string): string {
       ? '<p class="fogo-alerta">Jogue um diário hoje para não perder a sequência.</p>'
       : '<p>Termine um jogo diário hoje e volte amanhã: cada dia seguido aumenta o foguinho.</p>';
   const recorde = s && s.best > 0 ? `<p>Seu recorde: <b>${dias(s.best)}</b>.</p>` : '';
-  return `<h3>${titulo}</h3>${estado}${recorde}<p>Vale qualquer jogo diário: Trivia, Jogador do dia, Top 5, Mapas, Linha do tempo, Conexões ou Trajetória.</p>${premioHtml(s)}${f.aceso ? '' : '<a class="btn primary small" href="#/" data-fogo-jogar>Ver os jogos de hoje</a>'}`;
+  return `<h3>${titulo}</h3>${estado}${recorde}<p>Vale qualquer jogo diário: Trivia, Jogador do dia, Top 5, Mapas, Maior ou menor, Linha do tempo, Conexões ou Trajetória.</p>${premioHtml(s)}${f.aceso ? '' : '<a class="btn primary small" href="#/" data-fogo-jogar>Ver os jogos de hoje</a>'}`;
 }
 
 export function iniciarFogo() {

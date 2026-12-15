@@ -62,7 +62,7 @@ const JOGO_DO_MODO: Partial<Record<string, JogoDeAcerto>> = { jogador_do_dia: 'j
 const isJogoDeAcerto = (s: string): s is JogoDeAcerto => Object.hasOwn(JOGOS_DE_ACERTO, s);
 
 /** Grava o acerto (ou erro) de um jogo diário fora do ranking; a primeira partida do dia é a que vale. */
-export async function anotarAcerto(db: D1Database, playerId: string, jogo: Exclude<JogoDeAcerto, 'jogador' | 'top5'>, date: string, won: boolean, t: number) {
+export async function anotarAcerto(db: D1Database, playerId: string, jogo: Exclude<JogoDeAcerto, 'jogador' | 'top5'> | 'maiormenor', date: string, won: boolean, t: number) {
   await db.prepare('INSERT OR IGNORE INTO acertos_diarios (player_id, jogo, date, won, created_at) VALUES (?, ?, ?, ?, ?)').bind(playerId, jogo, date, won ? 1 : 0, t).run();
 }
 

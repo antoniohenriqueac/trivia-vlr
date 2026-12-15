@@ -5,7 +5,7 @@ import { RODADAS_DIARIA, computeMMStats, gradeMM, type MMAndamento, type Palpite
 import { shareMMText } from '../game/share';
 import { saveStore, type Store } from '../game/storage';
 import { esc, loadingHtml, shareOrCopy, showFailure, avisoTemporadaHtml } from './html';
-import { isSeed, mmState, newSeed, type GameRef, type MMState as View } from '../online/play';
+import { anotarAcerto, isSeed, mmState, newSeed, type GameRef, type MMState as View } from '../online/play';
 
 type Cartao = { nome: string; time: string; texto?: string };
 
@@ -45,7 +45,10 @@ export function mountMaiorMenor(root: HTMLElement, store: Store, opts: MaiorMeno
   function partida(): MMAndamento | null {
     if (mode === 'diaria') {
       const feito = mm.dailies[today];
-      if (feito) return feito;
+      if (feito) {
+        anotarAcerto('maiormenor', today, feito.palpites); // jogada antes de entrar na conta: vale ao reabrir
+        return feito;
+      }
       if (!mm.daily || mm.daily.key !== today) {
         mm.daily = { key: today, temaId: '', palpites: [] };
         persist();
@@ -94,6 +97,7 @@ export function mountMaiorMenor(root: HTMLElement, store: Store, opts: MaiorMeno
     if (mode === 'diaria') {
       if (!mm.dailies[today]) {
         mm.dailies[today] = { key: today, temaId: v.temaId, palpites: [...j.palpites], score: v.certos, finishedAt: Date.now() };
+        anotarAcerto('maiormenor', today, j.palpites);
         mm.daily = null;
       }
     } else if (!(j as MMAndamento & { fim?: boolean }).fim) {
