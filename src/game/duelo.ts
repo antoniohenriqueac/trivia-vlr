@@ -151,7 +151,7 @@ export const CAOS_DEBUFFS: Record<CaosDebuff, CaosCarta> = {
   smoke: { icone: '💨', nome: 'Smoke', desc: 'uma fumaça cobre o meio da foto' },
   paranoia: { icone: '👁️', nome: 'Paranoia', desc: 'só dá para ver um círculo da foto, que segue o mouse ou o dedo' },
   piscada: { icone: '⏱️', nome: 'Piscada', desc: 'a foto aparece por 2 s e some por 3 s, sem parar' },
-  borrao: { icone: '🫥', nome: 'Borrão', desc: 'a foto fica desfocada a rodada inteira' },
+  borrao: { icone: '🌫️', nome: 'Borrão (blur)', desc: 'a foto fica desfocada a rodada inteira' },
 };
 
 /**

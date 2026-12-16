@@ -1973,7 +1973,7 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .du-caos-cabeca .mp-foto-zoom-tag { transform: rotate(180deg); }
 .du-caos-flash .mp-foto::after { background: #fff; animation: du-caos-flash 9s linear var(--caos-t, 0ms) both; }
 @keyframes du-caos-flash { 0%, 25% { opacity: 1; } 100% { opacity: 0; } }
-.du-caos-smoke .mp-foto::after { opacity: 1; background: radial-gradient(circle at 50% 50%, #6d7480 0 24%, rgba(109, 116, 128, 0.94) 31%, rgba(109, 116, 128, 0) 42%); animation: du-caos-smoke 5s ease-in-out infinite alternate; }
+.du-caos-smoke .mp-foto::after { opacity: 1; background: radial-gradient(circle at 50% 50%, #6d7480 0 28%, rgba(109, 116, 128, 0.94) 36%, rgba(109, 116, 128, 0) 48%); animation: du-caos-smoke 5s ease-in-out infinite alternate; }
 @keyframes du-caos-smoke { from { transform: scale(1) translate(-2%, 1%); } to { transform: scale(1.12) translate(2%, -1%); } }
 .du-caos-paranoia { touch-action: none; }
 .du-caos-paranoia .mp-foto { touch-action: none; cursor: crosshair; }
