@@ -4659,6 +4659,15 @@ body.px .aviso-passe .aviso-passe-ir { background: #ffc857; color: #1a1306; }
 @keyframes jr-entra { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .jr-flut, .jr-pulso { animation: none; } }
 @media (max-width: 560px) { .jr-caixa { bottom: 10px; } .jr-txt small { display: none; } }
+/* Tela larga: fica no canto esquerdo, no meio da altura, onde não tem nada. */
+@media (min-width: 1340px) {
+  .jr-caixa { left: 14px; top: 50%; bottom: auto; transform: translateY(-50%); }
+  .jr-flut { position: relative; flex-direction: column; align-items: stretch; gap: 8px; padding: 12px; width: 124px; animation-name: jr-entra-lado; }
+  .jr-flut .jr-pulso { position: absolute; top: 15px; left: 12px; }
+  .jr-txt small { padding-left: 16px; }
+  .jr-voltar { margin-left: 0; text-align: center; padding: 7px 10px; }
+}
+@keyframes jr-entra-lado { from { transform: translateX(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* "📍 Lugar errado?": o botão na revelação da rodada de detalhe e a janela do reporte. */
 .mp-foto-dica .mp-reportar { margin-left: auto; flex: none; align-self: center; padding: 3px 10px; font-size: 0.8rem; }
