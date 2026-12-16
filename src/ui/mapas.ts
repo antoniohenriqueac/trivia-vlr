@@ -69,19 +69,19 @@ export const ESTILO_DIFICULDADE: Record<Dificuldade, { emoji: string; hue: numbe
     emoji: '🔬',
     hue: 352,
     fotos: 'Zoom de 3,5× num detalhe sorteado da foto, que começa desfocado. 30 s por rodada.',
-    callouts: 'Só o nome do spot e 30 s por rodada para achar no minimapa.',
+    callouts: 'Só o nome do lugar e 30 s por rodada para achar no minimapa.',
   },
   medio: {
     emoji: '🔍',
     hue: 42,
     fotos: 'Zoom de 2× num recorte sorteado da foto. 60 s por rodada.',
-    callouts: 'Só o nome do spot e 60 s por rodada.',
+    callouts: 'Só o nome do lugar e 60 s por rodada.',
   },
   facil: {
     emoji: '🖼️',
     hue: 150,
     fotos: 'A foto inteira, sem tempo. Bom para aprender os cantos de cada mapa.',
-    callouts: 'Só o nome do spot, sem tempo. Bom para decorar os nomes.',
+    callouts: 'Só o nome do lugar, sem tempo. Bom para decorar os nomes.',
   },
   extrema: {
     emoji: '🕵️',
@@ -109,7 +109,7 @@ export function creditosMapas(): string {
   return `<section class="card mp-creditos fine">
     <p><b>Créditos.</b> Fotos dos locais e posições dos marcadores: <a href="https://wiki.playvalorant.com" target="_blank" rel="noopener">VALORANT Wiki</a>
       (conteúdo do wiki sob <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>;
-      as screenshots são da Riot Games). Minimapas e nomes oficiais dos callouts: <a href="https://valorant-api.com" target="_blank" rel="noopener">valorant-api.com</a>.
+      as screenshots são da Riot Games). Minimapas e nomes oficiais dos lugares: <a href="https://valorant-api.com" target="_blank" rel="noopener">valorant-api.com</a>.
       As imagens são cópias servidas pelo próprio Trivia VLR.</p>
     <p lang="en">Trivia VLR was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.</p>
     <p>O Trivia VLR foi criado sob a política “Legal Jibber Jabber” da Riot Games, usando recursos de propriedade da Riot Games. A Riot Games não endossa nem patrocina este projeto.</p>
@@ -397,7 +397,7 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
   const regrasTexto = () =>
     [
       regras.mapaOculto ? 'mapa escondido' : '',
-      variante === 'foto' ? (regras.zoom > 1 ? `zoom ${fmtX(regras.zoom)} num recorte sorteado` : 'foto inteira') : 'só o nome do spot',
+      variante === 'foto' ? (regras.zoom > 1 ? `zoom ${fmtX(regras.zoom)} num recorte sorteado` : 'foto inteira') : 'só o nome do lugar',
       regras.tempo ? `${regras.tempo} s por rodada` : 'sem tempo',
       `pontos ${fmtX(mult)} · até ${formatPoints(maximo)}`,
     ]
@@ -759,7 +759,7 @@ export function mountMapasMenu(root: HTMLElement, store: Store, opts: MapasMenuO
           href: '#/mapas/callouts',
           emoji: '📍',
           nome: 'Lugares',
-          desc: 'Veja o nome do spot e marque no minimapa onde ele fica.',
+          desc: 'Veja o nome do lugar e marque no minimapa onde ele fica.',
           status: bc ? `Melhor: ${formatPoints(bc)} pts` : 'Treino livre',
           hue: 275,
           attrs: ' data-jogo="callouts"',
@@ -788,7 +788,7 @@ export function mountMapasMenu(root: HTMLElement, store: Store, opts: MapasMenuO
       <p class="lead mp-lead">${
         fotos
           ? 'Quanto mais difícil, mais zoom num pedaço sorteado da foto, menos tempo — e mais pontos.'
-          : 'Quanto mais difícil, menos tempo para achar o spot — e mais pontos.'
+          : 'Quanto mais difícil, menos tempo para achar o lugar — e mais pontos.'
       } Cada dificuldade tem o seu recorde.</p>
       <nav class="modes mp-menu mp-difs" aria-label="Dificuldade">
         ${dificuldadesDe(v).map((d) => {

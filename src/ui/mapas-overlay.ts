@@ -66,7 +66,7 @@ export function overlayMapasHtml(e: EstadoLive | null, agora = Date.now()): stri
     ? `<ol class="mpo-lideres">${e.lideres.map((l, i) => `<li><span>${i + 1}. ${esc(String(l.nome))}</span><b>${formatPoints(Number(l.pontos) || 0)}</b></li>`).join('')}</ol>`
     : '';
   if (e.fase === 'espera') {
-    return `<div class="mpo-card mpo-espera"><b>🗺️ Mapas no chat${e.vs ? ' · Streamer × Chat' : ''}</b><span>começa já já — responda com o callout no chat</span></div>`;
+    return `<div class="mpo-card mpo-espera"><b>🗺️ Mapas no chat${e.vs ? ' · Streamer × Chat' : ''}</b><span>começa já já — responda com o nome do lugar no chat</span></div>`;
   }
   if (e.fase === 'fim') {
     const v = e.placarVs ? (e.placarVs.streamer.rodadas > e.placarVs.chat.rodadas ? 'streamer' : e.placarVs.chat.rodadas > e.placarVs.streamer.rodadas ? 'chat' : null) : null;

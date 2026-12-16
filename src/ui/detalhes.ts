@@ -192,7 +192,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       alvo === 'camera'
         ? 'Clique no mapa <b>onde a câmera estava</b>.'
         : sugerido
-          ? 'O ponto amarelo é a <b>sugestão</b> (o callout da wiki). Se é ali que a mira aponta, aperte <kbd>Enter</kbd>. Se não, clique no lugar certo.'
+          ? 'O ponto amarelo é a <b>sugestão</b> (o lugar marcado na wiki). Se é ali que a mira aponta, aperte <kbd>Enter</kbd>. Se não, clique no lugar certo.'
           : lugar && editando
             ? 'Corrigindo este detalhe: clique na foto para mover a mira ou no mapa para mudar o lugar. <kbd>N</kbd> começa um detalhe novo.'
             : lugar

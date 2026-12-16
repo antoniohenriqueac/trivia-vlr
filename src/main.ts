@@ -1256,7 +1256,7 @@ function viewHelp(secao?: string) {
     <a class="btn" href="#/linha-do-tempo">Jogar a Linha do tempo</a>
     `)}
     ${sec('conexoes', '🧩', 'Conexões', `Separe 16 nomes em 4 grupos de 4`, `
-    <p>O quadro tem <b>16 nomes</b> (agentes, armas, habilidades, mapas, callouts, times ou jogadores) que formam
+    <p>O quadro tem <b>16 nomes</b> (agentes, armas, habilidades, mapas, lugares dos mapas, times ou jogadores) que formam
       <b>4 grupos de 4</b>. Marque quatro que têm algo em comum e confira. Acertou, o grupo sai do quadro com o título.
       Você pode errar <b>${MAX_ERROS} vezes</b>.</p>
     <ul>
@@ -1264,7 +1264,7 @@ function viewHelp(secao?: string) {
       <li><b>Embaralhar</b> só muda a posição dos nomes na tela.</li>
       <li>Cada nome do quadro pertence a <b>um único grupo</b>: um nome que caberia em dois grupos daquele quadro nunca aparece.</li>
       <li><b>De onde vêm os grupos:</b> das perguntas da Trivia com critério objetivo e lista fechada (função do agente,
-        preço da arma, callouts de um mapa, times de um evento, elenco de um time, nacionalidade…).</li>
+        preço da arma, lugares de um mapa, times de um evento, elenco de um time, nacionalidade…).</li>
     </ul>
     <a class="btn" href="#/conexoes">Jogar o Conexões</a>
     `)}
@@ -1326,8 +1326,8 @@ function viewHelp(secao?: string) {
         as estatísticas e o mapa de calor de cada dia. Não vale para o ranking nem para a sequência.</li>
       <li><b>1x1:</b> desafie alguém ao vivo ou offline: as mesmas fotos para os dois, 60 s por rodada.</li>
       <li><b>Chat da live</b> (<a href="#/mapas/chat">#/mapas/chat</a>): o streamer mostra a foto e o chat da Twitch ou da Kick responde
-        <code>!r &lt;callout&gt;</code> (ex.: <code>!r a main</code> ou <code>!r a principal</code>); cada callout citado vale pela distância até o lugar certo. Opcional: sobreposição no OBS (link para fonte de navegador)
-        e <b>streamer contra o chat</b> (o streamer marca no minimapa; o chat vale pelo callout mais votado). Dá para escolher a
+        <code>!r &lt;lugar&gt;</code> (ex.: <code>!r a main</code> ou <code>!r a principal</code>); cada lugar citado vale pela distância até o lugar certo. Opcional: sobreposição no OBS (link para fonte de navegador)
+        e <b>streamer contra o chat</b> (o streamer marca no minimapa; o chat vale pelo lugar mais votado). Dá para escolher a
         dificuldade e os mapas, usar uma sobreposição só com o placar, e os moderadores controlam a partida com <code>!pular</code>,
         <code>!pausar</code>, <code>!continuar</code>, <code>!proxima</code> e <code>!fim</code>.</li>
       <li><b>Desafio semanal</b> (<a href="#/mapas/semanal">#/mapas/semanal</a>): as mesmas 5 fotos a semana inteira, nas regras da
