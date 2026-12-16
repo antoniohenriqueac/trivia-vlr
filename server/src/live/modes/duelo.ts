@@ -23,6 +23,8 @@ import {
   CRED_INICIAL,
   CRED_MAX,
   REVELA_COMPRA_MS,
+  FASE_COMPRA_MS,
+  PRONTO_MS,
   creditosDaRodada,
   ehCaotico,
   lerCompra,
@@ -105,7 +107,7 @@ export interface DueloGame {
    * Duelo caótico com loja: os créditos de cada assento (sem a compra pendente), quanto cada um ganhou na
    * última rodada e a compra feita para a próxima (cobrada quando ela abre). Com loja, `caos` cresce rodada a rodada.
    */
-  loja?: { creditos: number[]; ganho: number[] | null; pend: CompraLoja[] };
+  loja?: { creditos: number[]; ganho: number[] | null; pend: CompraLoja[]; pronto?: boolean[] };
   itens: DueloItem[];
   startsAt: number;
   round: number;
@@ -268,6 +270,7 @@ function abrirRodadaDaLoja(g: DueloGame) {
   }));
   loja.creditos = loja.creditos.map((v, seat) => Math.max(0, v - precoCompra(loja.pend[seat])));
   loja.pend = loja.pend.map(() => ({ ...COMPRA_VAZIA }));
+  loja.pronto = loja.pend.map(() => false);
   (g.caos ??= [])[g.round] = rodada;
 }
 
@@ -361,6 +364,18 @@ export const dueloRules: LiveRules<DueloGame> = {
       if (c.buff === 'radar' && g.itens[g.round + 1]?.oculto) return { ok: false, error: 'o Radar não vale com o mapa escondido' };
       if (precoCompra(c) > (g.loja.creditos[seat] ?? 0)) return { ok: false, error: 'créditos insuficientes' };
       g.loja.pend[seat] = c;
+      // Mexeu na compra: deixa de estar pronto.
+      (g.loja.pronto ??= g.loja.pend.map(() => false))[seat] = false;
+      return { ok: true, changed: true };
+    }
+    // "Pronto": quando os dois confirmam, a rodada abre logo (nunca antes de o resultado da rodada ter sido mostrado).
+    if (msg.t === 'pronto') {
+      if (!g.loja || g.over || g.revealUntil === null || now >= g.revealUntil) return { ok: false, error: 'a loja só abre entre as rodadas' };
+      if (msg.round !== g.round + 1) return { ok: false, error: 'essa loja já fechou' };
+      const pronto = (g.loja.pronto ??= g.loja.pend.map(() => false));
+      if (pronto[seat]) return { ok: true, changed: false };
+      pronto[seat] = true;
+      if (pronto.every(Boolean)) g.revealUntil = Math.min(g.revealUntil, Math.max(now + PRONTO_MS, g.revealUntil - FASE_COMPRA_MS));
       return { ok: true, changed: true };
     }
     if (msg.t !== 'pin') return { ok: false, error: 'jogada desconhecida' };
@@ -475,6 +490,7 @@ export const dueloRules: LiveRules<DueloGame> = {
               creditos: { me: (g.loja.creditos[seat] ?? 0) - precoCompra(g.loja.pend[seat] ?? COMPRA_VAZIA), opp: g.loja.creditos[other] ?? 0 },
               ganho: g.loja.ganho ? { me: g.loja.ganho[seat] ?? 0, opp: g.loja.ganho[other] ?? 0 } : null,
               compra: closed && !g.over ? (g.loja.pend[seat] ?? COMPRA_VAZIA) : null,
+              ...(closed && !g.over ? { pronto: { me: !!g.loja.pronto?.[seat], opp: !!g.loja.pronto?.[other] } } : {}),
               ...(closed && g.itens[g.round + 1]?.oculto ? { semRadar: true } : {}),
             },
           }
