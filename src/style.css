@@ -4499,3 +4499,13 @@ body.px table th { font-family: var(--px-fonte); }
 body.px .aviso-passe-faixa { border-radius: 0; box-shadow: 4px 4px 0 var(--px-tinta); }
 body.px .aviso-passe-cab b { font-family: var(--px-fonte); }
 body.px .aviso-passe .aviso-passe-ir { background: #ffc857; color: #1a1306; }
+
+/* Pontinho no Passe de Batalha do menu (src/ui/passe-ponto.ts): missão completa ainda não vista. */
+.passe-ponto .nav a[href="#/passe"] { position: relative; }
+.passe-ponto .nav a[href="#/passe"]::after { content: ''; position: absolute; top: 2px; right: 2px; width: 7px; height: 7px; border-radius: 50%;
+  background: #ffc857; box-shadow: 0 0 0 2px #0b0d12, 0 0 8px rgba(255, 200, 87, 0.8); animation: passe-ponto 1.6s ease-in-out infinite; }
+@keyframes passe-ponto { 50% { transform: scale(1.25); } }
+/* Tela larga: o ícone fica em cima do nome; o ponto vai colado no ícone. */
+@media (min-width: 1000px) { .passe-ponto .topbar .nav a[href="#/passe"]::after { top: 8px; right: auto; left: calc(50% + 14px); width: 9px; height: 9px; } }
+@media (prefers-reduced-motion: reduce) { .passe-ponto .nav a[href="#/passe"]::after { animation: none; } }
+.passe-ponto body.px .nav a[href="#/passe"]::after { border-radius: 0; }

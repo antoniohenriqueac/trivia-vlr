@@ -3,6 +3,7 @@ import { NIVEL_DO_PREMIO, TRILHA, idPremio, nomePremio, type Premio } from '../g
 import { formatPoints } from '../game/scoring';
 import { getAccount, onlineEnabled } from '../online/api';
 import { getPasse, type MissaoPasse, type Passe } from '../online/passe';
+import { passeVisto } from './passe-ponto';
 import { meuBoneco } from '../online/ranked';
 import { pixelGiroHtml, pixelHtml } from './avatar-pixel';
 import { esc } from './html';
@@ -113,7 +114,7 @@ export function mountPasse(main: HTMLElement): () => void {
       main.querySelector('[data-ps-de-novo]')?.addEventListener('click', () => void carregar());
       return;
     }
-    main.innerHTML = casca(`<p class="lead">Complete missões, suba de nível e libere peças para o seu avatar.</p>${passeHtml(r.data, meuBoneco(acc.nickname))}`);
+    main.innerHTML = casca(`<p class="lead">Complete missões, suba de nível e libere peças para o seu avatar.</p>${passeHtml(passeVisto(r.data), meuBoneco(acc.nickname))}`);
   };
   void carregar();
   return () => {
