@@ -584,9 +584,8 @@ export function criarDuelo(h: DueloHost) {
       // Loja: entre as rodadas (não depois do golpe final), por cima da tela nos últimos segundos da revelação.
       const loja = g.loja && !fim ? '<section class="du-loja" role="dialog" aria-label="Fase de compra" data-du-loja hidden></section>' : '';
       return `<div class="mapas live-mapas duelo">${placar(g, r)}${resultadoRodadaHtml(fechada)}${loja}${sorteioCaosHtml(r.caos, { me: 'Você', opp: h.oppName() }, true, !!g.loja)}${avisoOcultoHtml(g, fim)}
-        <div class="mp-jogo"><div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det, autor: r.autor } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}</div>
+        <div class="mp-jogo"><div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det, autor: r.autor } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}<div class="du-revela-sob">${revelaDueloHtml(esc(nomeExibido(r)), esc(mapa.nome), fechada)}</div></div>
           <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
-            <div class="mp-acoes">${revelaDueloHtml(esc(nomeExibido(r)), esc(mapa.nome), fechada)}</div>
             ${
               fim
                 ? `<p class="du-fim ${g.vida.opp <= 0 ? 'du-fim-vitoria' : 'du-fim-derrota'}" role="status">${

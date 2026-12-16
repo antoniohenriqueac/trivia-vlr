@@ -109,7 +109,7 @@ export const fmtMult = (m: number) => `×${String(Math.round(m * 100) / 100).rep
  * do competitivo; o sorteio (`sortearCaos`) ficou sem uso nas partidas. Vale também nas partidas de campeonato.
  */
 export type CaosBuff = 'critico' | 'escudo' | 'radar' | 'limpeza';
-export type CaosDebuff = 'pb' | 'espelho' | 'cabeca' | 'flash' | 'smoke' | 'paranoia' | 'piscada' | 'borrao';
+export type CaosDebuff = 'pb' | 'espelho' | 'cabeca' | 'giro' | 'flash' | 'smoke' | 'paranoia' | 'piscada' | 'borrao';
 
 export interface CaosCarta {
   icone: string;
@@ -147,6 +147,7 @@ export const CAOS_DEBUFFS: Record<CaosDebuff, CaosCarta> = {
   pb: { icone: '🎞️', nome: 'Preto e branco', desc: 'a foto perde as cores' },
   espelho: { icone: '↔️', nome: 'Espelhada', desc: 'a foto aparece invertida, esquerda com direita' },
   cabeca: { icone: '🙃', nome: 'De ponta-cabeça', desc: 'a foto aparece de cabeça para baixo' },
+  giro: { icone: '🔄', nome: '90 graus', desc: 'a foto aparece deitada, girada 90°' },
   flash: { icone: '💥', nome: 'Flash', desc: 'a tela começa branca e vai voltando aos poucos' },
   smoke: { icone: '💨', nome: 'Smoke', desc: 'uma fumaça cobre o meio da foto' },
   paranoia: { icone: '👁️', nome: 'Paranoia', desc: 'só dá para ver um círculo da foto, que segue o mouse ou o dedo' },
@@ -200,7 +201,8 @@ export const FASE_COMPRA_MS = 12_000;
 export const PRONTO_MS = 1500;
 /** A Limpeza é a vantagem mais cara: anula a sacanagem que o outro pagou para mandar. */
 export const PRECO_BUFF: Record<CaosBuff, number> = { escudo: 120, critico: 150, radar: 250, limpeza: 280 };
-export const PRECO_DEBUFF: Record<CaosDebuff, number> = { pb: 60, cabeca: 100, borrao: 120, smoke: 140, flash: 160, piscada: 180, espelho: 200, paranoia: 220 };
+/** Girar a foto (ponta-cabeça, 90 graus) confunde mais que esconder parte dela: fica entre as mais caras. */
+export const PRECO_DEBUFF: Record<CaosDebuff, number> = { pb: 60, borrao: 120, smoke: 140, flash: 160, piscada: 180, espelho: 200, cabeca: 220, paranoia: 220, giro: 250 };
 
 export const creditosDaRodada = (pontos: number, perdeu: boolean) => CRED_BASE + Math.floor(Math.max(0, pontos) / 10) + (perdeu ? CRED_DERROTA : 0);
 

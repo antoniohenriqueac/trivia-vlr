@@ -115,7 +115,7 @@ const regrasLista = () => `
     <li><b>Multiplicador:</b> cresce a cada rodada seguida que você vence e nas rodadas finais. A partida só acaba quando a vida de alguém zera.</li>
     ${!CAOS_NO_COMPETITIVO ? '' : `<li><b>🛒 Loja de poderes (em toda partida, em qualquer liga):</b> cada rodada rende créditos (quem perde a rodada ganha um bônus). Entre as rodadas abre a
       <b>fase de compra</b>, com contador: dá para comprar uma <b>vantagem</b> para você (Escudo: metade do dano se perder; Crítico: dano ×1,5 se vencer; Radar: um círculo no minimapa com o lugar certo dentro;
-      Limpeza: anula a sacanagem) e uma <b>sacanagem</b> para a foto do adversário (preto e branco, espelhada, de ponta-cabeça, borrão, smoke, flash, piscada ou paranoia).
+      Limpeza: anula a sacanagem) e uma <b>sacanagem</b> para a foto do adversário (preto e branco, espelhada, de ponta-cabeça, girada 90°, borrão, smoke, flash, piscada ou paranoia).
       Ninguém vê a compra do outro até a rodada abrir, e ela vale só para aquela rodada. O Radar não é vendido nas rodadas de mapa escondido.</li>`}
     <li><b>Mapas da semana:</b> as partidas da fila sorteiam fotos de ${MAPAS_NA_ROTACAO} mapas por semana. Toda virada saem ${TROCAS_POR_SEMANA} e entram ${TROCAS_POR_SEMANA}; o painel mostra quais. No mapa escondido (rodada 10 em diante) pode cair qualquer mapa.</li>
     <li><b>Maestria:</b> acertar em cheio (${formatPoints(PONTOS_CRAVADO)} pontos) numa rodada de uma partida da fila <b>crava</b> aquele lugar. A aba Mapas conta quantos lugares de cada mapa você já cravou.</li>

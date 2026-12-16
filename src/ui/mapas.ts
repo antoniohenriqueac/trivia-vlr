@@ -137,20 +137,24 @@ export function pistaHtml(r: RodadaPublica & { det?: [number, number]; autor?: s
     ? `<span class="mp-foto-aviso" data-aviso-desfoque>⏳ Desfocada de propósito · ${regras.pixel ? 'fica pixelada' : 'fica nítida'} em ${Math.round(regras.nitidezMs / 1000)} s</span>`
     : '';
   const dicaZoom = zoom && r.foco
-    ? `<p class="mp-foto-dica mp-foto-dica-det" data-dica-zoom><span aria-hidden="true">🎯</span> <span>Isto é um <b>pedaço ampliado</b> da foto (zoom ${fmtX(rec.zoom)}).
-        Marque no mapa <b>o lugar do que você está vendo</b>, não de onde a foto foi tirada.
-        No fim da rodada a foto aparece inteira, com o ponto marcado.</span></p>`
+    ? `<p class="mp-foto-dica mp-foto-dica-det" data-dica-zoom><span aria-hidden="true">🎯</span> <span>Marque no mapa <b>onde fica o ponto</b>.</span></p>`
     : zoom
     ? `<p class="mp-foto-dica" data-dica-zoom><span aria-hidden="true">📍</span> <span>Isto é só um <b>pedaço ampliado</b> da foto (zoom ${fmtX(rec.zoom)}).
         Marque no mapa <b>de onde a foto foi tirada</b> — onde a câmera estava —, não o detalhe que você está vendo.
         No fim da rodada a foto aparece inteira.</span></p>`
     : '';
+  // Rodada de detalhe: um ponto em cima do detalhe (o meio do recorte, como a mira do admin; sai do meio só quando o
+  // detalhe está perto da borda da foto e o recorte encosta nela). Some quando a foto aparece inteira.
+  const pct = (v: number) => `${Math.round(v * 1e4) / 1e2}%`;
+  const alvo = zoom && r.foco
+    ? `<i class="mp-foto-alvo" style="left:${pct((r.foco[0] - rec.x) * rec.zoom)};top:${pct((r.foco[1] - rec.y) * rec.zoom)}" aria-hidden="true"></i>`
+    : '';
   // Pixelado: um canvas pequeno por cima da foto, com o mesmo recorte (desenhado em `animarPista`).
   const pixelado = regras.pixel ? `<canvas class="mp-foto-px" data-pixel="${regras.pixel}" data-rec="${rec.x},${rec.y},${rec.zoom}" aria-hidden="true"></canvas>` : '';
   return `<figure class="mp-foto${regras.blur ? ' mp-desfoque' : ''}${regras.pixel ? ' mp-pixelada' : ''}${zoom ? ' mp-foto-zoom' : ''}"${varsDesfoque}><img src="${esc(urlAsset(r.foto))}" width="1280" height="720" draggable="false"
-      alt="Foto${zoom ? ` (recorte com zoom ${fmtX(rec.zoom)})` : ''} de um lugar ${r.mapa ? `do mapa ${esc(mapa.nome)}` : 'de um mapa escondido'} — ${r.foco ? 'onde fica o que aparece nela?' : 'onde ela foi tirada?'}" decoding="async"${estilo ? ` style="${estilo}"` : ''} data-foto />${pixelado}${
+      alt="Foto${zoom ? ` (recorte com zoom ${fmtX(rec.zoom)})` : ''} de um lugar ${r.mapa ? `do mapa ${esc(mapa.nome)}` : 'de um mapa escondido'} — ${r.foco ? 'onde fica o ponto marcado nela?' : 'onde ela foi tirada?'}" decoding="async"${estilo ? ` style="${estilo}"` : ''} data-foto />${pixelado}${
         zoom ? `<figcaption class="mp-foto-zoom-tag">${esc(regras.nome)} · zoom ${fmtX(rec.zoom)}</figcaption>` : ''
-      }${avisoDesfoque}${
+      }${avisoDesfoque}${alvo}${
         r.det ? `<i class="mp-foto-det${zoom ? ' mp-foto-det-zoom' : ''}" style="left:${Math.round(r.det[0] * 1e4) / 1e2}%;top:${Math.round(r.det[1] * 1e4) / 1e2}%" title="O detalhe que valia nesta rodada" aria-hidden="true"></i>` : ''
       }</figure>${r.det ? `<p class="mp-foto-dica mp-foto-dica-det${zoom ? ' mp-foto-nota-det' : ''}"><span aria-hidden="true">🎯</span> <span>Nesta rodada valia o lugar do <b>ponto marcado na foto</b>, não o da câmera.</span></p>` : ''}${
     // Foto enviada por um jogador: o crédito aparece só depois do palpite (o servidor só manda o autor na revelação).
