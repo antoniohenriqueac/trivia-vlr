@@ -112,11 +112,20 @@ export interface CaosCarta {
   desc: string;
 }
 
+/**
+ * Em teste: por enquanto só o dono do site cria a sala caótica (quem recebe o código ou o convite joga
+ * normalmente) e o competitivo segue sem o sorteio. Para abrir a todos: `CAOS_SO_ADMIN = false` (a opção
+ * aparece para qualquer conta) e `CAOS_NO_COMPETITIVO = true` (a fila da Platina para cima e o aviso na tela).
+ */
+export const CAOS_SO_ADMIN: boolean = true;
+export const CAOS_NO_COMPETITIVO: boolean = false;
 /** No competitivo, o sorteio vale quando os DOIS jogadores estão nesta liga (Platina) ou acima. */
 export const LIGA_CAOS = 4;
 /** A partida da fila é caótica? `ligas` = a liga de cada jogador (null = ainda na colocação). */
-export const caosNoCompetitivo = (ligas: readonly (number | null | undefined)[] | undefined) =>
-  !!ligas && ligas.length === 2 && ligas.every((l) => typeof l === 'number' && l >= LIGA_CAOS);
+export const caosNoCompetitivo = (ligas: readonly (number | null | undefined)[] | undefined, ligado = CAOS_NO_COMPETITIVO) =>
+  ligado && !!ligas && ligas.length === 2 && ligas.every((l) => typeof l === 'number' && l >= LIGA_CAOS);
+/** Esta conta pode criar a sala caótica? */
+export const podeCriarCaos = (dono: boolean) => dono || !CAOS_SO_ADMIN;
 
 /** Vencer com Crítico multiplica o dano; perder com Escudo divide. */
 export const FATOR_CRITICO = 1.5;
@@ -243,6 +252,9 @@ export const ESCOLHAS_DUELO: { tipo: 'misto' | OpcoesDuelo['tipo']; nome: string
   { tipo: 'nome', nome: '🏷️ Só callouts', desc: 'onde fica o lugar com esse nome?' },
   { tipo: 'caos', nome: '🌀 Duelo caótico', desc: 'fotos com zoom 3,5× e um sorteio por rodada: uma vantagem para você e uma sacanagem na sua tela' },
 ];
+
+/** As opções que a tela de criar sala mostra: a caótica só para quem pode criá-la. */
+export const escolhasDuelo = (dono: boolean) => ESCOLHAS_DUELO.filter((e) => e.tipo !== 'caos' || podeCriarCaos(dono));
 
 export const nomeOpcoesDuelo = (o: OpcoesDuelo | null | undefined) => (!o ? '' : o.tipo === 'caos' ? 'Duelo caótico' : o.tipo === 'nome' ? 'Só callouts' : o.tipo === 'detalhe' ? 'Só fotos com zoom 3,5×' : 'Só fotos inteiras');
 

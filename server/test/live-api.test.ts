@@ -56,6 +56,24 @@ async function playingRoom(mode: 'trivia' | 'jogador' | 'top5') {
 }
 
 describe('salas 1x1: criação, convite e ingresso', () => {
+  it('Duelo caótico em teste: só o dono cria a sala; quem recebe o código entra e joga com o sorteio', async () => {
+    const [dono, outro] = [await newPlayer('opalatv'), await newPlayer('Convidado')];
+    expect((await call('POST', '/api/live/rooms', { token: outro.token, body: { mode: 'duelo', opts: { tipo: 'caos' } } })).status).toBe(403);
+    const r = await call('POST', '/api/live/rooms', { token: dono.token, body: { mode: 'duelo', opts: { tipo: 'caos' } } });
+    expect(r.status).toBe(201);
+    const j = await call('POST', `/api/live/rooms/${r.json.code}/join`, { token: outro.token });
+    expect(j.status).toBe(201);
+    const room = rooms.room(r.json.code);
+    const [wa, wb] = [(await room.connect(r.json.ticket))!, (await room.connect(j.json.ticket))!];
+    await room.send(wa, { t: 'ready' });
+    await room.send(wb, { t: 'ready' });
+    clock += COUNTDOWN_MS;
+    await room.runAlarm();
+    expect(wb.state.phase).toBe('playing');
+    expect(wb.state.game.caos.me.buff).toBeTruthy();
+    expect(wb.state.game.caos.me).toEqual(wa.state.game.caos.opp);
+  });
+
   it('sala de Duelo guarda a opção de só fotos ou só callouts', async () => {
     const a = await newPlayer('Duelista');
     for (const opts of [{ tipo: 'video' }, { variante: 'nome', dificuldade: 'dificil' }, 'foto'])

@@ -387,7 +387,10 @@ todo mundo, a foto grande, quantos já palpitaram, o mapa com o palpite de cada 
 pelo link (`#/royale/<código>`). A sala é um Durable Object (`ROYALE`, classe `RoyaleRoom`), com as rodadas no relógio do
 servidor (alarme) e nada no D1; a lógica fica em `server/src/royale/host.ts` e a conta de quem cai, pura, em `src/game/royale.ts`.
 
-**Duelo caótico (opção da sala de Duelo entre amigos, `opts: { tipo: 'caos' }`):** as fotos da sala "só zoom 3,5×" (sem mapa
+**Duelo caótico (opção da sala de Duelo entre amigos, `opts: { tipo: 'caos' }`; EM TESTE):** por enquanto só o dono do site vê a
+opção e cria a sala (`CAOS_SO_ADMIN`; `POST /api/live/rooms` responde 403 para as outras contas), mas quem recebe o código ou o
+convite entra e joga; e o competitivo segue sem o sorteio (`CAOS_NO_COMPETITIVO = false`, que também esconde o aviso da tela).
+Para abrir a todos, inverta as duas constantes em `src/game/duelo.ts`. Como funciona: as fotos da sala "só zoom 3,5×" (sem mapa
 escondido) e, a cada rodada, um sorteio no servidor para cada jogador (`sorteiosDoCaos`, pela semente da partida): uma
 **vantagem** (Crítico: vencendo, dano ×1,5; Escudo: perdendo, metade do dano; Radar: um círculo de 170 px no minimapa com o
 lugar certo dentro, mandado só para quem tirou; Limpeza: anula a sacanagem) e uma **sacanagem** na própria foto (preto e

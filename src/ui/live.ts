@@ -1,3 +1,4 @@
+import { isOwner } from './numeros';
 import { mostrarVitoria } from './vitoria';
 import { MAX_TENTATIVAS } from '../game/top5';
 import type { PlayerOption } from '../data/players';
@@ -43,7 +44,7 @@ import {
   type TriviaSide,
   type TriviaView,
 } from '../online/live';
-import { ESCOLHAS_DUELO, lerOpcoesDuelo, opcoesDuelo, opcoesMapas, type DueloView, type OpcoesSala } from '../game/duelo';
+import { escolhasDuelo, lerOpcoesDuelo, opcoesDuelo, opcoesMapas, type DueloView, type OpcoesSala } from '../game/duelo';
 import { criarContagem } from './contagem';
 import { pararMusica } from './som';
 import { criarDuelo } from './duelo';
@@ -294,7 +295,7 @@ export function mountLiveCreate(main: HTMLElement, mode: string, kind: RoomKind 
   };
   const seguir = () => withAccount(box, '', kind === 'link' ? 'Criar desafio' : 'Criar sala', () => void create());
   const botoesDuelo = () =>
-    `<div class="live-mp-botoes live-mp-lista">${ESCOLHAS_DUELO.map(
+    `<div class="live-mp-botoes live-mp-lista">${escolhasDuelo(isOwner()).map(
       (e) => `<button type="button" class="btn live-mp-btn" data-du-tipo="${e.tipo}"><b>${esc(e.nome)}</b><small>${esc(e.desc)}</small></button>`,
     ).join('')}</div>`;
   /** Botão do sem classificação: cria a sala no modo 'duelo' com o tipo escolhido. */

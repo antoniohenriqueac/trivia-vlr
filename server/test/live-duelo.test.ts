@@ -14,8 +14,12 @@ import {
   FATOR_CRITICO,
   FATOR_ESCUDO,
   RAIO_RADAR,
+  CAOS_NO_COMPETITIVO,
+  CAOS_SO_ADMIN,
   LIGA_CAOS,
   caosNoCompetitivo,
+  escolhasDuelo,
+  podeCriarCaos,
   fatorCaos,
   lerOpcoesDuelo,
   type DueloView,
@@ -295,7 +299,12 @@ describe('Duelo caótico', () => {
   });
 
   it('competitivo: caótico só quando os dois são Platina ou acima; o sorteio de fotos não muda e o Radar não cai no mapa escondido', () => {
-    expect([[4, 4], [4, 8], [3, 4], [null, 5], [4], undefined].map((l) => caosNoCompetitivo(l as never))).toEqual([true, true, false, false, false, false]);
+    expect([[4, 4], [4, 8], [3, 4], [null, 5], [4], undefined].map((l) => caosNoCompetitivo(l as never, true))).toEqual([true, true, false, false, false, false]);
+    // Desligado (em teste, só o dono cria a sala caótica): nenhuma partida da fila é caótica.
+    expect(caosNoCompetitivo([8, 8], false)).toBe(false);
+    expect([podeCriarCaos(true), podeCriarCaos(false)]).toEqual([true, !CAOS_SO_ADMIN]);
+    expect(escolhasDuelo(false).some((e) => e.tipo === 'caos')).toBe(!CAOS_SO_ADMIN);
+    expect(escolhasDuelo(true).some((e) => e.tipo === 'caos')).toBe(true);
     const sala = (leagues: (number | null)[]) => {
       const s = newRankedRoom('ABC234', 'duelo', [{ playerId: 'a', nickname: 'A', ticketHash: 'x' }, { playerId: 'b', nickname: 'B', ticketHash: 'y' }], [], T0, leagues);
       s.seats.forEach((p) => (p.connected = true));
@@ -304,7 +313,7 @@ describe('Duelo caótico', () => {
     };
     const [platina, ouro] = [sala([LIGA_CAOS, 6]), sala([LIGA_CAOS - 1, 6])];
     expect(ouro.caos).toBeUndefined();
-    expect(platina.caos).toHaveLength(platina.itens.length);
+    expect(platina.caos?.length).toBe(CAOS_NO_COMPETITIVO ? platina.itens.length : undefined);
     expect(platina.itens).toEqual(ouro.itens);
     expect(platina.itens.some((i) => i.oculto)).toBe(true);
     for (let s = 0; s < 20; s++) {
