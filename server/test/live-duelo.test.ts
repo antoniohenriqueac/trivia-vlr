@@ -22,7 +22,6 @@ import {
   PRECO_BUFF,
   PRECO_DEBUFF,
   REVELA_COMPRA_MS,
-  LIGA_CAOS,
   caosNoCompetitivo,
   escolhasDuelo,
   podeCriarCaos,
@@ -33,7 +32,7 @@ import {
 import { temFoto } from '../../src/game/mapas';
 import { LIVE_ONLY_MODES, finish, newRankedRoom, newRoom, join, setReady, tick, tickRanked } from '../src/live/engine';
 import { RULES } from '../src/live/modes';
-import { chaveItem, dueloRules, localDoItem, type DueloGame } from '../src/live/modes/duelo';
+import { chaveItem, dueloRules, localDoItem, sorteiosDoCaos, type DueloGame } from '../src/live/modes/duelo';
 import { LATE_GRACE_MS } from '../src/live/modes/trivia';
 
 /** Duelo de Mapas: rodadas sincronizadas, vida, dano pela diferença, 10 s depois do 1º palpite. */
@@ -285,8 +284,12 @@ describe('Duelo de Mapas', () => {
   });
 });
 
-describe('Duelo caótico (o sorteio, que hoje só a fila do competitivo usa)', () => {
-  const caotico = (seed = 'caos-1'): DueloGame => dueloRules.create({ seed, startsAt: T0, seats: 2, cal: null, rotacao: true, caos: true });
+describe('Duelo caótico: as cartas e os efeitos (aqui com o sorteio, que as partidas não usam mais)', () => {
+  const caotico = (seed = 'caos-1'): DueloGame => {
+    const g = dueloRules.create({ seed, startsAt: T0, seats: 2, cal: null, rotacao: true });
+    g.caos = sorteiosDoCaos(seed, g.itens, 2);
+    return g;
+  };
   /** Acha uma semente em que a 1ª rodada tem as vantagens pedidas (assento 0, assento 1). */
   const com = (b0: string, b1: string): DueloGame => {
     for (let s = 0; s < 500; s++) {
@@ -304,9 +307,8 @@ describe('Duelo caótico (o sorteio, que hoje só a fila do competitivo usa)', (
     expect(dueloRules.create({ seed: 'x', startsAt: T0, seats: 2, cal: null, caos: true }).caos).toBeUndefined();
   });
 
-  it('competitivo: caótico só quando os dois são Platina ou acima; o sorteio de fotos não muda e o Radar não cai no mapa escondido', () => {
-    expect([[4, 4], [4, 8], [3, 4], [null, 5], [4], undefined].map((l) => caosNoCompetitivo(l as never, true))).toEqual([true, true, false, false, false, false]);
-    // Desligado (em teste, só o dono cria a sala caótica): nenhuma partida da fila é caótica.
+  it('competitivo: toda partida da fila é com loja, em qualquer liga; as fotos não mudam e o Radar não é vendido no mapa escondido', () => {
+    expect([[4, 4], [0, 8], [null, 5], undefined].map((l) => caosNoCompetitivo(l as never, true))).toEqual([true, true, true, true]);
     expect(caosNoCompetitivo([8, 8], false)).toBe(false);
     expect([podeCriarCaos(true), podeCriarCaos(false)]).toEqual([true, !CAOS_SO_ADMIN]);
     const sala = (leagues: (number | null)[]) => {
@@ -315,15 +317,19 @@ describe('Duelo caótico (o sorteio, que hoje só a fila do competitivo usa)', (
       tickRanked(s, T0, RULES);
       return s.game as DueloGame;
     };
-    const [platina, ouro] = [sala([LIGA_CAOS, 6]), sala([LIGA_CAOS - 1, 6])];
-    expect(ouro.caos).toBeUndefined();
-    expect(platina.caos?.length).toBe(CAOS_NO_COMPETITIVO ? platina.itens.length : undefined);
-    expect(platina.itens).toEqual(ouro.itens);
-    expect(platina.itens.some((i) => i.oculto)).toBe(true);
-    for (let s = 0; s < 20; s++) {
-      const g = dueloRules.create({ seed: `f${s}`, startsAt: T0, seats: 2, cal: null, rotacao: true, caos: true });
-      g.itens.forEach((it, i) => it.oculto && expect(g.caos![i].map((c) => c.buff)).not.toContain('radar'));
-    }
+    const [alta, colocacao] = [sala([6, 8]), sala([null, 0])];
+    for (const g of [alta, colocacao]) expect(!!g.loja).toBe(CAOS_NO_COMPETITIVO);
+    expect(alta.itens).toEqual(colocacao.itens);
+    // Às vésperas do mapa escondido, o Radar sai da loja (ele mostraria o mapa).
+    const g = dueloRules.create({ seed: 'f1', startsAt: T0, seats: 2, cal: null, rotacao: true, caos: true });
+    const antes = g.itens.findIndex((it) => it.oculto) - 1;
+    expect(antes).toBeGreaterThanOrEqual(0);
+    g.round = antes;
+    g.revealUntil = T0 + 5000;
+    g.loja!.creditos = [600, 600];
+    expect(dueloRules.move(g, 0, { t: 'compra', round: antes + 1, compra: { buff: 'radar', debuff: null } }, T0)).toMatchObject({ ok: false, error: 'o Radar não vale com o mapa escondido' });
+    expect(dueloRules.move(g, 0, { t: 'compra', round: antes + 1, compra: { buff: 'escudo', debuff: null } }, T0)).toMatchObject({ ok: true });
+    expect((dueloRules.view(g, 0, false, T0) as DueloView).loja!.semRadar).toBe(true);
   });
 
   it('sorteia uma vantagem e uma sacanagem por rodada para cada um, igual para a mesma semente', () => {

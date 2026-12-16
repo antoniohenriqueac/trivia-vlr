@@ -261,9 +261,10 @@ export function lojaHtml(g: DueloView, oppNome: string): string {
   const botao = (lado: 'buff' | 'debuff', id: string, x: { icone: string; nome: string; desc: string }, preco: number) => {
     const meu = (lado === 'buff' ? compra.buff : compra.debuff) === id;
     const outro = lado === 'buff' ? (compra.debuff ? PRECO_DEBUFF[compra.debuff] : 0) : compra.buff ? PRECO_BUFF[compra.buff] : 0;
-    const cabe = meu || preco + outro <= total;
+    const semRadar = id === 'radar' && !!l.semRadar;
+    const cabe = !semRadar && (meu || preco + outro <= total);
     return `<button type="button" class="du-loja-item du-carta-${lado}${meu ? ' du-loja-meu' : ''}" data-du-${lado}="${id}" aria-pressed="${meu}"${cabe ? '' : ' disabled'} title="${esc(x.desc)}">
-        <span aria-hidden="true">${x.icone}</span> <b>${esc(x.nome)}</b><span class="du-loja-preco">${preco}</span><small>${esc(x.desc)}</small></button>`;
+        <span aria-hidden="true">${x.icone}</span> <b>${esc(x.nome)}</b><span class="du-loja-preco">${preco}</span><small>${esc(semRadar ? 'não vale na rodada de mapa escondido' : x.desc)}</small></button>`;
   };
   const ganho = l.ganho ? ` <small class="du-loja-ganho">+${l.ganho.me} nesta rodada</small>` : '';
   const escolha = [compra.buff && CAOS_BUFFS[compra.buff], compra.debuff && CAOS_DEBUFFS[compra.debuff]].filter((x) => !!x);

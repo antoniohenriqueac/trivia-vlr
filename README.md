@@ -419,9 +419,9 @@ todo mundo, a foto grande, quantos já palpitaram, o mapa com o palpite de cada 
 pelo link (`#/royale/<código>`). A sala é um Durable Object (`ROYALE`, classe `RoyaleRoom`), com as rodadas no relógio do
 servidor (alarme) e nada no D1; a lógica fica em `server/src/royale/host.ts` e a conta de quem cai, pura, em `src/game/royale.ts`.
 
-**Duelo caótico (com loja; opção da sala de Duelo entre amigos, `opts: { tipo: 'compra' }`; EM TESTE):** por enquanto só o dono
-do site vê a opção e cria a sala (`CAOS_SO_ADMIN`; `POST /api/live/rooms` responde 403 para as outras contas), mas quem recebe
-o código ou o convite entra e joga. As fotos são as da sala "só zoom 3,5×" (sem mapa escondido). Cada um começa com 100
+**Duelo caótico (com loja; sala de Duelo entre amigos, `opts: { tipo: 'compra' }`, e toda partida da fila do competitivo):**
+qualquer conta cria a sala (`CAOS_SO_ADMIN = false`; com `true`, só o dono do site cria e `POST /api/live/rooms` responde 403
+para as outras contas, mas quem recebe o código ou o convite entra e joga). Na sala entre amigos, as fotos são as da sala "só zoom 3,5×" (sem mapa escondido). Cada um começa com 100
 créditos e ganha, a cada rodada, 30 + pontos ÷ 10 (+40 para quem perdeu a rodada; teto de 600). Entre as rodadas (a
 revelação dura 17 s: 5 s de resultado e 12 s de **fase de compra**, com a loja num modal com contador), cada um compra no máximo uma **vantagem** para si (Escudo: perdendo, metade do dano; Crítico: vencendo,
 dano ×1,5; Radar: um círculo de 170 px no minimapa com o lugar certo dentro, mandado só para quem comprou; Limpeza, a mais
@@ -431,11 +431,10 @@ compra inteira; ela fica escondida, é cobrada quando a rodada abre e vale só p
 multiplicador da rodada, no servidor; as sacanagens são só CSS no navegador de quem as recebeu (`.du-caos-*`). Preços em
 `PRECO_BUFF` / `PRECO_DEBUFF`; cartas e contas em `src/game/duelo.ts`; a tela, em `src/ui/duelo.ts`.
 
-**Sorteio no competitivo (desligado, `CAOS_NO_COMPETITIVO = false`):** o código da fila caótica continua pronto: quando os dois
-jogadores são Platina ou acima (`LIGA_CAOS`, `caosNoCompetitivo`; o motor avisa a regra com `caos: true`), cada rodada sorteia
-uma vantagem e uma sacanagem para cada um (`sorteiosDoCaos`), sem mudar o sorteio de fotos, a rotação nem o mapa escondido
-(nele o Radar vira Escudo), e a tela do competitivo avisa a regra (`avisoCaosHtml`). O sorteio deixou de ser opção de sala
-entre amigos. Campeonato e Duo ficam de fora.
+**Loja no competitivo (`CAOS_NO_COMPETITIVO = true`):** toda partida da fila, em qualquer liga (colocação incluída), é com
+loja (`caosNoCompetitivo`; o motor avisa a regra com `caos: true`), sem mudar o sorteio de fotos, a rotação nem o mapa
+escondido; nas rodadas de mapa escondido o Radar não é vendido (`loja.semRadar`). A tela do competitivo avisa a regra
+(`avisoCaosHtml`). O sorteio de cartas (`sorteiosDoCaos`) não é mais usado em partida nenhuma. Campeonato e Duo ficam de fora.
 
 **Ranked (`#/ranked`, Duelo de Mapas com ligas):** a fila usa mais um Durable Object (`MatchQueue`, binding
 `QUEUE`) e a virada da semana roda no cron de segunda 03h00 UTC (00h00 de Brasília). Qualquer conta joga o ranked

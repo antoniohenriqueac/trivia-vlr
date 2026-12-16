@@ -100,9 +100,8 @@ export const fmtMult = (m: number) => `×${String(Math.round(m * 100) / 100).rep
  * Duelo caótico (só nas salas entre amigos): a cada rodada o servidor sorteia, para cada jogador, uma
  * VANTAGEM e uma SACANAGEM. As vantagens mexem na conta (Crítico, Escudo), dão uma pista (Radar) ou
  * anulam a sacanagem (Limpeza). As sacanagens são só visuais, aplicadas na foto pelo navegador de
- * quem as recebeu. O sorteio só existe na fila do competitivo, nas partidas entre dois jogadores da Platina
- * para cima (`caosNoCompetitivo`, desligado por enquanto); entre amigos, as cartas vêm da loja (`tipo: 'compra'`).
- * Nunca em campeonato.
+ * quem as recebeu. As cartas vêm da loja (ver abaixo), tanto na sala entre amigos (`tipo: 'compra'`) quanto na fila
+ * do competitivo; o sorteio (`sortearCaos`) ficou sem uso nas partidas. Nunca em campeonato.
  */
 export type CaosBuff = 'critico' | 'escudo' | 'radar' | 'limpeza';
 export type CaosDebuff = 'pb' | 'espelho' | 'cabeca' | 'flash' | 'smoke' | 'paranoia' | 'piscada' | 'borrao';
@@ -114,17 +113,14 @@ export interface CaosCarta {
 }
 
 /**
- * Em teste: por enquanto só o dono do site cria a sala caótica (quem recebe o código ou o convite joga
- * normalmente) e o competitivo segue sem o sorteio. Para abrir a todos: `CAOS_SO_ADMIN = false` (a opção
- * aparece para qualquer conta) e `CAOS_NO_COMPETITIVO = true` (a fila da Platina para cima e o aviso na tela).
+ * Aberto a todos: qualquer conta cria a sala caótica (com loja) e toda partida da fila do competitivo, em
+ * qualquer liga (colocação incluída), é com loja. Para voltar atrás: `CAOS_SO_ADMIN = true` (só o dono do
+ * site cria a sala) e `CAOS_NO_COMPETITIVO = false` (a fila volta ao duelo sem cartas). Nunca em campeonato.
  */
-export const CAOS_SO_ADMIN: boolean = true;
-export const CAOS_NO_COMPETITIVO: boolean = false;
-/** No competitivo, o sorteio vale quando os DOIS jogadores estão nesta liga (Platina) ou acima. */
-export const LIGA_CAOS = 4;
-/** A partida da fila é caótica? `ligas` = a liga de cada jogador (null = ainda na colocação). */
-export const caosNoCompetitivo = (ligas: readonly (number | null | undefined)[] | undefined, ligado = CAOS_NO_COMPETITIVO) =>
-  ligado && !!ligas && ligas.length === 2 && ligas.every((l) => typeof l === 'number' && l >= LIGA_CAOS);
+export const CAOS_SO_ADMIN: boolean = false;
+export const CAOS_NO_COMPETITIVO: boolean = true;
+/** A partida da fila é com loja? Vale para qualquer liga; `ligas` fica na assinatura para quem quiser voltar a filtrar. */
+export const caosNoCompetitivo = (_ligas?: readonly (number | null | undefined)[], ligado = CAOS_NO_COMPETITIVO) => ligado;
 /** Esta conta pode criar a sala caótica? */
 export const podeCriarCaos = (dono: boolean) => dono || !CAOS_SO_ADMIN;
 
@@ -226,6 +222,8 @@ export interface LojaView {
   ganho: { me: number; opp: number } | null;
   /** Com a loja aberta: o que eu já comprei para a próxima rodada. */
   compra: CompraLoja | null;
+  /** A próxima rodada é de mapa escondido: o Radar (que mostraria o mapa) não está à venda. */
+  semRadar?: boolean;
 }
 
 // ---------------------------------------------------------------- o que o servidor mostra
