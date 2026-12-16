@@ -193,7 +193,7 @@ export const REVELA_COMPRA_MS = 17_000;
 export const FASE_COMPRA_MS = 12_000;
 /** A Limpeza é a vantagem mais cara: anula a sacanagem que o outro pagou para mandar. */
 export const PRECO_BUFF: Record<CaosBuff, number> = { escudo: 120, critico: 150, radar: 250, limpeza: 280 };
-export const PRECO_DEBUFF: Record<CaosDebuff, number> = { pb: 60, espelho: 80, cabeca: 100, borrao: 120, smoke: 140, flash: 160, piscada: 180, paranoia: 220 };
+export const PRECO_DEBUFF: Record<CaosDebuff, number> = { pb: 60, cabeca: 100, borrao: 120, smoke: 140, flash: 160, piscada: 180, espelho: 200, paranoia: 220 };
 
 export const creditosDaRodada = (pontos: number, perdeu: boolean) => CRED_BASE + Math.floor(Math.max(0, pontos) / 10) + (perdeu ? CRED_DERROTA : 0);
 

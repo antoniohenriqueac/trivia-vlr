@@ -436,14 +436,14 @@ describe('Duelo caótico com loja', () => {
     expect(compra(g, 0, { buff: 'critico', debuff: 'pb' }, t + 100)).toMatchObject({ ok: true });
     // Trocar substitui a compra inteira (o saldo mostrado já desconta).
     expect(compra(g, 0, { buff: 'critico', debuff: 'smoke' }, t + 200)).toMatchObject({ ok: false, error: 'créditos insuficientes' });
-    expect(compra(g, 0, { buff: 'escudo', debuff: 'espelho' }, t + 200)).toMatchObject({ ok: true });
+    expect(compra(g, 0, { buff: 'escudo', debuff: 'cabeca' }, t + 200)).toMatchObject({ ok: true });
     const v0 = dueloRules.view(g, 0, false, t + 300) as DueloView;
-    expect(v0.loja!.compra).toEqual({ buff: 'escudo', debuff: 'espelho' });
-    expect(v0.loja!.creditos.me).toBe(CRED_INICIAL + CRED_BASE + 100 - PRECO_BUFF.escudo - PRECO_DEBUFF.espelho);
+    expect(v0.loja!.compra).toEqual({ buff: 'escudo', debuff: 'cabeca' });
+    expect(v0.loja!.creditos.me).toBe(CRED_INICIAL + CRED_BASE + 100 - PRECO_BUFF.escudo - PRECO_DEBUFF.cabeca);
     // O oponente não vê a compra nem o saldo descontado.
     const v1 = dueloRules.view(g, 1, false, t + 300) as DueloView;
     expect(v1.loja!.creditos.opp).toBe(CRED_INICIAL + CRED_BASE + 100);
-    expect(JSON.stringify(v1)).not.toContain('espelho');
+    expect(JSON.stringify(v1)).not.toContain('cabeca');
     expect(compra(g, 0, { buff: 'escudo' }, t + REVELA_COMPRA_MS)).toMatchObject({ ok: false });
   });
 
