@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MAPAS_MODE, MODES } from '../src/ui/modes';
 import { gameOfRoute, navHtml, navItems } from '../src/ui/nav';
 
-const TOPO = ['#/', '#/ranked', '#/ranking', '#/1x1', '#/torneio', '#/estatisticas', '#/como-jogar'];
+const TOPO = ['#/', '#/ranked', '#/passe', '#/ranking', '#/1x1', '#/torneio', '#/estatisticas', '#/como-jogar'];
 const hrefs = (a?: string, b?: string) => navItems(a, b).map((i) => i.href);
 const atual = (a?: string, b?: string) => navItems(a, b).filter((i) => i.current).map((i) => i.href);
 

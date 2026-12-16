@@ -120,10 +120,3 @@ export function mountPasse(main: HTMLElement): () => void {
     alive = false;
   };
 }
-
-/** A chamada do passe no hub: nível e quantas missões de hoje faltam. */
-export function passeChamadaHtml(p: Passe): string {
-  const feitas = p.daily.missions.filter((m) => m.done).length;
-  const total = p.daily.missions.length;
-  return `<a class="btn hub-passe-btn" href="#/passe">🎟️ Passe de Batalha · nível ${p.level} <small>${feitas === total ? 'missões de hoje completas ✓' : `${feitas} de ${total} missões hoje`}</small></a>`;
-}

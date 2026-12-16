@@ -2,7 +2,7 @@ import { esc } from './html';
 
 /**
  * Menu do topo (`navItems`): SEMPRE os mesmos itens (em tela larga, com o ícone em cima do nome) — Jogos,
- * Competitivo, Ranking, 1x1, Streamer, Stats e ajuda — e só um marcado (a seção em que a pessoa está;
+ * Competitivo, Passe de Batalha, Ranking, 1x1, Streamer, Stats e ajuda — e só um marcado (a seção em que a pessoa está;
  * dentro de qualquer jogo, "Jogos"). As páginas de cada jogo (diária, modo livre, arquivo…) ficam nos
  * botões da própria tela do jogo: não há barra do jogo abaixo do topo.
  */
@@ -58,9 +58,10 @@ export function navItems(a: string | undefined, _b?: string): NavItem[] {
   const game = gameOfRoute(a);
   const umX1 = a === '1x1' || a === 'desafio';
   return [
-    { href: '#/', label: 'Jogos', icon: '🎮', aria: 'Todos os jogos', current: !umX1 && (!a || game !== null || a === 'passe') },
+    { href: '#/', label: 'Jogos', icon: '🎮', aria: 'Todos os jogos', current: !umX1 && (!a || game !== null) },
     // Ranked (elo, Ferro a Radiante) ≠ Ranking (pontos das diárias): itens separados e com cara diferente.
     { href: '#/ranked', label: 'Competitivo', icon: '🏅', aria: 'Competitivo: partidas valendo elo', current: a === 'ranked', cls: 'nav-ranked' },
+    { href: '#/passe', label: 'Passe', icon: '🎟️', largo: 'Passe de Batalha', aria: 'Passe de Batalha: missões e prêmios para o avatar', current: a === 'passe' },
     { href: '#/ranking', label: 'Ranking', icon: '🏆', aria: 'Ranking das diárias', current: a === 'ranking' },
     // 1x1: o ao vivo (#/1x1) e o desafio por link da Trivia (#/desafio).
     { href: '#/1x1', label: '1x1', icon: '⚔️', aria: 'Desafio 1x1', current: umX1 },
