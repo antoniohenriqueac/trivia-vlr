@@ -147,7 +147,7 @@ export function viewerMainHtml(v: PublicView, l: ViewerLocal): string {
     case 'lobby':
       return `<div class="live-wait"><h1>A live vai começar</h1>
         <p class="live-pulse"><span class="resume-dot" aria-hidden="true"></span> Aguardando ${esc(v.host)} abrir a primeira pergunta…</p>
-        <p class="fine">Deixe esta página aberta: a pergunta aparece aqui sozinha, sem o atraso da transmissão.</p></div>`;
+        <p class="fine">Deixe esta página aberta: a pergunta aparece aqui sozinha, sem o delay da transmissão.</p></div>`;
     case 'countdown':
       return `<div class="live-countdown"><p class="reveal-label">Prepare-se! Próxima pergunta em</p><p class="live-cd" data-cd>3</p></div>`;
     case 'open': {

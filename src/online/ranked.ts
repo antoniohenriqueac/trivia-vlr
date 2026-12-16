@@ -599,6 +599,14 @@ export const setModoLive = (on: boolean) => {
   }
 };
 
+/**
+ * Modo live: quanto a busca espera, depois do clique, para entrar na fila de verdade. Sorteado a cada busca, para
+ * quem vê o streamer clicar na transmissão (e entra junto) não conseguir acertar o momento.
+ */
+export const ATRASO_FILA_MIN_MS = 5_000;
+export const ATRASO_FILA_MAX_MS = 20_000;
+export const atrasoDaFilaMs = (rand: () => number = Math.random) => Math.round(ATRASO_FILA_MIN_MS + rand() * (ATRASO_FILA_MAX_MS - ATRASO_FILA_MIN_MS));
+
 export async function queueBeat() {
   const r = await api<QueueStatus>('/api/ranked/queue', { method: 'POST', body: modoLive() ? { oculto: true } : {} });
   if (r.ok && r.data.status === 'matched') saveTicket(r.data.code, r.data.ticket);

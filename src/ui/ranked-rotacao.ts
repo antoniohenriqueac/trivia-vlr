@@ -6,7 +6,7 @@ const lista = (nomes: string[], cls = '') => `<ul class="rk-rot-mapas${cls ? ` $
 
 /**
  * Bloco "Mapas da semana" do painel do competitivo: os mapas em rotação nesta semana e o que entra
- * e sai na próxima virada. Antes da estreia (ou sem fotos suficientes), avisa o que vem na segunda.
+ * e sai na próxima virada. Fica fechado (um clique abre), para o painel não virar uma parede de texto. Antes da estreia (ou sem fotos suficientes), avisa o que vem na segunda.
  */
 export function rotacaoHtml(r: RankedRotation | undefined): string {
   if (!r) return '';
@@ -14,11 +14,11 @@ export function rotacaoHtml(r: RankedRotation | undefined): string {
   if (!r.maps) {
     // Ainda sem rotação: todos os mapas valem; a próxima virada (se houver) estreia a rotação.
     if (!r.next) return '';
-    return `<div class="rk-rot rk-rot-breve">
-        <p class="rk-rot-tit">🗺️ Rotação de mapas <small>a partir de ${virada}</small></p>
+    return `<details class="rk-rot rk-rot-breve">
+        <summary class="rk-rot-tit">🗺️ Rotação de mapas <small>a partir de ${virada}</small></summary>
         <p class="rk-rot-sub">Hoje valem os ${r.total} mapas. Na virada de segunda o competitivo passa a ter ${r.next.maps.length} por semana:</p>
         ${lista(r.next.maps)}
-      </div>`;
+      </details>`;
   }
   const troca =
     r.next && (r.next.in.length || r.next.out.length)
@@ -26,11 +26,11 @@ export function rotacaoHtml(r: RankedRotation | undefined): string {
           r.next.in.length && r.next.out.length ? '; ' : ''
         }${r.next.out.length ? `sai${r.next.out.length === 1 ? '' : 'm'} <b>${r.next.out.map(esc).join('</b> e <b>')}</b>` : ''}.</p>`
       : '';
-  return `<div class="rk-rot">
-      <p class="rk-rot-tit">🗺️ Mapas da semana <small>${r.maps.length} de ${r.total}</small></p>
+  return `<details class="rk-rot">
+      <summary class="rk-rot-tit">🗺️ Mapas da semana <small>${r.maps.length} de ${r.total}</small></summary>
       ${lista(r.maps)}
       ${r.out.length ? `<details class="rk-rot-fora"><summary>Fora nesta semana (${r.out.length})</summary>${lista(r.out, 'rk-rot-mapas-fora')}</details>` : ''}
       ${troca}
       <p class="rk-rot-troca">No mapa escondido (rodada 10 em diante) pode cair qualquer mapa.</p>
-    </div>`;
+    </details>`;
 }

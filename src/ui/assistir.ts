@@ -93,7 +93,7 @@ export function mountAssistir(main: HTMLElement, code: string): () => void {
   const fila = new FilaComAtraso<Vista>();
   const atrasoMs = () => (v?.torneio || fila.em(Date.now(), 0)?.v.torneio ? atrasoSalvo() * 1000 : 0);
   const casca = (corpo: string) =>
-    `<section class="card live as">${corpo}${atrasoMs() ? `<p class="fine as-atraso">Tela com ${atrasoMs() / 1000} s de atraso (escolhido nas partidas do campeonato).</p>` : ''}<p class="as-voltar">${
+    `<section class="card live as">${corpo}${atrasoMs() ? `<p class="fine as-atraso">Tela com ${atrasoMs() / 1000} s de delay (escolhido nas partidas do campeonato).</p>` : ''}<p class="as-voltar">${
       v?.torneio ? `<a class="btn" href="#/torneio/${esc(v.torneio)}/telas">← Partidas do campeonato</a>` : '<a class="btn" href="#/ranked">← Competitivo</a>'
     }</p></section>`;
   if (!onlineEnabled() || !getAccount()) {

@@ -2261,6 +2261,15 @@ body.mpo-claro .mpo-pausa { color: #4a5263; }
 .rk-fila { margin: 16px 0 6px; display: grid; gap: 8px; justify-items: start; }
 .rk-modo-live { display: flex; align-items: flex-start; gap: 8px; font-size: 0.85rem; color: var(--muted); cursor: pointer; text-align: left; }
 .rk-modo-live input { margin-top: 3px; flex: none; }
+.rk-modo-live small { display: block; font-size: 0.76rem; }
+.rk-fila-outros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+.rk-fila-outros .btn { text-align: center; }
+details.rk-rot > summary { cursor: pointer; margin: 0; list-style: none; }
+details.rk-rot > summary::-webkit-details-marker { display: none; }
+details.rk-rot > summary::before { content: '▸'; margin-right: 6px; color: var(--muted); }
+details.rk-rot[open] > summary::before { content: '▾'; }
+details.rk-rot[open] > summary { margin-bottom: 8px; }
+details.rk-rot > summary small { margin-left: auto; }
 .rk-fila-on { padding: 14px 16px; border-radius: var(--r); border: 1px solid rgba(255, 77, 94, 0.45); background: rgba(255, 77, 94, 0.07); }
 .rk-fila p { margin: 0; }
 .rk-fila-tit { display: flex; align-items: center; gap: 8px; font-weight: 700; }
@@ -2562,7 +2571,7 @@ a.rkp-diaria:hover, a.rkp-diaria:focus-visible { border-color: var(--accent); }
 .rk-rot-fora summary { cursor: pointer; }
 .rk-rot-fora ul { margin-top: 6px; }
 .rk-lado-fim { margin-top: auto; padding-top: 18px; display: grid; gap: 10px; }
-.rk-lado .rk-fila { margin: 0; justify-items: stretch; }
+.rk-lado .rk-fila { margin: 14px 0 0; justify-items: stretch; }
 .rk-lado .rk-fila .btn { width: 100%; justify-content: center; }
 .rk-lado .rk-fila-on { text-align: left; padding: 12px; }
 .rk-fila-info { color: var(--muted); font-size: 0.86rem; }

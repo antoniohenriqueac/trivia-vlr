@@ -73,8 +73,8 @@ export function telaHtml(tela: TelaTorneio, fases: number): string {
 export function telasHtml(d: TelasTorneio, atraso: number): string {
   const t: TorneioPublico = d.torneio;
   const fases = t.rodadas.length;
-  const seletor = `<label class="tt-atraso">Atraso da tela
-      <select data-tt-atraso>${TORNEIO_ATRASOS.map((s) => `<option value="${s}"${s === atraso ? ' selected' : ''}>${s === 0 ? 'sem atraso' : `${s} segundos`}</option>`).join('')}</select></label>`;
+  const seletor = `<label class="tt-atraso">Delay da tela
+      <select data-tt-atraso>${TORNEIO_ATRASOS.map((s) => `<option value="${s}"${s === atraso ? ' selected' : ''}>${s === 0 ? 'sem delay' : `${s} segundos`}</option>`).join('')}</select></label>`;
   const corpo =
     t.status === 'andamento'
       ? d.telas.length
@@ -83,7 +83,7 @@ export function telasHtml(d: TelasTorneio, atraso: number): string {
       : `<p class="lead tt-vazio">${t.status === 'encerrado' ? `O campeonato acabou${t.campeao !== null && t.campeao >= 0 ? `: 🏆 <b>${esc(t.jogadores[t.campeao].nick)}</b> é o campeão.` : '.'}` : t.status === 'cancelado' ? 'O campeonato foi cancelado.' : 'O campeonato ainda não começou.'}</p>`;
   return `<div class="tt-topo"><div><p class="eyebrow">Campeonato · partidas ao vivo</p><h1>📺 ${esc(t.nome)}</h1></div>
       <div class="tt-ctrl">${seletor}<a class="btn small" href="${hrefTorneio(t.code)}">← Chave</a></div></div>
-    ${atraso ? `<p class="tt-aviso">Tela com ${atraso} s de atraso: o que aparece aqui já aconteceu. Use na transmissão para ninguém soprar a resposta para quem está jogando.</p>` : '<p class="tt-aviso muted">Vai transmitir? Escolha um atraso: sem ele, quem assiste à live vê a foto junto com quem está jogando.</p>'}
+    ${atraso ? `<p class="tt-aviso">Tela com ${atraso} s de delay: o que aparece aqui já aconteceu. Use na transmissão para ninguém soprar a resposta para quem está jogando.</p>` : '<p class="tt-aviso muted">Vai transmitir? Escolha um delay: sem ele, quem assiste à live vê a foto junto com quem está jogando.</p>'}
     <div data-tt-go></div>
     ${corpo}
     ${t.rodadas.length ? `<h2>Chave</h2>${chaveHtml(t)}` : ''}`;
