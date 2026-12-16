@@ -133,20 +133,17 @@ export const localDoItem = (it: Pick<DueloItem, 'id' | 'tipo' | 'det'>): Local =
   return it.det ? { ...l, x: it.det.x, y: it.det.y } : l;
 };
 
-/** Até onde o centro do recorte se afasta do detalhe (fração da foto): ele fica sempre dentro do recorte. */
-export const FOLGA_FOCO = 0.08;
-
-/** Centro do recorte de uma rodada de detalhe: o detalhe com um pequeno deslocamento, fixo na partida. */
-export function focoDoItem(it: Pick<DueloItem, 'id' | 'det'>, sal: string): [number, number] | undefined {
-  if (!it.det) return undefined;
-  const rand = prng(hashString(`foco|${sal}|${it.id}`));
-  const perto = (c: number) => Math.round(Math.min(1, Math.max(0, c + (rand() * 2 - 1) * FOLGA_FOCO)) * 1e4) / 1e4;
-  return [perto(it.det.fx), perto(it.det.fy)];
+/**
+ * Centro do recorte de uma rodada de detalhe: o próprio detalhe, como na mira do admin. O site põe um ponto nele
+ * ("marque no mapa onde fica o ponto"), então ele não pode sair do lugar.
+ */
+export function focoDoItem(it: Pick<DueloItem, 'det'>): [number, number] | undefined {
+  return it.det ? [it.det.fx, it.det.fy] : undefined;
 }
 
 /** O que os jogadores veem do item com a rodada aberta (sem posição; na rodada de detalhe, o centro do recorte). */
-export function publicaDoItem(it: DueloItem, sal: string) {
-  const foco = focoDoItem(it, sal);
+export function publicaDoItem(it: DueloItem) {
+  const foco = focoDoItem(it);
   return { ...rodadaPublica(localDoItem(it), it.oculto), ...(foco ? { foco } : {}) };
 }
 
@@ -500,7 +497,7 @@ export const dueloRules: LiveRules<DueloGame> = {
       atual: closed
         ? null
         : {
-            ...publicaDoItem(item, g.sal),
+            ...publicaDoItem(item),
             zoom: item.zoom,
             oculto: item.oculto,
             euPalpitei: !!es[seat]?.done,

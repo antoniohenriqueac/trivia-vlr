@@ -57,11 +57,15 @@ describe('rodada de detalhe: o recorte e os avisos', () => {
     expect(recorteNoFoco(1, [0.2, 0.2])).toMatchObject({ zoom: 1, x: 0, y: 0 });
   });
 
-  it('com foco, a dica pede o lugar do que aparece; revelada, a foto inteira mostra o ponto', () => {
+  it('com foco, o ponto fica em cima do detalhe e a dica pede o lugar dele; revelada, a foto inteira mostra o ponto', () => {
     const regras = { nome: 'Detalhe', desc: '', tempo: 60, zoom: 3.5, blur: 0, nitidezMs: 0, mult: 1 };
     const aberta = pistaHtml({ mapa: 'ascent', foto: 'mapas/x.webp', foco: [0.5, 0.5] }, regras, 'sal');
-    expect(aberta).toContain('o lugar do que você está vendo');
+    expect(aberta).toContain('onde fica o ponto');
+    expect(aberta).toContain('class="mp-foto-alvo" style="left:50%;top:50%"');
     expect(aberta).not.toContain('onde a câmera estava');
+    // Detalhe perto da borda: o recorte encosta nela e o ponto sai do meio, mas continua em cima do detalhe.
+    const borda = pistaHtml({ mapa: 'ascent', foto: 'mapas/x.webp', foco: [0.05, 0.95] }, regras, 'sal');
+    expect(borda).toContain('class="mp-foto-alvo" style="left:17.5%;top:82.5%"');
     const semFoco = pistaHtml({ mapa: 'ascent', foto: 'mapas/x.webp' }, regras, 'sal');
     expect(semFoco).toContain('onde a câmera estava');
     const revelada = pistaHtml({ mapa: 'ascent', foto: 'mapas/x.webp', det: [0.9, 0.1] });

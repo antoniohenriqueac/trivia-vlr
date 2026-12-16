@@ -325,7 +325,7 @@ export const duplasRules: LiveRules<DuplasGame> = {
       atual: closed
         ? null
         : {
-            ...publicaDoItem(item, g.sal),
+            ...publicaDoItem(item),
             zoom: item.zoom,
             oculto: item.oculto,
             palpitou: SEATS.map((s) => !!es[s]?.done),

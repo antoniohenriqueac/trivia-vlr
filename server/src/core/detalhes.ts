@@ -310,8 +310,6 @@ export function zerarCacheDetalhes(linhas: Linha[] = [], pub: number | number[] 
 
 /** A partir deste zoom a rodada vale pelo detalhe (Difícil, Extrema, diária e semanal). */
 export const ZOOM_COM_DETALHE = 3.5;
-/** Até onde o centro do recorte se afasta do detalhe (fração da foto): ele fica sempre dentro do recorte. */
-export const FOLGA_FOCO_DETALHE = 0.08;
 
 /** A última publicação feita ANTES de `t` (0 = nenhuma: nada valia ainda). */
 export function publicacaoAntesDe(t: number): number {
@@ -334,8 +332,8 @@ export function detalhesNoArEm(t: number): Map<string, DetalheJogo[]> {
 
 /**
  * A foto como rodada de DETALHE: sorteia (pelo sal, sempre igual) um dos detalhes que estavam no ar em
- * `t`, e o lugar certo passa a ser o do detalhe; `foco` é o centro do recorte (o detalhe com um pequeno
- * deslocamento) e `det` o ponto exato, para mostrar na foto inteira depois. Foto sem detalhe no ar
+ * `t`, e o lugar certo passa a ser o do detalhe; `foco` é o centro do recorte (o próprio detalhe, como na
+ * mira do admin: o site põe um ponto nele) e `det` o mesmo ponto, para mostrar na foto inteira depois. Foto sem detalhe no ar
  * volta como veio: recorte sorteado, valendo a câmera.
  */
 export function comDetalhe(l: LocalFoto, sal: string, t: number): LocalFoto {
@@ -343,8 +341,7 @@ export function comDetalhe(l: LocalFoto, sal: string, t: number): LocalFoto {
   if (!ds?.length) return l;
   const rand = prng(hashString(`detalhe|${sal}|${l.id}`));
   const d = ds[Math.floor(rand() * ds.length)];
-  const perto = (c: number) => Math.round(Math.min(1, Math.max(0, c + (rand() * 2 - 1) * FOLGA_FOCO_DETALHE)) * 1e4) / 1e4;
-  return { ...l, x: d.x, y: d.y, det: [d.fx, d.fy], foco: [perto(d.fx), perto(d.fy)] };
+  return { ...l, x: d.x, y: d.y, det: [d.fx, d.fy], foco: [d.fx, d.fy] };
 }
 
 // ---------------------------------------------------------------- sorteio só de fotos com detalhe

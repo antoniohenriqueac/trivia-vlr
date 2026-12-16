@@ -516,7 +516,7 @@ export class RoyaleHost {
       revealUntil: s.revealUntil,
       final: s.fase === 'revela' && !!s.final,
       sal: s.sal,
-      atual: s.fase === 'rodada' && item ? { ...publicaDoItem(item, s.sal), zoom: item.zoom, oculto: item.oculto } : null,
+      atual: s.fase === 'rodada' && item ? { ...publicaDoItem(item), zoom: item.zoom, oculto: item.oculto } : null,
       fecho: fechada ? s.fecho : null,
       podio:
         s.fase === 'fim'

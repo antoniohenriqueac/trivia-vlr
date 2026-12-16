@@ -253,7 +253,7 @@ describe('publicação dos detalhes', () => {
 
 // ---------------------------------------------------------------- detalhes no Duelo de Mapas
 import { corteDetalhes, detalhesAte, zerarCacheDetalhes, type Linha } from '../src/core/detalhes';
-import { FOLGA_FOCO, dueloItens, dueloRules, focoDoItem, localDoItem, publicaDoItem, detDoItem } from '../src/live/modes/duelo';
+import { dueloItens, dueloRules, focoDoItem, localDoItem, publicaDoItem, detDoItem } from '../src/live/modes/duelo';
 import { dadosMapas as dadosJogo } from '../src/core/mapas';
 import { ZOOM_ALVO } from '../../src/game/duelo';
 import { afterEach as depois } from 'vitest';
@@ -293,17 +293,16 @@ describe('detalhes no Duelo de Mapas', () => {
     expect(itens.every((it) => it.tipo === 'foto' && it.zoom === ZOOM_ALVO)).toBe(true);
     dueloItens('s0', dia, null).forEach((it, i) => expect(it.oculto).toBe(i >= 9));
     const comMapa = itens.find((it) => it.oculto)!;
-    expect(publicaDoItem(comMapa, 'sal')).toMatchObject({ foco: focoDoItem(comMapa, 'sal') });
-    expect(publicaDoItem(comMapa, 'sal')).toMatchObject({ mapa: '' });
+    expect(publicaDoItem(comMapa)).toMatchObject({ foco: focoDoItem(comMapa) });
+    expect(publicaDoItem(comMapa)).toMatchObject({ mapa: '' });
     for (const it of itens) {
       expect(it.det).toEqual({ fx: 0.9, fy: 0.1, x: 0.25, y: 0.75 });
       expect(localDoItem(it)).toMatchObject({ x: 0.25, y: 0.75 });
-      const foco = focoDoItem(it, 'sal')!;
-      expect(Math.abs(foco[0] - 0.9)).toBeLessThanOrEqual(FOLGA_FOCO + 1e-9);
-      expect(Math.abs(foco[1] - 0.1)).toBeLessThanOrEqual(FOLGA_FOCO + 1e-9);
-      expect(focoDoItem(it, 'sal')).toEqual(foco);
+      // O recorte fica centrado no detalhe (o site põe o ponto no meio).
+      const foco = focoDoItem(it)!;
+      expect(foco).toEqual([0.9, 0.1]);
       // Com a rodada aberta sai só o centro do recorte, nunca o ponto exato nem o lugar.
-      const pub = publicaDoItem(it, 'sal') as Record<string, unknown>;
+      const pub = publicaDoItem(it) as Record<string, unknown>;
       expect(pub.foco).toEqual(foco);
       expect(pub).not.toHaveProperty('x');
       expect(pub).not.toHaveProperty('det');
@@ -342,7 +341,7 @@ describe('detalhes no Duelo de Mapas', () => {
 });
 
 // ---------------------------------------------------------------- detalhes nos outros modos de zoom 3,5×
-import { comDetalhe, detalhesNoArEm, publicacaoAntesDe, FOLGA_FOCO_DETALHE } from '../src/core/detalhes';
+import { comDetalhe, detalhesNoArEm, publicacaoAntesDe } from '../src/core/detalhes';
 import { mapasDoDiaJogo, mapasDoDiaServer, mapasDaSemanaJogo, mapasDaSemana } from '../src/core/mapas';
 import { mapasRules } from '../src/live/modes/mapas';
 import { revelar as revelarRodada, rodadaPublica as publicaRodada } from '../../src/game/mapas';
@@ -362,7 +361,7 @@ describe('detalhes nos modos de zoom 3,5×', () => {
     expect(comDetalhe(f, 's', pub)).toBe(f);
     const d = comDetalhe(f, 's', pub + 1);
     expect(d).toMatchObject({ id: f.id, x: 0.25, y: 0.75, det: [0.9, 0.1] });
-    expect(Math.abs(d.foco![0] - 0.9)).toBeLessThanOrEqual(FOLGA_FOCO_DETALHE + 1e-9);
+    expect(d.foco).toEqual([0.9, 0.1]); // recorte centrado no detalhe
     expect(comDetalhe(f, 's', pub + 1)).toEqual(d);
     // O que foi marcado depois da publicação não vale.
     zerarCacheDetalhes(todas(pub + 5), pub);

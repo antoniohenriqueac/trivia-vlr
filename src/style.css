@@ -1611,6 +1611,15 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 /* Rodada de detalhe com zoom: o ponto e o aviso só aparecem quando a foto abre inteira. */
 .mp-foto-det-zoom, .mp-foto-dica.mp-foto-nota-det { display: none; }
 .mp-inteira .mp-foto-det-zoom { display: block; }
+/* Rodada de detalhe: o ponto pequeno em cima do que vale (o meio do recorte), com um anel que pulsa de leve. */
+.mp-foto-alvo {
+  position: absolute; z-index: 2; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; pointer-events: none;
+  background: #ff4d5e; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px rgba(0, 0, 0, 0.55), 0 0 10px 2px rgba(255, 77, 94, 0.7);
+}
+.mp-foto-alvo::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.75); animation: mp-alvo 1.6s ease-out infinite; }
+@keyframes mp-alvo { from { transform: scale(0.4); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mp-foto-alvo::after { animation: none; opacity: 0.6; } }
+.mp-inteira .mp-foto-alvo { display: none; }
 .mp-pista:has(.mp-inteira) .mp-foto-dica.mp-foto-nota-det { display: flex; }
 .mp-dif-res { margin: -4px 0 8px; color: var(--muted); }
 .mp-dif-res b { color: var(--text); }
