@@ -287,6 +287,10 @@ export const trajetoriaState = (ref: GameRef, guesses: string[]) => call<TrajSta
  * o servidor guarda só a primeira. Erro de rede fica para a próxima vez que a tela abrir.
  */
 const ACERTOS_KEY = 'triviavlr:acertos-enviados';
+/** Envios do acerto ainda em andamento (`jogo|dia`): o painel do ranking espera por eles antes de ler a posição. */
+const enviando = new Map<string, Promise<unknown>>();
+/** Espera o envio do fim da diária deste jogo e dia, se ainda estiver indo (para o ranking já ter a partida). */
+export const esperarAcerto = (jogo: string, date: string) => enviando.get(`${jogo}|${date}`) ?? Promise.resolve();
 export function anotarAcerto(jogo: 'linha' | 'conexoes' | 'trajetoria' | 'maiormenor', date: string, jogadas: string[]): void;
 export function anotarAcerto(jogo: 'flash', date: string, jogadas: JogadasFlash): void;
 export function anotarAcerto(jogo: 'linha' | 'conexoes' | 'trajetoria' | 'maiormenor' | 'flash', date: string, jogadas: string[] | JogadasFlash): void {
@@ -301,7 +305,7 @@ export function anotarAcerto(jogo: 'linha' | 'conexoes' | 'trajetoria' | 'maiorm
   if (!Array.isArray(feitos)) feitos = [];
   if (feitos.includes(k)) return;
   const campo = jogo === 'flash' ? 'jogadas' : jogo === 'linha' ? 'attempts' : jogo === 'conexoes' || jogo === 'maiormenor' ? 'palpites' : 'guesses';
-  void api('/api/play/acerto', { method: 'POST', body: { jogo, date, [campo]: jogadas } }).then((r) => {
+  const envio = api('/api/play/acerto', { method: 'POST', body: { jogo, date, [campo]: jogadas } }).then((r) => {
     // Aceito ou recusado de vez (fora do prazo, jogadas inválidas): não tenta de novo. Rede/servidor fora: tenta depois.
     // Partida anotada: o foguinho (e as skins) conferem de novo.
     if (r.ok && typeof window !== 'undefined') window.dispatchEvent(new Event(RESULT_EVENT));
@@ -313,6 +317,8 @@ export function anotarAcerto(jogo: 'linha' | 'conexoes' | 'trajetoria' | 'maiorm
       }
     }
   });
+  enviando.set(k, envio);
+  void envio.finally(() => enviando.delete(k));
 }
 
 let trajCache: PlayerOption[] | null = null;

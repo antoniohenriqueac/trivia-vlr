@@ -41,6 +41,7 @@ import { esc } from './html';
 import { withAccount } from './live';
 import { confirmar } from './confirmar';
 import { mostrarColocacao, mostrarMudancaDeElo, mostrarVirada, pipsColocacaoHtml } from './ranked-fx';
+import { chamadaHtml } from './ranked-chamada';
 import { contaRatingHtml, ratingProgressoHtml } from './ranked-elo';
 import { MARGEM_QUEDA, PARTIDAS_COLOCACAO } from '../game/elo';
 import { abrirTrocaBorda } from './trocar-borda';
@@ -480,6 +481,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
             ${me.hasLogin ? `` : `<div class="rk-lado-fim">${loginHtml()}</div>`}
           </aside>
           <div class="card rk-cartao">
+            <div data-rk-chamada>${chamada()}</div>
             ${buscaJogadorHtml()}
             ${abasHtml()}
             <div class="rk-aba" data-rk-aba>${abaHtml(me)}</div>
@@ -488,6 +490,13 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
         <details class="rk-regras"><summary>Como funciona o competitivo</summary>${chips(me.league)}${regrasLista()}</details>
       </section>`;
     wireFila();
+    // O botão da chamada aperta o "Jogar competitivo" do painel (a fila é uma só).
+    main.querySelector<HTMLElement>('[data-rk-chamada]')?.addEventListener('click', (e) => {
+      if (!(e.target as HTMLElement).closest('[data-rk-chamar]')) return;
+      const jogar = main.querySelector<HTMLButtonElement>('[data-act="rk-buscar"]');
+      if (jogar) jogar.click();
+      else main.querySelector<HTMLElement>('[data-rk-fila]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
     wireAbas();
     soltarBusca();
     soltarBusca = wireBuscaJogador(main);
@@ -543,6 +552,17 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
     );
   }
 
+  /** A chamada do topo (colocação ou escada); some com suspensão. */
+  const chamada = () => (me && !me.suspendedUntil ? chamadaHtml(me, { buscando, agora: Date.now() }) : '');
+
+  /** Redesenha o botão da fila (procurando ou não) e a chamada do topo, que acompanha o estado da fila. */
+  function refazFila() {
+    main.querySelector<HTMLElement>('[data-rk-fila]')!.innerHTML = filaHtml();
+    wireFila();
+    const ch = main.querySelector<HTMLElement>('[data-rk-chamada]');
+    if (ch) ch.innerHTML = chamada();
+  }
+
   function wireFila() {
     main.querySelector<HTMLInputElement>('[data-rk-modo-live]')?.addEventListener('change', (e) => setModoLive((e.currentTarget as HTMLInputElement).checked));
     main.querySelector('[data-act="rk-buscar"]')?.addEventListener('click', () => {
@@ -550,8 +570,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       aviso = null;
       setEstadoPresenca('fila');
       const desde = Date.now();
-      main.querySelector<HTMLElement>('[data-rk-fila]')!.innerHTML = filaHtml();
-      wireFila();
+      refazFila();
       const bater = async () => {
         if (!alive || !buscando) return;
         const r = await queueBeat();
@@ -560,8 +579,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
           // 401/403 não se resolvem tentando de novo; o resto (rede, 429, 503) espera e tenta.
           if (r.status === 401 || r.status === 403) {
             buscando = false;
-            main.querySelector<HTMLElement>('[data-rk-fila]')!.innerHTML = filaHtml();
-            wireFila();
+            refazFila();
             main.querySelector<HTMLElement>('[data-rk-fb]')!.innerHTML = `<span class="bad">${esc(r.error)}</span>`;
             return;
           }
@@ -589,8 +607,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
     });
     main.querySelector('[data-act="rk-cancelar"]')?.addEventListener('click', () => {
       sairDaFila();
-      main.querySelector<HTMLElement>('[data-rk-fila]')!.innerHTML = filaHtml();
-      wireFila();
+      refazFila();
     });
   }
 

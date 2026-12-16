@@ -49,9 +49,9 @@ export interface JogoOrdenar<V extends View = View> {
   fimDia: { feito: string; proximo: string };
   doDia: string;
   share: (o: { mode: 'diaria' | 'livre'; key: string; won: boolean; guesses: number; max: number; grid: string }) => string;
-  /** Entra no ranking das diárias e tem 1x1? (só o Top 5) */
+  /** Entra no ranking pela fila de envio das diárias e tem 1x1? (só o Top 5) */
   ranking: boolean;
-  /** Fora do ranking: o fim da diária vai ao servidor só para as missões de acerto do passe. */
+  /** O fim da diária vai ao servidor pelo `anotarAcerto` (passe, foguinho e ranking da Linha do tempo). */
   acerto?: 'linha';
 }
 
@@ -489,7 +489,7 @@ export function mountOrdenar<V extends View>(root: HTMLElement, store: Store, op
           <button class="btn primary" data-act="share">Compartilhar resultado</button>
           <p class="fine" role="status" data-share-status>O card não mostra os nomes nem a pergunta — sem spoiler.</p>
         </div>
-        ${mode === 'diaria' && J.ranking ? '<div data-rk-panel></div>' : ''}
+        ${mode === 'diaria' && (J.ranking || J.acerto) ? '<div data-rk-panel></div>' : ''}
         ${J.ranking ? liveInviteBox('top5') : ''}
         <div class="hero-actions">
           <button class="btn" data-act="again">${mode === 'livre' ? 'Jogar de novo' : 'Jogar de novo (modo livre)'}</button>
@@ -513,6 +513,12 @@ export function mountOrdenar<V extends View>(root: HTMLElement, store: Store, op
       const feito = t5.dailies[today];
       if (feito) queueResult(today, guessPayload('top5', feito));
       mountRankingPanel(root.querySelector('[data-rk-panel]'), 'top5', today);
+    } else if (mode === 'diaria' && J.acerto) {
+      const acerto = J.acerto;
+      mountRankingPanel(root.querySelector('[data-rk-panel]'), 'linha_do_tempo', today, undefined, () => {
+        const feito = t5.dailies[today];
+        if (feito) anotarAcerto(acerto, today, feito.guesses);
+      });
     }
     const cd = root.querySelector<HTMLElement>('[data-countdown]');
     if (cd) {

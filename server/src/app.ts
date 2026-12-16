@@ -5,7 +5,7 @@ import type { D1Database, DurableObjectNamespace, R2Bucket } from '@cloudflare/w
 import { serverPromptById } from './catalog';
 import type { PromptWithCategory } from '../../src/data/catalog';
 import { acceptsSubmissions, isClosed, isDateKey, periodRange, todayBRT, type Period } from './core/dates';
-import { MODES, MODE_NAMES, isMode, type GameMode } from './core/modes';
+import { MODES, MODE_NAMES, isMode, isModoPorEnvio, type GameMode } from './core/modes';
 import { candidataById, candidatasMapas, dadosMapas, fotoBaseById, fotoById, fotosNoDia, mapasDoDiaJogo, prepararCameras } from './core/mapas';
 import { SLOTS_DETALHE, detalhesAte, ultimosDetalhes, isEstadoDetalhe, lerDetalhes, lerLinhasDetalhes, lerPublicacao, marcarDetalhe, publicarDetalhes } from './core/detalhes';
 import { camerasAte, historicoCameras, inicioDoDiaBRT, marcarCamera, sincronizarCameras } from './core/cameras';
@@ -599,7 +599,7 @@ export function createApp(opts: AppOptions = {}) {
     if (!window.ok) return err(c, 422, window.error);
     const body = (await c.req.json().catch(() => null)) as { mode?: unknown } | null;
     const mode = typeof body?.mode === 'string' ? body.mode : 'trivia_daily';
-    if (!isMode(mode)) return err(c, 400, 'modo inválido (modos livres não entram no ranking)');
+    if (!isModoPorEnvio(mode)) return err(c, 400, 'modo inválido (modos livres não entram no ranking)');
 
     const existing = await getResult(c.env.DB, player.id, mode, date);
     if (existing) return err(c, 409, 'você já enviou essa diária', { result: await describe(c.env.DB, player.id, existing, t) });
@@ -1333,6 +1333,7 @@ export function createApp(opts: AppOptions = {}) {
     },
     memoryLimit: async (c, route, limit, windowMs) => memoryLimit(`${route}:${await ipKey(c as C)}`, limit, windowMs, now().getTime()),
     writeLimit: (c, route, limit, windowSec, cost) => writeLimit(c as C, route, limit, windowSec, cost),
+    onRanking: () => boardCache.clear(),
   });
 
   app.notFound((c) => c.json({ error: 'rota não encontrada' }, 404));
