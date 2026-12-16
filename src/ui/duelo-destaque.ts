@@ -2,7 +2,7 @@ import { VIDA_INICIAL } from '../game/duelo';
 import { formatPoints } from '../game/scoring';
 
 /**
- * O cartão do Duelo de Mapas 1x1 em evidência (no hub e na página de Mapas): é o jogo para chamar um
+ * O cartão do Duelo de Mapas 1x1 em evidência (no topo da página de Mapas): é o jogo para chamar um
  * amigo, igual ao competitivo e sem valer rating. Leva direto para a criação da sala.
  */
 export function dueloDestaqueHtml(): string {
