@@ -121,6 +121,14 @@ export function creditosMapas(): string {
  * (em pt-BR). O recorte é sorteado por `sal` (a partida) + foto: igual em todo re-render e resize.
  * A img fica maior que o quadro 16:9 (overflow escondido), sem pinça nem arrasto.
  */
+/** "📍 Lugar errado?" de uma rodada de detalhe (abre a janela do reporte; ver reporte-lugar.ts). */
+export function botaoReporteHtml(r: { foto: string; mapa: string; det: [number, number]; certo: [number, number] }): string {
+  return `<button type="button" class="btn small ghost mp-reportar" data-reporte-lugar data-foto="${esc(r.foto)}" data-mapa="${esc(r.mapa)}" data-fx="${r.det[0]}" data-fy="${r.det[1]}" data-cx="${r.certo[0]}" data-cy="${r.certo[1]}">📍 Lugar errado?</button>`;
+}
+/** No fim da partida, em cima da lista das rodadas: o convite para revisar os lugares (só se houve rodada de detalhe). */
+export const chamadaReporteHtml = () =>
+  '<p class="rl-chamada"><span aria-hidden="true">📍</span> <span><b>Algum lugar estava errado?</b> Ajude a melhorar a qualidade do jogo: nas rodadas de detalhe abaixo, toque em <b>Lugar errado?</b> e marque no mapa onde fica.</span></p>';
+
 export function pistaHtml(r: RodadaPublica & { det?: [number, number]; autor?: string; certo?: [number, number] }, regras: RegrasDificuldade = REGRAS_DUELO, sal = ''): string {
   const mapa = mapaDe(r.mapa);
   if (!r.foto) {
@@ -158,9 +166,7 @@ export function pistaHtml(r: RodadaPublica & { det?: [number, number]; autor?: s
         r.det ? `<i class="mp-foto-det${zoom ? ' mp-foto-det-zoom' : ''}" style="left:${Math.round(r.det[0] * 1e4) / 1e2}%;top:${Math.round(r.det[1] * 1e4) / 1e2}%" title="O detalhe que valia nesta rodada" aria-hidden="true"></i>` : ''
       }</figure>${r.det ? `<p class="mp-foto-dica mp-foto-dica-det mp-foto-nota-det"><span aria-hidden="true">🎯</span> <span>Valia o lugar do <b>ponto vermelho</b>, não o da câmera.</span>${
         // Revelação com o lugar certo: quem jogou pode reportar que o lugar do ponto está errado.
-        r.certo && r.mapa
-          ? `<button type="button" class="btn small ghost mp-reportar" data-reporte-lugar data-foto="${esc(r.foto)}" data-mapa="${esc(r.mapa)}" data-fx="${r.det[0]}" data-fy="${r.det[1]}" data-cx="${r.certo[0]}" data-cy="${r.certo[1]}">📍 Lugar errado?</button>`
-          : ''
+        r.certo && r.mapa ? botaoReporteHtml({ foto: r.foto, mapa: r.mapa, det: r.det, certo: r.certo }) : ''
       }</p>` : ''}${
     // Foto enviada por um jogador: o crédito aparece só depois do palpite (o servidor só manda o autor na revelação).
     r.autor ? `<p class="mp-foto-autor">📸 Foto enviada por <a href="#/perfil/${encodeURIComponent(r.autor)}">${esc(r.autor)}</a></p>` : ''
