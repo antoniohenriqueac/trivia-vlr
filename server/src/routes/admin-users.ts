@@ -8,7 +8,7 @@ import { suspender } from '../ranked/reports';
 import { prazoTexto, registrarAcao, ultimasAcoes } from '../core/admin-log';
 import { avatarSql } from '../ranked/store';
 import { apagarFotoEnviada } from './foto';
-import { EXCLUSIVOS_PIXEL, codigoPixel, exclusivoDoAvatar, lerPixel, semPoseAlheia } from '../../../src/game/avatar-pixel';
+import { CONJUNTOS_PIXEL, EXCLUSIVOS_PIXEL, PIXEL_PADRAO, codigoPixel, exclusivoDoAvatar, exclusivoDoConjunto, lerPixel, semPoseAlheia, vestirConjunto } from '../../../src/game/avatar-pixel';
 
 /**
  * Painel de usuários (só o dono do site): procurar qualquer conta, ver a situação dela e agir.
@@ -271,6 +271,14 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
         detalhe = sk.nome;
         if (b.action === 'grant-skin') {
           await db.prepare("INSERT OR IGNORE INTO player_skins (player_id, skin, origem, created_at) VALUES (?, ?, 'admin', ?)").bind(alvo.id, sk.id, agora).run();
+          // Já entra vestida: a pessoa abre o site com o personagem, sem precisar escolher (fundo e borda ficam os dela).
+          const conj = CONJUNTOS_PIXEL.find((x) => exclusivoDoConjunto(x) === sk.id);
+          if (conj) {
+            const tem = await db.prepare('SELECT avatar_custom AS a, avatar_pixel AS g FROM players WHERE id = ?').bind(alvo.id).first<{ a: string | null; g: string | null }>();
+            const vestido = codigoPixel(vestirConjunto(lerPixel(tem?.a) ?? lerPixel(tem?.g) ?? { ...PIXEL_PADRAO }, conj));
+            await db.prepare("UPDATE players SET avatar_custom = ?1, avatar_pixel = ?1, avatar_source = 'custom', avatar_hidden = 0 WHERE id = ?2").bind(vestido, alvo.id).run();
+            await naSala(c, '/perfil', { pid: alvo.id, avatar: await deps.fotoDe(db, alvo.id) });
+          }
           break;
         }
         await db.prepare('DELETE FROM player_skins WHERE player_id = ? AND skin = ?').bind(alvo.id, sk.id).run();
