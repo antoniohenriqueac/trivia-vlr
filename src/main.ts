@@ -78,6 +78,7 @@ import { iniciarAvisoDeSkins } from './ui/skin-nova';
 import { mountConvite } from './ui/convite';
 import { mountIndique } from './ui/indique';
 import { mountPasse } from './ui/passe';
+import { iniciarAvisoPasse } from './ui/aviso-passe';
 import { resgatarPendente } from './online/convite';
 import { mountRankedPartida } from './ui/ranked-partida';
 import { mountAssistir } from './ui/assistir';
@@ -1657,6 +1658,7 @@ iniciarBarraAmigos();
 iniciarChat();
 iniciarFogo();
 iniciarAvisoDeSkins();
+iniciarAvisoPasse();
 // Convite de amigo aberto antes de ter conta: vira amizade assim que existir uma (criada ou logada).
 window.addEventListener(ACCOUNT_EVENT, () => void resgatarPendente());
 void resgatarPendente();
