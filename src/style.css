@@ -1662,6 +1662,7 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .mp-lead { margin: 10px 0 0; }
 .mp-menu { margin-top: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mp-menu .mode { padding-top: 18px; padding-bottom: 18px; }
+.mp-menu-duelo .du-destaque { margin: 0; }
 @media (max-width: 720px) { .mp-menu { grid-template-columns: 1fr; } }
 .mp-escolha .mode:focus-visible { outline: 2px solid hsl(var(--hue) 85% 65%); outline-offset: 2px; }
 .mp-tempo { display: flex; align-items: center; gap: 10px; margin-top: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
