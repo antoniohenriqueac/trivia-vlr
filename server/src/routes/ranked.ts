@@ -576,7 +576,8 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
     const preso = await suspensoAte(c.env.DB, player.id, deps.now().getTime());
     if (preso) return err(c, 403, `você está suspenso do competitivo até ${dataBR(preso)}`, { suspendedUntil: preso });
     const rp = await rankedPlayer(c.env.DB, player.id);
-    const r = await queueCall(c, 'beat', { player: { playerId: player.id, nickname: player.nickname, rating: rp.rating, lastOpponent: rp.lastOpponent } });
+    const corpo = (await c.req.json().catch(() => null)) as { oculto?: unknown } | null;
+    const r = await queueCall(c, 'beat', { player: { playerId: player.id, nickname: player.nickname, rating: rp.rating, lastOpponent: rp.lastOpponent, ...(corpo?.oculto === true ? { oculto: true } : {}) } });
     c.header('Cache-Control', 'no-store');
     return c.json(r.data, r.status === 200 ? 200 : 503);
   });

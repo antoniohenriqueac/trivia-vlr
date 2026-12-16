@@ -436,6 +436,8 @@ loja (`caosNoCompetitivo`; o motor avisa a regra com `caos: true`), sem mudar o 
 escondido; nas rodadas de mapa escondido o Radar não é vendido (`loja.semRadar`). A tela do competitivo avisa a regra
 (`avisoCaosHtml`). O sorteio de cartas (`sorteiosDoCaos`) não é mais usado em partida nenhuma. As partidas de campeonato e do Duo também são com loja. No Duo (`server/src/live/modes/duplas.ts`) a carteira é de cada jogador: o Crítico vale se a dupla dele vence a rodada e o Escudo se ela perde (iguais na mesma dupla não somam), o Radar e a Limpeza são só dele, e a sacanagem vai para o adversário da frente (`rivalDe`: 0↔2, 1↔3). O "Pronto" precisa de todos os que ainda estão na partida.
 
+**Modo live na fila (`oculto`):** quem marca "Estou em live" na tela do competitivo manda `{ oculto: true }` em `POST /api/ranked/queue`; até a partida começar, o adversário recebe esse jogador como "Adversário", sem foto nem liga (na resposta da fila e na visão da sala, `RoomState.ocultos`). Só a fila do x1; o Duo e o campeonato não têm.
+
 **Empate na rodada:** com os mesmos pontos (e mais de zero) ninguém perde vida, mesmo com distâncias diferentes; só com os dois zerados vale quem ficou mais perto (`vencedorDuelo`). A rodada dura 30 s (`RODADA_DUELO_MS`).
 
 **Ranked (`#/ranked`, Duelo de Mapas com ligas):** a fila usa mais um Durable Object (`MatchQueue`, binding

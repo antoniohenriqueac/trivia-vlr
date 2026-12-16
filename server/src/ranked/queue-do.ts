@@ -51,7 +51,7 @@ export async function createRankedRoom(env: { DB: D1Database | null; ROOMS: Dura
     const res = await env.ROOMS.get(env.ROOMS.idFromName(code)).fetch('https://sala/init-ranked', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code, mode: 'duelo', players, evitar, leagues, avatars, pixels }),
+      body: JSON.stringify({ code, mode: 'duelo', players, evitar, leagues, avatars, pixels, ocultos: [!!a.oculto, !!b.oculto] }),
     });
     if (res.status === 201) return (await res.json()) as { code: string; tickets: string[] };
     if (res.status !== 409) return null;

@@ -25,7 +25,9 @@ import {
   type LeagueBoard,
   type LoginPendente,
   nomeLiga,
+  modoLive,
   queueBeat,
+  setModoLive,
   queueLeave,
   type RankedHistoryMatch,
   type RankedMe,
@@ -517,6 +519,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       : `<div class="rk-fila"><button class="btn primary big" data-act="rk-buscar">Jogar competitivo</button>
           <a class="btn" href="#/1x1/novo/duelo">Treinar com um amigo</a>
           <a class="btn" href="#/duplas">👥 Duo (2v2)</a>
+          <label class="rk-modo-live"><input type="checkbox" data-rk-modo-live${modoLive() ? ' checked' : ''} /> <span>🎥 <b>Estou em live:</b> esconder meu nome, foto e liga do adversário até a partida começar</span></label>
           <p class="feedback" role="status" data-rk-fb></p></div>`;
   }
 
@@ -617,6 +620,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   }
 
   function wireFila() {
+    main.querySelector<HTMLInputElement>('[data-rk-modo-live]')?.addEventListener('change', (e) => setModoLive((e.currentTarget as HTMLInputElement).checked));
     main.querySelector('[data-act="rk-buscar"]')?.addEventListener('click', () => {
       buscando = true;
       aviso = null;

@@ -19,11 +19,16 @@ export const REPETE_APOS_MS = 10_000;
 /** Por quanto tempo a partida encontrada continua sendo devolvida a quem bater de novo. */
 export const MATCH_TTL_MS = 30_000;
 
+/** Como aparece, antes de a partida começar, quem entrou na fila no modo live. */
+export const NOME_OCULTO = 'Adversário';
+
 export interface QueuePlayer {
   playerId: string;
   nickname: string;
   rating: number;
   lastOpponent: string | null;
+  /** Modo live: o adversário só vê o nome, a foto e a liga deste jogador quando a partida começa. */
+  oculto?: boolean;
 }
 
 export interface QueueMatch {
@@ -129,8 +134,8 @@ export class QueueHost {
       for (const [a, b] of pair(this.q, now)) {
         const sala = await this.p.createRoom(a, b);
         if (!sala) continue; // fica na fila: tenta de novo na próxima batida
-        a.match = { code: sala.code, ticket: sala.tickets[0], opponent: b.nickname, at: now };
-        b.match = { code: sala.code, ticket: sala.tickets[1], opponent: a.nickname, at: now };
+        a.match = { code: sala.code, ticket: sala.tickets[0], opponent: b.oculto ? NOME_OCULTO : b.nickname, at: now };
+        b.match = { code: sala.code, ticket: sala.tickets[1], opponent: a.oculto ? NOME_OCULTO : a.nickname, at: now };
       }
     }
     return statusOf(this.q, me, now);
