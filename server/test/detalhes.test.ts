@@ -483,4 +483,44 @@ describe('detalhe gravado no marcador antigo da foto', () => {
     const { detalhesAte } = await import('../src/core/detalhes');
     expect(detalhesAte(Infinity, [linhas[0]]).has('ascent-courtyard')).toBe(false);
   });
+
+  it('detalhe salvo em cima da câmera (Sugerir lugar com a câmera fora do mapa) também sai do jogo', async () => {
+    const { detalhesAte } = await import('../src/core/detalhes');
+    const { zerarCacheCameras } = await import('../src/core/cameras');
+    zerarCacheCameras([{ fotoId: 'ascent-courtyard', x: 0.55, y: 0.6, at: 1 }]);
+    const ls = [linha(0, 0.552, 0.601), linha(1, 0.3, 0.3)];
+    expect(detalhesAte(Infinity, ls).get('ascent-courtyard')).toEqual([{ fx: 0.3, fy: 0.4, x: 0.3, y: 0.3 }]);
+    expect(detalhesAte(Infinity, ls, true).get('ascent-courtyard')).toHaveLength(2);
+    zerarCacheCameras();
+  });
+});
+
+describe('reporte de lugar errado', () => {
+  const foto = () => dadosMapas.fotos[0];
+  const corpo = (extra: Record<string, unknown> = {}) => ({ foto: foto().foto, fx: 0.3, fy: 0.4, certoX: 0.5, certoY: 0.5, x: 0.6, y: 0.62, note: ' fica na janela ', ...extra });
+
+  it('só com conta; valida a foto e as posições; uma vez por detalhe', async () => {
+    expect((await call('POST', '/api/mapas/reporte', { body: corpo() })).status).toBe(401);
+    const ana = await newPlayer('Ana');
+    expect((await call('POST', '/api/mapas/reporte', { token: ana, body: corpo({ foto: 'mapas/f/nao.webp' }) })).status).toBe(404);
+    expect((await call('POST', '/api/mapas/reporte', { token: ana, body: corpo({ x: 2 }) })).status).toBe(400);
+    expect((await call('POST', '/api/mapas/reporte', { token: ana, body: corpo() })).status).toBe(201);
+    expect((await call('POST', '/api/mapas/reporte', { token: ana, body: corpo({ x: 0.1 }) })).status).toBe(409);
+    // Outro detalhe da mesma foto: vale.
+    expect((await call('POST', '/api/mapas/reporte', { token: ana, body: corpo({ fx: 0.8 }) })).status).toBe(201);
+  });
+
+  it('o dono vê os reportes abertos da foto e resolve', async () => {
+    const bia = await newPlayer('Bia');
+    await call('POST', '/api/mapas/reporte', { token: bia, body: corpo() });
+    const dono = await newPlayer('OPALATV');
+    const ver = async () => (await call('GET', '/api/admin/detalhes', { token: dono })).json.fotos.find((f: { id: string }) => f.id === foto().id);
+    const f = await ver();
+    expect(f.reportes).toHaveLength(1);
+    expect(f.reportes[0]).toMatchObject({ fx: 0.3, fy: 0.4, certo: { x: 0.5, y: 0.5 }, p: { x: 0.6, y: 0.62 }, nick: 'Bia', note: 'fica na janela' });
+    expect((await call('POST', '/api/admin/detalhes/reportes/resolver', { token: bia, body: { id: foto().id } })).status).toBe(403);
+    const r = await call('POST', '/api/admin/detalhes/reportes/resolver', { token: dono, body: { id: foto().id } });
+    expect(r.json.resolvidos).toBe(1);
+    expect((await ver()).reportes).toEqual([]);
+  });
 });

@@ -212,6 +212,12 @@ export const fotoById = (id: string): LocalFoto | undefined => {
 export const candidatasMapas: readonly FotoCandidata[] = candidatasLista;
 const candidataPorId = new Map<string, FotoCandidata>(candidatasMapas.map((f) => [f.id, f]));
 export const candidataById = (id: string) => candidataPorId.get(id);
+/** O id da foto pelo arquivo (a revelação da rodada traz o arquivo, não o id): do jogo, de sempre ou nova. */
+export function fotoIdPorArquivo(arq: string): string | undefined {
+  for (const f of fotoPorId.values()) if (f.foto === arq) return f.id;
+  for (const f of base) if (f.foto === arq) return f.id;
+  return candidatasMapas.find((f) => f.foto === arq)?.id;
+}
 export const calloutById = (id: string) => calloutPorId.get(id);
 
 /**

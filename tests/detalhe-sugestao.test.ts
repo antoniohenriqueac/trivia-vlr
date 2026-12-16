@@ -40,4 +40,19 @@ describe('sugestão do lugar do detalhe (beta)', () => {
     expect(px(livre.p, f.camera)).toBeGreaterThan(100);
     expect(px(preso.p, f.camera)).toBeLessThan(45);
   });
+  it('câmera fora da área jogável: a sugestão não fica em cima da câmera', () => {
+    const f = FOTOS[0];
+    const [cx, cy] = [f.camera.x * 1024, f.camera.y * 1024];
+    // O chão começa a 30 px da câmera e vai até 120 px: a parede só conta depois de o raio entrar nele.
+    const chao = (x: number, y: number) => {
+      const d = Math.hypot(x - cx, y - cy);
+      return d >= 30 && d < 120;
+    };
+    const s = sugerirLugar({ camera: f.camera, callout: f.callout, marcas: f.marcas, mira: { x: 0.5, y: 0.22 }, chao })!;
+    expect(px(s.p, f.camera)).toBeGreaterThan(100);
+    expect(px(s.p, f.camera)).toBeLessThan(125);
+    // Raio que nunca entra no chão: sem limite de parede.
+    const semChao = sugerirLugar({ camera: f.camera, callout: f.callout, marcas: f.marcas, mira: { x: 0.5, y: 0.22 }, chao: () => false })!;
+    expect(px(semChao.p, f.camera)).toBeGreaterThan(100);
+  });
 });

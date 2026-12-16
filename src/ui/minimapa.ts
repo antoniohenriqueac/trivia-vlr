@@ -18,8 +18,8 @@ const ARRASTO_PX = 7;
 
 export interface Marca {
   p: Ponto;
-  /** Classe extra do marcador: 'certo' (verde), 'palpite' (amarelo), 'outro' (azul). */
-  tipo: 'certo' | 'palpite' | 'outro';
+  /** Classe extra do marcador: 'certo' (verde), 'palpite' (amarelo), 'outro' (azul), 'reporte' (rosa: onde um jogador acha que é). */
+  tipo: 'certo' | 'palpite' | 'outro' | 'reporte';
   rotulo?: string;
 }
 

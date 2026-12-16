@@ -1657,6 +1657,7 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .mp-pin-palpite { background: var(--mp-palpite, var(--warn)); }
 .mp-pin-certo { background: var(--mp-ok, #5ddb94); width: 22px; height: 22px; z-index: 2; }
 .mp-pin-outro { background: #3b8fe0; width: 14px; height: 14px; border-width: 2px; }
+.mp-pin-reporte { background: #ff5fa2; width: 12px; height: 12px; border-width: 2px; border-radius: 50%; }
 .mp-pin-rot {
   position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); white-space: nowrap;
   font: 700 0.7rem var(--font); color: #fff; background: rgba(0, 0, 0, 0.72); padding: 1px 6px; border-radius: 6px;
@@ -4630,3 +4631,46 @@ body.px .aviso-passe .aviso-passe-ir { background: #ffc857; color: #1a1306; }
 .rk-div small { color: var(--muted); font-size: 0.72rem; font-weight: 500; font-variant-numeric: tabular-nums; }
 @media (max-width: 560px) { .rk-div small { display: none; } .rk-faixas td, .rk-faixas th { padding: 6px 4px; font-size: 0.8rem; } }
 @media (prefers-reduced-motion: reduce) { .rkv-medalha { animation: none; } }
+
+/* Partida ao vivo rolando em outra página: o botão flutuante que leva de volta (some quando ela acaba). */
+/* No meio, embaixo: o chat geral fica à esquerda e os amigos à direita. */
+.jr-caixa { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 58; }
+.jr-flut {
+  display: flex; align-items: center; gap: 10px; padding: 9px 12px 9px 14px; border-radius: 14px; text-decoration: none; color: var(--text);
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg-2)); border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 0 0 rgba(255, 77, 94, 0.5); animation: jr-entra 0.35s ease-out both;
+}
+.jr-flut:hover { background: color-mix(in srgb, var(--accent) 24%, var(--bg-2)); }
+.jr-pulso { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 rgba(255, 77, 94, 0.7); animation: jr-pulso 1.4s ease-out infinite; flex: none; }
+.jr-txt { display: grid; line-height: 1.15; }
+.jr-txt small { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.jr-txt b { font-size: 0.95rem; }
+.jr-voltar { margin-left: 4px; padding: 5px 10px; border-radius: 9px; background: var(--accent); color: #fff; font-weight: 800; font-size: 0.85rem; white-space: nowrap; }
+@keyframes jr-pulso { 0% { box-shadow: 0 0 0 0 rgba(255, 77, 94, 0.7); } 100% { box-shadow: 0 0 0 10px rgba(255, 77, 94, 0); } }
+@keyframes jr-entra { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .jr-flut, .jr-pulso { animation: none; } }
+@media (max-width: 560px) { .jr-caixa { bottom: 10px; } .jr-txt small { display: none; } }
+
+/* "📍 Lugar errado?": o botão na revelação da rodada de detalhe e a janela do reporte. */
+.mp-foto-dica .mp-reportar { margin-left: auto; flex: none; align-self: center; padding: 3px 10px; font-size: 0.8rem; }
+.rl-dialog { width: min(980px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg-2); color: var(--text); }
+.rl-dialog::backdrop { background: rgba(5, 6, 12, 0.72); }
+.rl-caixa { display: grid; gap: 12px; padding: 16px; }
+.rl-topo { display: flex; align-items: baseline; gap: 10px; }
+.rl-topo h2 { margin: 0; font: 800 1.2rem var(--display); }
+.rl-grade { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; align-items: start; }
+.rl-foto .mp-foto-det { display: block; }
+.rl-mapa .mp-minimapa { max-width: 100%; }
+.rl-leg { display: flex; gap: 14px; margin: 6px 0 0; }
+.rl-leg span { display: inline-flex; align-items: center; gap: 6px; }
+.rl-ponto { width: 10px; height: 10px; border: 2px solid #fff; display: inline-block; }
+.rl-ponto-certo { background: #2fd27a; }
+.rl-ponto-meu { background: #f5b83d; }
+.rl-nota { display: grid; gap: 4px; font-size: 0.9rem; }
+.rl-nota textarea { width: 100%; resize: vertical; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; }
+.rl-msg { margin: 0; }
+.rl-acoes { display: flex; justify-content: flex-end; gap: 8px; }
+@media (max-width: 700px) { .rl-grade { grid-template-columns: 1fr; } }
+.det-reportes { margin: 8px 0; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255, 95, 162, 0.5); background: rgba(255, 95, 162, 0.08); }
+.det-reportes p { margin: 0 0 6px; }
+.det-reportes ul { margin: 0 0 8px; padding-left: 18px; display: grid; gap: 4px; }

@@ -382,7 +382,28 @@ export interface FotoDetalhes {
   detalhes: DetalheFoto[];
   /** Os detalhes desta foto que já valem para os jogadores (a última publicação). */
   publicados?: { fx: number; fy: number; x: number; y: number }[];
+  /** Reportes de lugar errado ainda abertos: onde os jogadores acham que fica cada detalhe. */
+  reportes?: ReporteLugar[];
 }
+
+export interface ReporteLugar {
+  id: number;
+  /** O ponto na foto do detalhe reportado e o lugar que valia quando a pessoa jogou. */
+  fx: number;
+  fy: number;
+  certo: { x: number; y: number };
+  /** Onde a pessoa acha que fica. */
+  p: { x: number; y: number };
+  nick: string;
+  note: string | null;
+  at: number;
+}
+
+/** Reporta que o lugar de um detalhe está errado (na revelação da rodada). */
+export const reportarLugar = (b: { foto: string; fx: number; fy: number; certoX: number; certoY: number; x: number; y: number; note?: string }) =>
+  api<{ ok: true }>('/api/mapas/reporte', { method: 'POST', body: b });
+/** O dono resolveu os reportes abertos de uma foto. */
+export const resolverReportesLugar = (id: string) => api<{ ok: true; resolvidos: number }>('/api/admin/detalhes/reportes/resolver', { method: 'POST', body: { id } });
 
 export interface DetalhesView {
   mapas: { id: string; nome: string; minimapa: string }[];

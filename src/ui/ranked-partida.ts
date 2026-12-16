@@ -157,7 +157,7 @@ export function mountRankedPartida(main: HTMLElement, matchId: string, replay = 
         </div>
         ${tocando ? `<span class="rkp-progresso" aria-hidden="true"><span style="animation-duration:${REPLAY_MS}ms"></span></span>` : ''}
         <div class="mp-jogo">
-          <div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det, autor: r.autor } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}<div class="du-revela-sob">${revelaDueloHtml(esc(nomeExibido(r)), esc(mapa.nome), fechada)}</div></div>
+          <div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det, autor: r.autor, certo: [r.x, r.y] } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}<div class="du-revela-sob">${revelaDueloHtml(esc(nomeExibido(r)), esc(mapa.nome), fechada)}</div></div>
           <div class="mp-lado"><p class="mp-mapa">Rodada <b>${i + 1}</b> de ${p.rounds.length} · Mapa: <b>${esc(mapa.nome)}</b>${selo ? ` <small class="rk-selo">${selo}</small>` : ''}</p>
             ${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
           </div>

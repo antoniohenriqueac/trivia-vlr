@@ -159,7 +159,7 @@ export function mountRoyale(main: HTMLElement, code: string, tela: boolean): () 
 
   /** A foto inteira da rodada que fechou, com o detalhe marcado. */
   const fotoFechadaHtml = (f: FechoRoyale) =>
-    pistaHtml(f.certo.foto ? { mapa: f.certo.mapa, foto: f.certo.foto, det: f.certo.det } : { mapa: f.certo.mapa, nome: f.certo.nome, nomePt: f.certo.nomePt });
+    pistaHtml(f.certo.foto ? { mapa: f.certo.mapa, foto: f.certo.foto, det: f.certo.det, certo: [f.certo.x, f.certo.y] } : { mapa: f.certo.mapa, nome: f.certo.nome, nomePt: f.certo.nomePt });
 
   function lobbyHtml(x: RoyaleView): string {
     if (tela) {
