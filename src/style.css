@@ -2229,7 +2229,7 @@ body.mpo-claro .mpo-pausa { color: #4a5263; }
 .liga-imortal { color: #ff5a78; }
 .liga-radiante { color: #fff2a8; box-shadow: 0 0 12px rgba(255, 242, 168, 0.35); }
 .card + .ranked-teaser, .ranked-teaser + .card { margin-top: 18px; }
-.ranked-recado { margin: 0 0 12px; padding: 8px 14px; display: inline-block; border-radius: 99px; background: color-mix(in srgb, #ff4d6d 22%, transparent); border: 1px solid color-mix(in srgb, #ff4d6d 60%, transparent); color: #fff; font-weight: 800; font-size: 1.05rem; animation: ranked-recado 1.6s ease-in-out infinite; }
+.ranked-recado { margin: 0 auto 12px; padding: 8px 14px; display: block; width: fit-content; max-width: 100%; border-radius: 99px; background: color-mix(in srgb, #ff4d6d 22%, transparent); border: 1px solid color-mix(in srgb, #ff4d6d 60%, transparent); color: #fff; font-weight: 800; font-size: 1.05rem; animation: ranked-recado 1.6s ease-in-out infinite; }
 @keyframes ranked-recado { 50% { transform: scale(1.04) rotate(-1deg); } }
 @media (prefers-reduced-motion: reduce) { .ranked-recado { animation: none; } }
 .ranked-cta { margin: 16px 0 0; }
