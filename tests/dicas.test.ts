@@ -18,6 +18,11 @@ describe('dicas', () => {
     expect(h).toContain('<option value="mapas">Mapas</option>');
     expect(h).toContain(`maxlength="${DICA_MAX}"`);
   });
+  it('o formulário oferece mandar foto de mapa, que leva à página de envio', () => {
+    const h = dicaFormHtml();
+    expect(h).toContain('value="foto"');
+    expect(h).toMatch(/<div class="dc-foto" data-dc-foto hidden>[\s\S]*href="#\/mapas\/enviar"/);
+  });
   it('lista do dono: conta as novas e escapa o texto', () => {
     const d = { id: 'a1', nickname: 'Ana', tipo: 'melhoria' as const, jogo: 'mapas', texto: '<b>oi</b> tudo', createdAt: Date.now(), lida: false };
     const h = renderDicas([d, { ...d, id: 'a2', tipo: 'jogo-novo', jogo: null, lida: true }]);
