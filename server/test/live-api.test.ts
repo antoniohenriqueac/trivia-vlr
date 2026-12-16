@@ -59,6 +59,7 @@ describe('salas 1x1: criação, convite e ingresso', () => {
   it('Duelo caótico em teste: só o dono cria a sala; quem recebe o código entra e joga com o sorteio', async () => {
     const [dono, outro] = [await newPlayer('opalatv'), await newPlayer('Convidado')];
     expect((await call('POST', '/api/live/rooms', { token: outro.token, body: { mode: 'duelo', opts: { tipo: 'caos' } } })).status).toBe(403);
+    expect((await call('POST', '/api/live/rooms', { token: outro.token, body: { mode: 'duelo', opts: { tipo: 'compra' } } })).status).toBe(403);
     const r = await call('POST', '/api/live/rooms', { token: dono.token, body: { mode: 'duelo', opts: { tipo: 'caos' } } });
     expect(r.status).toBe(201);
     const j = await call('POST', `/api/live/rooms/${r.json.code}/join`, { token: outro.token });

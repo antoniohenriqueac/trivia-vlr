@@ -95,11 +95,16 @@ export function fotoComBordaHtml(url: string, borda: number, cls: string): strin
   return `<svg class="${cls} av-com-borda" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${QUADRO_BORDA} ${QUADRO_BORDA}" fill="none" data-borda="1"><circle cx="${c}" cy="${c}" r="${QUADRO / 2}" fill="#1a1e29"/><foreignObject x="${m}" y="${m}" width="${QUADRO}" height="${QUADRO}"><img xmlns="http://www.w3.org/1999/xhtml" src="${url.replace(/&/g, '&amp;')}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" style="display:block;width:100%;height:100%;border-radius:50%;object-fit:cover" onerror="this.remove()" /></foreignObject>${desenho}</svg>`;
 }
 
-/** O avatar em pixel art (só o rosto) com a borda dele em volta, no mesmo quadro de fotoComBordaHtml. '' sem borda. */
+/**
+ * O avatar em pixel art (só o rosto) com a borda dele em volta, no mesmo quadro de fotoComBordaHtml. '' sem borda.
+ * O rosto fica em HTML, ao lado do <svg> da borda, e não dentro de um <foreignObject>: no Safari/iOS as camadas
+ * posicionadas do pixel saem do foreignObject sem a escala e sem o recorte (o rosto aparecia gigante, fora do aro).
+ */
 export function pixelComBordaHtml(b: BonecoPixel, cls: string): string {
   const desenho = bordaSvg(SKINS.borda[b.borda ?? 0]?.id ?? '');
   if (!desenho) return '';
-  const m = (QUADRO_BORDA - QUADRO) / 2;
-  const rosto = pixelHtml(b, 'av-px-mini av-px-redondo').replace('<span ', '<span xmlns="http://www.w3.org/1999/xhtml" ');
-  return `<svg class="${cls} av-com-borda" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${QUADRO_BORDA} ${QUADRO_BORDA}" fill="none" data-borda="1"><foreignObject x="${m}" y="${m}" width="${QUADRO}" height="${QUADRO}">${rosto}</foreignObject>${desenho}</svg>`;
+  const pct = (n: number) => `${Math.round((n / QUADRO_BORDA) * 1e4) / 1e2}%`;
+  const m = pct((QUADRO_BORDA - QUADRO) / 2);
+  const rosto = pixelHtml(b, 'av-px-mini av-px-redondo');
+  return `<span class="${cls} av-com-borda av-borda-px" aria-hidden="true" data-borda="1"><span class="av-borda-px-rosto" style="left:${m};top:${m};width:${pct(QUADRO)};height:${pct(QUADRO)}">${rosto}</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${QUADRO_BORDA} ${QUADRO_BORDA}" fill="none">${desenho}</svg></span>`;
 }

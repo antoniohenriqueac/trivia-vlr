@@ -16,6 +16,12 @@ import {
   RAIO_RADAR,
   CAOS_NO_COMPETITIVO,
   CAOS_SO_ADMIN,
+  CRED_BASE,
+  CRED_DERROTA,
+  CRED_INICIAL,
+  PRECO_BUFF,
+  PRECO_DEBUFF,
+  REVELA_COMPRA_MS,
   LIGA_CAOS,
   caosNoCompetitivo,
   escolhasDuelo,
@@ -332,8 +338,8 @@ describe('Duelo caótico', () => {
       for (const r of caotico(`v${s}`).caos!) {
         expect(r).toHaveLength(2);
         for (const c of r) {
-          buffs.add(c.buff);
-          debuffs.add(c.debuff);
+          buffs.add(c.buff!);
+          debuffs.add(c.debuff!);
         }
       }
     expect([...buffs].sort()).toEqual(Object.keys(CAOS_BUFFS).sort());
@@ -387,5 +393,85 @@ describe('Duelo caótico', () => {
       if (c.dx === 0 && c.dy === 0) iguais++;
       expect(iguais).toBeLessThan(2);
     }
+  });
+});
+
+describe('Duelo caótico com loja', () => {
+  const comLoja = (seed = 'loja-1'): DueloGame => dueloRules.create({ seed, startsAt: T0, seats: 2, cal: null, opts: { tipo: 'compra' } });
+  const compra = (g: DueloGame, seat: number, c: unknown, now: number, round = g.round + 1) => dueloRules.move(g, seat, { t: 'compra', round, compra: c }, now);
+  /** Fecha a rodada atual (assento 0 acerta, 1 erra feio) e devolve o instante da revelação. */
+  const fechar = (g: DueloGame, now: number) => {
+    pin(g, 0, certo(g), now + 1000);
+    pin(g, 1, longe(g), now + 2000);
+    return now + 2000;
+  };
+
+  it('começa com créditos e a 1ª rodada sem cartas; só o dono cria (as escolhas de quem não é dono não a mostram)', () => {
+    const g = comLoja();
+    expect(g.loja!.creditos).toEqual([CRED_INICIAL, CRED_INICIAL]);
+    expect(g.caos).toEqual([[expect.objectContaining({ buff: null, debuff: null }), expect.objectContaining({ buff: null, debuff: null })]]);
+    expect(g.itens.some((i) => i.oculto)).toBe(false);
+    expect(lerOpcoesDuelo({ tipo: 'compra' })).toEqual({ tipo: 'compra' });
+    expect(escolhasDuelo(false).some((e) => e.tipo === 'compra')).toBe(!CAOS_SO_ADMIN);
+    expect(escolhasDuelo(true).some((e) => e.tipo === 'compra')).toBe(true);
+    const v = dueloRules.view(g, 0, false, T0) as DueloView;
+    expect(v.loja).toEqual({ creditos: { me: CRED_INICIAL, opp: CRED_INICIAL }, ganho: null, compra: null });
+  });
+
+  it('a loja só abre entre as rodadas, para a próxima, e não passa do saldo', () => {
+    const g = comLoja();
+    expect(compra(g, 0, { buff: 'limpeza' }, T0 + 500)).toMatchObject({ ok: false });
+    const t = fechar(g, T0);
+    expect(g.revealUntil).toBe(t + REVELA_COMPRA_MS);
+    // Créditos da rodada: base + pontos ÷ 10; quem perdeu ganha o bônus de derrota.
+    expect(g.loja!.ganho).toEqual([CRED_BASE + 100, CRED_BASE + CRED_DERROTA]);
+    expect(g.loja!.creditos).toEqual([CRED_INICIAL + CRED_BASE + 100, CRED_INICIAL + CRED_BASE + CRED_DERROTA]);
+    expect(compra(g, 0, { buff: 'critico' }, t + 100, g.round)).toMatchObject({ ok: false, error: 'essa loja já fechou' });
+    expect(compra(g, 0, { buff: 'nada' }, t + 100)).toMatchObject({ ok: false, error: 'compra inválida' });
+    expect(compra(g, 1, { buff: 'radar' }, t + 100)).toMatchObject({ ok: false, error: 'créditos insuficientes' });
+    expect(compra(g, 0, { buff: 'critico', debuff: 'pb' }, t + 100)).toMatchObject({ ok: true });
+    // Trocar substitui a compra inteira (o saldo mostrado já desconta).
+    expect(compra(g, 0, { buff: 'critico', debuff: 'smoke' }, t + 200)).toMatchObject({ ok: false, error: 'créditos insuficientes' });
+    expect(compra(g, 0, { buff: 'escudo', debuff: 'espelho' }, t + 200)).toMatchObject({ ok: true });
+    const v0 = dueloRules.view(g, 0, false, t + 300) as DueloView;
+    expect(v0.loja!.compra).toEqual({ buff: 'escudo', debuff: 'espelho' });
+    expect(v0.loja!.creditos.me).toBe(CRED_INICIAL + CRED_BASE + 100 - PRECO_BUFF.escudo - PRECO_DEBUFF.espelho);
+    // O oponente não vê a compra nem o saldo descontado.
+    const v1 = dueloRules.view(g, 1, false, t + 300) as DueloView;
+    expect(v1.loja!.creditos.opp).toBe(CRED_INICIAL + CRED_BASE + 100);
+    expect(JSON.stringify(v1)).not.toContain('espelho');
+    expect(compra(g, 0, { buff: 'escudo' }, t + REVELA_COMPRA_MS)).toMatchObject({ ok: false });
+  });
+
+  it('na rodada seguinte: a vantagem fica com quem comprou, a sacanagem vai para o outro e os créditos saem', () => {
+    const g = comLoja();
+    const t = fechar(g, T0);
+    expect(compra(g, 0, { buff: 'critico', debuff: 'pb' }, t + 100)).toMatchObject({ ok: true });
+    expect(compra(g, 1, { buff: 'limpeza', debuff: 'espelho' }, t + 100)).toMatchObject({ ok: true });
+    const antes = [...g.loja!.creditos];
+    dueloRules.tick(g, g.revealUntil!);
+    expect(g.round).toBe(1);
+    expect(g.caos![1].map((c) => [c.buff, c.debuff])).toEqual([['critico', 'espelho'], ['limpeza', 'pb']]);
+    expect(g.loja!.creditos).toEqual([antes[0] - PRECO_BUFF.critico - PRECO_DEBUFF.pb, antes[1] - PRECO_BUFF.limpeza - PRECO_DEBUFF.espelho]);
+    const v1 = dueloRules.view(g, 1, false, g.roundStart) as DueloView;
+    // A Limpeza do assento 1 anula o Preto e branco que ele sofreria; o Crítico do 0 entra no multiplicador dele.
+    expect(v1.caos).toEqual({ me: { buff: 'limpeza', debuff: null }, opp: { buff: 'critico', debuff: 'espelho' } });
+    expect(v1.mult.opp).toBe(multDuelo(1, 1) * FATOR_CRITICO);
+    // A loja da rodada seguinte começa vazia.
+    expect(g.loja!.pend).toEqual([{ buff: null, debuff: null }, { buff: null, debuff: null }]);
+  });
+
+  it('Radar comprado: só quem comprou recebe o círculo, com o lugar certo dentro', () => {
+    const g = comLoja('loja-radar');
+    // Junta créditos por algumas rodadas sem comprar nada.
+    for (let i = 0; i < 2; i++) dueloRules.tick(g, fechar(g, g.roundStart) + REVELA_COMPRA_MS);
+    const t = fechar(g, g.roundStart);
+    expect(compra(g, 0, { buff: 'radar' }, t + 100)).toMatchObject({ ok: true });
+    dueloRules.tick(g, g.revealUntil!);
+    const [v0, v1] = [dueloRules.view(g, 0, false, g.roundStart) as DueloView, dueloRules.view(g, 1, false, g.roundStart) as DueloView];
+    expect(v1.atual!.regiao).toBeUndefined();
+    const [x, y, raio] = v0.atual!.regiao!;
+    const l = local(g);
+    expect(Math.hypot(x - l.x, y - l.y)).toBeLessThan(raio);
   });
 });
