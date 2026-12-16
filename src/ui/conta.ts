@@ -21,6 +21,7 @@ import {
   guardarVolta,
   pegarVolta,
   getLoginInfo,
+  unlinkProvider,
   setAvatarCustom,
   setAvatarHidden,
   setAvatarSource,
@@ -653,7 +654,7 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
       if (l.linked)
         return `<li><span class="conta-forma-nome">${ICONE[p]} ${PROVIDER_NAME[p]}</span><span class="conta-forma-ok">✓ vinculado${l.name ? ` · ${esc(l.name)}` : ''}</span>${
           p === 'discord' ? '<small class="muted">libera o competitivo</small>' : ''
-        }</li>`;
+        }<button class="btn small conta-desvincular" type="button" data-desvincular="${p}">Desvincular</button></li>`;
       if (!l.configured) return '';
       return `<li><span class="conta-forma-nome">${ICONE[p]} ${PROVIDER_NAME[p]}</span>
         <button class="btn small" type="button" data-oauth="${p}">Vincular ${PROVIDER_NAME[p]}</button>${p === 'discord' ? '<small class="muted">necessário para o competitivo</small>' : ''}</li>`;
@@ -765,6 +766,26 @@ export function mountConta(main: HTMLElement, provider?: Provider, motivo?: stri
 
     wireOAuth();
     olhos(el);
+    el.querySelectorAll<HTMLButtonElement>('[data-desvincular]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        const p = b.dataset.desvincular as Provider;
+        const aviso =
+          p === 'discord'
+            ? 'Sem o Discord a conta sai do competitivo até vincular de novo.'
+            : 'Você deixa de entrar nesta conta com o Google.';
+        const resto = info.hasPassword || info[p === 'discord' ? 'google' : 'discord'].linked ? '' : ' Sem senha nem outro login, só a chave de acesso entra nesta conta: guarde a chave antes.';
+        if (!(await confirmar(`Desvincular o ${PROVIDER_NAME[p]} desta conta? ${aviso}${resto}`, { titulo: `Desvincular ${PROVIDER_NAME[p]}`, ok: 'Desvincular' }))) return;
+        b.disabled = true;
+        const r = await unlinkProvider(p);
+        if (!alive) return;
+        if (!r.ok) {
+          b.disabled = false;
+          b.insertAdjacentHTML('afterend', `<span class="bad">${esc(r.status === 0 ? 'Sem conexão com o servidor agora.' : erroFrase(r.error))}</span>`);
+          return;
+        }
+        void carregarFormas();
+      }),
+    );
     fotoEl.querySelector<HTMLButtonElement>('[data-foto-ir-login]')?.addEventListener('click', () => main.querySelector<HTMLButtonElement>('[data-conta-aba="login"]')?.click());
     const gravarAvatar = async (b: HTMLButtonElement, code: string | null) => {
       b.disabled = true;

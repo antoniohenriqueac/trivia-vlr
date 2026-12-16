@@ -2227,6 +2227,8 @@ body.mpo-claro .mpo-pausa { color: #4a5263; }
 .conta-forma-nome { font-weight: 700; min-width: 7em; }
 .conta-forma-ok { color: var(--t-comum); font-weight: 600; overflow-wrap: anywhere; }
 .conta-formas small { margin-left: auto; }
+.conta-formas small + .conta-desvincular { margin-left: 0; }
+.conta-desvincular { margin-left: auto; }
 .conta .conta-outra + .conta-outra { margin-top: 8px; }
 /* Ranking: a sua linha, quando chega por "ver no ranking" */
 @keyframes rk-flash { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 30% { box-shadow: 0 0 0 3px #ffcc4d; } }

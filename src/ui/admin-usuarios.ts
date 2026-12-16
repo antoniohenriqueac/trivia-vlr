@@ -30,6 +30,8 @@ const ROTULO_ACAO: Record<string, string> = {
   unsuspend: 'Tirou a suspensão',
   rename: '✏️ Trocou o apelido',
   'clear-avatar': 'Tirou a foto e a borda',
+  'chat-free': '💬 Liberou o chat sem vínculo',
+  'chat-unfree': 'Tirou a liberação do chat',
   'reset-daily': '🧨 Zerou as diárias',
   'reset-ranked': '🧨 Zerou o competitivo',
   'grant-skin': '🎁 Liberou skin exclusiva',
@@ -154,6 +156,15 @@ export function fichaHtml(u: AdminUser | null, erro = '', now = Date.now(), log?
             : u.owner
               ? ''
               : '<button type="button" class="btn small" data-adm-acao="block-upload">Bloquear envio de foto</button>'
+        }</div></section>
+      <section class="adm-user-bloco"><h3>💬 Chat</h3>
+        <p class="muted">${u.chatFree ? '<b>Chat liberado sem vínculo.</b> A conta escreve no chat mesmo sem Discord ou Google.' : u.links.length || u.owner ? 'Já pode escrever no chat.' : 'Sem Discord ou Google vinculado: só lê o chat.'}</p>
+        <div class="adm-papo-acoes">${
+          u.chatFree
+            ? '<button type="button" class="btn small" data-adm-acao="chat-unfree">Tirar a liberação do chat</button>'
+            : u.owner
+              ? ''
+              : '<button type="button" class="btn small" data-adm-acao="chat-free">Liberar o chat sem vínculo</button>'
         }</div></section>
       <section class="adm-user-bloco adm-user-perigo"><h3>🧨 Zerar pontos</h3><p class="muted">Não tem como desfazer.</p>
         <div class="adm-papo-acoes"><button type="button" class="btn small" data-adm-acao="reset-daily">Zerar as diárias</button>

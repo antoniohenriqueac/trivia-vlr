@@ -36,6 +36,8 @@ export interface AdminUser {
   /** Foto que o próprio jogador enviou (null = não enviou) e se novos envios estão bloqueados. */
   upload?: string | null;
   uploadBlocked?: boolean;
+  /** O chat está liberado para a conta mesmo sem login vinculado; falta em servidor antigo. */
+  chatFree?: boolean;
   /** As skins exclusivas (de pessoas reais) e se a conta tem cada uma; falta em servidor antigo. */
   /** extras: as poses que vão junto com a skin (a "E daança" do Soca Fofo). */
   exclusives?: { id: string; name: string; extras?: string[]; granted: boolean }[];
@@ -55,7 +57,7 @@ export interface AdminLogRow {
 /** `log` falta em servidor antigo. */
 export type AdminUsersList = { found: AdminUserRow[] } | { punished: AdminUserRow[]; recent: AdminUserRow[]; log?: AdminLogRow[] };
 
-export type AcaoAdmin = 'ban' | 'unban' | 'suspend' | 'unsuspend' | 'rename' | 'clear-avatar' | 'remove-upload' | 'block-upload' | 'unblock-upload' | 'reset-daily' | 'reset-ranked' | 'grant-skin' | 'revoke-skin';
+export type AcaoAdmin = 'ban' | 'unban' | 'suspend' | 'unsuspend' | 'rename' | 'clear-avatar' | 'remove-upload' | 'block-upload' | 'unblock-upload' | 'chat-free' | 'chat-unfree' | 'reset-daily' | 'reset-ranked' | 'grant-skin' | 'revoke-skin';
 
 export const getAdminUsers = (q = '') => api<AdminUsersList>(`/api/admin/users${q ? `?q=${encodeURIComponent(q)}` : ''}`);
 export const getAdminUser = (nick: string) => api<{ user: AdminUser; log?: AdminLogRow[] }>(`/api/admin/users/${encodeURIComponent(nick)}`);

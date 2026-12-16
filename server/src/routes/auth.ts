@@ -339,6 +339,21 @@ export function authRoutes(app: Hono<{ Bindings: AuthEnv; Variables: { player: P
     return c.json({ ok: true, changed: true, token });
   });
 
+  /** Desvincula o Google ou o Discord da conta. O login fica livre para ser vinculado de novo (nesta ou em outra conta). */
+  app.post('/api/me/unlink', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'token ausente ou inválido');
+    if (!(await deps.writeLimit(c, 'unlink', 6, 86400))) return err(c, 429, 'muitas trocas de vínculo hoje, tente amanhã');
+    const b = await body(c);
+    const provider = b.provider === 'google' || b.provider === 'discord' ? (b.provider as Provider) : null;
+    if (!provider) return err(c, 400, 'provedor inválido');
+    const r = await c.env.DB.prepare('DELETE FROM player_links WHERE player_id = ? AND provider = ?').bind(player.id, provider).run();
+    if (!r.meta.changes) return err(c, 404, 'esse login não está vinculado');
+    // A foto que vinha desse login some: avisa quem guarda cópia (o chat).
+    await deps.onAvatarChanged?.(c, player.id, (await avatarOf(c.env.DB, player.id)).url).catch(() => undefined);
+    return c.json({ ok: true });
+  });
+
   app.post('/api/me/email', async (c) => {
     const player = c.get('player');
     if (!player) return err(c, 401, 'token ausente ou inválido');
