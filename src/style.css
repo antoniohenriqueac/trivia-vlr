@@ -2877,10 +2877,16 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .dc-icone { margin: 0 0 4px !important; font-size: 2rem; line-height: 1; }
 .site-modal .dc-intro { margin: 8px 0 14px; font-size: 0.9rem; }
 .dc-form { display: grid; gap: 10px; text-align: left; }
-.dc-tipo { margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dc-tipo { margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+@media (max-width: 480px) { .dc-tipo { grid-template-columns: 1fr; } }
+.dc-texto { display: grid; gap: 10px; }
+.dc-texto[hidden], .dc-foto[hidden] { display: none; }
+.dc-foto { display: grid; gap: 12px; text-align: center; }
+.dc-foto p { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
 .dc-tipo legend, .dc-jogo { font-size: 0.78rem; font-weight: 700; color: var(--muted); }
 .dc-tipo legend { margin-bottom: 6px; }
-.dc-tipo label { cursor: pointer; }
+.dc-tipo label { cursor: pointer; display: grid; }
+.dc-tipo label span { display: grid; place-items: center; }
 .dc-tipo input { position: absolute; opacity: 0; }
 .dc-tipo span { display: block; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 0.88rem; font-weight: 600; text-align: center; }
 .dc-tipo input:checked + span { border-color: var(--accent-2); background: rgba(255, 77, 94, 0.1); }

@@ -26,12 +26,17 @@ export function dicaFormHtml(): string {
   return `<form class="dc-form" data-dc-form>
       <fieldset class="dc-tipo"><legend>Sobre o quê?</legend>
         <label><input type="radio" name="tipo" value="melhoria" checked /><span>🛠️ Melhorar um jogo</span></label>
-        <label><input type="radio" name="tipo" value="jogo-novo" /><span>✨ Ideia de jogo novo</span></label></fieldset>
+        <label><input type="radio" name="tipo" value="jogo-novo" /><span>✨ Ideia de jogo novo</span></label>
+        <label><input type="radio" name="tipo" value="foto" /><span>📸 Foto de mapa</span></label></fieldset>
+      <div class="dc-foto" data-dc-foto hidden>
+        <p>Tem um canto de mapa que só você conhece? Mande a foto: se for aprovada, ela vira um lugar novo no Mapas, com o seu apelido nos créditos.</p>
+        <a class="btn primary big" href="#/mapas/enviar" data-dc-ir-foto>📸 Enviar uma foto</a></div>
+      <div class="dc-texto" data-dc-texto>
       <label class="dc-jogo" data-dc-jogo>Qual jogo?
         <select name="jogo">${JOGOS_DICA.map((j) => `<option value="${j.id}">${esc(j.nome)}</option>`).join('')}</select></label>
       <textarea name="texto" rows="5" maxlength="${DICA_MAX}" required aria-label="Sua dica" placeholder="ex.: no Mapas, mostrar o nome do callout depois do palpite"></textarea>
       <p class="dc-conta"><span class="dc-fb" role="status" data-dc-fb></span><span data-dc-n>0/${DICA_MAX}</span></p>
-      <button class="btn primary big" type="submit" disabled>Enviar dica</button></form>`;
+      <button class="btn primary big" type="submit" disabled>Enviar dica</button></div></form>`;
 }
 
 export function abrirDica() {
@@ -40,7 +45,7 @@ export function abrirDica() {
   if (!m) return;
   const { caixa } = m;
   caixa.innerHTML = `<p class="dc-icone" aria-hidden="true">💡</p><h2>Enviar uma dica</h2>
-    <p class="dc-intro">Tem uma ideia de jogo novo ou de como melhorar um que já existe? Manda pra gente: toda dica é lida.</p>
+    <p class="dc-intro">Tem uma ideia de jogo novo, de como melhorar um que já existe, ou uma foto de mapa? Manda pra gente: tudo é lido.</p>
     <div data-dc-corpo></div>`;
   const corpo = caixa.querySelector<HTMLElement>('[data-dc-corpo]')!;
   const formulario = () => {
@@ -54,10 +59,14 @@ export function abrirDica() {
       const n = texto.value.trim().length;
       form.querySelector('[data-dc-n]')!.textContent = `${texto.value.length}/${DICA_MAX}`;
       btn.disabled = n < DICA_MIN;
-      form.querySelector<HTMLElement>('[data-dc-jogo]')!.hidden = tipo() === 'jogo-novo';
+      const foto = form.querySelector<HTMLInputElement>('input[name="tipo"]:checked')?.value === 'foto';
+      form.querySelector<HTMLElement>('[data-dc-jogo]')!.hidden = foto || tipo() === 'jogo-novo';
+      form.querySelector<HTMLElement>('[data-dc-texto]')!.hidden = foto;
+      form.querySelector<HTMLElement>('[data-dc-foto]')!.hidden = !foto;
     };
     form.addEventListener('input', atualizar);
     form.addEventListener('change', atualizar);
+    form.querySelector('[data-dc-ir-foto]')!.addEventListener('click', m.fechar);
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       btn.disabled = true;
