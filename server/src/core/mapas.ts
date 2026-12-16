@@ -20,7 +20,7 @@ import {
 } from '../../../src/game/mapas';
 import { saltFor, type Calendar } from './calendar';
 import { camerasAte, historicoCameras, inicioDoDiaBRT, sincronizarCameras } from './cameras';
-import { comDetalhe, soComDetalhe, descartadasAte, historicoDescartes, sincronizarDescartes, sincronizarDetalhes } from './detalhes';
+import { comDetalhe, definirMarcadores, soComDetalhe, descartadasAte, historicoDescartes, sincronizarDescartes, sincronizarDetalhes } from './detalhes';
 import { todayBRT } from './dates';
 import { fotosDaComunidade, sincronizarComunidade } from './comunidade';
 import { MIN_FOTOS_CAMERA_DIARIO } from '../../../src/game/mapas';
@@ -34,6 +34,7 @@ import { REGIOES_FLASH, regiaoDoNome } from '../../../src/game/flash';
 const brutos = dadosJson as unknown as DadosMapas;
 /** Posições originais (marcador do callout na wiki), para voltar quando uma câmera é apagada. */
 const originais = new Map(brutos.fotos.map((f) => [f.id, { x: f.x, y: f.y }]));
+definirMarcadores(originais);
 /** As fotos de sempre (as 294 da wiki com marcador). `brutos.fotos` também ganha as fotos novas que valem hoje. */
 const base: LocalFoto[] = [...brutos.fotos];
 const baseIds = new Set(base.map((f) => f.id));

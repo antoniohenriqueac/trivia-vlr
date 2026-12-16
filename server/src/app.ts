@@ -535,8 +535,8 @@ export function createApp(opts: AppOptions = {}) {
     const detalhes = ultimosDetalhes(linhas);
     // O que está no ar (publicado) e o que valeria se publicasse agora, por foto.
     const publicadoEm = await lerPublicacao(c.env.DB);
-    const noAr = detalhesAte(publicadoEm ?? 0, linhas);
-    const marcado = detalhesAte(Infinity, linhas);
+    const noAr = detalhesAte(publicadoEm ?? 0, linhas, true);
+    const marcado = detalhesAte(Infinity, linhas, true);
     c.header('Cache-Control', 'private, no-store');
     return c.json({
       mapas: dadosMapas.mapas,

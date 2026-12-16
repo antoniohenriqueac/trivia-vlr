@@ -465,3 +465,22 @@ describe('modos de zoom 3,5×: o sorteio só usa fotos com detalhe publicado', (
     expect(fora).toBeGreaterThan(0);
   });
 });
+
+describe('detalhe gravado no marcador antigo da foto', () => {
+  // O admin sugeria o marcador da wiki como lugar do primeiro detalhe e o Enter gravava: esse lugar não é o que a mira mostra.
+  const linha = (slot: number, x: number, y: number) => ({ foto_id: 'ascent-courtyard', slot, estado: 'ok', fx: 0.3, fy: 0.4, x, y, at: 10 + slot });
+  const linhas = [linha(0, 0.4917, 0.5118), linha(1, 0.6, 0.3)];
+
+  it('o jogo ignora; o admin continua vendo', async () => {
+    const { detalhesAte, noMarcador } = await import('../src/core/detalhes');
+    expect(noMarcador('ascent-courtyard', 0.4917, 0.5118)).toBe(true);
+    expect(noMarcador('ascent-courtyard', 0.6, 0.3)).toBe(false);
+    expect(detalhesAte(Infinity, linhas).get('ascent-courtyard')).toEqual([{ fx: 0.3, fy: 0.4, x: 0.6, y: 0.3 }]);
+    expect(detalhesAte(Infinity, linhas, true).get('ascent-courtyard')).toHaveLength(2);
+  });
+
+  it('foto só com esse detalhe fica sem detalhe no jogo', async () => {
+    const { detalhesAte } = await import('../src/core/detalhes');
+    expect(detalhesAte(Infinity, [linhas[0]]).has('ascent-courtyard')).toBe(false);
+  });
+});

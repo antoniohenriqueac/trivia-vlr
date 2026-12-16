@@ -71,5 +71,8 @@ describe('rodada de detalhe: o recorte e os avisos', () => {
     const revelada = pistaHtml({ mapa: 'ascent', foto: 'mapas/x.webp', det: [0.9, 0.1] });
     expect(revelada).toContain('mp-foto-det');
     expect(revelada).toContain('left:90%;top:10%');
+    // Na revelação (foto inteira) o aviso do detalhe tem a classe que o deixa aparecer.
+    expect(revelada).toContain('mp-foto-dica-det mp-foto-nota-det');
+    expect(revelada).toContain('ponto vermelho');
   });
 });
