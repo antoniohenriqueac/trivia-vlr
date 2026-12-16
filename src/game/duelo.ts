@@ -101,7 +101,7 @@ export const fmtMult = (m: number) => `×${String(Math.round(m * 100) / 100).rep
  * VANTAGEM e uma SACANAGEM. As vantagens mexem na conta (Crítico, Escudo), dão uma pista (Radar) ou
  * anulam a sacanagem (Limpeza). As sacanagens são só visuais, aplicadas na foto pelo navegador de
  * quem as recebeu. As cartas vêm da loja (ver abaixo), tanto na sala entre amigos (`tipo: 'compra'`) quanto na fila
- * do competitivo; o sorteio (`sortearCaos`) ficou sem uso nas partidas. Nunca em campeonato.
+ * do competitivo; o sorteio (`sortearCaos`) ficou sem uso nas partidas. Vale também nas partidas de campeonato.
  */
 export type CaosBuff = 'critico' | 'escudo' | 'radar' | 'limpeza';
 export type CaosDebuff = 'pb' | 'espelho' | 'cabeca' | 'flash' | 'smoke' | 'paranoia' | 'piscada' | 'borrao';
@@ -114,8 +114,8 @@ export interface CaosCarta {
 
 /**
  * Aberto a todos: qualquer conta cria a sala caótica (com loja) e toda partida da fila do competitivo, em
- * qualquer liga (colocação incluída), é com loja. Para voltar atrás: `CAOS_SO_ADMIN = true` (só o dono do
- * site cria a sala) e `CAOS_NO_COMPETITIVO = false` (a fila volta ao duelo sem cartas). Nunca em campeonato.
+ * qualquer liga (colocação incluída), e toda partida de campeonato é com loja. Para voltar atrás: `CAOS_SO_ADMIN = true` (só o dono do
+ * site cria a sala) e `CAOS_NO_COMPETITIVO = false` (a fila e os campeonatos voltam ao duelo sem cartas).
  */
 export const CAOS_SO_ADMIN: boolean = false;
 export const CAOS_NO_COMPETITIVO: boolean = true;

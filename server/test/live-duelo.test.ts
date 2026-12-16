@@ -306,7 +306,9 @@ describe('Duelo caótico: as cartas e os efeitos (aqui com o sorteio, que as par
     expect(novo().caos).toBeUndefined();
     expect((dueloRules.view(novo(), 0, false, T0) as DueloView).caos).toBeUndefined();
     expect(dueloRules.create({ seed: 'x', startsAt: T0, seats: 2, cal: null, rotacao: true }).caos).toBeUndefined();
-    expect(dueloRules.create({ seed: 'x', startsAt: T0, seats: 2, cal: null, caos: true }).caos).toBeUndefined();
+    // Com o aviso do motor (fila e campeonato), a partida é com loja, com ou sem a rotação de mapas.
+    expect(dueloRules.create({ seed: 'x', startsAt: T0, seats: 2, cal: null, caos: true }).loja).toBeDefined();
+    expect(dueloRules.create({ seed: 'x', startsAt: T0, seats: 2, cal: null }).loja).toBeUndefined();
   });
 
   it('competitivo: toda partida da fila é com loja, em qualquer liga; as fotos não mudam e o Radar não é vendido no mapa escondido', () => {
@@ -322,6 +324,11 @@ describe('Duelo caótico: as cartas e os efeitos (aqui com o sorteio, que as par
     const [alta, colocacao] = [sala([6, 8]), sala([null, 0])];
     for (const g of [alta, colocacao]) expect(!!g.loja).toBe(CAOS_NO_COMPETITIVO);
     expect(alta.itens).toEqual(colocacao.itens);
+    // Partida de campeonato: também com loja (sem a rotação de mapas da fila).
+    const t = newRankedRoom('TRN234', 'duelo', [{ playerId: 'a', nickname: 'A', ticketHash: 'x' }, { playerId: 'b', nickname: 'B', ticketHash: 'y' }], [], T0, undefined, undefined, undefined, 'tn1');
+    t.seats.forEach((p) => (p.connected = true));
+    tickRanked(t, T0, RULES);
+    expect(!!(t.game as DueloGame).loja).toBe(CAOS_NO_COMPETITIVO);
     // Às vésperas do mapa escondido, o Radar sai da loja (ele mostraria o mapa).
     const g = dueloRules.create({ seed: 'f1', startsAt: T0, seats: 2, cal: null, rotacao: true, caos: true });
     const antes = g.itens.findIndex((it) => it.oculto) - 1;

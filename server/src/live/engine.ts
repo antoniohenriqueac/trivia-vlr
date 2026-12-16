@@ -379,7 +379,7 @@ export function setReady(s: RoomState, seat: number, ready: boolean, now: number
     // Largada sincronizada: o jogo é sorteado agora e começa para os dois no mesmo instante.
     s.phase = 'ready';
     s.startsAt = now + COUNTDOWN_MS;
-    s.game = rules[s.mode].create({ seed: matchId(s), startsAt: s.startsAt, seats: seatsOf(s.mode), cal, evitar: s.evitar, opts: s.opts, rotacao: !!s.ranked && !s.torneio, caos: !!s.ranked && !s.torneio && s.mode === 'duelo' && caosNoCompetitivo(s.leagues) });
+    s.game = rules[s.mode].create({ seed: matchId(s), startsAt: s.startsAt, seats: seatsOf(s.mode), cal, evitar: s.evitar, opts: s.opts, rotacao: !!s.ranked && !s.torneio, caos: !!s.ranked && s.mode === 'duelo' && caosNoCompetitivo(s.leagues) });
     s.result = null;
     s.out = undefined;
   }

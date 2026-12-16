@@ -434,7 +434,7 @@ multiplicador da rodada, no servidor; as sacanagens são só CSS no navegador de
 **Loja no competitivo (`CAOS_NO_COMPETITIVO = true`):** toda partida da fila, em qualquer liga (colocação incluída), é com
 loja (`caosNoCompetitivo`; o motor avisa a regra com `caos: true`), sem mudar o sorteio de fotos, a rotação nem o mapa
 escondido; nas rodadas de mapa escondido o Radar não é vendido (`loja.semRadar`). A tela do competitivo avisa a regra
-(`avisoCaosHtml`). O sorteio de cartas (`sorteiosDoCaos`) não é mais usado em partida nenhuma. Campeonato e Duo ficam de fora.
+(`avisoCaosHtml`). O sorteio de cartas (`sorteiosDoCaos`) não é mais usado em partida nenhuma. As partidas de campeonato também são com loja; o Duo fica de fora.
 
 **Ranked (`#/ranked`, Duelo de Mapas com ligas):** a fila usa mais um Durable Object (`MatchQueue`, binding
 `QUEUE`) e a virada da semana roda no cron de segunda 03h00 UTC (00h00 de Brasília). Qualquer conta joga o ranked
