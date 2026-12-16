@@ -123,6 +123,9 @@ com **30 segundos** cada. Qualquer resposta válida pontua, mas **quanto mais ra
   - **Servidor:** `POST /api/play/flash` recebe as jogadas de todas as cartas e devolve o estado; a foto de uma carta só
     vem quando a anterior acaba, e o mapa só quando a carta acaba. O tempo da olhada é controlado pelo site, que marca a
     olhada como gasta antes de mostrar a foto (recarregar não devolve).
+  - **Foto fora da página:** a foto da carta em jogo fica só na memória e é desenhada num `<canvas>` (apenas o pedaço
+    da carta) durante a olhada; quando ela acaba, o canvas é apagado. O inspetor de elementos não mostra a foto. Quem
+    olha a aba de rede ou grava a tela ainda vê: isso não tem como fechar no navegador.
   - **Estatísticas do dia** (`flash_tally` e `flash_seen`, migração `0039`): quantos acertaram em cada olhada, o mapa
     errado mais chutado de cada carta e, no fim, quantos jogadores gastaram mais olhadas do que você. Cada conta (ou
     IP, sem conta) entra uma vez por carta.

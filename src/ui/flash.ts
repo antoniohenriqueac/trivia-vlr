@@ -33,7 +33,7 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
 
 /**
  * Monta o "Flash" (só diário). As fotos e os mapas certos ficam no servidor: o site recebe a foto da
- * carta em jogo, manda cada jogada e só recebe o mapa quando a carta acaba. As jogadas ficam em
+ * carta em jogo (que fica só na memória e é desenhada num canvas durante a olhada), manda cada jogada e só recebe o mapa quando a carta acaba. As jogadas ficam em
  * `store.flash`, junto com quantas olhadas da carta já começaram (recarregar não repete a olhada).
  */
 export function mountFlash(root: HTMLElement, store: Store, opts: FlashOptions): () => void {
@@ -145,7 +145,7 @@ export function mountFlash(root: HTMLElement, store: Store, opts: FlashOptions):
         ${trilhaHtml(v, i)}
         <div class="fl-jogo">
           <figure class="mp-foto mp-foto-zoom fl-foto" data-quadro>
-            ${fotoHtml(c, false)}
+            <canvas class="fl-tela" width="1280" height="720" data-tela role="img" aria-label="Foto de um lugar de um mapa escondido"></canvas>
             <figcaption class="mp-foto-zoom-tag">${esc(c.nivel)} · ${zoom ? `pedaço da foto, zoom ${fmtZoom(c.zoom)}` : 'foto inteira'}</figcaption>
             <div class="fl-capa" data-capa>${
               jaOlhou
@@ -175,9 +175,13 @@ export function mountFlash(root: HTMLElement, store: Store, opts: FlashOptions):
       </section>`;
 
     const quadro = root.querySelector<HTMLElement>('[data-quadro]')!;
-    const img = root.querySelector<HTMLImageElement>('[data-foto]')!;
+    // A foto da carta em jogo nunca entra na página: fica só na memória e é desenhada num canvas
+    // (apenas o pedaço da carta) durante a olhada. Assim o inspetor de elementos não tem o que mostrar.
+    const img = new Image();
+    img.decoding = 'async';
     const botao = root.querySelector<HTMLButtonElement>('[data-act="olhar"]');
     if (botao) {
+      img.src = urlAsset(c.foto ?? '');
       // A olhada só começa com a foto pronta para pintar: senão o 0,1 s passaria em branco.
       const pronta = () => {
         if (disposed || !botao.isConnected) return;
@@ -199,7 +203,7 @@ export function mountFlash(root: HTMLElement, store: Store, opts: FlashOptions):
       }
       botao.addEventListener('click', () => {
         if (botao.dataset.act === 'recarregar') return void carregar();
-        olhar(a, n, dur, quadro);
+        olhar(a, n, dur, quadro, img, c);
       });
     }
     root.querySelector('.fl-mapas')!.addEventListener('click', (e) => {
@@ -210,13 +214,27 @@ export function mountFlash(root: HTMLElement, store: Store, opts: FlashOptions):
   }
 
   /** Mostra a foto por `dur` ms. A olhada é marcada como gasta ANTES de a foto aparecer. */
-  function olhar(a: FlashAndamento, n: number, dur: number, quadro: HTMLElement) {
+  /** Desenha no canvas só o pedaço da foto que a carta mostra. */
+  function desenhar(tela: HTMLCanvasElement, img: HTMLImageElement, c: CartaFlashView) {
+    const r = c.recorte ?? { zoom: 1, x: 0, y: 0 };
+    const [w, h] = [img.naturalWidth, img.naturalHeight];
+    tela.getContext('2d')?.drawImage(img, r.x * w, r.y * h, w / r.zoom, h / r.zoom, 0, 0, tela.width, tela.height);
+  }
+
+  /** Apaga o canvas de verdade (trocar a largura zera os pixels), não só esconde. */
+  function apagar() {
+    const tela = root.querySelector<HTMLCanvasElement>('[data-tela]');
+    if (tela) tela.width = tela.width;
+  }
+
+  function olhar(a: FlashAndamento, n: number, dur: number, quadro: HTMLElement, img: HTMLImageElement, c: CartaFlashView) {
     a.vistas = n + 1;
     persist();
     const capa = quadro.querySelector<HTMLElement>('[data-capa]')!;
     const barra = quadro.querySelector<HTMLElement>('[data-barra]')!;
     const ultima = n === MAX_OLHADAS - 1;
     capa.hidden = true;
+    desenhar(quadro.querySelector<HTMLCanvasElement>('[data-tela]')!, img, c);
     quadro.classList.add('fl-visivel');
     liberarPalpite(true);
     if (dur >= 1000) {
@@ -226,6 +244,7 @@ export function mountFlash(root: HTMLElement, store: Store, opts: FlashOptions):
     const fim = () => {
       if (disposed || !quadro.isConnected) return;
       quadro.classList.remove('fl-visivel');
+      apagar();
       barra.hidden = true;
       capa.innerHTML = `<b>Qual é o mapa?</b><small>${
         ultima ? 'Foi a última olhada desta carta.' : `Não sabe? Pule e olhe de novo por ${textoOlhada(view!.olhadas[n + 1])}.`
@@ -251,6 +270,7 @@ export function mountFlash(root: HTMLElement, store: Store, opts: FlashOptions):
     // A olhada acaba na hora do palpite.
     window.clearTimeout(timer);
     root.querySelector('[data-quadro]')?.classList.remove('fl-visivel');
+    apagar();
     liberarPalpite(false);
     const r = await flashState(today, novas, true);
     enviando = false;
