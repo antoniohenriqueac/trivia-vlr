@@ -107,7 +107,7 @@ describe('telas do campeonato', () => {
     expect(html).toContain('Esperando J&lt;3…');
     expect(html).toContain('Semifinal');
     const inteira = telasHtml({ torneio: torneioPublico(t, 'dono', T0), telas: [tela] }, 15);
-    expect(inteira).toContain('Tela com 15 s de atraso');
+    expect(inteira).toContain('Tela com 15 s de delay');
     expect(inteira).toContain('<option value="15" selected>');
     expect(telasHtml({ torneio: torneioPublico(t, 'dono', T0), telas: [] }, 0)).toContain('Nenhuma partida em curso');
   });
