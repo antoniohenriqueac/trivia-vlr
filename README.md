@@ -430,7 +430,14 @@ branco, espelhada, de ponta-cabeça, flash, smoke, paranoia, piscada, borrão). 
 rodada, no servidor; as sacanagens são só CSS no navegador de quem as recebeu (`.du-caos-*`). **No competitivo**, a partida
 da fila é caótica quando os dois jogadores são Platina ou acima (`LIGA_CAOS`, `caosNoCompetitivo`; o motor avisa a regra
 com `caos: true`): o sorteio de fotos, a rotação e o mapa escondido não mudam, e nas rodadas de mapa escondido o Radar vira
-Escudo. A tela do competitivo avisa a regra (`avisoCaosHtml`). Campeonato e Duo ficam de fora. Cartas e contas em `src/game/duelo.ts`; a tela, em `src/ui/duelo.ts`.
+Escudo. A tela do competitivo avisa a regra (`avisoCaosHtml`). Campeonato e Duo ficam de fora.
+
+**Duelo caótico com loja (`opts: { tipo: 'compra' }`, em teste, só o dono cria, como o caótico):** as mesmas fotos e
+cartas, mas sem sorteio. Cada um começa com 100 créditos e ganha, a cada rodada, 30 + pontos ÷ 10 (+40 para quem perdeu
+a rodada; teto de 600). Entre as rodadas (a revelação dura 15 s), cada um compra no máximo uma vantagem para si e uma
+sacanagem para o outro (`{ t: 'compra', round: próxima, compra: { buff, debuff } }`, que troca a compra inteira); a compra
+fica escondida, é cobrada quando a rodada abre e vale só para ela. Preços em `PRECO_BUFF` / `PRECO_DEBUFF`
+(`src/game/duelo.ts`). Cartas e contas em `src/game/duelo.ts`; a tela, em `src/ui/duelo.ts`.
 
 **Ranked (`#/ranked`, Duelo de Mapas com ligas):** a fila usa mais um Durable Object (`MatchQueue`, binding
 `QUEUE`) e a virada da semana roda no cron de segunda 03h00 UTC (00h00 de Brasília). Qualquer conta joga o ranked

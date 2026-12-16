@@ -152,9 +152,12 @@ export const CAOS_DEBUFFS: Record<CaosDebuff, CaosCarta> = {
   borrao: { icone: '🫥', nome: 'Borrão', desc: 'a foto fica desfocada a rodada inteira' },
 };
 
-/** O que um jogador tirou numa rodada, como os dois veem (debuff null = anulado pela Limpeza). */
+/**
+ * O que um jogador tem numa rodada, como os dois veem: a vantagem dele e a sacanagem que ele SOFRE
+ * (null = nenhuma; a sacanagem também fica null quando a Limpeza a anula).
+ */
 export interface CaosVisto {
-  buff: CaosBuff;
+  buff: CaosBuff | null;
   debuff: CaosDebuff | null;
 }
 export interface CaosDaRodada {
@@ -172,8 +175,54 @@ export function sortearCaos(rand: () => number): { buff: CaosBuff; debuff: CaosD
 }
 
 /** Quanto as vantagens mudam o multiplicador da rodada, dado o que tinham quem venceu e quem perdeu. */
-export const fatorCaos = (vencedor: CaosBuff | undefined, perdedor: CaosBuff | undefined) =>
+export const fatorCaos = (vencedor: CaosBuff | null | undefined, perdedor: CaosBuff | null | undefined) =>
   (vencedor === 'critico' ? FATOR_CRITICO : 1) * (perdedor === 'escudo' ? FATOR_ESCUDO : 1);
+
+// ---------------------------------------------------------------- Duelo caótico com loja
+
+/**
+ * Variante com loja (`tipo: 'compra'`): em vez do sorteio, cada um ganha créditos a cada rodada e, entre
+ * as rodadas, compra uma vantagem para si e uma sacanagem para o outro (no máximo uma de cada). A compra
+ * fica escondida até a rodada abrir e vale só para ela. As cartas e os efeitos são os do sorteio.
+ */
+export const CRED_INICIAL = 100;
+/** Por rodada: a base, mais os pontos ÷ 10 e, para quem perdeu a rodada, o bônus de derrota. */
+export const CRED_BASE = 30;
+export const CRED_DERROTA = 40;
+export const CRED_MAX = 600;
+/** Entre as rodadas, com a loja aberta, a revelação dura mais. */
+export const REVELA_COMPRA_MS = 15_000;
+export const PRECO_BUFF: Record<CaosBuff, number> = { limpeza: 80, escudo: 120, critico: 150, radar: 250 };
+export const PRECO_DEBUFF: Record<CaosDebuff, number> = { pb: 60, espelho: 80, cabeca: 100, borrao: 120, smoke: 140, flash: 160, piscada: 180, paranoia: 220 };
+
+export const creditosDaRodada = (pontos: number, perdeu: boolean) => CRED_BASE + Math.floor(Math.max(0, pontos) / 10) + (perdeu ? CRED_DERROTA : 0);
+
+/** A compra de um jogador para a próxima rodada: a vantagem para si e a sacanagem para o outro. */
+export interface CompraLoja {
+  buff: CaosBuff | null;
+  debuff: CaosDebuff | null;
+}
+export const COMPRA_VAZIA: CompraLoja = { buff: null, debuff: null };
+export const precoCompra = (c: CompraLoja) => (c.buff ? PRECO_BUFF[c.buff] : 0) + (c.debuff ? PRECO_DEBUFF[c.debuff] : 0);
+
+/** Lê a compra vinda da rede: null = inválida. */
+export function lerCompra(raw: unknown): CompraLoja | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const { buff = null, debuff = null } = raw as { buff?: unknown; debuff?: unknown };
+  const okBuff = buff === null || (typeof buff === 'string' && Object.hasOwn(PRECO_BUFF, buff));
+  const okDebuff = debuff === null || (typeof debuff === 'string' && Object.hasOwn(PRECO_DEBUFF, debuff));
+  return okBuff && okDebuff ? { buff: buff as CaosBuff | null, debuff: debuff as CaosDebuff | null } : null;
+}
+
+/** O que o servidor mostra da loja. */
+export interface LojaView {
+  /** Os meus créditos, já sem a compra que fiz para a próxima rodada; os do oponente, antes da compra dele. */
+  creditos: { me: number; opp: number };
+  /** Quanto cada um ganhou na última rodada fechada (null antes da primeira). */
+  ganho: { me: number; opp: number } | null;
+  /** Com a loja aberta: o que eu já comprei para a próxima rodada. */
+  compra: CompraLoja | null;
+}
 
 // ---------------------------------------------------------------- o que o servidor mostra
 
@@ -221,8 +270,10 @@ export interface DueloView {
   mult: { me: number; opp: number };
   /** Sal público do recorte das fotos (igual para os dois). */
   sal: string;
-  /** Duelo caótico, com a rodada aberta: o que cada um tirou no sorteio. Ausente nas outras salas. */
+  /** Duelo caótico, com a rodada aberta: o que cada um tirou no sorteio (ou comprou). Ausente nas outras salas. */
   caos?: CaosDaRodada | null;
+  /** Duelo caótico com loja: os créditos e a compra. Ausente nas outras salas. */
+  loja?: LojaView;
   atual: DueloAtual | null;
   rodadas: DueloRodada[];
 }
@@ -235,14 +286,17 @@ export type PalpiteDuelo = PalpiteRede;
  * 'caos' = Duelo caótico: as fotos com zoom, mais o sorteio de vantagem e sacanagem a cada rodada.
  */
 export interface OpcoesDuelo {
-  tipo: 'foto' | 'detalhe' | 'nome' | 'caos';
+  tipo: 'foto' | 'detalhe' | 'nome' | 'caos' | 'compra';
 }
+
+/** As duas variantes do Duelo caótico: sorteio ('caos') e loja ('compra'). */
+export const ehCaotico = (t: unknown): t is 'caos' | 'compra' => t === 'caos' || t === 'compra';
 
 /** Lê a opção vinda da rede: undefined/null = misturado; 'erro' = inválida. */
 export function lerOpcoesDuelo(raw: unknown): OpcoesDuelo | null | 'erro' {
   if (raw === undefined || raw === null) return null;
   const t = (raw as { tipo?: unknown }).tipo;
-  return typeof raw === 'object' && (t === 'foto' || t === 'detalhe' || t === 'nome' || t === 'caos') ? { tipo: t } : 'erro';
+  return typeof raw === 'object' && (t === 'foto' || t === 'detalhe' || t === 'nome' || ehCaotico(t)) ? { tipo: t } : 'erro';
 }
 
 export const ESCOLHAS_DUELO: { tipo: 'misto' | OpcoesDuelo['tipo']; nome: string; desc: string }[] = [
@@ -251,12 +305,13 @@ export const ESCOLHAS_DUELO: { tipo: 'misto' | OpcoesDuelo['tipo']; nome: string
   { tipo: 'foto', nome: '📷 Só fotos inteiras', desc: 'a foto sem zoom: de onde ela foi tirada?' },
   { tipo: 'nome', nome: '🏷️ Só callouts', desc: 'onde fica o lugar com esse nome?' },
   { tipo: 'caos', nome: '🌀 Duelo caótico', desc: 'fotos com zoom 3,5× e um sorteio por rodada: uma vantagem para você e uma sacanagem na sua tela' },
+  { tipo: 'compra', nome: '🛒 Duelo caótico com loja', desc: 'ganhe créditos a cada rodada e, entre elas, compre uma vantagem para você e uma sacanagem para o outro' },
 ];
 
 /** As opções que a tela de criar sala mostra: a caótica só para quem pode criá-la. */
-export const escolhasDuelo = (dono: boolean) => ESCOLHAS_DUELO.filter((e) => e.tipo !== 'caos' || podeCriarCaos(dono));
+export const escolhasDuelo = (dono: boolean) => ESCOLHAS_DUELO.filter((e) => !ehCaotico(e.tipo) || podeCriarCaos(dono));
 
-export const nomeOpcoesDuelo = (o: OpcoesDuelo | null | undefined) => (!o ? '' : o.tipo === 'caos' ? 'Duelo caótico' : o.tipo === 'nome' ? 'Só callouts' : o.tipo === 'detalhe' ? 'Só fotos com zoom 3,5×' : 'Só fotos inteiras');
+export const nomeOpcoesDuelo = (o: OpcoesDuelo | null | undefined) => (!o ? '' : o.tipo === 'caos' ? 'Duelo caótico' : o.tipo === 'compra' ? 'Duelo caótico com loja' : o.tipo === 'nome' ? 'Só callouts' : o.tipo === 'detalhe' ? 'Só fotos com zoom 3,5×' : 'Só fotos inteiras');
 
 /** Opções de uma sala, conforme o modo: o Mapas e o Duelo têm; os outros, não. */
 export type OpcoesSala = OpcoesMapas1x1 | OpcoesDuelo;

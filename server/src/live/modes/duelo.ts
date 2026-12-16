@@ -19,6 +19,15 @@ import {
   type CaosDaRodada,
   type CaosDebuff,
   type CaosVisto,
+  COMPRA_VAZIA,
+  CRED_INICIAL,
+  CRED_MAX,
+  REVELA_COMPRA_MS,
+  creditosDaRodada,
+  ehCaotico,
+  lerCompra,
+  precoCompra,
+  type CompraLoja,
   vencedorDuelo,
   multDuelo,
   type DueloRodada,
@@ -80,8 +89,9 @@ export interface DueloFecho {
 
 /** Duelo caótico: o que um assento tirou numa rodada (o deslocamento do Radar fica só no servidor). */
 export interface CaosSorteio {
-  buff: CaosBuff;
-  debuff: CaosDebuff;
+  buff: CaosBuff | null;
+  /** A sacanagem que este assento SOFRE na rodada. */
+  debuff: CaosDebuff | null;
   /** Do lugar certo até o centro do círculo do Radar (0..1 do minimapa). */
   dx: number;
   dy: number;
@@ -91,6 +101,11 @@ export interface DueloGame {
   sal: string;
   /** Duelo caótico: caos[rodada][assento]. Ausente nas outras salas e no competitivo abaixo da Platina. */
   caos?: CaosSorteio[][];
+  /**
+   * Duelo caótico com loja: os créditos de cada assento (sem a compra pendente), quanto cada um ganhou na
+   * última rodada e a compra feita para a próxima (cobrada quando ela abre). Com loja, `caos` cresce rodada a rodada.
+   */
+  loja?: { creditos: number[]; ganho: number[] | null; pend: CompraLoja[] };
   itens: DueloItem[];
   startsAt: number;
   round: number;
@@ -229,10 +244,31 @@ export function sorteiosDoCaos(seed: string, itens: readonly Pick<DueloItem, 'oc
       // Mapa escondido (só no competitivo): o Radar não tem mapa onde aparecer; vira Escudo.
       if (item.oculto && s.buff === 'radar') s.buff = 'escudo';
       // Centro do Radar: um ponto qualquer a até FOLGA_RADAR do lugar certo (que fica sempre dentro do círculo).
-      const [ang, r] = [rand() * 2 * Math.PI, (Math.sqrt(rand()) * FOLGA_RADAR) / 1024];
-      return { ...s, dx: Math.round(Math.cos(ang) * r * 1e4) / 1e4, dy: Math.round(Math.sin(ang) * r * 1e4) / 1e4 };
+      return { ...s, ...deslocRadar(rand) };
     }),
   );
+}
+
+/** Deslocamento do círculo do Radar (o lugar certo fica dentro dele): a até FOLGA_RADAR, pelo `rand`. */
+function deslocRadar(rand: () => number): { dx: number; dy: number } {
+  const [ang, r] = [rand() * 2 * Math.PI, (Math.sqrt(rand()) * FOLGA_RADAR) / 1024];
+  return { dx: Math.round(Math.cos(ang) * r * 1e4) / 1e4, dy: Math.round(Math.sin(ang) * r * 1e4) / 1e4 };
+}
+
+/**
+ * Loja: a rodada que abre recebe as compras. Cada assento fica com a vantagem que comprou e sofre a
+ * sacanagem que o OUTRO comprou; os créditos saem agora, e a loja zera para a rodada seguinte.
+ */
+function abrirRodadaDaLoja(g: DueloGame) {
+  const loja = g.loja!;
+  const rodada = loja.pend.map((c, seat) => ({
+    buff: c.buff,
+    debuff: loja.pend[1 - seat]?.debuff ?? null,
+    ...deslocRadar(prng(hashString(`radar|${g.sal}|${g.round}|${seat}`))),
+  }));
+  loja.creditos = loja.creditos.map((v, seat) => Math.max(0, v - precoCompra(loja.pend[seat])));
+  loja.pend = loja.pend.map(() => ({ ...COMPRA_VAZIA }));
+  (g.caos ??= [])[g.round] = rodada;
 }
 
 /** O que os dois veem do sorteio de um assento: a Limpeza anula a sacanagem. */
@@ -272,13 +308,18 @@ function closeRound(g: DueloGame, at: number) {
     g.sequencia[1 - v] = 0;
   }
   g.fechos[g.round] = fecho;
-  g.revealUntil = at + REVELA_DUELO_MS;
+  // Loja: os créditos da rodada (base + pontos ÷ 10 + bônus de quem perdeu) e a revelação mais longa, para comprar.
+  if (g.loja) {
+    g.loja.ganho = pontos.map((p, seat) => creditosDaRodada(p, fecho.alvo === seat));
+    g.loja.creditos = g.loja.creditos.map((v, seat) => Math.min(CRED_MAX, v + (g.loja!.ganho![seat] ?? 0)));
+  }
+  g.revealUntil = at + (g.loja ? REVELA_COMPRA_MS : REVELA_DUELO_MS);
   if (g.vida.some((v) => v <= 0) || lastRound(g)) g.over = true;
 }
 
 export const dueloRules: LiveRules<DueloGame> = {
   mode: 'duelo',
-  maxMs: MAX_RODADAS * (RODADA_DUELO_MS + LATE_GRACE_MS + REVELA_DUELO_MS) + 10_000,
+  maxMs: MAX_RODADAS * (RODADA_DUELO_MS + LATE_GRACE_MS + Math.max(REVELA_DUELO_MS, REVELA_COMPRA_MS)) + 10_000,
 
   create({ seed, startsAt, seats, cal, pickAt, horizonDays, evitar, opts, rotacao, caos: caosDaFila }) {
     const o = lerOpcoesDuelo(opts);
@@ -286,10 +327,18 @@ export const dueloRules: LiveRules<DueloGame> = {
     // Duelo caótico: na sala de amigos que pediu (as fotos da sala "só zoom", sem mapa escondido) ou na partida da
     // fila entre dois jogadores da Platina para cima (o sorteio de fotos do competitivo, sem mudar nada).
     const caos = seats === 2 && (rotacao ? !!caosDaFila : tipo === 'caos');
-    const itens = dueloItens(seed, pickAt ?? startsAt, cal, evitar, horizonDays, tipo === 'caos' ? 'detalhe' : tipo, rotacao);
+    // Com loja (só entre amigos): as mesmas fotos, e as cartas vêm das compras, rodada a rodada (a 1ª, sem nada).
+    const loja = seats === 2 && !rotacao && tipo === 'compra';
+    const itens = dueloItens(seed, pickAt ?? startsAt, cal, evitar, horizonDays, ehCaotico(tipo) ? 'detalhe' : tipo, rotacao);
     return {
       sal: hashString(`duelo-sal|${seed}`).toString(36),
       ...(caos ? { caos: sorteiosDoCaos(seed, itens, seats) } : {}),
+      ...(loja
+        ? {
+            caos: [Array.from({ length: seats }, () => ({ buff: null, debuff: null, dx: 0, dy: 0 }))],
+            loja: { creditos: Array.from({ length: seats }, () => CRED_INICIAL), ganho: null, pend: Array.from({ length: seats }, () => ({ ...COMPRA_VAZIA })) },
+          }
+        : {}),
       itens,
       startsAt,
       round: 0,
@@ -305,6 +354,16 @@ export const dueloRules: LiveRules<DueloGame> = {
   },
 
   move(g, seat, msg, now) {
+    // Loja: só entre as rodadas, para a próxima. Troca a compra inteira (devolve a anterior) e não pode passar do saldo.
+    if (msg.t === 'compra') {
+      if (!g.loja || g.over || g.revealUntil === null || now >= g.revealUntil) return { ok: false, error: 'a loja só abre entre as rodadas' };
+      if (msg.round !== g.round + 1) return { ok: false, error: 'essa loja já fechou' };
+      const c = lerCompra(msg.compra);
+      if (!c) return { ok: false, error: 'compra inválida' };
+      if (precoCompra(c) > (g.loja.creditos[seat] ?? 0)) return { ok: false, error: 'créditos insuficientes' };
+      g.loja.pend[seat] = c;
+      return { ok: true, changed: true };
+    }
     if (msg.t !== 'pin') return { ok: false, error: 'jogada desconhecida' };
     const e = g.entries[g.round]?.[seat];
     // Rascunho: o ponto que o jogador marcou no mapa, sem confirmar. Não trava o palpite nem aperta o relógio
@@ -346,6 +405,7 @@ export const dueloRules: LiveRules<DueloGame> = {
         g.revealUntil = null;
         g.round += 1;
         g.entries.push(g.entries[0].map(emptyEntry));
+        if (g.loja) abrirRodadaDaLoja(g);
         changed = true;
       } else break;
     }
@@ -410,6 +470,15 @@ export const dueloRules: LiveRules<DueloGame> = {
       mult: { me: multDe(seat), opp: multDe(other) },
       sal: g.sal,
       ...(g.caos ? { caos: closed ? null : caosDaRodada(g, g.round, seat) } : {}),
+      ...(g.loja
+        ? {
+            loja: {
+              creditos: { me: (g.loja.creditos[seat] ?? 0) - precoCompra(g.loja.pend[seat] ?? COMPRA_VAZIA), opp: g.loja.creditos[other] ?? 0 },
+              ganho: g.loja.ganho ? { me: g.loja.ganho[seat] ?? 0, opp: g.loja.ganho[other] ?? 0 } : null,
+              compra: closed && !g.over ? (g.loja.pend[seat] ?? COMPRA_VAZIA) : null,
+            },
+          }
+        : {}),
       rascunhos: true,
       // Do oponente, com a rodada aberta: só se já palpitou. O palpite aparece quando ela fecha.
       atual: closed

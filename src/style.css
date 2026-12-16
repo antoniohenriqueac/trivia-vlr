@@ -1913,6 +1913,27 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .du-sorteio-compacto .du-sorteio-tit { display: none; }
 .du-sorteio-compacto .du-sorteio-lado { flex-direction: row; flex-wrap: wrap; align-items: center; }
 .du-sorteio-compacto .du-sorteio-opp { justify-content: flex-end; }
+.du-carta-nada { color: var(--faint); font-style: italic; }
+/* A loja do Duelo caótico, entre as rodadas. */
+.du-loja { margin: 0 0 12px; padding: 12px 14px; border: 1px solid color-mix(in srgb, #ffc857 55%, transparent); border-radius: 12px; background: color-mix(in srgb, #ffc857 7%, transparent); }
+.du-loja-topo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0 0 6px; }
+.du-loja-cred { font-variant-numeric: tabular-nums; }
+.du-loja-cred > b { color: var(--warn); font-size: 1.1rem; }
+.du-loja-ganho { color: #5ddb94; font-weight: 700; margin-left: 4px; }
+.du-loja-opp { margin-left: auto; color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.du-loja-sub { margin: 10px 0 6px; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.du-loja-sub small { text-transform: none; font-weight: 600; letter-spacing: 0; }
+.du-loja-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.du-loja-item { position: relative; display: block; padding: 7px 46px 7px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 0.86rem; text-align: left; cursor: pointer; }
+.du-loja-item small { display: block; color: var(--muted); font-size: 0.74rem; line-height: 1.25; }
+.du-loja-item:hover:not(:disabled) { background: var(--surface-2); }
+.du-loja-item:disabled { opacity: 0.45; cursor: not-allowed; }
+.du-loja-preco { position: absolute; right: 8px; top: 7px; font-weight: 800; color: var(--warn); font-variant-numeric: tabular-nums; }
+.du-loja-item.du-loja-meu { border-width: 2px; padding: 6px 45px 6px 9px; background: color-mix(in srgb, #ffc857 14%, var(--surface)); }
+.du-loja-item.du-carta-buff.du-loja-meu { border-color: #1fbf9c; }
+.du-loja-item.du-carta-debuff.du-loja-meu { border-color: var(--accent); }
+.du-loja-nota { margin: 8px 0 0; }
+@media (max-width: 560px) { .du-loja-grade { grid-template-columns: 1fr 1fr; } .du-loja-item small { display: none; } .du-loja-opp { margin-left: 0; } }
 .du-res-caos { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 0; font-size: 0.8rem; color: var(--muted); }
 .du-res-caos .du-carta { padding: 1px 7px; font-size: 0.78rem; }
 /* Radar: o círculo com o lugar certo dentro, na camada do zoom do minimapa. */

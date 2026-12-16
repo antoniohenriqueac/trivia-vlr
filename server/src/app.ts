@@ -11,7 +11,7 @@ import { SLOTS_DETALHE, detalhesAte, ultimosDetalhes, isEstadoDetalhe, lerDetalh
 import { camerasAte, historicoCameras, inicioDoDiaBRT, marcarCamera, sincronizarCameras } from './core/cameras';
 import { MIN_FOTOS_CAMERA_DIARIO } from '../../src/game/mapas';
 import { estadoMapas, normalizarMapas } from '../../src/game/mapas';
-import { lerOpcoesSala, opcoesDuelo, podeCriarCaos } from '../../src/game/duelo';
+import { ehCaotico, lerOpcoesSala, opcoesDuelo, podeCriarCaos } from '../../src/game/duelo';
 import { DICAS_POR_DIA, lerDica } from '../../src/game/dicas';
 import { DONO_KEY, validateNickname, withSuffix } from './core/nickname';
 import { checkJogador, checkTop5 } from './core/puzzles';
@@ -786,7 +786,7 @@ export function createApp(opts: AppOptions = {}) {
     const opts = lerOpcoesSala(body.mode, body.opts);
     if (opts === 'erro') return err(c, 400, 'opções da sala inválidas');
     // Duelo caótico em teste: só o dono cria a sala; quem recebe o código entra e joga.
-    if (opcoesDuelo(opts)?.tipo === 'caos' && !podeCriarCaos(isStatsOwner(player.nickname))) return err(c, 403, 'o Duelo caótico ainda está em teste');
+    if (ehCaotico(opcoesDuelo(opts)?.tipo) && !podeCriarCaos(isStatsOwner(player.nickname))) return err(c, 403, 'o Duelo caótico ainda está em teste');
     const [avatar, pixel] = await Promise.all([fotoDe(c.env.DB, player.id), pixelDe(c.env.DB, player.id)]);
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = newRoomCode();
