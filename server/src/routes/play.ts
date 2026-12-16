@@ -329,14 +329,15 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
   /**
    * Flash: só a diária de hoje (não tem arquivo nem modo livre). O cliente manda as jogadas de todas as
    * cartas; a foto da carta seguinte só vem quando a anterior acaba, e o mapa só quando a carta acaba.
-   * `contar: true` (na jogada que termina uma carta) entra nas estatísticas do dia, uma vez por pessoa.
+   * `regioes` = respostas do bônus das duas últimas cartas (em que parte do mapa), uma tentativa por carta.
+   * `contar: true` (na jogada que termina uma carta ou responde um bônus) entra nas estatísticas do dia, uma vez por pessoa.
    */
   app.post('/api/play/flash', async (c) => {
     const body = await readBody(c);
     const date = typeof body.date === 'string' ? body.date : '';
     const rule = playableDate(date, now(), false);
     if (!rule.ok) return error(c, rule.status, rule.error);
-    const v = flashState(flashDoDia(date, await cal(c)), date, body.jogadas);
+    const v = flashState(flashDoDia(date, await cal(c)), date, body.jogadas, body.regioes);
     if (!v.ok) return error(c, 422, v.error);
     const ultima = v.view.cartas.map((x) => x.done).lastIndexOf(true);
     if (body.contar === true && ultima !== -1) await contarFlash(c.env.DB, date, v.view, ultima, await deps.who(c));

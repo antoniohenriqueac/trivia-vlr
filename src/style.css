@@ -812,6 +812,12 @@ main { flex: 1; width: 100%; max-width: var(--page); margin: 0 auto; padding: 24
 .fl-pular { width: 100%; justify-content: center; }
 .fl .feedback:empty { display: none; }
 .reveal.jd-end.fl-revela { margin: 0; text-align: left; }
+.fl-bonus-tit { margin: 12px 0 2px; font: 700 1.05rem var(--display); color: var(--warn); }
+.fl-regioes { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin: 8px 0 4px; }
+.fl-regioes .btn { justify-content: center; min-height: 46px; }
+.fl-bonus-res { margin: 0 0 8px; color: var(--muted); }
+.fl-bonus-res b { color: var(--text); }
+.fl-bonus-ok { color: var(--warn); font-weight: 700; }
 .fl-lugar { color: var(--muted); font-weight: 600; margin: -2px 0 8px; }
 .fl-stats-tit { margin: 12px 0 6px; color: var(--muted); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
 .fl-hist { margin: 0 0 8px; max-width: none; }

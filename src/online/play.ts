@@ -328,10 +328,11 @@ export const mmState = (ref: GameRef, palpites: string[]) => call<MMState>('/api
 
 /**
  * Flash (só a diária): manda as jogadas de todas as cartas e recebe o estado. `contar` = a jogada acabou de
- * terminar uma carta (entra nas estatísticas do dia; recarregar a página não manda).
+ * terminar uma carta ou responder um bônus (entra nas estatísticas do dia; recarregar a página não manda).
+ * `regioes` = respostas do bônus de região, uma por carta ('' = sem resposta).
  */
-export const flashState = (date: string, jogadas: JogadasFlash, contar = false) =>
-  call<FlashView & { date: string; number: number }>('/api/play/flash', { date, jogadas, ...(contar ? { contar: true } : {}) });
+export const flashState = (date: string, jogadas: JogadasFlash, regioes: string[] = [], contar = false) =>
+  call<FlashView & { date: string; number: number }>('/api/play/flash', { date, jogadas, ...(regioes.some(Boolean) ? { regioes } : {}), ...(contar ? { contar: true } : {}) });
 
 // ------------------------------------------------------------------ Mapas
 

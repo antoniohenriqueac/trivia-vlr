@@ -24,6 +24,7 @@ import { comDetalhe, soComDetalhe, descartadasAte, historicoDescartes, sincroniz
 import { todayBRT } from './dates';
 import { fotosDaComunidade, sincronizarComunidade } from './comunidade';
 import { MIN_FOTOS_CAMERA_DIARIO } from '../../../src/game/mapas';
+import { REGIOES_FLASH, regiaoDoNome } from '../../../src/game/flash';
 
 /**
  * Gabarito do modo Mapas: posições de cada foto/callout e o nome neutro de cada foto.
@@ -98,6 +99,8 @@ export interface FotoFlash {
   foto: string;
   /** Nome do lugar (pt-BR); as fotos novas ainda sem câmera não têm. */
   nome?: string;
+  /** Parte do mapa (id de REGIOES_FLASH), tirada do nome oficial do lugar; sem nome, não tem. */
+  regiao?: string;
   autor?: string;
 }
 
@@ -111,12 +114,21 @@ export function fotosParaFlash(date: string): FotoFlash[] {
   const ids = new Set(doJogo.map((f) => f.id));
   const fora = descartadasAte(historicoDescartes(), inicioDoDiaBRT(date));
   return [
-    ...doJogo.map((f): FotoFlash => ({ id: f.id, mapa: f.mapa, foto: f.foto, nome: f.nomePt?.trim() || f.nome, ...(f.autor ? { autor: f.autor } : {}) })),
+    ...doJogo.map((f): FotoFlash => {
+      const regiao = regiaoDoNome(f.nome);
+      return { id: f.id, mapa: f.mapa, foto: f.foto, nome: f.nomePt?.trim() || f.nome, ...(regiao ? { regiao } : {}), ...(f.autor ? { autor: f.autor } : {}) };
+    }),
     ...candidatasLista
       .slice(0, candidatasFixas)
       .filter((c) => !ids.has(c.id) && !fora.has(c.id))
       .map((c): FotoFlash => ({ id: c.id, mapa: c.mapa, foto: c.foto })),
   ];
+}
+
+/** As partes que um mapa tem (ids de REGIOES_FLASH, na ordem delas), pelos nomes oficiais dos callouts. */
+export function regioesDoMapa(mapa: string): string[] {
+  const tem = new Set(brutos.callouts.filter((c) => c.mapa === mapa).map((c) => regiaoDoNome(c.nome)));
+  return REGIOES_FLASH.filter((r) => tem.has(r.id)).map((r) => r.id);
 }
 
 /**

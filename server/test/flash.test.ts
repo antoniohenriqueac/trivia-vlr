@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
 import { loadCalendar } from '../src/core/calendar';
-import { flashDoDia, recorteDaCarta } from '../src/core/flash';
-import { idsMapas, mapasDaSemana, mapasDoDiaServer } from '../src/core/mapas';
+import { BONUS_INICIO, flashDoDia, recorteDaCarta } from '../src/core/flash';
+import { idsMapas, mapasDaSemana, mapasDoDiaServer, regioesDoMapa } from '../src/core/mapas';
 import { addDays } from '../../src/game/daily';
-import { CARTAS_FLASH, MAX_OLHADAS, NIVEIS_FLASH, PULAR } from '../../src/game/flash';
+import { CARTAS_COM_BONUS, CARTAS_FLASH, MAX_OLHADAS, NIVEIS_FLASH, PULAR } from '../../src/game/flash';
 import { semanaDe } from '../../src/game/mapas';
 import { createTestDb } from './d1-sqlite';
 
@@ -13,14 +13,14 @@ import { createTestDb } from './d1-sqlite';
  * carta em jogo e o mapa só quando a carta acaba; as estatísticas contam cada pessoa uma vez.
  */
 
-const HOJE = '2026-12-16';
-let clock = new Date('2026-12-16T18:00:00Z');
+const HOJE = '2026-12-18';
+let clock = new Date('2026-12-18T18:00:00Z');
 let env: { DB: ReturnType<typeof createTestDb>['db']; EXTRA_ORIGINS: string };
 let ipSeq = 0;
 const app = createApp({ now: () => clock });
 
 beforeEach(() => {
-  clock = new Date('2026-12-16T18:00:00Z');
+  clock = new Date('2026-12-18T18:00:00Z');
   env = { DB: createTestDb().db, EXTRA_ORIGINS: '' };
 });
 
@@ -58,6 +58,16 @@ describe('sorteio do dia', () => {
       const dia = addDays(HOJE, d);
       const fora = new Set([...mapasDoDiaServer(dia, k), ...mapasDoDiaServer(addDays(dia, -1), k), ...mapasDaSemana(semanaDe(dia), k)].map((f) => f.id));
       expect(flashDoDia(dia, k).filter((f) => fora.has(f.id))).toEqual([]);
+    }
+  });
+
+  it('com o bônus no ar, as duas últimas cartas são de fotos com região e os 5 mapas seguem diferentes', async () => {
+    const k = await cal();
+    for (let d = 0; d < 20; d++) {
+      const fotos = flashDoDia(addDays(BONUS_INICIO, d), k);
+      expect(fotos).toHaveLength(CARTAS_FLASH);
+      expect(new Set(fotos.map((f) => f.mapa)).size).toBe(CARTAS_FLASH);
+      for (const i of CARTAS_COM_BONUS) expect(regioesDoMapa(fotos[i].mapa)).toContain(fotos[i].regiao);
     }
   });
 
@@ -151,14 +161,64 @@ describe('estatísticas do dia', () => {
     expect(d.json.cartas[0].stats.n).toBe(3);
   });
 
-  it('no fim do dia: quantos terminaram e quantos gastaram mais olhadas', async () => {
+  it('no fim do dia: quantos terminaram e quantos foram pior (mais olhadas; no empate, menos estrelas)', async () => {
     const fotos = flashDoDia(HOJE, await cal());
     const perfeito = fotos.map((f) => [f.mapa]);
     const ruim = fotos.map((f, i) => (i === 0 ? [PULAR, PULAR, f.mapa] : [f.mapa]));
-    const a = await jogar(ruim, { contar: true }, { ip: '10.8.1.1' });
-    expect(a.json).toMatchObject({ done: true, atual: -1, acertos: 5, erros: 2, dia: { n: 1, piores: 0 } });
-    const b = await jogar(perfeito, { contar: true }, { ip: '10.8.1.2' });
-    expect(b.json.dia).toEqual({ n: 2, piores: 1 });
+    const certas = fotos.map((f, i) => (CARTAS_COM_BONUS.includes(i) ? f.regiao! : ''));
+    const erradas = fotos.map((f, i) => (CARTAS_COM_BONUS.includes(i) ? regioesDoMapa(f.mapa).find((r) => r !== f.regiao)! : ''));
+    // Com bônus esperando resposta o dia ainda não fecha.
+    const aberto = await jogar(ruim, { contar: true }, { ip: '10.8.1.1' });
+    expect(aberto.json).toMatchObject({ done: true, atual: -1, pendente: 3 });
+    expect(aberto.json.dia).toBeUndefined();
+    const a = await jogar(ruim, { contar: true, regioes: certas }, { ip: '10.8.1.1' });
+    expect(a.json).toMatchObject({ done: true, acertos: 5, erros: 2, estrelas: 2, pendente: -1, dia: { n: 1, piores: 0 } });
+    // Perfeito sem estrela: melhor que quem gastou olhadas.
+    const b = await jogar(perfeito, { contar: true, regioes: erradas }, { ip: '10.8.1.2' });
+    expect(b.json).toMatchObject({ estrelas: 0, dia: { n: 2, piores: 1 } });
+    // Perfeito com as duas estrelas: ganha o desempate.
+    const c = await jogar(perfeito, { contar: true, regioes: certas }, { ip: '10.8.1.3' });
+    expect(c.json.dia).toEqual({ n: 3, piores: 2 });
+    expect(c.json.cartas[3].stats.regiao).toEqual({ n: 3, ok: 2 });
+  });
+});
+
+describe('bônus da região', () => {
+  it('só depois de acertar o mapa das cartas 4 e 5; o lugar e a região certa só saem com a resposta', async () => {
+    const fotos = flashDoDia(HOJE, await cal());
+    const ate4 = fotos.slice(0, 4).map((f) => [f.mapa]);
+    const r = await jogar(ate4);
+    expect(r.json.pendente).toBe(3);
+    expect(r.json.cartas[3].bonus).toEqual({ opcoes: regioesDoMapa(fotos[3].mapa) });
+    expect(r.json.cartas[3].nome).toBeUndefined();
+    expect(r.json.cartas[0].bonus).toBeUndefined();
+    expect(r.json.cartas[0].nome === undefined || typeof r.json.cartas[0].nome === 'string').toBe(true);
+
+    const errada = regioesDoMapa(fotos[3].mapa).find((x) => x !== fotos[3].regiao)!;
+    const resp = await jogar(ate4, { regioes: ['', '', '', errada] });
+    expect(resp.json.cartas[3].bonus).toMatchObject({ resposta: errada, certa: fotos[3].regiao, ok: false });
+    expect(resp.json.cartas[3].nome).toBe(fotos[3].nome);
+    expect(resp.json).toMatchObject({ estrelas: 0, pendente: -1 });
+
+    const certa = await jogar(ate4, { regioes: ['', '', '', fotos[3].regiao] });
+    expect(certa.json).toMatchObject({ estrelas: 1 });
+    expect(certa.json.cartas[3].bonus.ok).toBe(true);
+  });
+
+  it('carta perdida não tem bônus; recusa resposta fora de hora ou de parte que o mapa não tem', async () => {
+    const fotos = flashDoDia(HOJE, await cal());
+    const perdeu4 = fotos.slice(0, 4).map((f, i) => (i === 3 ? Array.from({ length: MAX_OLHADAS }, () => PULAR) : [f.mapa]));
+    const r = await jogar(perdeu4);
+    expect(r.json.cartas[3].bonus).toBeUndefined();
+    expect(r.json.cartas[3].nome).toBe(fotos[3].nome);
+    expect(r.json.pendente).toBe(-1);
+    expect((await jogar(perdeu4, { regioes: ['', '', '', 'a'] })).status).toBe(422);
+    const ate4 = fotos.slice(0, 4).map((f) => [f.mapa]);
+    expect((await jogar(ate4, { regioes: ['a'] })).status).toBe(422); // carta 1 não tem bônus
+    expect((await jogar(ate4, { regioes: ['', '', '', '', 'a'] })).status).toBe(422); // carta 5 ainda não jogada
+    expect((await jogar(ate4, { regioes: ['', '', '', 'nada'] })).status).toBe(422);
+    const semC = fotos.findIndex((f, i) => CARTAS_COM_BONUS.includes(i) && !regioesDoMapa(f.mapa).includes('c'));
+    if (semC === 3) expect((await jogar(ate4, { regioes: ['', '', '', 'c'] })).status).toBe(422);
   });
 });
 

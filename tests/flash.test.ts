@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CARTAS_FLASH,
   GRADE_DETALHE,
+  CARTAS_COM_BONUS,
   MAX_OLHADAS,
   NIVEIS_FLASH,
   OLHADAS_FLASH,
@@ -11,6 +12,9 @@ import {
   fimDaCarta,
   gradeFlash,
   lerJogadasFlash,
+  lerRegioesFlash,
+  nomeRegiao,
+  regiaoDoNome,
   recorteFlash,
   statsFlash,
   textoOlhada,
@@ -71,6 +75,35 @@ describe('regras', () => {
     ];
     expect(totalFlash(cartas)).toEqual({ acertos: 2, erros: 7 });
     expect(gradeFlash(cartas)).toBe('🟩\n🟥🟥🟩\n🟥🟥🟥🟥🟥');
+  });
+});
+
+describe('bônus da região', () => {
+  it('região pelo começo do nome oficial do lugar', () => {
+    expect(regiaoDoNome('A Main')).toBe('a');
+    expect(regiaoDoNome('B Tower')).toBe('b');
+    expect(regiaoDoNome('C Long')).toBe('c');
+    expect(regiaoDoNome('Mid Courtyard')).toBe('mid');
+    expect(regiaoDoNome('Mid')).toBe('mid');
+    expect(regiaoDoNome('Attacker Side Spawn')).toBe('atk');
+    expect(regiaoDoNome('Defender Side Spawn')).toBe('def');
+    expect(regiaoDoNome('Ascender')).toBeNull();
+    expect(regiaoDoNome('Arcade')).toBeNull();
+    expect(regiaoDoNome(undefined)).toBeNull();
+    expect(nomeRegiao('mid')).toBe('Meio');
+  });
+
+  it('é das duas últimas cartas; lê as respostas e recusa lixo', () => {
+    expect(CARTAS_COM_BONUS).toEqual([3, 4]);
+    expect(lerRegioesFlash(undefined)).toEqual([]);
+    expect(lerRegioesFlash(['', '', '', 'a', 'mid'])).toEqual(['', '', '', 'a', 'mid']);
+    for (const ruim of ['a', [1], ['z'], ['', '', '', '', '', 'a']]) expect(typeof lerRegioesFlash(ruim), JSON.stringify(ruim)).toBe('string');
+  });
+
+  it('a estrela entra nos quadradinhos e no card', () => {
+    expect(gradeFlash([{ won: true, erros: 1, estrela: true }, { won: true, erros: 0 }])).toBe('🟥🟩⭐\n🟩');
+    expect(shareFlashText({ key: '2026-12-18', acertos: 5, cartas: 5, erros: 1, estrelas: 2, grid: '' })).toContain('1 olhada a mais · ⭐ 2');
+    expect(shareFlashText({ key: '2026-12-18', acertos: 5, cartas: 5, erros: 1, estrelas: 0, grid: '' })).not.toContain('⭐');
   });
 });
 

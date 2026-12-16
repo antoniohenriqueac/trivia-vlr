@@ -6,6 +6,7 @@ import {
   PULAR,
   fimDaCarta,
   gradeFlash,
+  nomeRegiao,
   statsFlash,
   textoOlhada,
   type CartaFlashView,
@@ -56,10 +57,12 @@ export function mountFlash(root: HTMLElement, store: Store, opts: FlashOptions):
     return fl.daily;
   }
   const jogadasSalvas = (): JogadasFlash => fl.dailies[today]?.jogadas ?? andamento().jogadas;
+  /** Respostas do bônus de região já dadas hoje. */
+  const regioesSalvas = (): string[] => (fl.dailies[today] ? fl.dailies[today].regioes : fl.daily?.key === today ? fl.daily.regioes : undefined) ?? [];
 
   async function carregar() {
     root.innerHTML = loadingHtml('Preparando as cartas…');
-    const r = await flashState(today, jogadasSalvas());
+    const r = await flashState(today, jogadasSalvas(), regioesSalvas());
     if (disposed) return;
     if (!r.ok) {
       // Jogadas salvas que não servem mais (as fotos do dia mudaram): recomeça a de hoje.
@@ -77,19 +80,29 @@ export function mountFlash(root: HTMLElement, store: Store, opts: FlashOptions):
   /** Guarda o estado novo; se o dia acabou, registra a partida (uma vez). */
   function aplicar(v: FlashView) {
     view = v;
-    if (!v.done) return;
-    const jogadas = v.cartas.map((c) => [...c.jogadas]);
-    if (!fl.dailies[today]) {
-      fl.dailies[today] = { key: today, jogadas, acertos: v.acertos, erros: v.erros, finishedAt: Date.now() };
-      fl.daily = null;
-      persist();
+    const regioes = v.cartas.map((c) => c.bonus?.resposta ?? '');
+    if (!v.done) {
+      if (fl.daily?.key === today && regioes.some(Boolean)) {
+        fl.daily.regioes = regioes;
+        persist();
+      }
+      return;
     }
+    const jogadas = v.cartas.map((c) => [...c.jogadas]);
+    if (!fl.dailies[today]) fl.dailies[today] = { key: today, jogadas, acertos: v.acertos, erros: v.erros, finishedAt: Date.now() };
+    // O bônus da última carta é respondido com o dia já terminado.
+    fl.dailies[today].regioes = regioes;
+    fl.dailies[today].estrelas = v.estrelas;
+    fl.daily = null;
+    persist();
     anotarAcerto('flash', today, jogadas); // jogada antes de entrar na conta: vale ao reabrir
   }
 
   function render() {
     window.clearTimeout(timer);
     if (!view) return;
+    // Bônus esperando resposta (inclusive depois de recarregar): a carta dele volta para a tela.
+    if (revelada < 0 && view.pendente >= 0) revelada = view.pendente;
     if (revelada >= 0) renderRevelada(view, revelada);
     else if (view.done) renderFim(view);
     else renderCarta(view);
@@ -104,10 +117,12 @@ export function mountFlash(root: HTMLElement, store: Store, opts: FlashOptions):
     return `<ol class="fl-trilha" aria-label="Cartas de hoje">${v.cartas
       .map((c, i) => {
         const fim = c.done && c.mapa ? fimDaCarta(c.jogadas, c.mapa) : null;
-        const cls = fim ? (fim.won ? 'fl-ok' : 'fl-x') : i === v.atual ? 'fl-vez' : '';
-        const situacao = fim ? (fim.won ? `acertou na ${fim.erros + 1}ª olhada` : 'não acertou') : i === v.atual ? 'em jogo' : 'ainda não jogada';
+        const cls = fim ? (fim.won ? 'fl-ok' : 'fl-x') : i === v.atual && v.pendente < 0 ? 'fl-vez' : '';
+        const situacao = fim ? (fim.won ? `acertou na ${fim.erros + 1}ª olhada` : 'não acertou') : i === v.atual && v.pendente < 0 ? 'em jogo' : 'ainda não jogada';
         return `<li class="${cls}"${i === naTela ? ' aria-current="step"' : ''}><b>${i + 1}</b><span>${esc(c.nivel)}</span>
-          <i aria-hidden="true">${fim ? '🟥'.repeat(Math.min(fim.erros, MAX_OLHADAS)) + (fim.won ? '🟩' : '') : '·'}</i><span class="sr-only">: ${situacao}</span></li>`;
+          <i aria-hidden="true">${fim ? '🟥'.repeat(Math.min(fim.erros, MAX_OLHADAS)) + (fim.won ? '🟩' : '') + (c.bonus?.ok ? '⭐' : '') : '·'}</i><span class="sr-only">: ${situacao}${
+            c.bonus?.ok ? ', com a estrela da região' : ''
+          }</span></li>`;
       })
       .join('')}</ol>`;
   }
@@ -272,7 +287,7 @@ export function mountFlash(root: HTMLElement, store: Store, opts: FlashOptions):
     root.querySelector('[data-quadro]')?.classList.remove('fl-visivel');
     apagar();
     liberarPalpite(false);
-    const r = await flashState(today, novas, true);
+    const r = await flashState(today, novas, regioesSalvas(), true);
     enviando = false;
     if (disposed) return;
     if (!r.ok) {
@@ -319,11 +334,75 @@ export function mountFlash(root: HTMLElement, store: Store, opts: FlashOptions):
             <span class="h-bar"><span style="width:${(l.q / max) * 100}%"></span></span><span class="h-n">${Math.round((l.q / s.n) * 100)}%</span></li>`,
         )
         .join('')}</ul>
-      ${engano ? `<p class="fine">Engano mais comum: <b>${esc(mapaDe(engano[0]).nome)}</b> (${plural(engano[1], 'chute', 'chutes')}).</p>` : ''}`;
+      ${engano ? `<p class="fine">Engano mais comum: <b>${esc(mapaDe(engano[0]).nome)}</b> (${plural(engano[1], 'chute', 'chutes')}).</p>` : ''}
+      ${s.regiao && s.regiao.n > 0 ? `<p class="fine">Bônus da região: <b>${Math.round((s.regiao.ok / s.regiao.n) * 100)}%</b> acertaram (${plural(s.regiao.n, 'resposta', 'respostas')}).</p>` : ''}`;
+  }
+
+  /** Bônus das duas últimas cartas: com o mapa certo, em que parte dele a foto foi tirada? Uma tentativa. */
+  function renderBonus(v: FlashView, i: number) {
+    const c = v.cartas[i];
+    const mapa = mapaDe(c.mapa ?? '');
+    root.innerHTML = `
+      <section class="card jd fl">
+        ${topoHtml()}
+        <h1 class="jd-title">Que mapa é esse?</h1>
+        ${trilhaHtml(v, i)}
+        <div class="fl-jogo">
+          <figure class="mp-foto mp-foto-zoom fl-foto" data-quadro>
+            <canvas class="fl-tela" width="1280" height="720" data-tela role="img" aria-label="O pedaço da foto que você viu, do mapa ${esc(mapa.nome)}"></canvas>
+            <figcaption class="mp-foto-zoom-tag">${esc(c.nivel)} · pedaço da foto, zoom ${fmtZoom(c.zoom)}</figcaption>
+          </figure>
+          <div class="fl-lado">
+            <div class="reveal jd-end jd-win fl-revela" role="status" tabindex="-1" data-end>
+              <p class="reveal-label">${ACERTOS[Math.min(c.jogadas.length, MAX_OLHADAS) - 1]}</p>
+              <p class="reveal-answer jd-resposta">${esc(mapa.nome)}</p>
+              <p class="fl-bonus-tit"><span aria-hidden="true">⭐</span> Bônus: em que parte do mapa?</p>
+              <p class="fine">Uma tentativa. Acertar vale uma estrela; errar não tira nada.</p>
+              <div class="fl-regioes" role="group" aria-label="Em que parte do mapa?">${(c.bonus?.opcoes ?? [])
+                .map((r) => `<button type="button" class="btn" data-regiao="${esc(r)}">${esc(nomeRegiao(r))}</button>`)
+                .join('')}</div>
+              <p class="feedback" role="status" aria-live="polite" data-fb></p>
+            </div>
+          </div>
+        </div>
+      </section>`;
+    // Aqui a foto fica parada, mas só o pedaço da carta e ainda fora da página (canvas).
+    const tela = root.querySelector<HTMLCanvasElement>('[data-tela]')!;
+    const img = new Image();
+    img.decoding = 'async';
+    img.addEventListener('load', () => tela.isConnected && desenhar(tela, img, c), { once: true });
+    img.src = urlAsset(c.foto ?? '');
+    root.querySelector('.fl-regioes')!.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-regiao]');
+      if (b && !b.disabled) void responder(i, b.dataset.regiao!);
+    });
+  }
+
+  async function responder(i: number, regiao: string) {
+    if (enviando || !view) return;
+    const regioes = Array.from({ length: CARTAS_FLASH }, (_, k) => (k === i ? regiao : (regioesSalvas()[k] ?? '')));
+    const botoes = root.querySelectorAll<HTMLButtonElement>('.fl-regioes button');
+    enviando = true;
+    botoes.forEach((b) => (b.disabled = true));
+    const r = await flashState(today, view.cartas.map((c) => [...c.jogadas]), regioes, true);
+    enviando = false;
+    if (disposed) return;
+    if (!r.ok) {
+      botoes.forEach((b) => (b.disabled = false));
+      const fb = root.querySelector<HTMLElement>('[data-fb]');
+      if (fb) fb.innerHTML = `<span class="bad">${esc(r.offline ? 'Sem conexão: a resposta não foi enviada. Tente de novo.' : r.error)}</span>`;
+      return;
+    }
+    aplicar(r.data);
+    revelada = i;
+    render();
+    root.querySelector<HTMLElement>('[data-end]')?.focus({ preventScroll: true });
   }
 
   function renderRevelada(v: FlashView, i: number) {
     const c = v.cartas[i];
+    if (c.bonus && !c.bonus.resposta) return renderBonus(v, i);
+    const b = c.bonus;
     const mapa = mapaDe(c.mapa ?? '');
     const olhadas = c.jogadas.length;
     root.innerHTML = `
@@ -338,6 +417,13 @@ export function mountFlash(root: HTMLElement, store: Store, opts: FlashOptions):
               <p class="reveal-label">${c.won ? ACERTOS[Math.min(olhadas, MAX_OLHADAS) - 1] : 'Não foi dessa vez. Era'}</p>
               <p class="reveal-answer jd-resposta">${esc(mapa.nome)}</p>
               ${c.nome ? `<p class="fl-lugar">${esc(c.nome)}</p>` : ''}
+              ${
+                b?.resposta
+                  ? b.ok
+                    ? `<p class="fl-bonus-res fl-bonus-ok"><span aria-hidden="true">⭐</span> Região certa: <b>${esc(nomeRegiao(b.certa ?? ''))}</b></p>`
+                    : `<p class="fl-bonus-res">Bônus: era <b>${esc(nomeRegiao(b.certa ?? ''))}</b>, você disse ${esc(nomeRegiao(b.resposta))}.</p>`
+                  : ''
+              }
               ${c.autor ? `<p class="mp-foto-autor">📸 Foto enviada por <a href="#/perfil/${encodeURIComponent(c.autor)}">${esc(c.autor)}</a></p>` : ''}
               ${statsHtml(c)}
               <button class="btn primary fl-seguir" type="button" data-act="seguir">${v.done ? 'Ver o resultado do dia' : `Carta ${i + 2} de ${CARTAS_FLASH} ▶`}</button>
@@ -358,7 +444,15 @@ export function mountFlash(root: HTMLElement, store: Store, opts: FlashOptions):
   // ------------------------------------------------------------ fim do dia
 
   const fins = (v: FlashView) => v.cartas.map((c) => fimDaCarta(c.jogadas, c.mapa ?? ''));
-  const textoShare = (v: FlashView) => shareFlashText({ key: today, acertos: v.acertos, cartas: CARTAS_FLASH, erros: v.erros, grid: gradeFlash(fins(v)) });
+  const textoShare = (v: FlashView) =>
+    shareFlashText({
+      key: today,
+      acertos: v.acertos,
+      cartas: CARTAS_FLASH,
+      erros: v.erros,
+      estrelas: v.estrelas,
+      grid: gradeFlash(fins(v).map((f, i) => ({ ...f, estrela: !!v.cartas[i].bonus?.ok }))),
+    });
 
   function renderFim(v: FlashView) {
     const s = statsFlash(fl, today);
@@ -373,6 +467,8 @@ export function mountFlash(root: HTMLElement, store: Store, opts: FlashOptions):
           <p class="reveal-label">${v.erros === 0 ? 'Perfeito: tudo de primeira!' : 'Flash de hoje'}</p>
           <p class="reveal-answer jd-resposta">⚡ ${v.acertos}/${CARTAS_FLASH} mapas</p>
           <p class="fl-resumo">${v.erros === 0 ? 'Nenhuma olhada a mais.' : `${plural(v.erros, 'olhada', 'olhadas')} a mais.`}${
+            v.estrelas ? ` ⭐ ${plural(v.estrelas, 'estrela', 'estrelas')} de região.` : ''
+          }${
             melhorQue === null ? '' : ` Você foi melhor que <b>${melhorQue}%</b> dos outros ${plural(outros, 'jogador', 'jogadores')} de hoje.`
           }</p>
           ${fimDoDiaHtml({ feito: 'Flash de hoje concluído', proximo: 'Próximas cartas' })}
@@ -382,7 +478,7 @@ export function mountFlash(root: HTMLElement, store: Store, opts: FlashOptions):
               const dePrimeira = st && st.n > 0 ? `${Math.round((st.olhadas[0] / st.n) * 100)}% acertaram de primeira` : '';
               return `<li><figure class="mp-foto">${fotoHtml({ ...c, recorte: undefined }, true).replace('decoding="async"', 'decoding="async" loading="lazy"')}</figure>
                 <div><b>${esc(mapaDe(c.mapa ?? '').nome)}</b><small>${esc(c.nivel)}${c.nome ? ` · ${esc(c.nome)}` : ''}</small>
-                <span class="fl-quadrados" aria-label="${f[i].won ? `Acertou na ${f[i].erros + 1}ª olhada` : 'Não acertou'}">${'🟥'.repeat(f[i].erros)}${f[i].won ? '🟩' : ''}</span>
+                <span class="fl-quadrados" aria-label="${f[i].won ? `Acertou na ${f[i].erros + 1}ª olhada` : 'Não acertou'}">${'🟥'.repeat(f[i].erros)}${f[i].won ? '🟩' : ''}${c.bonus?.ok ? '⭐' : ''}</span>
                 ${dePrimeira ? `<small>${dePrimeira}</small>` : ''}</div></li>`;
             })
             .join('')}</ol>
