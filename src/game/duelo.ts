@@ -194,11 +194,16 @@ export const CRED_BASE = 30;
 export const CRED_DERROTA = 40;
 export const CRED_MAX = 600;
 /** Entre as rodadas, com a loja aberta, a revelação dura mais. */
-export const REVELA_COMPRA_MS = 17_000;
+export const REVELA_COMPRA_MS = 20_000;
 /** Os últimos segundos da revelação são a fase de compra: a loja abre por cima da tela, com contador. */
-export const FASE_COMPRA_MS = 12_000;
-/** Os dois apertaram "Pronto": a rodada abre depois deste respiro, sem esperar o resto da fase de compra. */
-export const PRONTO_MS = 1500;
+export const FASE_COMPRA_MS = 15_000;
+/**
+ * O fim da fase de compra é a contagem 3, 2, 1 antes da rodada: a loja fecha (e não aceita mais compra) quando
+ * faltam CONTAGEM_LOJA_MS. A loja fica aberta FASE_COMPRA_MS − CONTAGEM_LOJA_MS (12 s).
+ */
+export const CONTAGEM_LOJA_MS = 3000;
+/** Os dois apertaram "Pronto": a rodada abre depois deste respiro (1 s e a contagem), sem esperar o resto da fase de compra. */
+export const PRONTO_MS = 1000 + CONTAGEM_LOJA_MS;
 /** A Limpeza é a vantagem mais cara: anula a sacanagem que o outro pagou para mandar. */
 export const PRECO_BUFF: Record<CaosBuff, number> = { escudo: 120, critico: 150, radar: 250, limpeza: 280 };
 /** Girar a foto (ponta-cabeça, 90 graus) confunde mais que esconder parte dela: fica entre as mais caras. */

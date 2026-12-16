@@ -46,6 +46,7 @@ import {
 } from '../online/live';
 import { escolhasDuelo, lerOpcoesDuelo, opcoesDuelo, opcoesMapas, type DueloView, type OpcoesSala } from '../game/duelo';
 import { criarContagem } from './contagem';
+import { limparJogoRolando, marcarJogoRolando } from './jogo-rolando';
 import { pararMusica } from './som';
 import { criarDuelo } from './duelo';
 import { animarPista, escolhaMapaHtml, mapaDe, pistaHtml, pistaInteira, pontinhos, revelaHtml, urlAsset } from './mapas';
@@ -534,6 +535,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     connEl.textContent =
       s === 'online' ? (v?.kind === 'link' ? 'conectado' : 'ao vivo') : s === 'conectando' ? 'conectando…' : s === 'reconectando' ? 'reconectando…' : detail ?? 'encerrada';
     if (s === 'encerrada') {
+      limparJogoRolando(code);
       fail(`<h1>Sala encerrada</h1><p class="lead">${esc(detail ?? 'A sala não está mais disponível.')}</p>`);
     }
   }
@@ -551,6 +553,9 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     // No Duelo de Mapas vai também a sala, para o botão de assistir.
     const rolando = next.kind !== 'link' && (next.phase === 'playing' || next.phase === 'ready');
     setEstadoPresenca(rolando ? 'partida' : 'online', rolando && next.mode === 'duelo' ? code : null, rolando && !!next.ranked);
+    // Saiu da página com a partida rolando: o botão flutuante leva de volta (some quando ela acaba).
+    if (rolando) marcarJogoRolando({ code, href: `#/1x1/${code}`, rotulo: next.ranked ? 'Competitivo' : '1x1 ao vivo' });
+    else if (next.phase === 'finished') limparJogoRolando(code);
     render();
   }
 

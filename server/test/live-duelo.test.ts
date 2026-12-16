@@ -25,6 +25,7 @@ import {
   vencedorDuelo,
   FASE_COMPRA_MS,
   PRONTO_MS,
+  CONTAGEM_LOJA_MS,
   caosNoCompetitivo,
   escolhasDuelo,
   podeCriarCaos,
@@ -536,6 +537,15 @@ describe('Duelo caótico com loja', () => {
     pronto(g, 0, t2 + 100);
     pronto(g, 1, t2 + 200);
     expect(g.revealUntil).toBe(t2 + REVELA_COMPRA_MS - FASE_COMPRA_MS);
+  });
+
+  it('a loja fecha nos últimos 3 s, que são da contagem antes da rodada', () => {
+    const g = comLoja();
+    const t = fechar(g, T0);
+    const fim = t + REVELA_COMPRA_MS;
+    expect(compra(g, 0, { debuff: 'pb' }, fim - CONTAGEM_LOJA_MS - 100)).toMatchObject({ ok: true });
+    expect(compra(g, 0, { debuff: 'smoke' }, fim - CONTAGEM_LOJA_MS)).toMatchObject({ ok: false });
+    expect(dueloRules.move(g, 1, { t: 'pronto', round: g.round + 1 }, fim - 1000)).toMatchObject({ ok: false });
   });
 
   it('Radar comprado: só quem comprou recebe o círculo, com o lugar certo dentro', () => {

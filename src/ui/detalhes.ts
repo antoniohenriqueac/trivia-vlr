@@ -1,4 +1,4 @@
-import { getDetalhes, onlineEnabled, publicarDetalhes, setCamera, setDetalhe, type DetalheFoto, type DetalhesView, type FotoDetalhes } from '../online/api';
+import { getDetalhes, onlineEnabled, publicarDetalhes, resolverReportesLugar, setCamera, setDetalhe, type DetalheFoto, type DetalhesView, type FotoDetalhes, type ReporteLugar } from '../online/api';
 import { DIFICULDADES, type Ponto } from '../game/mapas';
 import { sugerirLugar } from '../game/detalhe-sugestao';
 import { confirmar as confirmarCaixa } from './confirmar';
@@ -26,7 +26,7 @@ const ZOOM = DIFICULDADES.dificil.zoom;
 type Alvo = 'detalhe' | 'camera';
 type Tipo = '' | 'jogo' | 'novas';
 
-type Situacao = 'pendentes' | 'apublicar' | 'noar' | 'suspeitas' | 'todas';
+type Situacao = 'pendentes' | 'apublicar' | 'noar' | 'suspeitas' | 'reportadas' | 'todas';
 
 export function mountDetalhesPage(main: HTMLElement): () => void {
   main.innerHTML = `<section class="card cam-page det-page">
@@ -94,8 +94,27 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
   const emConflito = (f: FotoDetalhes, d: DetalheFoto) =>
     oks(f).some((e) => e.slot !== d.slot && Math.hypot(e.fx! - d.fx!, e.fy! - d.fy!) < 0.04 && Math.hypot(e.x! - d.x!, e.y! - d.y!) * 1024 > 60);
   const suspeitos = (f: FotoDetalhes) => oks(f).filter((d) => noMarcador(f, d) || emConflito(f, d));
+  /** Reportes de lugar errado ainda abertos (de jogadores, na revelação da rodada). */
+  const reportes = (f: FotoDetalhes) => f.reportes ?? [];
+  /** O detalhe salvo de um reporte: o mesmo ponto na foto (o lugar pode ter mudado depois). */
+  const slotDoReporte = (f: FotoDetalhes, r: ReporteLugar) => oks(f).find((d) => Math.abs(d.fx! - r.fx) < 0.002 && Math.abs(d.fy! - r.fy) < 0.002)?.slot;
   const naSituacao = (f: FotoDetalhes, v: Situacao) =>
-    v === 'todas' || (v === 'noar' ? noAr(f) : v === 'apublicar' ? aPublicar(f) : v === 'suspeitas' ? suspeitos(f).length > 0 : !resolvida(f));
+    v === 'todas' ||
+    (v === 'noar' ? noAr(f) : v === 'apublicar' ? aPublicar(f) : v === 'suspeitas' ? suspeitos(f).length > 0 : v === 'reportadas' ? reportes(f).length > 0 : !resolvida(f));
+  /** Os reportes abertos da foto, com o detalhe de cada um e o botão de resolver todos. */
+  const reportesHtml = (f: FotoDetalhes) => {
+    const rs = reportes(f);
+    if (!rs.length) return '';
+    const linha = (r: ReporteLugar) => {
+      const s = slotDoReporte(f, r);
+      const qual = s === undefined ? 'detalhe que não existe mais' : `detalhe ${numero(f, s)}`;
+      const abrir = s === undefined ? '' : ` <button type="button" class="btn small ghost" data-det-rep-slot="${s}">Abrir</button>`;
+      return `<li><b>${esc(r.nick)}</b> · ${qual}${r.note ? ` · “${esc(r.note)}”` : ''}${abrir}</li>`;
+    };
+    return `<div class="det-reportes"><p><b>📍 ${rs.length} reporte${rs.length === 1 ? '' : 's'} de lugar errado</b> <span class="muted">(rosa no mapa: onde a pessoa acha que fica)</span></p>
+      <ul>${rs.map(linha).join('')}</ul>
+      <button type="button" class="btn small" data-det-resolver title="Corrigiu o lugar (ou viu que estava certo)? Fecha os reportes desta foto.">✓ Resolver reportes desta foto</button></div>`;
+  };
   const descartada = (f: FotoDetalhes) => f.detalhes.some((d) => d.estado === 'descartada');
   const estadoTxt = (f: FotoDetalhes) => {
     if (descartada(f)) return `${f.nova ? '<b class="det-nova">foto nova</b>' : 'foto do jogo'} · <b class="cam-pend">descartada${f.nova ? '' : ' (fora do jogo a partir do dia seguinte)'}</b>`;
@@ -195,7 +214,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
     set('[data-det-resumo]', resumoTxt());
     if (f) set('[data-det-estado]', estadoTxt(f));
     // Contadores dos filtros e do botão de publicar acompanham cada marcação.
-    for (const v of ['pendentes', 'apublicar', 'noar', 'suspeitas', 'todas'] as const) set(`[data-det-sit="${v}"] b`, String(contar(v)));
+    for (const v of ['pendentes', 'apublicar', 'noar', 'suspeitas', 'reportadas', 'todas'] as const) set(`[data-det-sit="${v}"] b`, String(contar(v)));
     const pub = box.querySelector<HTMLButtonElement>('[data-det-publicar]');
     if (pub) {
       const n = nPublicar();
@@ -255,6 +274,12 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
         slot = ruim.slot;
         editando = true;
       }
+      // Na lista "Reportados", a foto abre no detalhe do primeiro reporte.
+      const rep = f && situacao === 'reportadas' ? reportes(f).map((r) => slotDoReporte(f, r)).find((s) => s !== undefined) : undefined;
+      if (rep !== undefined) {
+        slot = rep;
+        editando = true;
+      }
     }
     miraClicada = false;
     const d = f ? det(f) : undefined;
@@ -289,6 +314,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
           ['apublicar', 'Para publicar'],
           ['noar', 'No ar'],
           ['suspeitas', '⚠ Lugar suspeito'],
+          ['reportadas', '📍 Reportados'],
           ['todas', 'Todas'],
         ] as const
       )
@@ -298,7 +324,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       <button type="button" class="btn small det-publicar" data-det-publicar${nPublicar() ? '' : ' disabled'} title="Manda para os jogadores tudo o que está marcado agora">🚀 Publicar${nPublicar() ? ` <b>${nPublicar()}</b>` : ''}</button>
     </div>`;
     if (!f) {
-      box.innerHTML = `${resumo}${filtros}<p class="lead">${situacao === 'pendentes' ? 'Nada pendente neste filtro 🎉' : situacao === 'apublicar' ? 'Nada esperando publicação neste filtro.' : situacao === 'suspeitas' ? 'Nenhum detalhe com lugar suspeito neste filtro 🎉' : 'Nenhuma foto neste filtro ainda.'}</p>`;
+      box.innerHTML = `${resumo}${filtros}<p class="lead">${situacao === 'pendentes' ? 'Nada pendente neste filtro 🎉' : situacao === 'apublicar' ? 'Nada esperando publicação neste filtro.' : situacao === 'suspeitas' ? 'Nenhum detalhe com lugar suspeito neste filtro 🎉' : situacao === 'reportadas' ? 'Nenhum reporte aberto neste filtro 🎉' : 'Nenhuma foto neste filtro ainda.'}</p>`;
       wire();
       return;
     }
@@ -312,6 +338,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
           </div>
           <h2 class="cam-tit">${esc(f.nome)} · ${esc(m.nome)}</h2>
           <p class="muted" data-det-estado>${estadoTxt(f)}</p>
+          ${reportesHtml(f)}
           <div class="det-previa-linha">
             <div class="det-previa" data-det-previa><img src="${esc(urlAsset(f.foto))}" alt="O recorte que o jogador veria" draggable="false" /></div>
             <p class="fine muted"><b>O que o jogador vai ver</b> no zoom ${String(ZOOM).replace('.', ',')}× (o retângulo tracejado). Clique na foto para mover a mira
@@ -353,8 +380,11 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
     const demais = oks(f)
       .filter((d) => d.slot !== slot || alvo === 'camera')
       .map((d) => ({ p: { x: d.x!, y: d.y! }, tipo: 'certo' as const, rotulo: String(numero(f, d.slot)) }));
+    // Reportes abertos do detalhe aberto: onde os jogadores acham que fica (rosa, com o apelido).
+    const deste = alvo === 'camera' ? [] : reportes(f).filter((r) => slotDoReporte(f, r) === slot);
+    const reps = deste.map((r) => ({ p: r.p, tipo: 'reporte' as const, rotulo: r.nick }));
     mm = montarMinimapa(box.querySelector<HTMLElement>('[data-minimapa]')!, {
-      fixas: [...demais, ...(outro && alvo !== 'camera' ? [{ p: outro, tipo: 'outro' as const }] : [])],
+      fixas: [...demais, ...reps, ...(outro && alvo !== 'camera' ? [{ p: outro, tipo: 'outro' as const }] : [])],
       onPalpite: (p) => marcarDepois(f, p),
       onConfirmar: () => confirmar(),
     });
@@ -584,6 +614,28 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       render();
     });
     on('[data-det-publicar]', 'click', () => void publicar());
+    box.querySelectorAll<HTMLElement>('[data-det-rep-slot]').forEach((b) =>
+      b.addEventListener('click', () => {
+        flush();
+        slot = Number(b.dataset.detRepSlot);
+        editando = true;
+        alvo = 'detalhe';
+        abrir(true);
+      }),
+    );
+    on('[data-det-resolver]', 'click', async () => {
+      const f = visiveis[i];
+      if (!f) return;
+      const r = await resolverReportesLugar(f.id);
+      if (!alive) return;
+      if (!r.ok) {
+        msg = `Não resolveu: ${r.error}. Tente de novo.`;
+        return atualizarTextos();
+      }
+      f.reportes = [];
+      msg = 'Reportes desta foto resolvidos.';
+      filtrar(f.id);
+    });
     on('[data-det-ok]', 'click', () => confirmar(false));
     on('[data-det-ficar]', 'click', () => confirmar(true));
     on('[data-det-sugerir]', 'click', () => void sugerirBeta());

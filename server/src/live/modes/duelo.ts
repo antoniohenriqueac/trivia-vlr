@@ -25,6 +25,7 @@ import {
   REVELA_COMPRA_MS,
   FASE_COMPRA_MS,
   PRONTO_MS,
+  CONTAGEM_LOJA_MS,
   creditosDaRodada,
   ehCaotico,
   lerCompra,
@@ -354,7 +355,7 @@ export const dueloRules: LiveRules<DueloGame> = {
   move(g, seat, msg, now) {
     // Loja: só entre as rodadas, para a próxima. Troca a compra inteira (devolve a anterior) e não pode passar do saldo.
     if (msg.t === 'compra') {
-      if (!g.loja || g.over || g.revealUntil === null || now >= g.revealUntil) return { ok: false, error: 'a loja só abre entre as rodadas' };
+      if (!g.loja || g.over || g.revealUntil === null || now >= g.revealUntil - CONTAGEM_LOJA_MS) return { ok: false, error: 'a loja só abre entre as rodadas' };
       if (msg.round !== g.round + 1) return { ok: false, error: 'essa loja já fechou' };
       const c = lerCompra(msg.compra);
       if (!c) return { ok: false, error: 'compra inválida' };
@@ -367,7 +368,7 @@ export const dueloRules: LiveRules<DueloGame> = {
     }
     // "Pronto": quando os dois confirmam, a rodada abre logo (nunca antes de o resultado da rodada ter sido mostrado).
     if (msg.t === 'pronto') {
-      if (!g.loja || g.over || g.revealUntil === null || now >= g.revealUntil) return { ok: false, error: 'a loja só abre entre as rodadas' };
+      if (!g.loja || g.over || g.revealUntil === null || now >= g.revealUntil - CONTAGEM_LOJA_MS) return { ok: false, error: 'a loja só abre entre as rodadas' };
       if (msg.round !== g.round + 1) return { ok: false, error: 'essa loja já fechou' };
       const pronto = (g.loja.pronto ??= g.loja.pend.map(() => false));
       if (pronto[seat]) return { ok: true, changed: false };

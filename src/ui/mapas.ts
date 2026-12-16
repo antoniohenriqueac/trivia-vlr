@@ -121,7 +121,7 @@ export function creditosMapas(): string {
  * (em pt-BR). O recorte é sorteado por `sal` (a partida) + foto: igual em todo re-render e resize.
  * A img fica maior que o quadro 16:9 (overflow escondido), sem pinça nem arrasto.
  */
-export function pistaHtml(r: RodadaPublica & { det?: [number, number]; autor?: string }, regras: RegrasDificuldade = REGRAS_DUELO, sal = ''): string {
+export function pistaHtml(r: RodadaPublica & { det?: [number, number]; autor?: string; certo?: [number, number] }, regras: RegrasDificuldade = REGRAS_DUELO, sal = ''): string {
   const mapa = mapaDe(r.mapa);
   if (!r.foto) {
     return `<div class="mp-nome-card"><span class="mp-nome-rot">Lugar</span><b class="mp-nome">${esc(nomeExibido(r))}</b><span class="mp-nome-mapa">${esc(mapa.nome)}</span></div>`;
@@ -156,7 +156,12 @@ export function pistaHtml(r: RodadaPublica & { det?: [number, number]; autor?: s
         zoom ? `<figcaption class="mp-foto-zoom-tag">${esc(regras.nome)} · zoom ${fmtX(rec.zoom)}</figcaption>` : ''
       }${avisoDesfoque}${alvo}${
         r.det ? `<i class="mp-foto-det${zoom ? ' mp-foto-det-zoom' : ''}" style="left:${Math.round(r.det[0] * 1e4) / 1e2}%;top:${Math.round(r.det[1] * 1e4) / 1e2}%" title="O detalhe que valia nesta rodada" aria-hidden="true"></i>` : ''
-      }</figure>${r.det ? `<p class="mp-foto-dica mp-foto-dica-det mp-foto-nota-det"><span aria-hidden="true">🎯</span> <span>Valia o lugar do <b>ponto vermelho</b>, não o da câmera.</span></p>` : ''}${
+      }</figure>${r.det ? `<p class="mp-foto-dica mp-foto-dica-det mp-foto-nota-det"><span aria-hidden="true">🎯</span> <span>Valia o lugar do <b>ponto vermelho</b>, não o da câmera.</span>${
+        // Revelação com o lugar certo: quem jogou pode reportar que o lugar do ponto está errado.
+        r.certo && r.mapa
+          ? `<button type="button" class="btn small ghost mp-reportar" data-reporte-lugar data-foto="${esc(r.foto)}" data-mapa="${esc(r.mapa)}" data-fx="${r.det[0]}" data-fy="${r.det[1]}" data-cx="${r.certo[0]}" data-cy="${r.certo[1]}">📍 Lugar errado?</button>`
+          : ''
+      }</p>` : ''}${
     // Foto enviada por um jogador: o crédito aparece só depois do palpite (o servidor só manda o autor na revelação).
     r.autor ? `<p class="mp-foto-autor">📸 Foto enviada por <a href="#/perfil/${encodeURIComponent(r.autor)}">${esc(r.autor)}</a></p>` : ''
   }${dicaZoom}`;

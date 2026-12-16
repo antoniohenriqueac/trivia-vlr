@@ -1,4 +1,4 @@
-import { APRESSA_MS, FASE_COMPRA_MS, CAOS_BUFFS, CAOS_DEBUFFS, PRECO_BUFF, PRECO_DEBUFF, RODADA_DUELO_MS, RODADA_MAPA_OCULTO, baseDaConta, fmtMult, precoCompra, type CaosBuff, type CaosDaRodada, type CaosDebuff, type CaosVisto, type CompraLoja, type DueloRodada, type DueloView, type LojaView } from '../game/duelo';
+import { APRESSA_MS, CONTAGEM_LOJA_MS, FASE_COMPRA_MS, CAOS_BUFFS, CAOS_DEBUFFS, PRECO_BUFF, PRECO_DEBUFF, RODADA_DUELO_MS, RODADA_MAPA_OCULTO, baseDaConta, fmtMult, precoCompra, type CaosBuff, type CaosDaRodada, type CaosDebuff, type CaosVisto, type CompraLoja, type DueloRodada, type DueloView, type LojaView } from '../game/duelo';
 import { avatarHtml, emblemaHtml } from '../online/ranked';
 import { bonecoDe } from '../game/avatar';
 import { pixelLutadorHtml } from './avatar-pixel';
@@ -316,17 +316,19 @@ export function criarLojaUi(o: { root: () => HTMLElement; move: (m: Record<strin
       el.innerHTML = lojaHtml(g, o.oppNome(), o.duo);
     }
     if (now === undefined || g.revealUntil === null) return;
-    // Primeiro o resultado da rodada; a loja abre sozinha quando faltar FASE_COMPRA_MS.
+    // Primeiro o resultado da rodada; a loja abre sozinha quando faltar FASE_COMPRA_MS e fecha nos últimos
+    // CONTAGEM_LOJA_MS, que são da contagem 3, 2, 1 antes da rodada.
     const left = g.revealUntil - now;
-    const aberta = left > 0 && left <= FASE_COMPRA_MS && !!g.loja.compra;
+    const naLoja = left - CONTAGEM_LOJA_MS;
+    const aberta = naLoja > 0 && left <= FASE_COMPRA_MS && !!g.loja.compra;
     el.hidden = !aberta;
     el.classList.toggle('du-loja-min', min);
-    el.classList.toggle('du-loja-fim', left <= 3000);
+    el.classList.toggle('du-loja-fim', naLoja <= 3000);
     naFrente = aberta && !min;
-    const seg = String(Math.max(0, Math.ceil(left / 1000)));
+    const seg = String(Math.max(0, Math.ceil(naLoja / 1000)));
     for (const r of el.querySelectorAll<HTMLElement>('[data-du-loja-rel]')) if (r.textContent !== seg) r.textContent = seg;
     const bar = el.querySelector<HTMLElement>('[data-du-loja-bar]');
-    if (bar) bar.style.width = `${Math.max(0, Math.min(100, (left / FASE_COMPRA_MS) * 100))}%`;
+    if (bar) bar.style.width = `${Math.max(0, Math.min(100, (naLoja / (FASE_COMPRA_MS - CONTAGEM_LOJA_MS)) * 100))}%`;
   }
   function wire(g: VistaDaLoja) {
     const lojaEl = o.root().querySelector<HTMLElement>('[data-du-loja]');
@@ -584,7 +586,7 @@ export function criarDuelo(h: DueloHost) {
       // Loja: entre as rodadas (não depois do golpe final), por cima da tela nos últimos segundos da revelação.
       const loja = g.loja && !fim ? '<section class="du-loja" role="dialog" aria-label="Fase de compra" data-du-loja hidden></section>' : '';
       return `<div class="mapas live-mapas duelo">${placar(g, r)}${resultadoRodadaHtml(fechada)}${loja}${sorteioCaosHtml(r.caos, { me: 'Você', opp: h.oppName() }, true, !!g.loja)}${avisoOcultoHtml(g, fim)}
-        <div class="mp-jogo"><div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det, autor: r.autor } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}<div class="du-revela-sob">${revelaDueloHtml(esc(nomeExibido(r)), esc(mapa.nome), fechada)}</div></div>
+        <div class="mp-jogo"><div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det, autor: r.autor, certo: [r.x, r.y] } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}<div class="du-revela-sob">${revelaDueloHtml(esc(nomeExibido(r)), esc(mapa.nome), fechada)}</div></div>
           <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
             ${
               fim
@@ -725,7 +727,7 @@ export function criarDuelo(h: DueloHost) {
       next.textContent = `${Math.max(0, Math.ceil(left / 1000))}s`;
       // Últimos 3 s antes da próxima rodada: 3, 2, 1 por cima da tela (não quando a partida acabou).
       const n = Math.ceil(left / 1000);
-      // (com a loja na frente, o contador dela já faz esse papel.)
+      // (a loja fecha antes desses 3 s; minimizada, ela não tampa a contagem.)
       if (n >= 1 && n <= 3 && g.vida.me > 0 && g.vida.opp > 0 && !loja.naFrente()) contagem(String(n));
       if (left <= -1500) pedirEstado();
     }

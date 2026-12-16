@@ -8,6 +8,7 @@ import {
   FASE_COMPRA_MS,
   MAX_RODADAS,
   PRONTO_MS,
+  CONTAGEM_LOJA_MS,
   RAIO_RADAR,
   REVELA_COMPRA_MS,
   REVELA_DUELO_MS,
@@ -177,7 +178,7 @@ export const duplasRules: LiveRules<DuplasGame> = {
   move(g, seat, msg, now) {
     // Loja: só entre as rodadas, para a próxima (as mesmas regras do duelo).
     if (msg.t === 'compra' || msg.t === 'pronto') {
-      if (!g.loja || g.over || g.revealUntil === null || now >= g.revealUntil) return { ok: false, error: 'a loja só abre entre as rodadas' };
+      if (!g.loja || g.over || g.revealUntil === null || now >= g.revealUntil - CONTAGEM_LOJA_MS) return { ok: false, error: 'a loja só abre entre as rodadas' };
       if (g.fora.includes(seat)) return { ok: false, error: 'você saiu desta partida' };
       if (msg.round !== g.round + 1) return { ok: false, error: 'essa loja já fechou' };
       if (msg.t === 'compra') {

@@ -6,7 +6,8 @@ import { serverPromptById } from './catalog';
 import type { PromptWithCategory } from '../../src/data/catalog';
 import { acceptsSubmissions, isClosed, isDateKey, periodRange, todayBRT, type Period } from './core/dates';
 import { MODES, MODE_NAMES, isMode, isModoPorEnvio, type GameMode } from './core/modes';
-import { candidataById, candidatasMapas, dadosMapas, fotoBaseById, fotoById, fotosNoDia, mapasDoDiaJogo, prepararCameras } from './core/mapas';
+import { candidataById, candidatasMapas, dadosMapas, fotoBaseById, fotoById, fotoIdPorArquivo, fotosNoDia, mapasDoDiaJogo, prepararCameras } from './core/mapas';
+import { MAX_NOTA_REPORTE, reportarLugar, reportesAbertos, resolverReportes } from './core/reportes-lugar';
 import { SLOTS_DETALHE, detalhesAte, ultimosDetalhes, isEstadoDetalhe, lerDetalhes, lerLinhasDetalhes, lerPublicacao, marcarDetalhe, publicarDetalhes } from './core/detalhes';
 import { camerasAte, historicoCameras, inicioDoDiaBRT, marcarCamera, sincronizarCameras } from './core/cameras';
 import { MIN_FOTOS_CAMERA_DIARIO } from '../../src/game/mapas';
@@ -537,6 +538,7 @@ export function createApp(opts: AppOptions = {}) {
     const publicadoEm = await lerPublicacao(c.env.DB);
     const noAr = detalhesAte(publicadoEm ?? 0, linhas, true);
     const marcado = detalhesAte(Infinity, linhas, true);
+    const reportes = await reportesAbertos(c.env.DB);
     c.header('Cache-Control', 'private, no-store');
     return c.json({
       mapas: dadosMapas.mapas,
@@ -553,8 +555,47 @@ export function createApp(opts: AppOptions = {}) {
         publicados: noAr.get(f.id) ?? [],
         noAr: noAr.get(f.id)?.length ?? 0,
         aPublicar: JSON.stringify(noAr.get(f.id) ?? []) !== JSON.stringify(marcado.get(f.id) ?? []),
+        // Reportes de lugar errado ainda abertos (os jogadores marcaram onde acham que fica o detalhe).
+        reportes: reportes.get(f.id) ?? [],
       })),
     });
+  });
+
+  /**
+   * Reporte de lugar errado, na revelação de uma rodada de detalhe: a foto (o arquivo, como a rodada mostra), o ponto
+   * vermelho nela (fx, fy), o lugar que valia (certoX, certoY) e onde o jogador acha que é (x, y). Só com conta.
+   */
+  app.post('/api/mapas/reporte', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'entre com o seu apelido para reportar');
+    if (!c.env.DB) return err(c, 503, 'banco indisponível');
+    if (!(await writeLimit(c, 'reporte-lugar', 30, 3600))) return err(c, 429, 'muitos reportes deste IP, tente mais tarde');
+    const b = ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+    const ok01 = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1;
+    const fotoId = typeof b.foto === 'string' ? fotoIdPorArquivo(b.foto) : undefined;
+    if (!fotoId) return err(c, 404, 'foto não encontrada');
+    if (!(ok01(b.fx) && ok01(b.fy) && ok01(b.certoX) && ok01(b.certoY) && ok01(b.x) && ok01(b.y))) return err(c, 400, 'posição inválida');
+    const nota = typeof b.note === 'string' ? b.note.trim().slice(0, MAX_NOTA_REPORTE) : '';
+    const r4 = (n: number) => Math.round(n * 1e4) / 1e4;
+    const r = await reportarLugar(
+      c.env.DB,
+      player.id,
+      { fotoId, fx: r4(b.fx), fy: r4(b.fy), certoX: r4(b.certoX), certoY: r4(b.certoY), x: r4(b.x), y: r4(b.y), note: nota || null },
+      now().getTime(),
+    );
+    if (r === 'repetido') return err(c, 409, 'você já reportou este detalhe');
+    return c.json({ ok: true }, 201);
+  });
+
+  /** O dono resolveu os reportes abertos de uma foto. */
+  app.post('/api/admin/detalhes/reportes/resolver', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'entre com o seu apelido');
+    if (!isStatsOwner(player.nickname)) return err(c, 403, 'só o dono do site resolve os reportes');
+    if (!c.env.DB) return err(c, 503, 'banco indisponível');
+    const b = ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+    if (typeof b.id !== 'string' || !(fotoById(b.id) || candidataById(b.id))) return err(c, 404, 'foto não encontrada');
+    return c.json({ ok: true, resolvidos: await resolverReportes(c.env.DB, b.id, now().getTime()) });
   });
 
   /** Publica os detalhes: tudo o que está marcado agora passa a valer no jogo (Duelo de Mapas). */

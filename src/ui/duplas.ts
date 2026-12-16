@@ -1,4 +1,6 @@
 import { mostrarVitoria } from './vitoria';
+import { criarContagem } from './contagem';
+import { limparJogoRolando, marcarJogoRolando } from './jogo-rolando';
 import { APRESSA_MS, RODADA_DUELO_MS, fmtMult } from '../game/duelo';
 import { CONTA_EMPATE_HTML, avisoOcultoHtml, caosAttrHtml, cartasCaosHtml, contaDanoHtml, criarLojaUi, criarParanoia, lojaSecaoHtml, lutadoresHtml, meioPlacarHtml, multPlacarHtml, painelPlacarHtml, radarNoMinimapa, relogio } from './duelo';
 import type { CaosVisto } from '../game/duelo';
@@ -463,6 +465,8 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
   const send = (m: Record<string, unknown>) => conn?.send({ ...m, id: ++msgId }) ?? false;
   // Loja de poderes: o mesmo modal do Duelo; a sacanagem de cada um vai para o adversário da frente.
   const paranoia = criarParanoia(() => el);
+  /** Contagem grande ("3", "2", "1", "GO!") antes de cada rodada, como no Duelo. */
+  const cd = criarContagem(() => el);
   const loja = criarLojaUi({ root: () => el, move: (m) => send({ t: 'move', m }), oppNome: () => v?.players[rivalDe(v.you)]?.nickname ?? 'adversário', duo: true });
   const key = (s: Vista) => {
     const g = s.game;
@@ -472,6 +476,8 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
 
   function jogoHtml(s: Vista, g: DuplasView): string {
     if (rodada !== g.round) {
+      // Rodada nova na tela (não ao reabrir a página no meio de uma): "GO!".
+      if (g.atual && g.revealUntil === null && (rodada !== -1 || g.round === 0)) cd.mostrar('GO!');
       rodada = g.round;
       loja.novaRodada();
       paranoia.zerar();
@@ -494,7 +500,7 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
       const nomes = [0, 1, 2, 3].map((seat) => esc(s.players[seat]?.nickname ?? '?'));
       const fim = g.vida[0] <= 0 || g.vida[1] <= 0;
       return `<div class="mapas live-mapas duelo">${placarDuplasHtml(s, g, r)}${resultadoDuplasHtml(r, minha)}${g.loja && !fim && !fora ? lojaSecaoHtml() : ''}${comprasDuplasHtml(r.caos, nomes, eu, true)}${avisoOcultoHtml(g, g.vida[0] <= 0 || g.vida[1] <= 0)}
-        <div class="mp-jogo"><div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det, autor: r.autor } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}</div>
+        <div class="mp-jogo"><div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det, autor: r.autor, certo: [r.x, r.y] } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}</div>
           <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
             <div class="mp-acoes">${revelaDuplasHtml(esc(nomeExibido(r)), esc(mapa.nome), r, nomes, eu)}</div>
             <p class="live-pulse">Próxima rodada em <b data-dp-next></b>…</p></div></div></div>${desistir}`;
@@ -685,6 +691,9 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
       const espera = el.querySelector<HTMLElement>('[data-du-rel]');
       if (espera) espera.textContent = relogio(g.revealUntil - now);
       espera?.closest('.sb-meio')?.classList.add('sb-meio-espera');
+      // Últimos 3 s antes da próxima rodada (depois da loja, que fecha antes): 3, 2, 1 por cima da tela.
+      const n = Math.ceil((g.revealUntil - now) / 1000);
+      if (n >= 1 && n <= 3 && g.vida[0] > 0 && g.vida[1] > 0) cd.mostrar(String(n));
       if (g.revealUntil - now <= -1500) pedir();
     }
     const bar = el.querySelector<HTMLElement>('[data-dp-bar]');
@@ -723,6 +732,7 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
   function onStatus(s: ConnStatus, detail?: string) {
     connEl.className = `live-conn live-conn-${s}`;
     connEl.textContent = s === 'online' ? 'ao vivo' : s === 'conectando' ? 'conectando…' : s === 'reconectando' ? 'reconectando…' : (detail ?? 'encerrada');
+    if (s === 'encerrada') limparJogoRolando(code);
     if (s === 'encerrada') fail(`<h1>Sala encerrada</h1><p class="lead">${esc(detail ?? 'A sala não está mais disponível.')}</p>`);
   }
 
@@ -731,6 +741,8 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
       v = m;
       offset = m.serverNow - Date.now();
       setEstadoPresenca('partida', null, !!m.ranked);
+      if (m.phase === 'playing' || m.phase === 'ready') marcarJogoRolando({ code, href: `#/duplas/${code}`, rotulo: m.ranked ? 'Duo competitivo' : 'Duo' });
+      else if (m.phase === 'finished') limparJogoRolando(code);
       draw();
     } else if (m.t === 'error') {
       enviando = false;
@@ -794,5 +806,6 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
     conn?.close();
     mm?.destroy();
     paranoia.destroy();
+    cd.destroy();
   };
 }

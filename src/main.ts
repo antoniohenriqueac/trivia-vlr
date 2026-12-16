@@ -49,6 +49,8 @@ import { isAbaAdmin, mountAdminPage, type AbaAdmin } from './ui/admin';
 import { iniciarMenuConta } from './ui/menu-conta';
 import { fimDoDiaHtml, ligarContagem } from './ui/fim-dia';
 import { iniciarMenuTopo, navHtml } from './ui/nav';
+import { iniciarJogoRolando } from './ui/jogo-rolando';
+import { iniciarReporteLugar } from './ui/reporte-lugar';
 import { annotateTriviaRounds, annotateTriviaStats, mountRankingPage, mountRankingPanel } from './ui/ranking';
 import { mountApoie } from './ui/apoie';
 import { isAbaConta, mountConta } from './ui/conta';
@@ -1637,6 +1639,10 @@ setupCreditos();
 window.addEventListener('hashchange', route);
 const nickLogado = () => (onlineEnabled() ? (getAccount()?.nickname ?? null) : null);
 // Os itens do topo que abrem lista (Singleplayer, Competitivo, Multiplayer, Streamer).
+// Partida ao vivo rolando em outra página: o botão flutuante leva de volta.
+if (onlineEnabled()) iniciarJogoRolando();
+// "📍 Lugar errado?" na revelação das rodadas de detalhe.
+if (onlineEnabled()) iniciarReporteLugar();
 const fecharMenuTopo = iniciarMenuTopo(document.querySelector<HTMLElement>('.nav')!, { nick: nickLogado });
 // Clicar no apelido abre o menu da conta (atalhos); sem conta, o botão nem aparece.
 const fecharMenuConta = iniciarMenuConta(document.querySelector<HTMLAnchorElement>('.me-chip')!, {
