@@ -63,6 +63,7 @@ import { mountVsOverlay } from './ui/vs-overlay';
 import { ACCOUNT_EVENT, flushQueue, getAccount, onlineEnabled, queueResult } from './online/api';
 import { triviaPayload } from './online/payload';
 import { ativarCartazRanked, rankedTeaserHtml } from './ui/ranked-teaser';
+import { dueloDestaqueHtml } from './ui/duelo-destaque';
 import { avatarHtml, emblemaHtml, fotoGuardada, fotoVelha, getRankedMe, guardarFoto, ligaGuardada, meuBoneco } from './online/ranked';
 import { codigoPixel } from './game/avatar-pixel';
 import { pixelGiroHtml } from './ui/avatar-pixel';
@@ -159,6 +160,7 @@ function viewHub() {
       <p class="lead">Jogos diários de Valorant e VCT, em português. Cada um tem um desafio novo por dia —
         igual para todo mundo — e modos para jogar à vontade.</p>
       ${onlineEnabled() ? '<p class="hub-passe" data-hub-passe><a class="btn hub-passe-btn" href="#/passe">🎟️ Passe <small>missões e prêmios para o avatar</small></a></p>' : ''}
+      ${onlineEnabled() ? dueloDestaqueHtml() : ''}
       ${modesMenu(store, t)}
       ${rankedTeaserHtml()}
       ${onlineEnabled() ? '<p class="hub-rank"><a class="btn" href="#/ranking">🏆 Ranking global</a></p>' : ''}

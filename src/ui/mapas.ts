@@ -1,3 +1,4 @@
+import { dueloDestaqueHtml } from './duelo-destaque';
 import { fimDoDiaHtml } from './fim-dia';
 import dadosJson from '../data/mapas.json';
 import { archiveDates, dailyNumber, formatDateBR, msUntilNextDaily } from '../game/daily';
@@ -731,6 +732,7 @@ export function mountMapasMenu(root: HTMLElement, store: Store, opts: MapasMenuO
     const extra = (href: string, emoji: string, nome: string, info: string, attrs = '') =>
       `<a class="mp-extra" href="${esc(href)}"${attrs}><span aria-hidden="true">${emoji}</span><b>${esc(nome)}</b>${info ? `<small>${esc(info)}</small>` : ''}</a>`;
     corpo = `<div class="mp-head"><div><p class="eyebrow">Mapas · Beta</p><h1>🗺️ Mapas</h1></div></div>
+      ${dueloDestaqueHtml()}
       <nav class="modes mp-menu" aria-label="Jogos de mapas">
         ${cardMenu({
           href: '#/mapas/diario',
