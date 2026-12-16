@@ -4476,3 +4476,25 @@ body.px table th { font-family: var(--px-fonte); }
 .ry-ultima { max-width: 520px; margin: 14px auto 0; text-align: left; }
 .ry-encerrar { display: block; margin: 16px 0 0 auto; }
 .ry-tela .mp-jogo { gap: 18px; }
+
+/* Aviso da novidade Passe de Batalha (src/ui/aviso-passe.ts): desce de trás do topo, uma vez só. */
+/* A caixa corta o que passa da borda do topo: a faixa parece sair de trás dele. Fica acima do chat. */
+.aviso-passe { position: fixed; left: 0; right: 0; z-index: 17; display: flex; justify-content: center; padding: 0 12px 28px; overflow: hidden; pointer-events: none; }
+.aviso-passe-faixa { animation: aviso-passe-desce 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
+.aviso-passe-saindo .aviso-passe-faixa { animation: aviso-passe-sobe 0.45s ease-in both; }
+.aviso-passe-faixa { pointer-events: auto; display: flex; align-items: center; gap: 12px; max-width: 760px; width: 100%; padding: 12px 14px 12px 16px;
+  border: 1px solid rgba(255, 200, 87, 0.6); border-top: 0; border-radius: 0 0 14px 14px; color: var(--text);
+  background: linear-gradient(180deg, #3a2a10, #1d1a22); box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 200, 87, 0.12); }
+.aviso-passe-ico { font-size: 1.8rem; line-height: 1; }
+.aviso-passe-faixa p { flex: 1; margin: 0; font-size: 0.9rem; line-height: 1.35; }
+.aviso-passe-faixa p b { color: #ffc857; }
+.aviso-passe .aviso-passe-ir { flex: none; background: #ffc857; color: #1a1306; border-color: #ffc857; }
+.aviso-passe-x { flex: none; background: none; border: 0; color: var(--muted); font-size: 1rem; cursor: pointer; padding: 4px 6px; }
+.aviso-passe-x:hover { color: var(--text); }
+@keyframes aviso-passe-desce { from { transform: translateY(-120%); } to { transform: translateY(0); } }
+@keyframes aviso-passe-sobe { from { transform: translateY(0); } to { transform: translateY(-120%); } }
+@media (max-width: 560px) { .aviso-passe-faixa { gap: 8px; padding: 10px; } .aviso-passe-faixa p { font-size: 0.8rem; } .aviso-passe-ico { display: none; } }
+@media (prefers-reduced-motion: reduce) { .aviso-passe-faixa, .aviso-passe-saindo .aviso-passe-faixa { animation: none; } }
+body.px .aviso-passe-faixa { border-radius: 0; box-shadow: 4px 4px 0 var(--px-tinta); }
+body.px .aviso-passe-faixa p b { font-family: var(--px-fonte); }
+body.px .aviso-passe .aviso-passe-ir { background: #ffc857; color: #1a1306; }
