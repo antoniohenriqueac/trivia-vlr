@@ -5,6 +5,7 @@ import { shareCXText } from '../game/share';
 import { computeJogadorStats, saveStore, type JogadorAndamento, type Store } from '../game/storage';
 import { esc, loadingHtml, shareOrCopy, showFailure } from './html';
 import { anotarAcerto, conexoesState, isSeed, newSeed, type CXGrupoView, type CXState as View, type GameRef } from '../online/play';
+import { mountRankingPanel } from './ranking';
 
 export interface ConexoesOptions {
   mode: 'diaria' | 'livre';
@@ -253,6 +254,7 @@ export function mountConexoes(root: HTMLElement, store: Store, opts: ConexoesOpt
           <button class="btn primary" data-act="share">Compartilhar resultado</button>
           <p class="fine" role="status" data-share-status>O card mostra só as cores dos palpites — sem spoiler.</p>
         </div>
+        ${mode === 'diaria' ? '<div data-rk-panel></div>' : ''}
         <div class="hero-actions">
           <button class="btn" data-act="again">${mode === 'livre' ? 'Jogar de novo' : 'Jogar de novo (modo livre)'}</button>
           ${mode === 'diaria' ? '' : '<a class="btn" href="#/conexoes">Quadro do dia</a>'}
@@ -261,6 +263,11 @@ export function mountConexoes(root: HTMLElement, store: Store, opts: ConexoesOpt
   }
 
   function wireFim(v: View) {
+    if (mode === 'diaria')
+      mountRankingPanel(root.querySelector('[data-rk-panel]'), 'conexoes', today, undefined, () => {
+        const feito = cx.dailies[today];
+        if (feito) anotarAcerto('conexoes', today, feito.guesses);
+      });
     root.querySelector('[data-act="share"]')!.addEventListener('click', () => {
       void shareOrCopy(textoShare(v), root.querySelector<HTMLElement>('[data-share-status]')!);
     });

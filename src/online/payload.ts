@@ -4,15 +4,34 @@ import type { GameRecord, JogadorRecord } from '../game/storage';
  * O que cada modo diário manda para o servidor. Só dados crus da partida —
  * nunca pontos, acerto ou "ganhei": o servidor recalcula tudo.
  */
-export type RankedMode = 'trivia_daily' | 'jogador_do_dia' | 'top5' | 'mapas_daily';
+export type RankedMode = 'trivia_daily' | 'jogador_do_dia' | 'top5' | 'mapas_daily' | ModoPeloAcerto;
 
-export const RANKED_MODES: RankedMode[] = ['trivia_daily', 'jogador_do_dia', 'top5', 'mapas_daily'];
+/**
+ * Jogos que entram no ranking pelo fim da diária mandado em `anotarAcerto` (online/play.ts), e não pela fila de envio:
+ * o modo do ranking de cada um e o nome do jogo nesse envio.
+ */
+export const PELO_ACERTO = {
+  linha_do_tempo: 'linha',
+  conexoes: 'conexoes',
+  trajetoria: 'trajetoria',
+  maior_ou_menor: 'maiormenor',
+  flash: 'flash',
+} as const;
+export type ModoPeloAcerto = keyof typeof PELO_ACERTO;
+export const isPeloAcerto = (m: string): m is ModoPeloAcerto => Object.hasOwn(PELO_ACERTO, m);
+
+export const RANKED_MODES: RankedMode[] = ['trivia_daily', 'jogador_do_dia', 'top5', 'mapas_daily', 'linha_do_tempo', 'conexoes', 'trajetoria', 'maior_ou_menor', 'flash'];
 
 export const MODE_LABEL: Record<RankedMode, string> = {
   trivia_daily: 'Trivia',
   jogador_do_dia: 'Jogador do dia',
   top5: 'Top 5',
   mapas_daily: 'Mapas',
+  linha_do_tempo: 'Linha do tempo',
+  conexoes: 'Conexões',
+  trajetoria: 'Trajetória',
+  maior_ou_menor: 'Maior ou menor',
+  flash: 'Flash',
 };
 
 export interface TriviaPayload {

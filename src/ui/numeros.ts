@@ -194,6 +194,12 @@ export function renderNumbers(s: PublicStats): string {
       ${card('🎯 Trivia', by.trivia_daily ?? 0, 'jogadores')}
       ${card('🕵️ Jogador do dia', by.jogador_do_dia ?? 0, 'jogadores')}
       ${card('🏆 Top 5', by.top5 ?? 0, 'jogadores')}
+      ${card('🗺️ Mapas', by.mapas_daily ?? 0, 'jogadores')}
+      ${card('📅 Linha do tempo', by.linha_do_tempo ?? 0, 'jogadores')}
+      ${card('🧩 Conexões', by.conexoes ?? 0, 'jogadores')}
+      ${card('🧭 Trajetória', by.trajetoria ?? 0, 'jogadores')}
+      ${card('⚖️ Maior ou menor', by.maior_ou_menor ?? 0, 'jogadores')}
+      ${card('⚡ Flash', by.flash ?? 0, 'jogadores')}
     </div>
     <h2 class="nm-h">Partidas por dia <span class="muted">· últimos ${s.matchesPerDay.length} dias</span></h2>
     <div class="nm-chart" data-ch>

@@ -24,7 +24,9 @@ import { acceptsSubmissions, isDateKey, todayBRT } from '../core/dates';
 import { conexoesState, jogadorState, linhaState, mmState, trajetoriaState, publicAnswers, publicPrompt, top5State, triviaAnswer } from '../core/play';
 import { addDays, dailyNumber, LAUNCH_DATE } from '../../../src/game/daily';
 import { learnedPrompt } from '../core/trivia';
-import { learnedById, promptTallies, recordTally } from '../db';
+import { insertResult, isUniqueViolation, learnedById, promptTallies, recordTally } from '../db';
+import { conexoesScore, flashScore, maiorMenorScore, top5Score, trajetoriaScore } from '../core/puzzles';
+import type { GameMode } from '../core/modes';
 import { idDaRodada } from '../../../src/game/linha';
 import { anotarAcerto } from '../core/passe';
 import { RODADAS_DIARIA, sequencia } from '../../../src/game/maiormenor';
@@ -60,6 +62,8 @@ export interface PlayDeps {
   writeLimit: (c: Context, route: string, limit: number, windowSec: number, cost?: number) => Promise<boolean>;
   /** Quem joga, para contar cada pessoa uma vez por pergunta: "p:<id>" com conta, senão "ip:<hash>". */
   who: (c: Context) => Promise<string>;
+  /** Uma partida entrou no ranking das diárias (limpa o cache do ranking). */
+  onRanking?: () => void;
 }
 
 /** Perguntas reveladas (com gabarito) por IP por hora. */
@@ -362,34 +366,58 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
     const r = await resolve(c, jogo === 'linha' ? 'lt' : jogo === 'conexoes' ? 'cx' : jogo === 'maiormenor' ? 'mm' : 'traj', body);
     if (!r.ok) return error(c, r.status, r.error);
     const date = r.daily!;
+    // Além do acerto (passe e foguinho), a partida entra no ranking das diárias com a pontuação de 0 a 1.000.
     let fim: { done: boolean; won: boolean };
+    let ranking: { mode: GameMode; score: number; rawScore: number; attempts: number | null; data: unknown };
     if (jogo === 'linha') {
       const rodada = linhaDoDia(date, r.cal);
       const v = linhaState(rodada, ordemInicial(idDaRodada(rodada), date), body.attempts);
       if (!v.ok) return error(c, 422, v.error);
       fim = v.view;
+      const tentativas = v.view.attempts.length;
+      const verdes = v.view.won ? 5 : Math.max(0, ...v.view.attempts.map((a) => a.colors.filter((x) => x === 'certo').length));
+      const score = top5Score(v.view.won, tentativas, verdes);
+      ranking = { mode: 'linha_do_tempo', score, rawScore: score, attempts: tentativas, data: { attempts: v.view.attempts.map((a) => a.order) } };
     } else if (jogo === 'conexoes') {
       const v = conexoesState(conexoesDoDia(date, r.cal), body.palpites);
       if (!v.ok) return error(c, 422, v.error);
       fim = v.view;
+      const score = conexoesScore(v.view.won, v.view.erros, v.view.resolvidos.length);
+      ranking = { mode: 'conexoes', score, rawScore: score, attempts: v.view.erros, data: { palpites: body.palpites } };
     } else if (jogo === 'trajetoria') {
       const v = trajetoriaState(trajetoriaDoDiaServer(date, r.cal), body.guesses);
       if (!v.ok) return error(c, 422, v.error);
       fim = v.view;
+      const palpites = (body.guesses as unknown[]).length;
+      const score = trajetoriaScore(v.view.won, palpites);
+      ranking = { mode: 'trajetoria', score, rawScore: score, attempts: palpites, data: { guesses: body.guesses } };
     } else if (jogo === 'flash') {
       // Flash: "acertou" é acertar o mapa das 5 cartas (só o foguinho usa; não está nas missões de acerto).
       const v = flashState(flashDoDia(date, r.cal), date, body.jogadas);
       if (!v.ok) return error(c, 422, v.error);
       fim = { done: v.view.done, won: v.view.done && v.view.acertos === CARTAS_FLASH };
+      // Nada vem depois do acerto: numa carta acertada, os erros são as jogadas antes da última.
+      const score = flashScore(v.view.cartas.map((x) => ({ won: x.won, erros: x.won ? x.jogadas.length - 1 : x.jogadas.length })));
+      ranking = { mode: 'flash', score, rawScore: score, attempts: v.view.acertos, data: { jogadas: v.jogadas } };
     } else {
       // Maior ou menor: "acertou" é chegar ao fim sem errar (só o foguinho usa; não está nas missões de acerto).
       const tema = mmTemaDoDia(date, r.cal);
       const v = mmState(tema, sequencia(tema, mmSementeDoDia(date, r.cal), RODADAS_DIARIA + 1), body.palpites, true);
       if (!v.ok) return error(c, 422, v.error);
       fim = { done: v.view.done, won: v.view.done && !v.view.errou };
+      const score = maiorMenorScore(v.view.certos);
+      ranking = { mode: 'maior_ou_menor', score, rawScore: v.view.certos, attempts: v.view.certos, data: { palpites: body.palpites } };
     }
     if (!fim.done) return error(c, 422, 'a partida ainda não acabou');
-    await anotarAcerto(c.env.DB, player.id, jogo, date, fim.won, now().getTime());
+    const t = now().getTime();
+    await anotarAcerto(c.env.DB, player.id, jogo, date, fim.won, t);
+    try {
+      await insertResult(c.env.DB, { playerId: player.id, date, won: fim.won, final: true, now: t, ...ranking });
+      deps.onRanking?.();
+    } catch (e) {
+      // Já tinha a partida do dia: vale a primeira.
+      if (!isUniqueViolation(e)) throw e;
+    }
     return c.json({ ok: true, won: fim.won });
   });
 

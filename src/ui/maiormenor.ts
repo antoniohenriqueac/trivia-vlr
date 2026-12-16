@@ -6,6 +6,7 @@ import { shareMMText } from '../game/share';
 import { saveStore, type Store } from '../game/storage';
 import { esc, loadingHtml, shareOrCopy, showFailure, avisoTemporadaHtml } from './html';
 import { anotarAcerto, isSeed, mmState, newSeed, type GameRef, type MMState as View } from '../online/play';
+import { mountRankingPanel } from './ranking';
 
 type Cartao = { nome: string; time: string; texto?: string };
 
@@ -292,6 +293,7 @@ export function mountMaiorMenor(root: HTMLElement, store: Store, opts: MaiorMeno
           <button class="btn primary" data-act="share">Compartilhar resultado</button>
           <p class="fine" role="status" data-share-status>O card não mostra os nomes nem a estatística — sem spoiler.</p>
         </div>
+        ${mode === 'diaria' ? '<div data-rk-panel></div>' : ''}
         <div class="hero-actions">
           <button class="btn" data-act="again">${mode === 'livre' ? 'Jogar de novo' : 'Jogar de novo (modo livre)'}</button>
           ${mode === 'diaria' ? '' : '<a class="btn" href="#/maior-ou-menor">Sequência do dia</a>'}
@@ -300,6 +302,11 @@ export function mountMaiorMenor(root: HTMLElement, store: Store, opts: MaiorMeno
   }
 
   function wireFim(v: View) {
+    if (mode === 'diaria')
+      mountRankingPanel(root.querySelector('[data-rk-panel]'), 'maior_ou_menor', today, undefined, () => {
+        const feito = mm.dailies[today];
+        if (feito) anotarAcerto('maiormenor', today, feito.palpites);
+      });
     root.querySelector('[data-act="share"]')!.addEventListener('click', () => {
       void shareOrCopy(textoShare(v.certos, v.errou), root.querySelector<HTMLElement>('[data-share-status]')!);
     });

@@ -7,6 +7,9 @@ import { buildPublicStats, STATS_DAYS } from '../src/core/stats';
 import { insertLiveResults } from '../src/db';
 import { createTestDb } from './d1-sqlite';
 
+/** Os jogos que entram no ranking pelo /api/play/acerto. */
+const NOVOS = { linha_do_tempo: 0, conexoes: 0, trajetoria: 0, maior_ou_menor: 0, flash: 0 };
+
 /** 15h de Brasília (UTC−3). */
 let clock = new Date('2026-12-05T18:00:00Z');
 let env: { DB: ReturnType<typeof createTestDb>['db']; EXTRA_ORIGINS: string };
@@ -166,7 +169,7 @@ describe('GET /api/stats/public', () => {
     expect(r.json.totals).toEqual({ matches: 0, dailyMatches: 0, duels: 0, players: 1 }); // só o dono
     expect(r.json.activePlayers).toEqual({ today: 0, last7Days: 0 });
     expect(r.json.record).toBeNull();
-    expect(r.json.todayByMode).toEqual({ trivia_daily: 0, jogador_do_dia: 0, top5: 0, mapas_daily: 0 });
+    expect(r.json.todayByMode).toEqual({ trivia_daily: 0, jogador_do_dia: 0, top5: 0, mapas_daily: 0, ...NOVOS });
     expect(r.json.matchesPerDay).toHaveLength(STATS_DAYS);
     expect(r.json.matchesPerDay[0].date).toBe('2026-11-06');
     expect(r.json.matchesPerDay.at(-1)).toEqual({ date: '2026-12-05', daily: 0, duels: 0, total: 0 });
@@ -191,7 +194,7 @@ describe('GET /api/stats/public', () => {
     expect(s.totals).toEqual({ matches: 3 + 3, dailyMatches: 3, duels: 3, players: 5 });
     expect(s.activePlayers).toEqual({ today: 2, last7Days: 3 }); // hoje: A, B · 7 dias: A, B, C
     expect(s.record).toEqual({ date: '2026-12-04', players: 3 }); // 04/12: A, B (Trivia) + C (duelo)
-    expect(s.todayByMode).toEqual({ trivia_daily: 1, jogador_do_dia: 0, top5: 0, mapas_daily: 0 });
+    expect(s.todayByMode).toEqual({ trivia_daily: 1, jogador_do_dia: 0, top5: 0, mapas_daily: 0, ...NOVOS });
     const byDate = Object.fromEntries(s.matchesPerDay.map((p: any) => [p.date, p]));
     expect(byDate['2026-12-04']).toEqual({ date: '2026-12-04', daily: 2, duels: 1, total: 3 });
     expect(byDate['2026-12-05']).toEqual({ date: '2026-12-05', daily: 1, duels: 1, total: 2 });
@@ -240,7 +243,7 @@ describe('GET /api/stats/public', () => {
     );
     expect(s.totals.matches).toBe(7);
     expect(s.record).toBeNull();
-    expect(s.todayByMode).toEqual({ trivia_daily: 0, jogador_do_dia: 0, top5: 3, mapas_daily: 0 });
+    expect(s.todayByMode).toEqual({ trivia_daily: 0, jogador_do_dia: 0, top5: 3, mapas_daily: 0, ...NOVOS });
     expect(s.matchesPerDay.filter((p) => p.total > 0)).toEqual([{ date: '2026-12-05', daily: 3, duels: 2, total: 5 }]);
     expect(s.matchesPerDay.map((p) => p.date)).toEqual([...new Set(s.matchesPerDay.map((p) => p.date))]);
   });

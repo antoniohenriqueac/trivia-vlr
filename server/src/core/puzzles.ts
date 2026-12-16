@@ -55,6 +55,19 @@ export function top5Score(won: boolean, attempts: number, bestGreens: number): n
   return won ? TOP5_WIN_POINTS[attempts - 1] ?? 0 : 50 * bestGreens;
 }
 
+/** Trajetória no ranking: acertou no 1º palpite = 1.000, cada palpite a mais tira 150 (6º = 250); errou = 0. */
+export const trajetoriaScore = (won: boolean, palpites: number) => (won ? Math.max(0, 1000 - 150 * (palpites - 1)) : 0);
+
+/** Conexões no ranking: ganhou = 1.000 − 200 por erro; perdeu = 100 por grupo achado. */
+export const conexoesScore = (won: boolean, erros: number, grupos: number) => (won ? Math.max(0, 1000 - 200 * erros) : 100 * grupos);
+
+/** Maior ou menor no ranking: 100 por acerto (10 seguidos = 1.000). */
+export const maiorMenorScore = (certos: number) => Math.min(1000, 100 * certos);
+
+/** Flash no ranking: cada carta acertada vale 200 − 40 por erro antes do acerto; errada vale 0 (5 cartas = até 1.000). */
+export const flashScore = (cartas: readonly { won: boolean; erros: number }[]) =>
+  cartas.reduce((t, c) => t + (c.won ? Math.max(0, 200 - 40 * c.erros) : 0), 0);
+
 export const LETRAS = 'abcde';
 
 /** "cabde" (letras dos itens na ordem escolhida) → ordem pela colocação real; null se não for permutação de a–e. */

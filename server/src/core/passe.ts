@@ -22,7 +22,7 @@ import {
 } from '../../../src/game/passe';
 import { RANKED_DUPLAS_RESULT_MODE, RANKED_RESULT_MODE } from '../live/engine';
 import { todayBRT, weekRange } from './dates';
-import { MODES } from './modes';
+import { MODES_POR_ENVIO as MODES } from './modes';
 
 /**
  * Passe no servidor: as missões completadas (tabela passe_missoes), os pontos (a soma dela) e os

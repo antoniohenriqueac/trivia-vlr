@@ -21,6 +21,7 @@ import { sequenciaDe } from '../game/streak';
 import { anotarAcerto, flashState } from '../online/play';
 import { esc, loadingHtml, shareOrCopy, showFailure } from './html';
 import { MAPAS, creditosMapas, mapaDe, urlAsset } from './mapas';
+import { mountRankingPanel } from './ranking';
 
 export interface FlashOptions {
   /** Data de hoje em America/Sao_Paulo (AAAA-MM-DD). */
@@ -493,6 +494,7 @@ export function mountFlash(root: HTMLElement, store: Store, opts: FlashOptions):
             <button class="btn primary" data-act="share">Compartilhar resultado</button>
             <p class="fine" role="status" data-share-status>O card não mostra os mapas: sem spoiler.</p>
           </div>
+          <div data-rk-panel></div>
           <div class="hero-actions">
             <a class="btn" href="#/mapas">Jogar o Mapas</a>
             <a class="btn" href="#/">Outros jogos de hoje</a>
@@ -503,6 +505,10 @@ export function mountFlash(root: HTMLElement, store: Store, opts: FlashOptions):
       ${creditosMapas()}`;
     root.querySelector('[data-act="share"]')!.addEventListener('click', () => {
       void shareOrCopy(textoShare(v), root.querySelector<HTMLElement>('[data-share-status]')!);
+    });
+    mountRankingPanel(root.querySelector('[data-rk-panel]'), 'flash', today, undefined, () => {
+      const feito = fl.dailies[today];
+      if (feito) anotarAcerto('flash', today, feito.jogadas);
     });
     ligarContagem(root);
   }

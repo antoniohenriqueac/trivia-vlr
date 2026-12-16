@@ -18,7 +18,8 @@ import {
   type Period,
   type ServerResult,
 } from '../online/api';
-import { MODE_LABEL, type RankedMode } from '../online/payload';
+import { MODE_LABEL, PELO_ACERTO, isPeloAcerto, type RankedMode } from '../online/payload';
+import { esperarAcerto } from '../online/play';
 import { LIVE_MODES, LIVE_MODE_LABEL, getDuelLeaderboard, type DuelBoard, type DuelEntry, type LiveMode } from '../online/live';
 import { PROVIDER_NAME, getProviders, guardarVolta, loginWithPassword, startOAuth, type Provider } from '../online/auth';
 import { esc } from './html';
@@ -198,6 +199,11 @@ export function mountRankingPanel(
   mode: RankedMode,
   date: string,
   onResult?: (r: ServerResult) => void,
+  /**
+   * Jogos que entram pelo fim da diária (Linha do tempo, Conexões, Trajetória, Maior ou menor, Flash): manda a partida
+   * de novo depois de a pessoa criar o apelido aqui (sem conta, ela não foi).
+   */
+  reenviar?: () => void,
 ) {
   if (!el) return;
   if (!onlineEnabled()) {
@@ -212,15 +218,19 @@ export function mountRankingPanel(
     if (!acc) {
       el.innerHTML = `${title}
         <p class="muted">Escolha um apelido para entrar no ranking de hoje${
-          isQueued(mode, date) ? ' — sua partida já está guardada e vai junto' : ''
+          isQueued(mode, date) || (isPeloAcerto(mode) && reenviar) ? ' — sua partida já está guardada e vai junto' : ''
         }.</p>
         ${nickForm(`rk-nick-${mode}`, 'Entrar no ranking')}`;
-      wireNickForm(el, () => void render());
+      wireNickForm(el, () => {
+        reenviar?.();
+        void render();
+      });
       return;
     }
     const cached = sentResult(mode, date);
     el.innerHTML = `${title}<p class="muted" data-rk-body>${cached ? body(cached) : 'Enviando sua partida…'}</p>`;
     await flushQueue();
+    if (isPeloAcerto(mode)) await esperarAcerto(PELO_ACERTO[mode], date);
     const day = await refreshMyDay(date);
     const fresh = day?.results.find((r) => r.mode === mode) ?? sentResult(mode, date);
     const target = el.querySelector<HTMLElement>('[data-rk-body]')!;
@@ -290,6 +300,11 @@ const TABS: { slug: string; mode: LeaderboardMode; label: string; short?: string
   { slug: 'jogador', mode: 'jogador_do_dia', label: 'Jogador do dia', short: 'Jogador' },
   { slug: 'top5', mode: 'top5', label: 'Top 5' },
   { slug: 'mapas', mode: 'mapas_daily', label: 'Mapas' },
+  { slug: 'linha-do-tempo', mode: 'linha_do_tempo', label: 'Linha do tempo' },
+  { slug: 'conexoes', mode: 'conexoes', label: 'Conexões' },
+  { slug: 'trajetoria', mode: 'trajetoria', label: 'Trajetória' },
+  { slug: 'maior-ou-menor', mode: 'maior_ou_menor', label: 'Maior ou menor' },
+  { slug: 'flash', mode: 'flash', label: 'Flash' },
   // 1x1 ao vivo: ranking à parte (vitórias e taxa de vitória), que NÃO entra no Geral.
   { slug: '1x1', mode: 'all', label: '1x1', duel: true },
 ];
@@ -303,6 +318,14 @@ const PERIODS: { slug: string; period: Period; label: string; short?: string }[]
   { slug: 'semana', period: 'week', label: 'Semana' },
   { slug: 'sempre', period: 'all', label: 'Desde o início', short: 'Sempre' },
 ];
+/** Como cada jogo que entra pelo fim da diária vira pontos no ranking (a conta fica em server/src/core/puzzles.ts). */
+const EXPLICA_NOVOS = {
+  conexoes: 'Achar os 4 grupos sem errar vale 1.000; cada erro tira 200. Perdendo, vale 100 por grupo achado.',
+  trajetoria: 'Acertar o jogador no 1º palpite vale 1.000; cada palpite a mais tira 150 (6º palpite = 250). Errar vale 0.',
+  maior_ou_menor: 'Cada acerto vale 100: chegar ao fim das 10 rodadas sem errar vale 1.000.',
+  flash: 'Cada uma das 5 cartas vale até 200: acertando o mapa de primeira, 200; cada erro antes tira 40. Carta errada vale 0.',
+} as const;
+
 const tabOf = (mode: RankedMode) => TABS.find((t) => t.mode === mode && !t.duel)!.slug;
 
 export function rankingTabs(tabSlug?: string, periodSlug?: string, duelSlug?: string) {
@@ -370,7 +393,10 @@ export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug
   });
   const jogoHtml = tab.duel
     ? seg('Jogo', DUEL_MODES.map((d) => ({ href: `#/ranking/1x1/${per.slug}/${d.slug}`, label: d.label, on: d === duel })))
-    : seg('Jogo', TABS.filter((t) => !t.duel).map((t) => ({ href: `#/ranking/${t.slug}/${per.slug}`, label: t.short ?? t.label, on: t === tab })));
+    : // Nove jogos e o Geral não cabem lado a lado: uma lista de escolha.
+      `<label class="rk-seg-grupo rk-jogo"><span class="rk-seg-rot">Jogo</span><select class="rk-jogo-sel" data-rk-jogo>${TABS.filter((t) => !t.duel)
+        .map((t) => `<option value="#/ranking/${t.slug}/${per.slug}"${t === tab ? ' selected' : ''}>${esc(t.short ?? t.label)}</option>`)
+        .join('')}</select></label>`;
   const perHtml = seg(
     'Período',
     PERIODS.map((p) => ({ href: `#/ranking/${tab.slug}/${p.slug}${tab.duel ? `/${duel.slug}` : ''}`, label: p.short ?? p.label, on: p === per })),
@@ -378,12 +404,14 @@ export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug
   const explain = tab.duel
     ? 'Partidas do 1x1 (ao vivo e offline): ordem por vitórias, depois taxa de vitória. Abandono, desistência e tempo esgotado contam como derrota. Fica separado do Geral, que soma só as diárias.'
     : tab.mode === 'all'
-      ? 'Soma dos quatro jogos diários. Cada jogo vale de 0 a 1.000 pontos por dia, para nenhum dominar o outro.'
+      ? 'Soma dos nove jogos diários. Cada jogo vale de 0 a 1.000 pontos por dia, para nenhum dominar o outro.'
       : tab.mode === 'trivia_daily'
         ? 'Pontos da Trivia diária com a raridade REAL: quanto menos gente deu a sua resposta, mais ela vale (0 a 1.000 por dia; 1.000 = 7.000 pts na partida).'
         : tab.mode === 'jogador_do_dia'
           ? 'Acertar o jogador em 1 palpite vale 1.000; cada palpite a mais tira 100 (8 palpites = 300). Errar vale 0.'
-          : 'São 3 tentativas: acertar a ordem na 1ª vale 1.000, na 2ª, 800 e na 3ª, 600. Errar vale 50 por posição certa na melhor tentativa.';
+          : tab.mode === 'top5' || tab.mode === 'linha_do_tempo'
+            ? 'São 3 tentativas: acertar a ordem na 1ª vale 1.000, na 2ª, 800 e na 3ª, 600. Errar vale 50 por posição certa na melhor tentativa.'
+            : (EXPLICA_NOVOS[tab.mode as keyof typeof EXPLICA_NOVOS] ?? '');
 
   main.innerHTML = `<section class="card">
     <p class="eyebrow">${tab.duel ? 'Ranking do 1x1' : 'Ranking das diárias'}</p>
@@ -398,6 +426,9 @@ export function mountRankingPage(main: HTMLElement, tabSlug?: string, periodSlug
     ${tab.mode === 'mapas_daily' ? '<p class="fine">Tem também o <a href="#/mapas/semanal">🏆 Desafio semanal de mapas</a>, com ranking próprio (fora do Geral).</p>' : ''}
   </section>
   ${rankingVsRankedHtml()}`;
+  main.querySelector<HTMLSelectElement>('[data-rk-jogo]')?.addEventListener('change', (e) => {
+    location.hash = (e.target as HTMLSelectElement).value;
+  });
   const board = main.querySelector<HTMLElement>('[data-rk-board]')!;
   const accountBox = main.querySelector<HTMLElement>('[data-rk-account]')!;
 
