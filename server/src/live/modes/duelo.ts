@@ -44,7 +44,7 @@ import { LATE_GRACE_MS } from './trivia';
  * de rodadas vencidas × escalada da rodada). Acaba quando a vida de alguém zera ou em
  * MAX_RODADAS, um teto só de segurança (vence quem tiver mais vida; empate, quem somou mais pontos; depois, o mais rápido).
  *
- * Duelo caótico (opção de sala entre amigos, `tipo: 'caos'`): a cada rodada, cada um tira uma vantagem e uma
+ * Duelo caótico (opção de sala entre amigos, `tipo: 'caos'`, e a fila do competitivo da Platina para cima): a cada rodada, cada um tira uma vantagem e uma
  * sacanagem (ver src/game/duelo.ts). Aqui entram só o Crítico e o Escudo (no multiplicador) e o círculo do Radar.
  */
 
@@ -89,7 +89,7 @@ export interface CaosSorteio {
 
 export interface DueloGame {
   sal: string;
-  /** Duelo caótico: caos[rodada][assento]. Ausente nas outras salas (e em todo o competitivo). */
+  /** Duelo caótico: caos[rodada][assento]. Ausente nas outras salas e no competitivo abaixo da Platina. */
   caos?: CaosSorteio[][];
   itens: DueloItem[];
   startsAt: number;
@@ -221,11 +221,13 @@ export function dueloItens(seed: string, now: number, cal: Parameters<typeof fot
 }
 
 /** O sorteio do Duelo caótico para a partida inteira: uma vantagem e uma sacanagem por rodada, para cada assento. */
-export function sorteiosDoCaos(seed: string, rodadas: number, seats: number): CaosSorteio[][] {
+export function sorteiosDoCaos(seed: string, itens: readonly Pick<DueloItem, 'oculto'>[], seats: number): CaosSorteio[][] {
   const rand = prng(hashString(`caos|${seed}`));
-  return Array.from({ length: rodadas }, () =>
+  return itens.map((item) =>
     Array.from({ length: seats }, () => {
       const s = sortearCaos(rand);
+      // Mapa escondido (só no competitivo): o Radar não tem mapa onde aparecer; vira Escudo.
+      if (item.oculto && s.buff === 'radar') s.buff = 'escudo';
       // Centro do Radar: um ponto qualquer a até FOLGA_RADAR do lugar certo (que fica sempre dentro do círculo).
       const [ang, r] = [rand() * 2 * Math.PI, (Math.sqrt(rand()) * FOLGA_RADAR) / 1024];
       return { ...s, dx: Math.round(Math.cos(ang) * r * 1e4) / 1e4, dy: Math.round(Math.sin(ang) * r * 1e4) / 1e4 };
@@ -278,15 +280,16 @@ export const dueloRules: LiveRules<DueloGame> = {
   mode: 'duelo',
   maxMs: MAX_RODADAS * (RODADA_DUELO_MS + LATE_GRACE_MS + REVELA_DUELO_MS) + 10_000,
 
-  create({ seed, startsAt, seats, cal, pickAt, horizonDays, evitar, opts, rotacao }) {
+  create({ seed, startsAt, seats, cal, pickAt, horizonDays, evitar, opts, rotacao, caos: caosDaFila }) {
     const o = lerOpcoesDuelo(opts);
     const tipo = o && o !== 'erro' ? o.tipo : undefined;
-    // Duelo caótico: as fotos da sala "só zoom" (sem mapa escondido) e o sorteio por rodada. Nunca na fila do competitivo.
-    const caos = tipo === 'caos' && !rotacao && seats === 2;
+    // Duelo caótico: na sala de amigos que pediu (as fotos da sala "só zoom", sem mapa escondido) ou na partida da
+    // fila entre dois jogadores da Platina para cima (o sorteio de fotos do competitivo, sem mudar nada).
+    const caos = seats === 2 && (rotacao ? !!caosDaFila : tipo === 'caos');
     const itens = dueloItens(seed, pickAt ?? startsAt, cal, evitar, horizonDays, tipo === 'caos' ? 'detalhe' : tipo, rotacao);
     return {
       sal: hashString(`duelo-sal|${seed}`).toString(36),
-      ...(caos ? { caos: sorteiosDoCaos(seed, itens.length, seats) } : {}),
+      ...(caos ? { caos: sorteiosDoCaos(seed, itens, seats) } : {}),
       itens,
       startsAt,
       round: 0,

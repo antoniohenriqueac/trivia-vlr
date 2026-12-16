@@ -2110,6 +2110,7 @@ body.mpo-claro .mpo-pausa { color: #4a5263; }
 .ranked .ranked-ligas { justify-content: flex-start; margin: 14px 0; }
 .ranked-ligas li.liga-atual { box-shadow: 0 0 0 2px currentColor; background: rgba(255, 255, 255, 0.08); }
 .rk-aviso { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; font-weight: 600; border: 1px solid var(--line-strong); }
+.rk-aviso-caos { font-weight: 500; border-color: color-mix(in srgb, #b07cff 50%, transparent); background: color-mix(in srgb, #b07cff 9%, transparent); }
 .rk-aviso-ok { border-color: rgba(93, 219, 148, 0.5); background: rgba(93, 219, 148, 0.08); }
 .rk-login { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 14px 0; padding: 12px 14px; border-radius: 12px;
   border: 1px solid rgba(255, 196, 77, 0.45); background: rgba(255, 196, 77, 0.07); }

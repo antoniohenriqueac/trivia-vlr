@@ -392,8 +392,10 @@ escondido) e, a cada rodada, um sorteio no servidor para cada jogador (`sorteios
 **vantagem** (Crítico: vencendo, dano ×1,5; Escudo: perdendo, metade do dano; Radar: um círculo de 170 px no minimapa com o
 lugar certo dentro, mandado só para quem tirou; Limpeza: anula a sacanagem) e uma **sacanagem** na própria foto (preto e
 branco, espelhada, de ponta-cabeça, flash, smoke, paranoia, piscada, borrão). Crítico e Escudo entram no multiplicador da
-rodada, no servidor; as sacanagens são só CSS no navegador de quem as recebeu (`.du-caos-*`), então o modo nunca vale para
-a fila do competitivo nem para campeonato. Cartas e contas em `src/game/duelo.ts`; a tela, em `src/ui/duelo.ts`.
+rodada, no servidor; as sacanagens são só CSS no navegador de quem as recebeu (`.du-caos-*`). **No competitivo**, a partida
+da fila é caótica quando os dois jogadores são Platina ou acima (`LIGA_CAOS`, `caosNoCompetitivo`; o motor avisa a regra
+com `caos: true`): o sorteio de fotos, a rotação e o mapa escondido não mudam, e nas rodadas de mapa escondido o Radar vira
+Escudo. A tela do competitivo avisa a regra (`avisoCaosHtml`). Campeonato e Duo ficam de fora. Cartas e contas em `src/game/duelo.ts`; a tela, em `src/ui/duelo.ts`.
 
 **Ranked (`#/ranked`, Duelo de Mapas com ligas):** a fila usa mais um Durable Object (`MatchQueue`, binding
 `QUEUE`) e a virada da semana roda no cron de segunda 03h00 UTC (00h00 de Brasília). Qualquer conta joga o ranked

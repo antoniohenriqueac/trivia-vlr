@@ -100,7 +100,8 @@ export const fmtMult = (m: number) => `×${String(Math.round(m * 100) / 100).rep
  * Duelo caótico (só nas salas entre amigos): a cada rodada o servidor sorteia, para cada jogador, uma
  * VANTAGEM e uma SACANAGEM. As vantagens mexem na conta (Crítico, Escudo), dão uma pista (Radar) ou
  * anulam a sacanagem (Limpeza). As sacanagens são só visuais, aplicadas na foto pelo navegador de
- * quem as recebeu: por isso o modo não vale para o competitivo nem para campeonato.
+ * quem as recebeu. Vale nas salas de amigos que pedem (`tipo: 'caos'`) e, na fila do competitivo, nas
+ * partidas entre dois jogadores da Platina para cima (`caosNoCompetitivo`). Nunca em campeonato.
  */
 export type CaosBuff = 'critico' | 'escudo' | 'radar' | 'limpeza';
 export type CaosDebuff = 'pb' | 'espelho' | 'cabeca' | 'flash' | 'smoke' | 'paranoia' | 'piscada' | 'borrao';
@@ -110,6 +111,12 @@ export interface CaosCarta {
   nome: string;
   desc: string;
 }
+
+/** No competitivo, o sorteio vale quando os DOIS jogadores estão nesta liga (Platina) ou acima. */
+export const LIGA_CAOS = 4;
+/** A partida da fila é caótica? `ligas` = a liga de cada jogador (null = ainda na colocação). */
+export const caosNoCompetitivo = (ligas: readonly (number | null | undefined)[] | undefined) =>
+  !!ligas && ligas.length === 2 && ligas.every((l) => typeof l === 'number' && l >= LIGA_CAOS);
 
 /** Vencer com Crítico multiplica o dano; perder com Escudo divide. */
 export const FATOR_CRITICO = 1.5;
