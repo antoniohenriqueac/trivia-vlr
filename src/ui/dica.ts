@@ -34,7 +34,7 @@ export function dicaFormHtml(): string {
       <div class="dc-texto" data-dc-texto>
       <label class="dc-jogo" data-dc-jogo>Qual jogo?
         <select name="jogo">${JOGOS_DICA.map((j) => `<option value="${j.id}">${esc(j.nome)}</option>`).join('')}</select></label>
-      <textarea name="texto" rows="5" maxlength="${DICA_MAX}" required aria-label="Sua dica" placeholder="ex.: no Mapas, mostrar o nome do callout depois do palpite"></textarea>
+      <textarea name="texto" rows="5" maxlength="${DICA_MAX}" required aria-label="Sua dica" placeholder="ex.: no Mapas, mostrar o nome do lugar depois do palpite"></textarea>
       <p class="dc-conta"><span class="dc-fb" role="status" data-dc-fb></span><span data-dc-n>0/${DICA_MAX}</span></p>
       <button class="btn primary big" type="submit" disabled>Enviar dica</button></div></form>`;
 }

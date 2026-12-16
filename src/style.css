@@ -1915,10 +1915,21 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .du-sorteio-compacto .du-sorteio-opp { justify-content: flex-end; }
 .du-carta-nada { color: var(--faint); font-style: italic; }
 /* A loja do Duelo caótico, entre as rodadas. */
-.du-loja { margin: 0 0 12px; padding: 12px 14px; border: 1px solid color-mix(in srgb, #ffc857 55%, transparent); border-radius: 12px; background: color-mix(in srgb, #ffc857 7%, transparent); }
+/* Fase de compra: a loja abre por cima da tela nos últimos segundos da revelação, com contador. */
+.du-loja { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(6, 8, 14, 0.78); backdrop-filter: blur(3px); animation: du-loja-entra 0.22s ease-out; }
+.du-loja[hidden] { display: none; }
+@keyframes du-loja-entra { from { opacity: 0; } }
+.du-loja-caixa { width: min(720px, 100%); max-height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px; border: 1px solid color-mix(in srgb, #ffc857 55%, transparent); border-radius: 14px; background: color-mix(in srgb, #ffc857 6%, var(--bg)); box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55); }
+.du-loja-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 1.15rem; }
+.du-loja-rel { min-width: 2.2em; padding: 2px 10px; border-radius: 10px; background: color-mix(in srgb, #ffc857 18%, transparent); color: var(--warn); font-size: 1.7rem; font-weight: 900; line-height: 1.2; text-align: center; font-variant-numeric: tabular-nums; }
+.du-loja-tempo { height: 6px; margin: 8px 0 10px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.du-loja-tempo > i { display: block; height: 100%; width: 100%; border-radius: 99px; background: var(--warn); }
+.du-loja-fim .du-loja-rel { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); animation: du-loja-pulso 1s ease-in-out infinite; }
+.du-loja-fim .du-loja-tempo > i { background: var(--accent); }
+@keyframes du-loja-pulso { 50% { transform: scale(1.12); } }
 .du-loja-topo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0 0 6px; }
 .du-loja-cred { font-variant-numeric: tabular-nums; }
-.du-loja-cred > b { color: var(--warn); font-size: 1.1rem; }
+.du-loja-cred > b { color: var(--warn); font-size: 1.25rem; }
 .du-loja-ganho { color: #5ddb94; font-weight: 700; margin-left: 4px; }
 .du-loja-opp { margin-left: auto; color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
 .du-loja-sub { margin: 10px 0 6px; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
@@ -1932,8 +1943,17 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .du-loja-item.du-loja-meu { border-width: 2px; padding: 6px 45px 6px 9px; background: color-mix(in srgb, #ffc857 14%, var(--surface)); }
 .du-loja-item.du-carta-buff.du-loja-meu { border-color: #1fbf9c; }
 .du-loja-item.du-carta-debuff.du-loja-meu { border-color: var(--accent); }
+.du-loja-pe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 12px; }
+.du-loja-resumo { font-weight: 700; font-size: 0.9rem; }
 .du-loja-nota { margin: 8px 0 0; }
-@media (max-width: 560px) { .du-loja-grade { grid-template-columns: 1fr 1fr; } .du-loja-item small { display: none; } .du-loja-opp { margin-left: 0; } }
+.du-loja .feedback:empty { display: none; }
+/* Minimizada ("Ver a rodada"): some o fundo e fica só o botão com o contador. */
+.du-loja-pill { display: none; padding: 10px 16px; border-radius: 99px; border: 2px solid var(--warn); background: var(--bg); color: var(--text); font: inherit; font-weight: 800; font-variant-numeric: tabular-nums; cursor: pointer; box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5); }
+.du-loja.du-loja-min { inset: auto 0 14px 0; padding: 0; background: none; backdrop-filter: none; pointer-events: none; animation: none; }
+.du-loja.du-loja-min .du-loja-caixa { display: none; }
+.du-loja.du-loja-min .du-loja-pill { display: inline-block; pointer-events: auto; }
+@media (max-width: 560px) { .du-loja { padding: 8px; } .du-loja-caixa { padding: 12px; } .du-loja-grade { grid-template-columns: 1fr 1fr; } .du-loja-item { font-size: 0.82rem; } .du-loja-item small { font-size: 0.7rem; } .du-loja-opp { margin-left: 0; } .du-loja-nota { display: none; } .du-loja-pe { position: sticky; bottom: -12px; margin: 8px -12px -12px; padding: 8px 12px; flex-wrap: nowrap; background: color-mix(in srgb, #ffc857 6%, var(--bg)); border-top: 1px solid var(--line); } .du-loja-resumo { font-size: 0.8rem; } .du-loja-ver { flex: none; padding: 6px 12px; font-size: 0.85rem; } }
+@media (prefers-reduced-motion: reduce) { .du-loja, .du-loja-fim .du-loja-rel { animation: none; } }
 .du-res-caos { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 0; font-size: 0.8rem; color: var(--muted); }
 .du-res-caos .du-carta { padding: 1px 7px; font-size: 0.78rem; }
 /* Radar: o círculo com o lugar certo dentro, na camada do zoom do minimapa. */
@@ -3443,10 +3463,17 @@ p.rk-eu > b { color: var(--text); font: 700 1rem var(--display); }
 .live-lobby .live-modes > :nth-last-child(2):nth-child(3n + 1),
 .live-lobby .live-modes > :last-child:nth-child(3n + 2) { grid-column: span 3; }
 .live-lobby .live-modes > :last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
+/* Mapas: um cartão só, grande, em cima dos outros. */
+.live-lobby .live-modes > .live-modo-topo { grid-column: 1 / -1 !important; }
+.live-lobby .live-modes > .live-modo-topo ~ .mode-wrap { grid-column: span 2; }
+.live-modo-topo .mode-name { font-size: 1.35em; }
+.live-modo-topo .mode-static { padding-block: 22px; }
 @container (max-width: 780px) {
   .live-lobby .live-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .live-lobby .live-modes > *, .live-lobby .live-modes > :nth-last-child(2):nth-child(3n + 1), .live-lobby .live-modes > :last-child:nth-child(3n + 2), .live-lobby .live-modes > :last-child:nth-child(3n + 1) { grid-column: auto; }
   .live-lobby .live-modes > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .live-lobby .live-modes > .live-modo-topo ~ .mode-wrap { grid-column: auto; }
+  .live-lobby .live-modes > .live-modo-topo ~ .mode-wrap:last-child { grid-column: 1 / -1; }
 }
 @container (max-width: 520px) {
   .live-lobby .live-modes { grid-template-columns: minmax(0, 1fr); }

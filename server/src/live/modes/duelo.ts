@@ -53,7 +53,7 @@ import { LATE_GRACE_MS } from './trivia';
  * de rodadas vencidas × escalada da rodada). Acaba quando a vida de alguém zera ou em
  * MAX_RODADAS, um teto só de segurança (vence quem tiver mais vida; empate, quem somou mais pontos; depois, o mais rápido).
  *
- * Duelo caótico (opção de sala entre amigos, `tipo: 'caos'`, e a fila do competitivo da Platina para cima): a cada rodada, cada um tira uma vantagem e uma
+ * Duelo caótico (a loja entre amigos, `tipo: 'compra'`, e o sorteio na fila do competitivo da Platina para cima): a cada rodada, cada um tira uma vantagem e uma
  * sacanagem (ver src/game/duelo.ts). Aqui entram só o Crítico e o Escudo (no multiplicador) e o círculo do Radar.
  */
 
@@ -324,15 +324,13 @@ export const dueloRules: LiveRules<DueloGame> = {
   create({ seed, startsAt, seats, cal, pickAt, horizonDays, evitar, opts, rotacao, caos: caosDaFila }) {
     const o = lerOpcoesDuelo(opts);
     const tipo = o && o !== 'erro' ? o.tipo : undefined;
-    // Duelo caótico: na sala de amigos que pediu (as fotos da sala "só zoom", sem mapa escondido) ou na partida da
-    // fila entre dois jogadores da Platina para cima (o sorteio de fotos do competitivo, sem mudar nada).
-    const caos = seats === 2 && (rotacao ? !!caosDaFila : tipo === 'caos');
-    // Com loja (só entre amigos): as mesmas fotos, e as cartas vêm das compras, rodada a rodada (a 1ª, sem nada).
-    const loja = seats === 2 && !rotacao && tipo === 'compra';
-    const itens = dueloItens(seed, pickAt ?? startsAt, cal, evitar, horizonDays, ehCaotico(tipo) ? 'detalhe' : tipo, rotacao);
+    // Duelo caótico com loja: na sala de amigos que pediu (as fotos de sempre, com o mapa escondido) e em toda
+    // partida da fila do competitivo (o sorteio de fotos dela não muda). As cartas vêm das compras, rodada a rodada
+    // (a 1ª, sem nada).
+    const loja = seats === 2 && (rotacao ? !!caosDaFila : tipo === 'compra');
+    const itens = dueloItens(seed, pickAt ?? startsAt, cal, evitar, horizonDays, ehCaotico(tipo) ? undefined : tipo, rotacao);
     return {
       sal: hashString(`duelo-sal|${seed}`).toString(36),
-      ...(caos ? { caos: sorteiosDoCaos(seed, itens, seats) } : {}),
       ...(loja
         ? {
             caos: [Array.from({ length: seats }, () => ({ buff: null, debuff: null, dx: 0, dy: 0 }))],
@@ -360,6 +358,7 @@ export const dueloRules: LiveRules<DueloGame> = {
       if (msg.round !== g.round + 1) return { ok: false, error: 'essa loja já fechou' };
       const c = lerCompra(msg.compra);
       if (!c) return { ok: false, error: 'compra inválida' };
+      if (c.buff === 'radar' && g.itens[g.round + 1]?.oculto) return { ok: false, error: 'o Radar não vale com o mapa escondido' };
       if (precoCompra(c) > (g.loja.creditos[seat] ?? 0)) return { ok: false, error: 'créditos insuficientes' };
       g.loja.pend[seat] = c;
       return { ok: true, changed: true };
@@ -476,6 +475,7 @@ export const dueloRules: LiveRules<DueloGame> = {
               creditos: { me: (g.loja.creditos[seat] ?? 0) - precoCompra(g.loja.pend[seat] ?? COMPRA_VAZIA), opp: g.loja.creditos[other] ?? 0 },
               ganho: g.loja.ganho ? { me: g.loja.ganho[seat] ?? 0, opp: g.loja.ganho[other] ?? 0 } : null,
               compra: closed && !g.over ? (g.loja.pend[seat] ?? COMPRA_VAZIA) : null,
+              ...(closed && g.itens[g.round + 1]?.oculto ? { semRadar: true } : {}),
             },
           }
         : {}),

@@ -71,7 +71,7 @@ export function statusAmigo(f: Friend, now = Date.now()): string {
 }
 
 /** O que diferencia cada jogo no cartão de chamar (uma linha curta embaixo do nome). */
-const DICA_JOGO: Partial<Record<LiveMode, string>> = { mapas: 'pontos · fotos ou callouts', duelo: 'vida e dano, como no competitivo' };
+const DICA_JOGO: Partial<Record<LiveMode, string>> = { mapas: 'pontos · fotos ou lugares', duelo: 'vida e dano, como no competitivo' };
 
 /** Mapas: fotos ou callouts, e o nível (um clique já cria a sala). */
 function escolhaMapasHtml(para: string): string {
@@ -79,15 +79,15 @@ function escolhaMapasHtml(para: string): string {
     `<p class="ab-jogos-tit">${titulo}</p>${ESCOLHAS_MAPAS_1X1.filter((e) => e.variante === v)
       .map((e) => `<button type="button" class="btn small" data-ab-jogo="mapas" data-ab-var="${e.variante}" data-ab-dif="${e.dificuldade}" data-ab-para="${esc(para)}"><b>${esc(e.nome)}</b> <small>${esc(e.desc)}</small></button>`)
       .join('')}`;
-  return `<div class="ab-jogos" role="group" aria-label="Mapas com ${esc(para)}: fotos ou callouts, e qual nível?">
-      ${grupo('foto', '📷 Fotos')}${grupo('nome', '🏷️ Callouts')}
+  return `<div class="ab-jogos" role="group" aria-label="Mapas com ${esc(para)}: fotos ou lugares, e qual nível?">
+      ${grupo('foto', '📷 Fotos')}${grupo('nome', '📍 Lugares')}
       <button type="button" class="btn small ghost" data-ab-voltar>← Outros jogos</button></div>`;
 }
 
 /** Duelo: misturado (como no competitivo), só fotos ou só callouts. */
 function escolhaDueloHtml(para: string): string {
-  return `<div class="ab-jogos" role="group" aria-label="Mapas sem classificação com ${esc(para)}: fotos, callouts ou os dois?">
-      <p class="ab-jogos-tit">💥 Sem classificação (igual ao competitivo, sem valer rating): o que aparece?</p>${escolhasDuelo(isOwner()).map(
+  return `<div class="ab-jogos" role="group" aria-label="Mapas sem classificação com ${esc(para)}: como vai ser?">
+      <p class="ab-jogos-tit">💥 Sem classificação (igual ao competitivo, sem valer rating): como vai ser?</p>${escolhasDuelo(isOwner()).map(
         (e) => `<button type="button" class="btn small" data-ab-jogo="duelo" data-ab-tipo="${e.tipo}" data-ab-para="${esc(para)}"><b>${esc(e.nome)}</b> <small>${esc(e.desc)}</small></button>`,
       ).join('')}
       <button type="button" class="btn small ghost" data-ab-voltar>← Outros jogos</button></div>`;

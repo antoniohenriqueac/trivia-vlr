@@ -442,7 +442,7 @@ export function regras1x1(o: OpcoesMapas1x1 | null | undefined): RegrasDificulda
   if (!o) return REGRAS_DUELO;
   const d = DIFICULDADES[o.dificuldade];
   const tempo = d.tempo || REGRAS_DUELO.tempo;
-  if (o.variante === 'nome') return { ...REGRAS_DUELO, nome: d.nome, desc: `Callouts, ${tempo} s por rodada`, tempo };
+  if (o.variante === 'nome') return { ...REGRAS_DUELO, nome: d.nome, desc: `Lugares, ${tempo} s por rodada`, tempo };
   return { ...d, tempo, mult: 1 };
 }
 
@@ -452,12 +452,12 @@ export const ESCOLHAS_MAPAS_1X1: { variante: Variante; dificuldade: Dificuldade;
   { variante: 'foto', dificuldade: 'medio', nome: 'Médio', desc: 'zoom 2× · 60 s' },
   { variante: 'foto', dificuldade: 'dificil', nome: 'Difícil', desc: 'zoom 3,5×, começa desfocada · 30 s' },
   { variante: 'foto', dificuldade: 'extrema', nome: 'Extrema', desc: 'mapa escondido, zoom 3,5× · 45 s' },
-  { variante: 'nome', dificuldade: 'medio', nome: 'Médio', desc: '60 s por callout' },
-  { variante: 'nome', dificuldade: 'dificil', nome: 'Difícil', desc: '30 s por callout' },
+  { variante: 'nome', dificuldade: 'medio', nome: 'Médio', desc: '60 s por lugar' },
+  { variante: 'nome', dificuldade: 'dificil', nome: 'Difícil', desc: '30 s por lugar' },
 ];
 
 /** "Fotos · Difícil" / "Callouts · Médio" (sem opções: "Fotos"). */
-export const nomeOpcoesMapas1x1 = (o: OpcoesMapas1x1 | null | undefined) => (o ? `${o.variante === 'nome' ? 'Callouts' : 'Fotos'} · ${DIFICULDADES[o.dificuldade].nome}` : 'Fotos');
+export const nomeOpcoesMapas1x1 = (o: OpcoesMapas1x1 | null | undefined) => (o ? `${o.variante === 'nome' ? 'Lugares' : 'Fotos'} · ${DIFICULDADES[o.dificuldade].nome}` : 'Fotos');
 
 /** Dificuldade padrão: a máxima. */
 export const DIFICULDADE_PADRAO: Dificuldade = 'dificil';

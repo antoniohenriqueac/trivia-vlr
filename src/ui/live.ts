@@ -82,14 +82,13 @@ const RULE: Record<LiveMode, string> = {
 function regraDe(mode: LiveMode, sala?: OpcoesSala | null): string {
   const d = mode === 'duelo' ? opcoesDuelo(sala) : null;
   if (d?.tipo === 'compra')
-    return `${RULE.duelo} Duelo caótico com loja: só fotos com zoom de 3,5×. A cada rodada você ganha créditos (mais quando acerta perto; quem perde a rodada ganha um bônus) e, entre as rodadas, compra uma vantagem para você e uma sacanagem para a tela do outro. Ninguém vê a compra do outro até a rodada abrir.`;
-  if (d?.tipo === 'caos') return `${RULE.duelo} Duelo caótico: só fotos com zoom de 3,5× e, a cada rodada, um sorteio para cada um: uma vantagem (Crítico, Escudo, Radar ou Limpeza) e uma sacanagem na própria tela (flash, smoke, foto espelhada, de ponta-cabeça…).`;
-  if (d) return `${RULE.duelo} Nesta sala: ${d.tipo === 'nome' ? 'só nomes de callout' : d.tipo === 'detalhe' ? 'só fotos com zoom de 3,5× (marque o lugar do que aparece no pedaço ampliado)' : 'só fotos inteiras'}.`;
+    return `${RULE.duelo} Com loja de poderes, igual ao competitivo. A cada rodada você ganha créditos (mais quando acerta perto; quem perde a rodada ganha um bônus) e, entre as rodadas, compra uma vantagem para você e uma sacanagem para a tela do outro. Ninguém vê a compra do outro até a rodada abrir.`;
+  if (d) return `${RULE.duelo} Nesta sala: ${d.tipo === 'nome' ? 'só nomes dos lugares' : d.tipo === 'detalhe' ? 'só fotos com zoom de 3,5× (marque o lugar do que aparece no pedaço ampliado)' : 'só fotos inteiras'}.`;
   const opts = mode === 'mapas' ? opcoesMapas(sala) : null;
   if (!opts) return RULE[mode];
   const r = regras1x1(opts);
   const fim = 'Mais pontos vence; empate, o mais rápido.';
-  if (opts.variante === 'nome') return `Os mesmos 5 callouts para os dois: aparece só o nome do lugar, marque no minimapa onde ele fica (${r.tempo} s por callout). ${fim}`;
+  if (opts.variante === 'nome') return `Os mesmos 5 lugares para os dois: aparece só o nome do lugar, marque no minimapa onde ele fica (${r.tempo} s por lugar). ${fim}`;
   const como = r.mapaOculto ? `mapa escondido e zoom de ${String(r.zoom).replace('.', ',')}×${r.pixel ? ', com a foto desfocada e depois pixelada' : ''}: descubra o mapa e o lugar` : r.zoom > 1 ? `zoom de ${String(r.zoom).replace('.', ',')}× num detalhe${r.blur ? ', que começa desfocado' : ''}` : 'foto inteira';
   return `As mesmas 5 fotos para os dois (${como}): marque no minimapa onde cada uma foi tirada (${r.tempo} s por foto). ${fim}`;
 }
@@ -100,7 +99,7 @@ export function escolhaMapas1x1Html(): string {
     `<div class="live-mp-grupo"><p class="live-mp-tit">${titulo}</p><div class="live-mp-botoes">${ESCOLHAS_MAPAS_1X1.filter((e) => e.variante === v)
       .map((e) => `<button type="button" class="btn live-mp-btn" data-mp-var="${e.variante}" data-mp-dif="${e.dificuldade}"><b>${esc(e.nome)}</b><small>${esc(e.desc)}</small></button>`)
       .join('')}</div></div>`;
-  return `<div class="live-mp-escolha">${grupo('foto', '📷 Fotos: de onde a foto foi tirada?')}${grupo('nome', '🏷️ Callouts: onde fica o lugar com esse nome?')}</div>`;
+  return `<div class="live-mp-escolha">${grupo('foto', '📷 Fotos: de onde a foto foi tirada?')}${grupo('nome', '📍 Lugares: onde fica o lugar com esse nome?')}</div>`;
 }
 
 const HINT_PCT = Math.round((1 - HINT_MULTIPLIER) * 100);
@@ -139,12 +138,15 @@ export function mountLiveLobby(main: HTMLElement): () => void {
   }
   let alive = true;
   const acc = getAccount();
-  const cards = LIVE_MODES.map(
-    (m) => `<div class="mode-wrap" style="--hue:${HUE[m]}"><div class="mode mode-static">
+  // Um cartão só de Mapas, grande e em cima: o "Ao vivo" dele já abre a escolha entre o duelo com vida
+  // (sem classificação), por pontos e campeonato; por isso o modo 'duelo' não tem cartão próprio aqui.
+  const DESC_MAPAS = 'Marque no minimapa onde a foto foi tirada. Ao vivo é o duelo: cada um com 6.000 de vida, e quem marca mais perto tira vida do outro (ou por pontos, se preferir). Offline: as mesmas 5 fotos, mais pontos vence.';
+  const cards = (['mapas', ...LIVE_MODES.filter((x) => x !== 'mapas' && x !== 'duelo')] as LiveMode[]).map(
+    (m) => `<div class="mode-wrap${m === 'mapas' ? ' live-modo-topo' : ''}" style="--hue:${HUE[m]}"><div class="mode mode-static">
       <span class="mode-emoji" aria-hidden="true">${LIVE_MODE_EMOJI[m]}</span>
       <span class="mode-body">
         <span class="mode-name">${esc(LIVE_MODE_LABEL[m])}</span>
-        <span class="mode-desc">${esc(RULE[m])}</span>
+        <span class="mode-desc">${esc(m === 'mapas' ? DESC_MAPAS : RULE[m])}</span>
       </span>
     </div><div class="mode-duels">
       <a class="mode-duel" href="#/1x1/novo/${m}" aria-label="Criar sala ao vivo de ${esc(LIVE_MODE_LABEL[m])}">⚔️ Ao vivo</a>
@@ -318,7 +320,7 @@ export function mountLiveCreate(main: HTMLElement, mode: string, kind: RoomKind 
       lead.textContent = 'Dois jeitos de jogar: por pontos ou com vida, igual ao competitivo. Ou monte um campeonato com a galera.';
       box.innerHTML = `<p class="rk-title">Qual modo?</p><div class="live-mp-botoes live-mp-modos">
           <button type="button" class="btn live-mp-btn live-mp-destaque" data-mp-modo="semclass"><b>💥 Sem classificação <i class="du-destaque-selo">o duelo</i></b><small>igual ao competitivo, com 6.000 de vida e dano, mas sem valer rating</small></button>
-          <button type="button" class="btn live-mp-btn" data-mp-modo="pontos"><b>🎯 Por pontos</b><small>5 rodadas com fotos ou callouts, no nível que você escolher: mais pontos vence</small></button>
+          <button type="button" class="btn live-mp-btn" data-mp-modo="pontos"><b>🎯 Por pontos</b><small>5 rodadas com fotos ou nomes de lugares, no nível que você escolher: mais pontos vence</small></button>
           <a class="btn live-mp-btn" href="#/torneio"><b>🏆 Campeonato</b><small>mata-mata de Duelo de Mapas: crie, mande o link e a galera se inscreve</small></a>
         </div>`;
     };
@@ -328,7 +330,7 @@ export function mountLiveCreate(main: HTMLElement, mode: string, kind: RoomKind 
     };
     const telaSemClass = () => {
       lead.textContent = RULE.duelo;
-      box.innerHTML = `${voltar}<p class="rk-title">💥 Sem classificação: o que aparece nas rodadas?</p><div class="live-mp-escolha">${botoesDuelo()}</div>`;
+      box.innerHTML = `${voltar}<p class="rk-title">💥 Sem classificação: como vai ser?</p><div class="live-mp-escolha">${botoesDuelo()}</div>`;
     };
     if (kind === 'live') telaModos();
     else telaPontos();
@@ -781,7 +783,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       const n = mine ? g.me.rodadas.length : g.opp.count;
       const pts = mine ? g.me.score : g.opp.score;
       const done = mine ? g.me.done : g.opp.done;
-      return `<b>${formatPoints(pts)}</b> pts · ${n}/${g.total} ${g.opts?.variante === 'nome' ? 'callouts' : 'fotos'}${done ? ' · terminou ✓' : ''}`;
+      return `<b>${formatPoints(pts)}</b> pts · ${n}/${g.total} ${g.opts?.variante === 'nome' ? 'lugares' : 'fotos'}${done ? ' · terminou ✓' : ''}`;
     }
     const g = s.game as Top5View;
     const n = mine ? g.me.attempts.length : g.opp.count;
@@ -1278,7 +1280,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
     const regras = regras1x1(g.opts);
     const sal = g.sal ?? '';
     const callouts = g.opts?.variante === 'nome';
-    const placar = `<p class="mp-status"><span>${callouts ? 'Callout' : 'Foto'} <b>${Math.min(n + (g.me.atual ? 1 : 0), g.total)}</b> de ${g.total}</span>
+    const placar = `<p class="mp-status"><span>${callouts ? 'Lugar' : 'Foto'} <b>${Math.min(n + (g.me.atual ? 1 : 0), g.total)}</b> de ${g.total}</span>
       ${pontinhos(g.total, g.me.rodadas, g.me.atual ? n : -1)}<span><b>${formatPoints(g.me.score)}</b> pts</span></p>`;
     if (g.me.done) {
       return `<div class="mapas live-mapas">${placar}<div class="reveal"><p class="reveal-label">Você terminou com ${formatPoints(g.me.score)} pts</p>
@@ -1291,8 +1293,8 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       return `<div class="mapas live-mapas">${placar}
         <div class="mp-jogo"><div class="mp-pista">${pistaHtml(pista, regras, sal)}</div>
           <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
-            <div class="mp-acoes">${revelaHtml(r)}<button class="btn primary big mp-confirmar" data-act="mp-next">${callouts ? 'Próximo callout' : 'Próxima foto'} (${n + 1}/${g.total}) →</button></div>
-            <p class="fine">O relógio ${callouts ? 'do próximo callout' : 'da próxima foto'} começa quando você abrir.</p><p class="live-pulse" data-oppwait></p></div></div></div>`;
+            <div class="mp-acoes">${revelaHtml(r)}<button class="btn primary big mp-confirmar" data-act="mp-next">${callouts ? 'Próximo lugar' : 'Próxima foto'} (${n + 1}/${g.total}) →</button></div>
+            <p class="fine">O relógio ${callouts ? 'do próximo lugar' : 'da próxima foto'} começa quando você abrir.</p><p class="live-pulse" data-oppwait></p></div></div></div>`;
     }
     // Mapa escondido: primeiro o jogador escolhe o mapa; depois marca nele (e pode trocar).
     const escondido = g.me.atual.mapa === '';
@@ -1650,7 +1652,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       const g = s.game as MapasLiveView;
       el.innerHTML = g.opp.done
         ? `${name} já terminou: ${formatPoints(g.opp.score)} pts.`
-        : `${name}: ${g.opp.count}/${g.total} ${g.opts?.variante === 'nome' ? 'callouts' : 'fotos'} · ${formatPoints(g.opp.score)} pts`;
+        : `${name}: ${g.opp.count}/${g.total} ${g.opts?.variante === 'nome' ? 'lugares' : 'fotos'} · ${formatPoints(g.opp.score)} pts`;
     } else {
       const g = s.game as JogadorView | Top5View;
       const unit = s.mode === 'jogador' ? 'palpite' : 'tentativa';

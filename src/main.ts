@@ -876,10 +876,10 @@ function startMapas(t0: TelaMapas) {
       : t0.tela === 'arquivo'
         ? 'Mapas · arquivo de diários'
       : t0.tela === 'jogo'
-        ? `Mapas · ${t0.variante === 'nome' ? 'Callouts' : 'Fotos'} (${DIFICULDADES[t0.dificuldade].nome})`
+        ? `Mapas · ${t0.variante === 'nome' ? 'Lugares' : 'Fotos'} (${DIFICULDADES[t0.dificuldade].nome})`
         : t0.tela === 'jogos'
           ? 'Mapas'
-          : `Mapas · ${t0.tela === 'nome' ? 'Callouts' : 'Fotos'}`,
+          : `Mapas · ${t0.tela === 'nome' ? 'Lugares' : 'Fotos'}`,
   );
   const seq = viewSeq;
   main.innerHTML = loadingHtml('Abrindo os mapas…');
@@ -1256,7 +1256,7 @@ function viewHelp(secao?: string) {
     <a class="btn" href="#/linha-do-tempo">Jogar a Linha do tempo</a>
     `)}
     ${sec('conexoes', '🧩', 'Conexões', `Separe 16 nomes em 4 grupos de 4`, `
-    <p>O quadro tem <b>16 nomes</b> (agentes, armas, habilidades, mapas, callouts, times ou jogadores) que formam
+    <p>O quadro tem <b>16 nomes</b> (agentes, armas, habilidades, mapas, lugares dos mapas, times ou jogadores) que formam
       <b>4 grupos de 4</b>. Marque quatro que têm algo em comum e confira. Acertou, o grupo sai do quadro com o título.
       Você pode errar <b>${MAX_ERROS} vezes</b>.</p>
     <ul>
@@ -1264,7 +1264,7 @@ function viewHelp(secao?: string) {
       <li><b>Embaralhar</b> só muda a posição dos nomes na tela.</li>
       <li>Cada nome do quadro pertence a <b>um único grupo</b>: um nome que caberia em dois grupos daquele quadro nunca aparece.</li>
       <li><b>De onde vêm os grupos:</b> das perguntas da Trivia com critério objetivo e lista fechada (função do agente,
-        preço da arma, callouts de um mapa, times de um evento, elenco de um time, nacionalidade…).</li>
+        preço da arma, lugares de um mapa, times de um evento, elenco de um time, nacionalidade…).</li>
     </ul>
     <a class="btn" href="#/conexoes">Jogar o Conexões</a>
     `)}
@@ -1300,13 +1300,13 @@ function viewHelp(secao?: string) {
     `)}
     ${sec('mapas', '🗺️', 'Mapas', `Estilo GeoGuessr: marque no minimapa onde fica o lugar`, `
     <p>Estilo GeoGuessr, em <b>dois jogos</b>: em <b>Fotos</b> aparece a foto de um lugar de um mapa competitivo (o nome do
-      mapa é mostrado); em <b>Callouts</b> aparece só o nome oficial do spot, em português. Clique no minimapa onde fica,
+      mapa é mostrado); em <b>Lugares</b> aparece só o nome oficial do lugar, em português. Clique no minimapa onde fica,
       confirme e veja a posição certa, a distância e os pontos. Escolha o jogo e depois a dificuldade.</p>
     <ul>
       <li>Cada partida tem <b>${RODADAS_MAPAS} rodadas</b>, de mapas diferentes. Até <b>15 px</b> do lugar certo (no
         minimapa de 1024 px) vale <b>1.000</b>; depois os pontos caem até 0 a <b>350 px</b>.</li>
-      <li><b>Callouts:</b> em vez da foto, aparece o nome oficial do spot em pt-BR (ex.: “A Principal”, “Meio Topo”).</li>
-      <li><b>Dificuldades</b> (escolhidas antes de entrar; o padrão é o Difícil, e cada uma tem o seu recorde). Em Callouts
+      <li><b>Lugares:</b> em vez da foto, aparece o nome oficial do lugar em pt-BR (ex.: “A Principal”, “Meio Topo”).</li>
+      <li><b>Dificuldades</b> (escolhidas antes de entrar; o padrão é o Difícil, e cada uma tem o seu recorde). Em Lugares
         valem o tempo e o multiplicador.
         <div class="ajuda-tab-wrap"><table class="ajuda-tab">
           <thead><tr><th>Nível</th><th>O que aparece</th><th>Tempo</th><th>Pontos</th></tr></thead>
@@ -1326,8 +1326,8 @@ function viewHelp(secao?: string) {
         as estatísticas e o mapa de calor de cada dia. Não vale para o ranking nem para a sequência.</li>
       <li><b>1x1:</b> desafie alguém ao vivo ou offline: as mesmas fotos para os dois, 60 s por rodada.</li>
       <li><b>Chat da live</b> (<a href="#/mapas/chat">#/mapas/chat</a>): o streamer mostra a foto e o chat da Twitch ou da Kick responde
-        <code>!r &lt;callout&gt;</code> (ex.: <code>!r a main</code> ou <code>!r a principal</code>); cada callout citado vale pela distância até o lugar certo. Opcional: sobreposição no OBS (link para fonte de navegador)
-        e <b>streamer contra o chat</b> (o streamer marca no minimapa; o chat vale pelo callout mais votado). Dá para escolher a
+        <code>!r &lt;lugar&gt;</code> (ex.: <code>!r a main</code> ou <code>!r a principal</code>); cada lugar citado vale pela distância até o lugar certo. Opcional: sobreposição no OBS (link para fonte de navegador)
+        e <b>streamer contra o chat</b> (o streamer marca no minimapa; o chat vale pelo lugar mais votado). Dá para escolher a
         dificuldade e os mapas, usar uma sobreposição só com o placar, e os moderadores controlam a partida com <code>!pular</code>,
         <code>!pausar</code>, <code>!continuar</code>, <code>!proxima</code> e <code>!fim</code>.</li>
       <li><b>Desafio semanal</b> (<a href="#/mapas/semanal">#/mapas/semanal</a>): as mesmas 5 fotos a semana inteira, nas regras da

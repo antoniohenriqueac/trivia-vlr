@@ -42,7 +42,7 @@ import type { Ponto } from '../game/mapas';
  * o chat é lido de forma anônima, como no Streamer vs Chat.
  *
  * Opcional: sobreposição no OBS (sala de repasse no servidor) e "streamer contra o chat" —
- * o streamer marca no minimapa, o chat vale pelo callout mais votado, e nenhum dos dois vê a
+ * o streamer marca no minimapa, o chat vale pelo lugar mais votado, e nenhum dos dois vê a
  * resposta do outro até a revelação.
  *
  * Extras: dificuldade (recorte com zoom, como no solo), só alguns mapas, e comandos de
@@ -128,7 +128,7 @@ export function mountMapasChat(root: HTMLElement): () => void {
       <p class="eyebrow">Mapas · Beta · Para streamers</p>
       ${streamModesHtml('mapas')}
       <h1>🗺️ Mapas no chat</h1>
-      <p class="lead">Mostre a foto na live e o chat responde com o <b>callout</b>: <code>${esc(p.prefixo)} a main</code>,
+      <p class="lead">Mostre a foto na live e o chat responde com o <b>nome do lugar</b>: <code>${esc(p.prefixo)} a main</code>,
         <code>${esc(p.prefixo)} mid top</code> ou em português, <code>${esc(p.prefixo)} a principal</code>… Quanto mais perto do lugar certo, mais pontos. A última resposta de cada pessoa
         na rodada é a que vale.</p>
       <form class="mp-chat-form" data-form>
@@ -147,7 +147,7 @@ export function mountMapasChat(root: HTMLElement): () => void {
           ).join('')}
         </fieldset>
         <label class="mp-chat-check"><input type="checkbox" id="mc-vs"${p.vs ? ' checked' : ''} /> <span><b>Streamer contra o chat</b> — você marca no
-          minimapa, o chat vale pelo callout mais votado. Ninguém vê a resposta do outro até o fim da rodada.</span></label>
+          minimapa, o chat vale pelo lugar mais votado. Ninguém vê a resposta do outro até o fim da rodada.</span></label>
         <label class="mp-chat-check"><input type="checkbox" id="mc-obs"${p.obs || p.vs ? ' checked' : ''}${p.vs ? ' disabled' : ''} /> <span><b>Usar sobreposição no OBS</b> —
           um link para a fonte de navegador, com fundo transparente. Com o streamer contra o chat ela é obrigatória: a live mostra a
           sobreposição, não esta página.</span></label>
@@ -159,12 +159,12 @@ export function mountMapasChat(root: HTMLElement): () => void {
       ${erro ? `<p class="mp-erro" role="alert">${esc(erro)}</p>` : ''}
       <details class="stream-panel"><summary>Passo a passo: como colocar na sua live</summary>${guiaHtml([
         PASSO_CANAL,
-        { tit: 'Escolha o comando, o tempo e os mapas', txt: 'O comando é o que o chat escreve antes do callout (ex.: <code>!r a main</code>). Clique em <b>Começar</b>.' },
+        { tit: 'Escolha o comando, o tempo e os mapas', txt: 'O comando é o que o chat escreve antes do nome do lugar (ex.: <code>!r a main</code>). Clique em <b>Começar</b>.' },
         { tit: 'Mostre a foto na live', txt: 'Jeito simples: capture <b>esta aba</b> no OBS (Fontes → + → Captura de janela). Jeito mais bonito: marque <b>“Usar sobreposição no OBS”</b> e cole o link que aparece em <b>Fontes → + → Navegador</b> (1920 × 1080, fundo transparente).' },
         { tit: 'O chat responde', txt: 'Quanto mais perto do lugar certo, mais pontos. Vale a última resposta de cada pessoa na rodada. Moderadores podem usar <code>!pular</code>, <code>!pausar</code>, <code>!continuar</code>, <code>!proxima</code> e <code>!fim</code>.' },
       ])}</details>
       <p class="fine muted">O chat da Twitch ou da Kick é lido sem login (só leitura). Partida de 10 rodadas, não entra no ranking. Dica: capture
-        esta aba no OBS e deixe a lista de callouts aberta para o chat se guiar.</p>
+        esta aba no OBS e deixe a lista de lugares aberta para o chat se guiar.</p>
     </section>${creditosMapas()}`;
     const campo = ligarCampoCanal(root, 'mc-canal');
     const vsBox = root.querySelector<HTMLInputElement>('#mc-vs')!;
@@ -390,7 +390,7 @@ export function mountMapasChat(root: HTMLElement): () => void {
         <span class="muted" data-chat-status>${STATUS[statusChat]}</span>
       </div>
       <p class="mp-chat-aviso" data-aviso role="status" hidden></p>
-      <p class="mp-chat-cmd">Responda no chat: <code>${esc(pref.prefixo)} &lt;callout&gt;</code>${
+      <p class="mp-chat-cmd">Responda no chat: <code>${esc(pref.prefixo)} &lt;lugar&gt;</code>${
         pref.vs ? ' · <b>Streamer:</b> marque no minimapa (as respostas do chat ficam escondidas até a revelação)' : ''
       }</p>
       <div class="mp-jogo">

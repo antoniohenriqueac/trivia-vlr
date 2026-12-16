@@ -1,4 +1,4 @@
-import { APRESSA_MS, CAOS_BUFFS, CAOS_DEBUFFS, PRECO_BUFF, PRECO_DEBUFF, RODADA_DUELO_MS, RODADA_MAPA_OCULTO, baseDaConta, fmtMult, precoCompra, type CaosBuff, type CaosDaRodada, type CaosDebuff, type CaosVisto, type CompraLoja, type DueloRodada, type DueloView } from '../game/duelo';
+import { APRESSA_MS, FASE_COMPRA_MS, CAOS_BUFFS, CAOS_DEBUFFS, PRECO_BUFF, PRECO_DEBUFF, RODADA_DUELO_MS, RODADA_MAPA_OCULTO, baseDaConta, fmtMult, precoCompra, type CaosBuff, type CaosDaRodada, type CaosDebuff, type CaosVisto, type CompraLoja, type DueloRodada, type DueloView } from '../game/duelo';
 import { avatarHtml, emblemaHtml } from '../online/ranked';
 import { bonecoDe } from '../game/avatar';
 import { pixelLutadorHtml } from './avatar-pixel';
@@ -261,20 +261,29 @@ export function lojaHtml(g: DueloView, oppNome: string): string {
   const botao = (lado: 'buff' | 'debuff', id: string, x: { icone: string; nome: string; desc: string }, preco: number) => {
     const meu = (lado === 'buff' ? compra.buff : compra.debuff) === id;
     const outro = lado === 'buff' ? (compra.debuff ? PRECO_DEBUFF[compra.debuff] : 0) : compra.buff ? PRECO_BUFF[compra.buff] : 0;
-    const cabe = meu || preco + outro <= total;
+    const semRadar = id === 'radar' && !!l.semRadar;
+    const cabe = !semRadar && (meu || preco + outro <= total);
     return `<button type="button" class="du-loja-item du-carta-${lado}${meu ? ' du-loja-meu' : ''}" data-du-${lado}="${id}" aria-pressed="${meu}"${cabe ? '' : ' disabled'} title="${esc(x.desc)}">
-        <span aria-hidden="true">${x.icone}</span> <b>${esc(x.nome)}</b><span class="du-loja-preco">${preco}</span><small>${esc(x.desc)}</small></button>`;
+        <span aria-hidden="true">${x.icone}</span> <b>${esc(x.nome)}</b><span class="du-loja-preco">${preco}</span><small>${esc(semRadar ? 'não vale na rodada de mapa escondido' : x.desc)}</small></button>`;
   };
   const ganho = l.ganho ? ` <small class="du-loja-ganho">+${l.ganho.me} nesta rodada</small>` : '';
-  return `<div class="du-loja-topo"><b>🛒 Loja · próxima rodada</b>
-      <span class="du-loja-cred">💰 <b>${l.creditos.me}</b> créditos${ganho}</span>
-      <span class="du-loja-opp">${esc(oppNome)}: 💰 ${l.creditos.opp}</span></div>
-    <p class="du-loja-sub">Para você <small>(uma)</small></p>
-    <div class="du-loja-grade">${(Object.keys(PRECO_BUFF) as CaosBuff[]).map((id) => botao('buff', id, CAOS_BUFFS[id], PRECO_BUFF[id])).join('')}</div>
-    <p class="du-loja-sub">Na tela de ${esc(oppNome)} <small>(uma)</small></p>
-    <div class="du-loja-grade">${(Object.keys(PRECO_DEBUFF) as CaosDebuff[]).map((id) => botao('debuff', id, CAOS_DEBUFFS[id], PRECO_DEBUFF[id])).join('')}</div>
-    <p class="fine du-loja-nota">Vale só para a próxima rodada. Ninguém vê a compra do outro até ela abrir; dá para trocar até a loja fechar.</p>
-    <p class="feedback" role="status" aria-live="polite" data-fb></p>`;
+  const escolha = [compra.buff && CAOS_BUFFS[compra.buff], compra.debuff && CAOS_DEBUFFS[compra.debuff]].filter((x) => !!x);
+  const resumo = escolha.length ? `Comprado: ${escolha.map((x) => `${x.icone} ${esc(x.nome)}`).join(' + ')}` : 'Nada comprado ainda';
+  return `<div class="du-loja-caixa">
+      <header class="du-loja-cab"><b>🛒 Fase de compra</b><span class="du-loja-rel" data-du-loja-rel aria-label="segundos restantes"></span></header>
+      <div class="du-loja-tempo" aria-hidden="true"><i data-du-loja-bar></i></div>
+      <div class="du-loja-topo"><span class="du-loja-cred">💰 <b>${l.creditos.me}</b> créditos${ganho}</span>
+        <span class="du-loja-opp">${esc(oppNome)}: 💰 ${l.creditos.opp}</span></div>
+      <p class="du-loja-sub">Para você <small>(uma)</small></p>
+      <div class="du-loja-grade">${(Object.keys(PRECO_BUFF) as CaosBuff[]).map((id) => botao('buff', id, CAOS_BUFFS[id], PRECO_BUFF[id])).join('')}</div>
+      <p class="du-loja-sub">Na tela de ${esc(oppNome)} <small>(uma)</small></p>
+      <div class="du-loja-grade">${(Object.keys(PRECO_DEBUFF) as CaosDebuff[]).map((id) => botao('debuff', id, CAOS_DEBUFFS[id], PRECO_DEBUFF[id])).join('')}</div>
+      <p class="feedback" role="status" aria-live="polite" data-fb></p>
+      <footer class="du-loja-pe"><span class="du-loja-resumo">${resumo}</span>
+        <button type="button" class="btn btn-ghost du-loja-ver" data-du-loja-min>Ver a rodada</button></footer>
+      <p class="fine du-loja-nota">Vale só para a próxima rodada. Ninguém vê a compra do outro até ela abrir; dá para trocar até o tempo acabar.</p>
+    </div>
+    <button type="button" class="du-loja-pill" data-du-loja-abrir>🛒 Loja · <span data-du-loja-rel></span>s</button>`;
 }
 /** Muda quando a loja precisa ser redesenhada. */
 const lojaChave = (g: DueloView) => (g.loja ? `${g.round}|${g.loja.creditos.me}|${g.loja.creditos.opp}|${g.loja.compra?.buff}|${g.loja.compra?.debuff}` : '');
@@ -413,6 +422,7 @@ export function criarDuelo(h: DueloHost) {
     // Rodada nova na tela (não ao reabrir a página no meio de uma): "GO!".
     if (g.atual && g.revealUntil === null && (rodada !== -1 || g.round === 0)) contagem('GO!');
     rodada = g.round;
+    lojaMin = false;
     palpite = null;
     mapaEscolhido = '';
     enviando = false;
@@ -446,8 +456,8 @@ export function criarDuelo(h: DueloHost) {
         mult: r.mult,
         voce: true,
       };
-      // Loja: entre as rodadas (não depois do golpe final), logo abaixo do resultado.
-      const loja = g.loja && !fim ? '<section class="du-loja" aria-label="Loja" data-du-loja></section>' : '';
+      // Loja: entre as rodadas (não depois do golpe final), por cima da tela nos últimos segundos da revelação.
+      const loja = g.loja && !fim ? '<section class="du-loja" role="dialog" aria-label="Fase de compra" data-du-loja hidden></section>' : '';
       return `<div class="mapas live-mapas duelo">${placar(g, r)}${resultadoRodadaHtml(fechada)}${loja}${sorteioCaosHtml(r.caos, { me: 'Você', opp: h.oppName() }, true, !!g.loja)}${avisoOcultoHtml(g, fim)}
         <div class="mp-jogo"><div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det, autor: r.autor } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}</div>
           <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
@@ -492,14 +502,31 @@ export function criarDuelo(h: DueloHost) {
 
   /** A loja é redesenhada sozinha (a compra muda o estado sem trocar a tela): pelo `tick`, com a view mais nova. */
   let lojaAtual: DueloView | null = null;
-  function atualizarLoja(g: DueloView) {
+  /** Quem fechou a loja para olhar a rodada fica só com o botão do contador (volta ao normal na loja seguinte). */
+  let lojaMin = false;
+  /** A fase de compra está na frente da tela (aberta e não minimizada)? */
+  let lojaNaFrente = false;
+  function atualizarLoja(g: DueloView, now?: number) {
     const el = h.root.querySelector<HTMLElement>('[data-du-loja]');
-    if (!el || !g.loja) return;
+    if (!el || !g.loja) return void (lojaNaFrente = false);
     lojaAtual = g;
     const chave = lojaChave(g);
-    if (el.dataset.chave === chave) return;
-    el.dataset.chave = chave;
-    el.innerHTML = lojaHtml(g, h.oppName());
+    if (el.dataset.chave !== chave) {
+      el.dataset.chave = chave;
+      el.innerHTML = lojaHtml(g, h.oppName());
+    }
+    if (now === undefined || g.revealUntil === null) return;
+    // Primeiro o resultado da rodada; a loja abre sozinha quando faltar FASE_COMPRA_MS.
+    const left = g.revealUntil - now;
+    const aberta = left > 0 && left <= FASE_COMPRA_MS;
+    el.hidden = !aberta;
+    el.classList.toggle('du-loja-min', lojaMin);
+    el.classList.toggle('du-loja-fim', left <= 3000);
+    lojaNaFrente = aberta && !lojaMin;
+    const seg = String(Math.max(0, Math.ceil(left / 1000)));
+    for (const r of el.querySelectorAll<HTMLElement>('[data-du-loja-rel]')) if (r.textContent !== seg) r.textContent = seg;
+    const bar = el.querySelector<HTMLElement>('[data-du-loja-bar]');
+    if (bar) bar.style.width = `${Math.max(0, Math.min(100, (left / FASE_COMPRA_MS) * 100))}%`;
   }
 
   function wire(g: DueloView) {
@@ -507,7 +534,11 @@ export function criarDuelo(h: DueloHost) {
     if (lojaEl) {
       atualizarLoja(g);
       lojaEl.addEventListener('click', (e) => {
-        const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-du-buff], [data-du-debuff]');
+        const alvo = e.target as HTMLElement;
+        // Fora da caixa ou "Ver a rodada": minimiza; o botão do contador reabre.
+        if (alvo === lojaEl || alvo.closest('[data-du-loja-min]')) return void (lojaMin = true);
+        if (alvo.closest('[data-du-loja-abrir]')) return void (lojaMin = false);
+        const b = alvo.closest<HTMLButtonElement>('[data-du-buff], [data-du-debuff]');
         const v = lojaAtual;
         if (!b || b.disabled || !v?.loja) return;
         const atual: CompraLoja = v.loja.compra ?? { buff: null, debuff: null };
@@ -615,7 +646,7 @@ export function criarDuelo(h: DueloHost) {
 
   /** Relógio e avisos, pelo relógio do servidor (não redesenha a tela). */
   function tick(g: DueloView, now: number) {
-    atualizarLoja(g);
+    atualizarLoja(g, now);
     const next = h.root.querySelector<HTMLElement>('[data-du-next]');
     const rel = h.root.querySelector<HTMLElement>('[data-du-rel]');
     if (next && g.revealUntil !== null) {
@@ -626,7 +657,8 @@ export function criarDuelo(h: DueloHost) {
       next.textContent = `${Math.max(0, Math.ceil(left / 1000))}s`;
       // Últimos 3 s antes da próxima rodada: 3, 2, 1 por cima da tela (não quando a partida acabou).
       const n = Math.ceil(left / 1000);
-      if (n >= 1 && n <= 3 && g.vida.me > 0 && g.vida.opp > 0) contagem(String(n));
+      // (com a loja na frente, o contador dela já faz esse papel.)
+      if (n >= 1 && n <= 3 && g.vida.me > 0 && g.vida.opp > 0 && !lojaNaFrente) contagem(String(n));
       if (left <= -1500) pedirEstado();
     }
     const bar = h.root.querySelector<HTMLElement>('[data-du-bar]');
@@ -707,7 +739,7 @@ export function criarDuelo(h: DueloHost) {
           r.alvo === null ? 'empate' : `${r.alvo === 'opp' ? esc(h.meName()) : esc(h.oppName())} tirou ${formatPoints(r.dano)} (${fmtMult(r.mult)})`;
         const caos = r.caos ? `<div class="du-res-caos">${(['me', 'opp'] as const).map((q) => `<span>${esc(q === 'me' ? h.meName() : h.oppName())}: ${cartasCaosHtml(r.caos![q], true)}</span>`).join('')}</div>` : '';
         return `<li class="res-row"><div class="res-top"><span class="res-n">${i + 1}</span>
-          <span class="res-q">${esc(nomeExibido(r))} <span class="muted">· ${esc(mapaDe(r.mapa).nome)}${r.oculto ? ' · mapa escondido' : r.zoom > 1 ? ' · detalhe' : r.foto ? '' : ' · callout'}</span></span></div>
+          <span class="res-q">${esc(nomeExibido(r))} <span class="muted">· ${esc(mapaDe(r.mapa).nome)}${r.oculto ? ' · mapa escondido' : r.zoom > 1 ? ' · detalhe' : r.foto ? '' : ' · nome do lugar'}</span></span></div>
           ${linha('me', r, r.pontos > r.opp.pontos)}
           ${linha('opp', r.opp, r.opp.pontos > r.pontos)}
           <p class="fine du-res-dano">${dano}</p>${caos}</li>`;
