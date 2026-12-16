@@ -13,10 +13,9 @@ import { minimapaHtml, montarMinimapa, type Minimapa } from './minimapa';
  *
  * Por enquanto é só a ferramenta: o jogo NÃO usa nada daqui, e as fotos novas não entram em sorteio.
  *
- * Fluxo: a mira começa no centro da foto (clique na foto para mover) e o mapa já mostra uma
- * sugestão (o marcador do callout na wiki). Se a sugestão está certa, Enter confirma e vai para
- * a próxima pendente; se não, um clique no mapa salva o lugar certo. Fotos novas não têm
- * sugestão: o clique é obrigatório.
+ * Fluxo: a mira começa no centro da foto (clique na foto para mover) e um clique no mapa salva o lugar
+ * dela. Não há mais sugestão de lugar: o marcador antigo da foto (wiki) não é o que a mira aponta, e
+ * os detalhes gravados nele aparecem na lista "Lugar suspeito" para corrigir.
  *
  * Marcação livre: quantos detalhes quiser por foto. Com um detalhe salvo, um novo clique na foto
  * já começa OUTRO detalhe naquele ponto (clique na foto, clique no mapa, clique na foto…). Todos
@@ -27,7 +26,7 @@ const ZOOM = DIFICULDADES.dificil.zoom;
 type Alvo = 'detalhe' | 'camera';
 type Tipo = '' | 'jogo' | 'novas';
 
-type Situacao = 'pendentes' | 'apublicar' | 'noar' | 'todas';
+type Situacao = 'pendentes' | 'apublicar' | 'noar' | 'suspeitas' | 'todas';
 
 export function mountDetalhesPage(main: HTMLElement): () => void {
   main.innerHTML = `<section class="card cam-page det-page">
@@ -79,7 +78,14 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
   const aPublicar = (f: FotoDetalhes) => JSON.stringify(oks(f).map((d) => ({ fx: d.fx, fy: d.fy, x: d.x, y: d.y }))) !== JSON.stringify(f.publicados ?? []);
   /** A foto tem detalhe valendo para os jogadores, e nada esperando publicação. */
   const noAr = (f: FotoDetalhes) => (f.publicados?.length ?? 0) > 0 && !aPublicar(f);
-  const naSituacao = (f: FotoDetalhes, v: Situacao) => v === 'todas' || (v === 'noar' ? noAr(f) : v === 'apublicar' ? aPublicar(f) : !resolvida(f));
+  /**
+   * Detalhe gravado exatamente no marcador antigo da foto (a sugestão amarela que o Enter aceitava): o lugar não é
+   * o que a mira mostra, e o jogo ignora esse detalhe até ele ser corrigido.
+   */
+  const noMarcador = (f: FotoDetalhes, d: DetalheFoto) => !!f.callout && d.estado === 'ok' && Math.abs(f.callout.x - d.x!) < 0.0005 && Math.abs(f.callout.y - d.y!) < 0.0005;
+  const suspeitos = (f: FotoDetalhes) => oks(f).filter((d) => noMarcador(f, d));
+  const naSituacao = (f: FotoDetalhes, v: Situacao) =>
+    v === 'todas' || (v === 'noar' ? noAr(f) : v === 'apublicar' ? aPublicar(f) : v === 'suspeitas' ? suspeitos(f).length > 0 : !resolvida(f));
   const descartada = (f: FotoDetalhes) => f.detalhes.some((d) => d.estado === 'descartada');
   const estadoTxt = (f: FotoDetalhes) => {
     if (descartada(f)) return `${f.nova ? '<b class="det-nova">foto nova</b>' : 'foto do jogo'} · <b class="cam-pend">descartada${f.nova ? '' : ' (fora do jogo a partir do dia seguinte)'}</b>`;
@@ -179,7 +185,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
     set('[data-det-resumo]', resumoTxt());
     if (f) set('[data-det-estado]', estadoTxt(f));
     // Contadores dos filtros e do botão de publicar acompanham cada marcação.
-    for (const v of ['pendentes', 'apublicar', 'noar', 'todas'] as const) set(`[data-det-sit="${v}"] b`, String(contar(v)));
+    for (const v of ['pendentes', 'apublicar', 'noar', 'suspeitas', 'todas'] as const) set(`[data-det-sit="${v}"] b`, String(contar(v)));
     const pub = box.querySelector<HTMLButtonElement>('[data-det-publicar]');
     if (pub) {
       const n = nPublicar();
@@ -193,6 +199,8 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
         ? 'Clique no mapa <b>onde a câmera estava</b>.'
         : sugerido
           ? 'O ponto amarelo é a <b>sugestão</b> (o lugar marcado na wiki). Se é ali que a mira aponta, aperte <kbd>Enter</kbd>. Se não, clique no lugar certo.'
+          : lugar && editando && f && det(f) && noMarcador(f, det(f)!)
+            ? '⚠ Este detalhe está com o lugar do <b>marcador antigo da foto</b>, não o do que a mira aponta; o jogo não usa enquanto estiver assim. <b>Clique no mapa onde fica o ponto da mira</b> e depois publique.'
           : lugar && editando
             ? 'Corrigindo este detalhe: clique na foto para mover a mira ou no mapa para mudar o lugar. <kbd>N</kbd> começa um detalhe novo.'
             : lugar
@@ -229,6 +237,12 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       slot = f ? slotNovo(f) : 0;
       editando = false;
       alvo = 'detalhe';
+      // Na lista "Lugar suspeito" a foto já abre no detalhe a corrigir: um clique no mapa troca o lugar dele.
+      const ruim = f && situacao === 'suspeitas' ? suspeitos(f)[0] : undefined;
+      if (ruim) {
+        slot = ruim.slot;
+        editando = true;
+      }
     }
     miraClicada = false;
     const d = f ? det(f) : undefined;
@@ -238,9 +252,9 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       sugerido = false;
     } else {
       mira = { x: 0.5, y: 0.5 };
-      // Sugestão só no primeiro detalhe de uma foto pendente: o callout é o lugar que a foto mostra.
-      sugerido = !!f?.callout && slot === 0 && !d && !oks(f).length;
-      lugar = sugerido ? f!.callout : null;
+      // Sem sugestão de lugar: o marcador antigo da foto não é o que a mira aponta. O clique no mapa é obrigatório.
+      sugerido = false;
+      lugar = null;
     }
     render();
   }
@@ -262,6 +276,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
           ['pendentes', 'Falta marcar'],
           ['apublicar', 'Para publicar'],
           ['noar', 'No ar'],
+          ['suspeitas', '⚠ Lugar suspeito'],
           ['todas', 'Todas'],
         ] as const
       )
@@ -271,7 +286,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
       <button type="button" class="btn small det-publicar" data-det-publicar${nPublicar() ? '' : ' disabled'} title="Manda para os jogadores tudo o que está marcado agora">🚀 Publicar${nPublicar() ? ` <b>${nPublicar()}</b>` : ''}</button>
     </div>`;
     if (!f) {
-      box.innerHTML = `${resumo}${filtros}<p class="lead">${situacao === 'pendentes' ? 'Nada pendente neste filtro 🎉' : situacao === 'apublicar' ? 'Nada esperando publicação neste filtro.' : 'Nenhuma foto neste filtro ainda.'}</p>`;
+      box.innerHTML = `${resumo}${filtros}<p class="lead">${situacao === 'pendentes' ? 'Nada pendente neste filtro 🎉' : situacao === 'apublicar' ? 'Nada esperando publicação neste filtro.' : situacao === 'suspeitas' ? 'Nenhum detalhe com lugar suspeito neste filtro 🎉' : 'Nenhuma foto neste filtro ainda.'}</p>`;
       wire();
       return;
     }
@@ -497,7 +512,7 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
     if (!f) return;
     if (alvo === 'detalhe') {
       if (!lugar && !oks(f).length) {
-        msg = 'Clique no mapa primeiro: esta foto não tem sugestão de lugar.';
+        msg = 'Clique no mapa primeiro, onde fica o que a mira aponta.';
         atualizarTextos();
         return;
       }

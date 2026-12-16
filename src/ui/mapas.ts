@@ -156,7 +156,7 @@ export function pistaHtml(r: RodadaPublica & { det?: [number, number]; autor?: s
         zoom ? `<figcaption class="mp-foto-zoom-tag">${esc(regras.nome)} · zoom ${fmtX(rec.zoom)}</figcaption>` : ''
       }${avisoDesfoque}${alvo}${
         r.det ? `<i class="mp-foto-det${zoom ? ' mp-foto-det-zoom' : ''}" style="left:${Math.round(r.det[0] * 1e4) / 1e2}%;top:${Math.round(r.det[1] * 1e4) / 1e2}%" title="O detalhe que valia nesta rodada" aria-hidden="true"></i>` : ''
-      }</figure>${r.det ? `<p class="mp-foto-dica mp-foto-dica-det${zoom ? ' mp-foto-nota-det' : ''}"><span aria-hidden="true">🎯</span> <span>Nesta rodada valia o lugar do <b>ponto marcado na foto</b>, não o da câmera.</span></p>` : ''}${
+      }</figure>${r.det ? `<p class="mp-foto-dica mp-foto-dica-det mp-foto-nota-det"><span aria-hidden="true">🎯</span> <span>Valia o lugar do <b>ponto vermelho</b>, não o da câmera.</span></p>` : ''}${
     // Foto enviada por um jogador: o crédito aparece só depois do palpite (o servidor só manda o autor na revelação).
     r.autor ? `<p class="mp-foto-autor">📸 Foto enviada por <a href="#/perfil/${encodeURIComponent(r.autor)}">${esc(r.autor)}</a></p>` : ''
   }${dicaZoom}`;

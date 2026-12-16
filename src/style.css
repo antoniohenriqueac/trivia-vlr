@@ -1621,6 +1621,8 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 @media (prefers-reduced-motion: reduce) { .mp-foto-alvo::after { animation: none; opacity: 0.6; } }
 .mp-inteira .mp-foto-alvo { display: none; }
 .mp-pista:has(.mp-inteira) .mp-foto-dica.mp-foto-nota-det { display: flex; }
+/* Foto já inteira (revelação, replay): o aviso do detalhe aparece direto. */
+.mp-pista:has(.mp-foto:not(.mp-foto-zoom)) .mp-foto-dica.mp-foto-nota-det { display: flex; }
 .mp-dif-res { margin: -4px 0 8px; color: var(--muted); }
 .mp-dif-res b { color: var(--text); }
 .mp-nome-card {

@@ -283,13 +283,30 @@ export async function sincronizarDetalhes(db: D1Database | null | undefined, ago
 }
 
 /**
- * Os detalhes marcados ('ok') ANTES de `corte`, por foto. No jogo o corte é a última publicação
+ * O marcador antigo de cada foto do jogo (o rótulo do lugar na wiki). O admin Detalhes já sugeriu esse ponto como
+ * lugar do primeiro detalhe e o Enter o gravava: um detalhe com exatamente esse lugar não aponta para o que a mira
+ * mostra (muitas vezes cai fora da área jogável). O jogo ignora esses detalhes até o dono corrigir.
+ */
+let marcadores = new Map<string, { x: number; y: number }>();
+export function definirMarcadores(m: Map<string, { x: number; y: number }>) {
+  marcadores = m;
+  porCorte = new Map();
+}
+export function noMarcador(foto: string, x: number, y: number): boolean {
+  const m = marcadores.get(foto);
+  return !!m && Math.abs(m.x - x) < 0.0005 && Math.abs(m.y - y) < 0.0005;
+}
+
+/**
+ * Os detalhes marcados ('ok') ANTES de `corte`, por foto. `cru` (admin): sem tirar os que estão no marcador antigo. No jogo o corte é a última publicação
  * (`corteDetalhes`); a partida guarda o detalhe no item, então não muda no meio.
  */
-export function detalhesAte(corte: number, linhas: Linha[] = historico): Map<string, DetalheJogo[]> {
+export function detalhesAte(corte: number, linhas: Linha[] = historico, cru = false): Map<string, DetalheJogo[]> {
   const out = new Map<string, DetalheJogo[]>();
   for (const [foto, lista] of ultimosDetalhes(linhas.filter((l) => l.at < corte))) {
-    const ok = lista.flatMap((d) => (d.estado === 'ok' && d.fx !== null && d.fy !== null && d.x !== null && d.y !== null ? [{ fx: d.fx, fy: d.fy, x: d.x, y: d.y }] : []));
+    const ok = lista.flatMap((d) =>
+      d.estado === 'ok' && d.fx !== null && d.fy !== null && d.x !== null && d.y !== null && (cru || !noMarcador(foto, d.x, d.y)) ? [{ fx: d.fx, fy: d.fy, x: d.x, y: d.y }] : [],
+    );
     if (ok.length) out.set(foto, ok);
   }
   return out;
