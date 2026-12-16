@@ -1,6 +1,7 @@
 import { avatarHtml, emblemaHtml, getRankedDestaques, hrefPerfil, nomeLiga, rankedOpen, type RankedDestaques } from '../online/ranked';
 import { formatPoints } from '../game/scoring';
 import { FUNDADOR_ATE, PRIMEIRA_LIGA_COM_SELO, TEMPORADA_ATUAL, diaMesBR, faltaTemporada } from '../game/temporada';
+import { getAccount } from '../online/api';
 import { esc } from './html';
 
 /**
@@ -12,8 +13,15 @@ export const LIGAS = ['Ferro', 'Bronze', 'Prata', 'Ouro', 'Platina', 'Diamante',
 
 const slug = (s: string) => s.toLowerCase();
 
+/** Recado de zoeira no cartaz, só para a conta com este apelido (em minúsculas). */
+const RECADOS: Record<string, string> = { tck: '🍓 Essa é a sua chance de pegar Radiante, TCKU!' };
+const recadoHtml = () => {
+  const r = RECADOS[getAccount()?.nickname.trim().toLowerCase() ?? ''];
+  return r ? `<p class="ranked-recado">${esc(r)}</p>` : '';
+};
+
 export function rankedTeaserHtml(): string {
-  return `<aside class="ranked-teaser" aria-label="Modo competitivo">
+  return `<aside class="ranked-teaser" aria-label="Modo competitivo">${recadoHtml()}
       <p class="ranked-selo">Em breve</p>
       <p class="ranked-titulo">Competitivo em breve!</p>
       <p class="ranked-frase">Duelo de Mapas valendo liga: de Ferro ao Radiante.</p>

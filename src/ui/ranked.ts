@@ -130,13 +130,6 @@ const regrasLista = () => `
     <li><b>Selos:</b> quem terminar a colocação até ${diaMesBR(FUNDADOR_ATE)}/2027 ganha o selo <b>Fundador</b>. O primeiro jogador a chegar a cada liga, da Platina ao Radiante, ganha o selo “1º da liga” para sempre.</li>
     <li>Sair da partida (mais de 2 min fora) ou desistir conta como derrota. Enquanto estiver fora, cada rodada sem palpite tira vida.</li>
   </ul>`;
-/** O aviso da novidade, no topo da tela do competitivo: toda partida agora tem a loja de poderes. */
-export function avisoCaosHtml(_liga?: number | null): string {
-  if (!CAOS_NO_COMPETITIVO) return '';
-  return `<p class="rk-aviso rk-aviso-caos" role="note">🛒 <b>Novo: o competitivo agora tem loja de poderes, em qualquer liga.</b>
-    Cada rodada rende créditos e, entre as rodadas, você compra uma vantagem para você e uma sacanagem para a foto do adversário.
-    Dá para treinar no <a href="#/1x1/novo/mapas">Duelo caótico com um amigo</a>.</p>`;
-}
 
 const regrasHtml = () => `<details class="rk-regras"><summary>Como funciona o competitivo</summary>${regrasLista()}</details>`;
 
@@ -521,7 +514,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
         </div>`
       : `<div class="rk-fila"><button class="btn primary big" data-act="rk-buscar">Jogar competitivo</button>
           <div class="rk-fila-outros"><a class="btn small" href="#/1x1/novo/duelo">Treinar com amigo</a><a class="btn small" href="#/duplas">👥 Duo (2v2)</a></div>
-          <label class="rk-modo-live" title="O adversário só vê o seu nome, a sua foto e a sua liga quando a partida começa, e você entra na fila com um delay sorteado de ${ATRASO_FILA_MIN_MS / 1000} a ${ATRASO_FILA_MAX_MS / 1000} s."><input type="checkbox" data-rk-modo-live${modoLive() ? ' checked' : ''} /> <span>🎥 <b>Estou em live</b> <small>esconde você do adversário e põe delay na fila</small></span></label>
+          <label class="rk-modo-live"><input type="checkbox" data-rk-modo-live${modoLive() ? ' checked' : ''} /> <span>🎥 <b>Estou em live</b></span><small role="tooltip">O adversário só vê o seu nome, a sua foto e a sua liga quando a partida começa, e você entra na fila com um delay de ${ATRASO_FILA_MIN_MS / 1000} a ${ATRASO_FILA_MAX_MS / 1000} s.</small></label>
           <p class="feedback" role="status" data-rk-fb></p></div>`;
   }
 
@@ -529,7 +522,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
     if (!alive) return;
     const acc = getAccount();
     if (!acc) {
-      main.innerHTML = casca(`<h1>🏅 Competitivo</h1><p class="lead">Duelo de Mapas valendo liga, de Ferro a Radiante.</p>${avisoCaosHtml(null)}${chips()}<div data-rk-conta></div>${ligasLink()}${regrasHtml()}`);
+      main.innerHTML = casca(`<h1>🏅 Competitivo</h1><p class="lead">Duelo de Mapas valendo liga, de Ferro a Radiante.</p>${chips()}<div data-rk-conta></div>${ligasLink()}${regrasHtml()}`);
       withAccount(main.querySelector<HTMLElement>('[data-rk-conta]')!, '', 'Criar conta', () => void load());
       return;
     }
@@ -546,7 +539,6 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
     main.innerHTML = `<section class="ranked rk-tela" aria-label="Competitivo">
         ${aviso ? `<p class="rk-aviso ${aviso.ok ? 'rk-aviso-ok' : 'rk-aviso-erro'}" role="status">${esc(aviso.text)}</p>` : ''}
         ${me.suspendedUntil ? `<p class="rk-aviso rk-aviso-erro" role="status">⛔ Você está suspenso do competitivo até ${esc(new Date(me.suspendedUntil).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }))}, depois de uma denúncia revista pelo dono do site. O resto do site continua liberado.</p>` : ''}
-        ${avisoCaosHtml(me.league)}
         <div class="rk-colunas">
           <aside class="card rk-lado">
             ${perfilHtml(me, acc.nickname)}

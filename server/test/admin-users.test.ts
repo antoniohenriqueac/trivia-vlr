@@ -213,6 +213,8 @@ describe('painel de usuários', () => {
     const g = await agir(d.token, { nickname: 'Ana Clara', action: 'grant-skin', skin: SKIN });
     expect(g.json.user.exclusives[0].granted).toBe(true);
     expect(g.json.log[0]).toMatchObject({ action: 'grant-skin', detail: 'Soca Fofo' });
+    // Liberou: a conta já fica vestida com o personagem (e a dança dele), sem precisar escolher.
+    expect(db.raw.prepare('SELECT avatar_custom AS c, avatar_pixel AS p, avatar_source AS s FROM players WHERE id = ?').get(a.playerId)).toEqual({ c: 'av:x:6.0.0.0.0.0.0.0~0.5.2', p: 'av:x:6.0.0.0.0.0.0.0~0.5.2', s: 'custom' });
     expect((await call('GET', '/api/me/skins', { token: a.token })).json.owned).toContain(SKIN);
     expect((await usar(a.token)).status).toBe(200);
     // Tirar a skin que está em uso: o avatar volta ao boneco (pose e fundo ficam).

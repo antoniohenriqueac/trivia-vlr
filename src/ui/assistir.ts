@@ -3,7 +3,8 @@ import { REGRAS_DUELO, nomeExibido } from '../game/mapas';
 import { formatPoints } from '../game/scoring';
 import { getAccount, onlineEnabled } from '../online/api';
 import { watchRoom, type RoomView } from '../online/live';
-import { FilaComAtraso, atrasoSalvo } from '../online/torneio';
+import { TORNEIO_ATRASOS } from '../game/torneio';
+import { FilaComAtraso, atrasoSalvo, salvarAtraso } from '../online/torneio';
 import { avatarHtml, hrefPerfil } from '../online/ranked';
 import { avisoOcultoHtml, placarDueloHtml, relogio as relogioTxt, resultadoRodadaHtml, revelaDueloHtml, type RodadaFechada } from './duelo';
 import { esc } from './html';
@@ -89,17 +90,35 @@ export function mountAssistir(main: HTMLElement, code: string): () => void {
   let poll: number | undefined;
   let relogio: number | undefined;
 
-  // Partida de campeonato: volta para as partidas dele, e vale o atraso escolhido lá (para transmitir).
+  // Delay da tela, para quem transmite a partida que está assistindo (o chat não sopra a resposta para quem joga).
+  // No campeonato vale o escolhido nas partidas dele; nas outras (competitivo, amigos), escolhe-se aqui mesmo.
   const fila = new FilaComAtraso<Vista>();
-  const atrasoMs = () => (v?.torneio || fila.em(Date.now(), 0)?.v.torneio ? atrasoSalvo() * 1000 : 0);
+  const deCampeonato = () => !!(v?.torneio || fila.em(Date.now(), 0)?.v.torneio);
+  const atrasoMs = () => atrasoSalvo() * 1000;
+  const delayHtml = () =>
+    deCampeonato()
+      ? atrasoMs()
+        ? `<p class="fine as-atraso">Tela com ${atrasoMs() / 1000} s de delay (escolhido nas partidas do campeonato).</p>`
+        : ''
+      : `<p class="fine as-atraso"><label>📺 Delay da tela <select data-as-delay>${TORNEIO_ATRASOS.map((seg) => `<option value="${seg}"${seg * 1000 === atrasoMs() ? ' selected' : ''}>${seg === 0 ? 'sem delay' : `${seg} segundos`}</option>`).join('')}</select></label>${
+          atrasoMs() ? ` O que aparece aqui já aconteceu há ${atrasoMs() / 1000} s.` : ' Vai transmitir? Escolha um delay, para ninguém soprar a resposta para quem está jogando.'
+        }</p>`;
   const casca = (corpo: string) =>
-    `<section class="card live as">${corpo}${atrasoMs() ? `<p class="fine as-atraso">Tela com ${atrasoMs() / 1000} s de delay (escolhido nas partidas do campeonato).</p>` : ''}<p class="as-voltar">${
+    `<section class="card live as">${corpo}${delayHtml()}<p class="as-voltar">${
       v?.torneio ? `<a class="btn" href="#/torneio/${esc(v.torneio)}/telas">← Partidas do campeonato</a>` : '<a class="btn" href="#/ranked">← Competitivo</a>'
     }</p></section>`;
+  const trocarDelay = (ev: Event) => {
+    const sel = (ev.target as HTMLElement).closest<HTMLSelectElement>('[data-as-delay]');
+    if (!sel) return;
+    salvarAtraso(Number(sel.value) || 0);
+    chave = '';
+    mostrar();
+  };
   if (!onlineEnabled() || !getAccount()) {
     main.innerHTML = casca('<h1>Assistir partida</h1><p class="muted">Entre na sua conta para assistir às partidas dos seus amigos.</p>');
     return () => {};
   }
+  main.addEventListener('change', trocarDelay);
 
   function draw() {
     if (!v) return;
@@ -192,5 +211,6 @@ export function mountAssistir(main: HTMLElement, code: string): () => void {
     window.clearTimeout(poll);
     window.clearInterval(relogio);
     mm?.destroy();
+    main.removeEventListener('change', trocarDelay);
   };
 }
