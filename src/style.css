@@ -3832,6 +3832,11 @@ body.overlay .fogo-pop { display: none !important; }
 .snc { padding: 0; border: 0; background: none; color: var(--text); width: min(420px, calc(100vw - 28px)); max-width: none; overflow: visible; }
 .snc::backdrop { background: rgba(4, 6, 12, 0.8); backdrop-filter: blur(4px); }
 body.overlay .snc { display: none !important; }
+/* No tema pixel, todo <dialog> ganha caixa quadrada; aqui quem tem a caixa é o cartão (redondo), então o <dialog> fica sem
+   fundo e sem sombra. O cartão fica redondo em qualquer raridade (o "raro" escapava da regra de cantos retos por ter "aro" no
+   nome). Os :not(#_) só dão peso para ganhar da regra de cantos retos, que é muito específica. */
+body.px .snc { background: none; box-shadow: none; }
+body.px .sn-cartao:not(#_):not(#_) { border-radius: 20px !important; }
 .sn-cartao { --rc: #4da3ff; position: relative; display: grid; justify-items: center; gap: 4px; padding: 26px 24px 22px; border-radius: 20px; border: 2px solid var(--rc); background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--rc) 22%, transparent), transparent 70%), #12151c; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.95), 0 0 60px -12px var(--rc); text-align: center; }
 .sn-cartao.sn-epico { --rc: #c56bff; }
 .sn-cartao.sn-lendario { --rc: #ffcc4d; }
