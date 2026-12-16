@@ -216,7 +216,8 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
           <p class="rk-perfil-liga">Colocação <small>${m.placement.played} de ${m.placement.total}</small></p>
           ${pipsColocacaoHtml(m)}
           <p class="rk-perfil-sub">${falta === 1 ? 'Falta 1 partida' : `Faltam ${falta} partidas`} para descobrir o seu elo e o seu rating.</p>
-          ${proximaBordaHtml(m, nick)}
+          <p class="rk-perfil-semana">Semana termina em <b data-rk-virada>${fmtAteVirada(m.week.endsAt - Date.now())}</b></p>
+        ${proximaBordaHtml(m, nick)}
         </div>`;
     }
     return `<div class="rk-perfil ${classeLiga(m.league)}">
@@ -224,6 +225,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
         <p class="rk-perfil-nick"><a href="${hrefPerfil(nick)}">${esc(nick)}</a></p>
         <p class="rk-perfil-liga">${esc(nomeLiga(m.league, m.division))}</p>
         ${ratingProgressoHtml(m.league, m.division, m.rating?.value)}
+        <p class="rk-perfil-semana">Semana termina em <b data-rk-virada>${fmtAteVirada(m.week.endsAt - Date.now())}</b></p>
         ${proximaBordaHtml(m, nick)}
       </div>`;
   }
