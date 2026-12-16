@@ -4695,3 +4695,23 @@ body.px .aviso-passe .aviso-passe-ir { background: #ffc857; color: #1a1306; }
 /* Fim da partida: o convite para revisar os lugares e o botão em cada rodada de detalhe. */
 .rl-chamada { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255, 95, 162, 0.5); background: rgba(255, 95, 162, 0.08); }
 .res-top .mp-reportar { margin-left: auto; flex: none; padding: 2px 8px; font-size: 0.78rem; }
+
+/* ---- Painel lateral do competitivo enxuto: foto, elo, rating, próxima borda, últimas partidas e o botão de jogar ---- */
+.rk-lado .rk-rt-falta { display: none; }
+.rk-forma-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
+.rk-forma-linha small { color: var(--muted); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; }
+.rk-lado .rk-forma-linha .rk-forma { margin: 0; justify-content: flex-end; }
+.rk-lado .rk-fila { margin-top: 12px; justify-items: stretch; }
+.rk-fila-outros { display: flex; justify-content: center; gap: 18px; }
+.rk-fila-outros a { color: var(--muted); font-size: 0.85rem; font-weight: 700; text-decoration: none; border-bottom: 1px dashed var(--line-strong); padding-bottom: 1px; }
+.rk-fila-outros a:hover { color: var(--text); border-bottom-color: var(--text); }
+.rk-modo-live { align-items: center; justify-content: space-between; border-top: 1px solid var(--line); margin-top: 6px; padding-top: 12px; }
+.rk-modo-live input {
+  appearance: none; -webkit-appearance: none; margin: 0; width: 36px; height: 20px; background: var(--surface-3); border: 1px solid var(--line-strong);
+  position: relative; cursor: pointer; transition: background 0.15s;
+}
+.rk-modo-live input::after { content: ''; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; background: var(--muted); transition: transform 0.15s, background 0.15s; }
+.rk-modo-live input:checked { background: color-mix(in srgb, var(--accent) 45%, var(--surface-3)); border-color: var(--accent); }
+.rk-modo-live input:checked::after { transform: translateX(16px); background: #fff; }
+.rk-modo-live input:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.rk-aba details.rk-rot { margin: 0 0 16px; }

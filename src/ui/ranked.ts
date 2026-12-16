@@ -217,22 +217,14 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
           ${pipsColocacaoHtml(m)}
           <p class="rk-perfil-sub">${falta === 1 ? 'Falta 1 partida' : `Faltam ${falta} partidas`} para descobrir o seu elo e o seu rating.</p>
           <p class="rk-perfil-semana">Semana termina em <b data-rk-virada>${fmtAteVirada(m.week.endsAt - Date.now())}</b></p>
-          ${proximaBordaHtml(m, nick)}
+        ${proximaBordaHtml(m, nick)}
         </div>`;
     }
-    const eu = m.group?.rows.find((r) => r.me);
     return `<div class="rk-perfil ${classeLiga(m.league)}">
         ${retratoHtml(m, nick)}
         <p class="rk-perfil-nick"><a href="${hrefPerfil(nick)}">${esc(nick)}</a></p>
         <p class="rk-perfil-liga">${esc(nomeLiga(m.league, m.division))}</p>
         ${ratingProgressoHtml(m.league, m.division, m.rating?.value)}
-        ${
-          m.entry
-            ? `<p class="rk-perfil-sub">Grupo da semana: <b>${formatPoints(m.entry.points)} pts</b>${eu && m.group ? ` · <b>${eu.rank}º</b> de ${m.group.rows.length}${eu.medal ? ` ${EMOJI_MEDALHA[eu.medal]}` : ''}` : ''}</p>`
-            : isOwner()
-              ? '<p class="rk-perfil-sub">Conta do dono do site: joga o competitivo, mas fica fora dos grupos e dos rankings.</p>'
-              : '<p class="rk-perfil-sub">Jogue uma partida para entrar num grupo desta semana.</p>'
-        }
         <p class="rk-perfil-semana">Semana termina em <b data-rk-virada>${fmtAteVirada(m.week.endsAt - Date.now())}</b></p>
         ${proximaBordaHtml(m, nick)}
       </div>`;
@@ -240,7 +232,9 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
 
   /** Tira com os últimos resultados (o mais novo à direita). */
   const formaHtml = (m: RankedMe) =>
-    m.form.length ? `<p class="rk-forma" aria-label="Últimos resultados, do mais antigo para o mais novo">${m.form.map(resHtml).join('')}</p>` : '';
+    m.form.length
+      ? `<div class="rk-forma-linha"><small>Últimas ${m.form.length}</small><p class="rk-forma" aria-label="Últimos resultados, do mais antigo para o mais novo">${m.form.map(resHtml).join('')}</p></div>`
+      : '';
 
   function grupoHtml(m: RankedMe): string {
     const minimo = m.week.minGamesForMedal ?? 3;
@@ -363,9 +357,11 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
 
   /** Aba Mapas: a maestria em cada mapa. */
   function mapasHtml(): string {
-    if (maestria === null) return '<p class="muted">Carregando a sua maestria…</p>';
-    if (maestria === 'erro') return `<p class="muted">Não deu para carregar a maestria agora.</p><button class="btn" data-act="rk-aba-retry">Tentar de novo</button>`;
-    return `<div class="rk-aba-topo"><h2>🗺️ Maestria nos mapas</h2></div>${maestriaHtml(maestria)}`;
+    // A rotação da semana saiu do painel lateral e mora aqui, acima da maestria.
+    const rot = rotacaoHtml(me?.rotation);
+    if (maestria === null) return `${rot}<p class="muted">Carregando a sua maestria…</p>`;
+    if (maestria === 'erro') return `${rot}<p class="muted">Não deu para carregar a maestria agora.</p><button class="btn" data-act="rk-aba-retry">Tentar de novo</button>`;
+    return `${rot}<div class="rk-aba-topo"><h2>🗺️ Maestria nos mapas</h2></div>${maestriaHtml(maestria)}`;
   }
 
   const abaHtml = (m: RankedMe) =>
@@ -446,8 +442,8 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
           <button class="btn" data-act="rk-cancelar">Cancelar</button>
         </div>`
       : `<div class="rk-fila"><button class="btn primary big" data-act="rk-buscar">Jogar competitivo</button>
-          <div class="rk-fila-outros"><a class="btn small" href="#/1x1/novo/duelo">Treinar com amigo</a><a class="btn small" href="#/duplas">👥 Duo (2v2)</a></div>
-          <label class="rk-modo-live"><input type="checkbox" data-rk-modo-live${modoLive() ? ' checked' : ''} /> <span>🎥 <b>Estou em live</b></span><small role="tooltip">O adversário só vê o seu nome, a sua foto e a sua liga quando a partida começa, e você entra na fila com um delay de ${ATRASO_FILA_MIN_MS / 1000} a ${ATRASO_FILA_MAX_MS / 1000} s.</small></label>
+          <div class="rk-fila-outros"><a href="#/1x1/novo/duelo">Treinar com amigo</a><a href="#/duplas">👥 Duo 2v2</a></div>
+          <label class="rk-modo-live"><span>🎥 <b>Estou em live</b></span><input type="checkbox" data-rk-modo-live${modoLive() ? ' checked' : ''} /><small role="tooltip">O adversário só vê o seu nome, a sua foto e a sua liga quando a partida começa, e você entra na fila com um delay de ${ATRASO_FILA_MIN_MS / 1000} a ${ATRASO_FILA_MAX_MS / 1000} s.</small></label>
           <p class="feedback" role="status" data-rk-fb></p></div>`;
   }
 
@@ -475,9 +471,8 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
         <div class="rk-colunas">
           <aside class="card rk-lado">
             ${perfilHtml(me, acc.nickname)}
-            <div data-rk-fila>${filaHtml()}</div>
             ${formaHtml(me)}
-            ${rotacaoHtml(me.rotation)}
+            <div data-rk-fila>${filaHtml()}</div>
             ${me.hasLogin ? `` : `<div class="rk-lado-fim">${loginHtml()}</div>`}
           </aside>
           <div class="card rk-cartao">
