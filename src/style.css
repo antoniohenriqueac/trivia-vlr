@@ -1915,6 +1915,9 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .du-sorteio-compacto .du-sorteio-opp { justify-content: flex-end; }
 .du-carta-nada { color: var(--faint); font-style: italic; }
 /* A loja do Duelo caótico, entre as rodadas. */
+/* Duo: as compras dos quatro, a sua dupla de um lado e a outra do outro. */
+.dp-compras-lado { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.dp-compras-um { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 /* Fase de compra: a loja abre por cima da tela nos últimos segundos da revelação, com contador. */
 .du-loja { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(6, 8, 14, 0.78); backdrop-filter: blur(3px); animation: du-loja-entra 0.22s ease-out; }
 .du-loja[hidden] { display: none; }
@@ -1974,6 +1977,7 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 @keyframes du-caos-smoke { from { transform: scale(1) translate(-2%, 1%); } to { transform: scale(1.12) translate(2%, -1%); } }
 .du-caos-paranoia { touch-action: none; }
 .du-caos-paranoia .mp-foto { touch-action: none; cursor: crosshair; }
+.du-caos-paranoia .mp-foto img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .du-caos-paranoia .mp-foto::after { opacity: 1; background: radial-gradient(circle at var(--px, 50%) var(--py, 50%), rgba(8, 4, 20, 0) 0 9%, rgba(8, 4, 20, 0.98) 17%); }
 .du-caos-piscada .mp-foto::after { background: #07070b; animation: du-caos-piscada 5s linear var(--caos-t, 0ms) infinite; }
 @keyframes du-caos-piscada { 0%, 38% { opacity: 0; } 42%, 96% { opacity: 1; } 100% { opacity: 0; } }

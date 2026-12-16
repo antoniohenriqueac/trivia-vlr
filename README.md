@@ -434,7 +434,9 @@ multiplicador da rodada, no servidor; as sacanagens são só CSS no navegador de
 **Loja no competitivo (`CAOS_NO_COMPETITIVO = true`):** toda partida da fila, em qualquer liga (colocação incluída), é com
 loja (`caosNoCompetitivo`; o motor avisa a regra com `caos: true`), sem mudar o sorteio de fotos, a rotação nem o mapa
 escondido; nas rodadas de mapa escondido o Radar não é vendido (`loja.semRadar`). A tela do competitivo avisa a regra
-(`avisoCaosHtml`). O sorteio de cartas (`sorteiosDoCaos`) não é mais usado em partida nenhuma. As partidas de campeonato também são com loja; o Duo fica de fora.
+(`avisoCaosHtml`). O sorteio de cartas (`sorteiosDoCaos`) não é mais usado em partida nenhuma. As partidas de campeonato e do Duo também são com loja. No Duo (`server/src/live/modes/duplas.ts`) a carteira é de cada jogador: o Crítico vale se a dupla dele vence a rodada e o Escudo se ela perde (iguais na mesma dupla não somam), o Radar e a Limpeza são só dele, e a sacanagem vai para o adversário da frente (`rivalDe`: 0↔2, 1↔3). O "Pronto" precisa de todos os que ainda estão na partida.
+
+**Empate na rodada:** com os mesmos pontos (e mais de zero) ninguém perde vida, mesmo com distâncias diferentes; só com os dois zerados vale quem ficou mais perto (`vencedorDuelo`). A rodada dura 30 s (`RODADA_DUELO_MS`).
 
 **Ranked (`#/ranked`, Duelo de Mapas com ligas):** a fila usa mais um Durable Object (`MatchQueue`, binding
 `QUEUE`) e a virada da semana roda no cron de segunda 03h00 UTC (00h00 de Brasília). Qualquer conta joga o ranked

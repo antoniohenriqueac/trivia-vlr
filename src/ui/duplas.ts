@@ -1,7 +1,8 @@
 import { mostrarVitoria } from './vitoria';
 import { APRESSA_MS, RODADA_DUELO_MS, fmtMult } from '../game/duelo';
-import { CONTA_EMPATE_HTML, avisoOcultoHtml, contaDanoHtml, lutadoresHtml, meioPlacarHtml, multPlacarHtml, painelPlacarHtml, relogio } from './duelo';
-import { duplaDe, parceiroDe, type DuplasPalpite, type DuplasRodada, type DuplasView } from '../game/duplas';
+import { CONTA_EMPATE_HTML, avisoOcultoHtml, caosAttrHtml, cartasCaosHtml, contaDanoHtml, criarLojaUi, criarParanoia, lojaSecaoHtml, lutadoresHtml, meioPlacarHtml, multPlacarHtml, painelPlacarHtml, radarNoMinimapa, relogio } from './duelo';
+import type { CaosVisto } from '../game/duelo';
+import { duplaDe, parceiroDe, rivalDe, type DuplasPalpite, type DuplasRodada, type DuplasView } from '../game/duplas';
 import { REGRAS_DUELO, nomeExibido, type Ponto } from '../game/mapas';
 import { formatPoints } from '../game/scoring';
 import { API_URL, api, forgetAccount, getAccount } from '../online/api';
@@ -43,6 +44,17 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  * O resultado da rodada logo abaixo do placar (como no 1x1): que dupla venceu e quanto de vida saiu.
  * A cor é a do painel da dupla que venceu; `minha` = a dupla de quem está olhando.
  */
+/** Com loja: as compras da rodada, de cada um dos quatro (a sua dupla primeiro). Vazio quando ninguém comprou nada. */
+export function comprasDuplasHtml(caos: CaosVisto[] | null | undefined, nomes: string[], eu: number, compacto = false): string {
+  if (!caos || !caos.some((c) => c.buff || c.debuff)) return '';
+  const minha = duplaDe(eu);
+  const lado = (t: number) =>
+    `<div class="du-sorteio-lado du-sorteio-${t === minha ? 'me' : 'opp'} dp-compras-lado">${[t * 2, t * 2 + 1]
+      .map((seat) => `<span class="dp-compras-um"><span class="du-sorteio-quem">${seat === eu ? 'Você' : nomes[seat]}</span>${cartasCaosHtml(caos[seat] ?? { buff: null, debuff: null }, compacto)}</span>`)
+      .join('')}</div>`;
+  return `<div class="du-sorteio dp-compras${compacto ? ' du-sorteio-compacto' : ''}" role="status"><span class="du-sorteio-tit">🛒 Compras da rodada</span>${lado(minha)}${lado(1 - minha)}</div>`;
+}
+
 export function resultadoDuplasHtml(r: DuplasRodada, minha: number): string {
   if (r.alvo === null) return '<p class="sb-res" role="status">🤝 <b>Empate na rodada</b> · ninguém perde vida</p>';
   const venceu = 1 - r.alvo;
@@ -276,7 +288,8 @@ export function hubDuplasHtml(o: HubDuplas): string {
           .join('')}</tbody></table></div>`
       : `<p class="muted">Ninguém no ranking ainda. Entra quem jogar ${o.top.minGames} partidas na fila Duo.</p>`;
   return `<div class="dp-hub"><div class="dp-hub-lado">${numeros}<div data-dp-fila>${filaDuplasHtml(o)}</div><p class="feedback" role="status" data-dp-fb></p>
-      <details class="dp-regras"><summary>Como funciona</summary><p>Cada dupla tem uma vida só e vale o <b>melhor palpite</b> da dupla em cada rodada. O rating do Duo é separado do x1: os dois da dupla ganham ou perdem juntos.</p></details>
+      <details class="dp-regras"><summary>Como funciona</summary><p>Cada dupla tem uma vida só e vale o <b>melhor palpite</b> da dupla em cada rodada. O rating do Duo é separado do x1: os dois da dupla ganham ou perdem juntos.</p>
+        <p><b>🛒 Com loja de poderes,</b> como no competitivo: cada um tem a sua carteira. A vantagem é de quem comprou (o Crítico vale se a dupla vencer a rodada; o Escudo, se perder) e a sacanagem vai para o adversário da frente.</p></details>
       <p class="dp-amistoso"><button type="button" class="btn small" data-dp-sala>Criar sala com amigos</button> <small class="muted">amistoso, não vale rating</small></p></div>
     <div class="dp-hub-corpo"><h2>Ranking Duo</h2>${top}${ultimas}</div></div>`;
 }
@@ -448,6 +461,9 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
   }
 
   const send = (m: Record<string, unknown>) => conn?.send({ ...m, id: ++msgId }) ?? false;
+  // Loja de poderes: o mesmo modal do Duelo; a sacanagem de cada um vai para o adversário da frente.
+  const paranoia = criarParanoia(() => el);
+  const loja = criarLojaUi({ root: () => el, move: (m) => send({ t: 'move', m }), oppNome: () => v?.players[rivalDe(v.you)]?.nickname ?? 'adversário', duo: true });
   const key = (s: Vista) => {
     const g = s.game;
     const base = `${s.phase}|${s.matchNo}|${s.players.map((p) => `${p.nickname}${p.ready ? 1 : 0}${p.connected ? 1 : 0}`).join()}|${s.rematch.join()}|${(s.out ?? []).join()}|${desistindo}|${convidados.join()}|${amigos.filter((f) => f.online).length}`;
@@ -457,6 +473,8 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
   function jogoHtml(s: Vista, g: DuplasView): string {
     if (rodada !== g.round) {
       rodada = g.round;
+      loja.novaRodada();
+      paranoia.zerar();
       palpite = null;
       mapaEscolhido = '';
       enviando = false;
@@ -474,7 +492,8 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
       const mapa = mapaDe(r.mapa);
       const minha = duplaDe(eu);
       const nomes = [0, 1, 2, 3].map((seat) => esc(s.players[seat]?.nickname ?? '?'));
-      return `<div class="mapas live-mapas duelo">${placarDuplasHtml(s, g, r)}${resultadoDuplasHtml(r, minha)}${avisoOcultoHtml(g, g.vida[0] <= 0 || g.vida[1] <= 0)}
+      const fim = g.vida[0] <= 0 || g.vida[1] <= 0;
+      return `<div class="mapas live-mapas duelo">${placarDuplasHtml(s, g, r)}${resultadoDuplasHtml(r, minha)}${g.loja && !fim && !fora ? lojaSecaoHtml() : ''}${comprasDuplasHtml(r.caos, nomes, eu, true)}${avisoOcultoHtml(g, g.vida[0] <= 0 || g.vida[1] <= 0)}
         <div class="mp-jogo"><div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det, autor: r.autor } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}</div>
           <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
             <div class="mp-acoes">${revelaDuplasHtml(esc(nomeExibido(r)), esc(mapa.nome), r, nomes, eu)}</div>
@@ -495,8 +514,10 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
           <div class="mp-acoes"><button class="btn primary big mp-confirmar" data-dp-pin disabled>Clique no minimapa</button></div>${
             g.rascunhos ? `<p class="fine mp-vale-marcado">Não precisa confirmar: se o tempo acabar, vale o ponto marcado. Quando os dois da dupla confirmam, a outra tem só ${APRESSA_MS / 1000} s.</p>` : ''
           }`;
-    return `<div class="mapas live-mapas duelo">${placarDuplasHtml(s, g, null)}${avisoOcultoHtml(g)}
-      <div class="mp-jogo"><div class="mp-pista">${pistaHtml(a, { ...REGRAS_DUELO, nome: 'Detalhe', zoom: a.zoom }, g.sal)}
+    // A sacanagem que eu sofro nesta rodada: só CSS, no bloco da minha foto.
+    const caosAttr = caosAttrHtml(g.caos?.[eu]?.debuff, g.roundStart - offset);
+    return `<div class="mapas live-mapas duelo">${placarDuplasHtml(s, g, null)}${comprasDuplasHtml(g.caos, [0, 1, 2, 3].map((seat) => esc(s.players[seat]?.nickname ?? '?')), eu)}${avisoOcultoHtml(g)}
+      <div class="mp-jogo"><div class="mp-pista"><div${caosAttr}>${pistaHtml(a, { ...REGRAS_DUELO, nome: 'Detalhe', zoom: a.zoom }, g.sal)}</div>
           <div class="mp-tempo"><span class="mp-tempo-barra"><span data-dp-bar></span></span></div>
           <p class="du-aviso" role="status" aria-live="polite" data-dp-aviso></p></div>
         <div class="mp-lado">${lado}<p class="feedback" role="status" aria-live="polite" data-dp-fb></p></div></div></div>${desistir}`;
@@ -511,6 +532,8 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
         draw(true);
       }),
     );
+    loja.wire(g);
+    paranoia.aplicar();
     if (g.revealUntil !== null || !g.atual) {
       const r = g.rodadas[g.rodadas.length - 1];
       if (!mmEl || !r) return;
@@ -575,6 +598,7 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
           },
       onConfirmar: enviar,
     });
+    radarNoMinimapa(mmEl, a.regiao);
     btn?.addEventListener('click', enviar);
     if (palpite && !ja) {
       mm.setPalpite(palpite);
@@ -653,6 +677,7 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
       lastSync = Date.now();
       conn?.send({ t: 'sync' });
     };
+    loja.atualizar(g, now);
     const next = el.querySelector<HTMLElement>('[data-dp-next]');
     if (next && g.revealUntil !== null) {
       next.textContent = `${Math.max(0, Math.ceil((g.revealUntil - now) / 1000))}s`;
@@ -768,5 +793,6 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
     window.clearInterval(timer);
     conn?.close();
     mm?.destroy();
+    paranoia.destroy();
   };
 }

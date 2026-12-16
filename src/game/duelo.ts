@@ -13,7 +13,7 @@ import { lerOpcoesMapas1x1, type OpcoesMapas1x1, type PalpiteRede, type RodadaPu
 
 export const VIDA_INICIAL = 6000;
 /** Tempo máximo de uma rodada, enquanto ninguém palpitou. */
-export const RODADA_DUELO_MS = 40_000;
+export const RODADA_DUELO_MS = 30_000;
 /** Depois do primeiro palpite, quanto tempo sobra para o outro. */
 export const APRESSA_MS = 10_000;
 /** Pausa entre rodadas, com os dois palpites e o dano na tela. */
@@ -64,9 +64,14 @@ export interface PalpiteDoDuelo {
   dist: number | null;
 }
 
-/** Quem venceu a rodada (0 ou 1): mais pontos; no empate de pontos, quem ficou mais perto. null = empate. */
+/**
+ * Quem venceu a rodada (0 ou 1): mais pontos. Com os mesmos pontos é empate (null), e ninguém perde vida —
+ * 1000 × 1000 não vira dano por causa de 1 px. Só com os dois zerados (longe demais, sem palpite) vale quem
+ * ficou mais perto, para a partida não travar.
+ */
 export function vencedorDuelo(a: PalpiteDoDuelo, b: PalpiteDoDuelo): 0 | 1 | null {
   if (a.pontos !== b.pontos) return a.pontos > b.pontos ? 0 : 1;
+  if (a.pontos > 0) return null;
   const da = Math.round(distDuelo(a.dist));
   const db = Math.round(distDuelo(b.dist));
   return da === db ? null : da < db ? 0 : 1;

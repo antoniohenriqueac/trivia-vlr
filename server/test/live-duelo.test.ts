@@ -22,6 +22,7 @@ import {
   PRECO_BUFF,
   PRECO_DEBUFF,
   REVELA_COMPRA_MS,
+  vencedorDuelo,
   FASE_COMPRA_MS,
   PRONTO_MS,
   caosNoCompetitivo,
@@ -62,6 +63,16 @@ function rodada(g: DueloGame, now: number, vencedor = 0): number {
   dueloRules.tick(g, depois);
   return depois;
 }
+
+describe('empate na rodada', () => {
+  it('mesmos pontos é empate, mesmo com distâncias diferentes; só com os dois zerados vale o mais perto', () => {
+    expect(vencedorDuelo({ pontos: 1000, dist: 3 }, { pontos: 1000, dist: 9 })).toBeNull();
+    expect(vencedorDuelo({ pontos: 640, dist: 120 }, { pontos: 640, dist: 121 })).toBeNull();
+    expect(vencedorDuelo({ pontos: 641, dist: 120 }, { pontos: 640, dist: 90 })).toBe(0);
+    expect(vencedorDuelo({ pontos: 0, dist: 700 }, { pontos: 0, dist: 500 })).toBe(1);
+    expect(vencedorDuelo({ pontos: 0, dist: null }, { pontos: 0, dist: null })).toBeNull();
+  });
+});
 
 describe('multiplicadores', () => {
   it('sequência: ×1, ×1,5, ×2… com teto ×3', () => {
