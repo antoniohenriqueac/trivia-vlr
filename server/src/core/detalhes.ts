@@ -1,6 +1,7 @@
 import type { D1Database } from '@cloudflare/workers-types';
 import { hashString } from '../../../src/game/daily';
 import { prng, type LocalFoto } from '../../../src/game/mapas';
+import { camerasAte, historicoCameras } from './cameras';
 import { anexarAoSnapshot, estadoSnapshot, gravarSnapshot, lerSnapshot } from './snapshot';
 
 /**
@@ -292,9 +293,17 @@ export function definirMarcadores(m: Map<string, { x: number; y: number }>) {
   marcadores = m;
   porCorte = new Map();
 }
+/** Até esta distância da câmera (px do minimapa de 1024) o detalhe é tido como salvo em cima dela. */
+export const PERTO_DA_CAMERA = 10;
+/**
+ * Também fica de fora o detalhe salvo em cima da CÂMERA da foto: o "Sugerir lugar" do admin parava na primeira
+ * "parede" e, com a câmera fora da área jogável, gravava o detalhe a 2 px dela.
+ */
 export function noMarcador(foto: string, x: number, y: number): boolean {
   const m = marcadores.get(foto);
-  return !!m && Math.abs(m.x - x) < 0.0005 && Math.abs(m.y - y) < 0.0005;
+  if (m && Math.abs(m.x - x) < 0.0005 && Math.abs(m.y - y) < 0.0005) return true;
+  const cam = camerasAte(historicoCameras(), Infinity).get(foto);
+  return !!cam && Math.hypot(cam.x - x, cam.y - y) * 1024 <= PERTO_DA_CAMERA;
 }
 
 /**

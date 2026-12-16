@@ -92,9 +92,9 @@ export async function sincronizarCameras(db: D1Database | null | undefined, agor
 }
 
 /** Para testes: esquece o cache. */
-export function zerarCacheCameras() {
-  historico = [];
-  carregadoEm = -Infinity;
+export function zerarCacheCameras(marcacoes: MarcacaoCamera[] = []) {
+  historico = marcacoes;
+  carregadoEm = marcacoes.length ? Infinity : -Infinity;
   versaoCarregada = null;
 }
 

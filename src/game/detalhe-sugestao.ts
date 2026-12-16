@@ -78,15 +78,23 @@ export function sugerirLugar(o: { camera: Pt | null; callout: Pt | null; marcas:
   return { p: { x: lim(cam.x + (dist * Math.cos(dir)) / LADO), y: lim(cam.y + (dist * Math.sin(dir)) / LADO) }, base };
 }
 
-/** Distância (px) da câmera até a primeira parede na direção `dir` (3 px seguidos fora da área jogável). */
+/**
+ * Distância (px) da câmera até a primeira parede na direção `dir` (3 px seguidos fora da área jogável).
+ * A câmera pode estar FORA da área jogável (foto tirada de cima de um muro, de fora do mapa): a parede só
+ * conta depois de o raio entrar no chão. Antes disso a conta parava a 2 px da câmera e o detalhe era salvo
+ * em cima dela. Se o raio nunca entra no chão, não há limite.
+ */
 function ateParede(cam: Pt, dir: number, chao: (x: number, y: number) => boolean): number {
   let fora = 0;
+  let entrou = false;
   for (let t = 4; t < MAX_DIST + 50; t++) {
     const x = Math.floor(cam.x * LADO + t * Math.cos(dir));
     const y = Math.floor(cam.y * LADO + t * Math.sin(dir));
-    if (x < 0 || y < 0 || x >= LADO || y >= LADO) return t;
-    if (chao(x, y)) fora = 0;
-    else if (++fora >= 3) return t - 2;
+    if (x < 0 || y < 0 || x >= LADO || y >= LADO) return entrou ? t : MAX_DIST + 50;
+    if (chao(x, y)) {
+      entrou = true;
+      fora = 0;
+    } else if (entrou && ++fora >= 3) return t - 2;
   }
   return MAX_DIST + 50;
 }

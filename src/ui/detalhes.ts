@@ -82,8 +82,18 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
    * Detalhe gravado exatamente no marcador antigo da foto (a sugestão amarela que o Enter aceitava): o lugar não é
    * o que a mira mostra, e o jogo ignora esse detalhe até ele ser corrigido.
    */
-  const noMarcador = (f: FotoDetalhes, d: DetalheFoto) => !!f.callout && d.estado === 'ok' && Math.abs(f.callout.x - d.x!) < 0.0005 && Math.abs(f.callout.y - d.y!) < 0.0005;
-  const suspeitos = (f: FotoDetalhes) => oks(f).filter((d) => noMarcador(f, d));
+  const noMarcador = (f: FotoDetalhes, d: DetalheFoto) =>
+    d.estado === 'ok' &&
+    ((!!f.callout && Math.abs(f.callout.x - d.x!) < 0.0005 && Math.abs(f.callout.y - d.y!) < 0.0005) ||
+      // Ou em cima da câmera (até 10 px): o "Sugerir lugar" gravava ali quando a câmera estava fora da área jogável.
+      (!!f.camera && Math.hypot(f.camera.x - d.x!, f.camera.y - d.y!) * 1024 <= 10));
+  /**
+   * Dois detalhes com o ponto quase no mesmo lugar da FOTO e lugares bem diferentes no MAPA: um dos dois está
+   * errado (ex.: a mira de um detalhe antigo foi movida para outro ponto e ele ficou com o lugar de antes).
+   */
+  const emConflito = (f: FotoDetalhes, d: DetalheFoto) =>
+    oks(f).some((e) => e.slot !== d.slot && Math.hypot(e.fx! - d.fx!, e.fy! - d.fy!) < 0.04 && Math.hypot(e.x! - d.x!, e.y! - d.y!) * 1024 > 60);
+  const suspeitos = (f: FotoDetalhes) => oks(f).filter((d) => noMarcador(f, d) || emConflito(f, d));
   const naSituacao = (f: FotoDetalhes, v: Situacao) =>
     v === 'todas' || (v === 'noar' ? noAr(f) : v === 'apublicar' ? aPublicar(f) : v === 'suspeitas' ? suspeitos(f).length > 0 : !resolvida(f));
   const descartada = (f: FotoDetalhes) => f.detalhes.some((d) => d.estado === 'descartada');
@@ -199,8 +209,10 @@ export function mountDetalhesPage(main: HTMLElement): () => void {
         ? 'Clique no mapa <b>onde a câmera estava</b>.'
         : sugerido
           ? 'O ponto amarelo é a <b>sugestão</b> (o lugar marcado na wiki). Se é ali que a mira aponta, aperte <kbd>Enter</kbd>. Se não, clique no lugar certo.'
+          : lugar && editando && f && det(f) && !noMarcador(f, det(f)!) && emConflito(f, det(f)!)
+            ? '⚠ Há <b>outro detalhe quase no mesmo ponto da foto</b>, mas num lugar bem diferente do mapa: um dos dois está errado. Confira a mira e o lugar deste; se for o errado, clique no lugar certo no mapa ou apague (<kbd>Delete</kbd>).'
           : lugar && editando && f && det(f) && noMarcador(f, det(f)!)
-            ? '⚠ Este detalhe está com o lugar do <b>marcador antigo da foto</b>, não o do que a mira aponta; o jogo não usa enquanto estiver assim. <b>Clique no mapa onde fica o ponto da mira</b> e depois publique.'
+            ? '⚠ Este detalhe está com o lugar <b>em cima da câmera ou do marcador antigo da foto</b>, não o do que a mira aponta; o jogo não usa enquanto estiver assim. <b>Clique no mapa onde fica o ponto da mira</b> e depois publique.'
           : lugar && editando
             ? 'Corrigindo este detalhe: clique na foto para mover a mira ou no mapa para mudar o lugar. <kbd>N</kbd> começa um detalhe novo.'
             : lugar

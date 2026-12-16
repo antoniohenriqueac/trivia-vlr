@@ -483,4 +483,14 @@ describe('detalhe gravado no marcador antigo da foto', () => {
     const { detalhesAte } = await import('../src/core/detalhes');
     expect(detalhesAte(Infinity, [linhas[0]]).has('ascent-courtyard')).toBe(false);
   });
+
+  it('detalhe salvo em cima da câmera (Sugerir lugar com a câmera fora do mapa) também sai do jogo', async () => {
+    const { detalhesAte } = await import('../src/core/detalhes');
+    const { zerarCacheCameras } = await import('../src/core/cameras');
+    zerarCacheCameras([{ fotoId: 'ascent-courtyard', x: 0.55, y: 0.6, at: 1 }]);
+    const ls = [linha(0, 0.552, 0.601), linha(1, 0.3, 0.3)];
+    expect(detalhesAte(Infinity, ls).get('ascent-courtyard')).toEqual([{ fx: 0.3, fy: 0.4, x: 0.3, y: 0.3 }]);
+    expect(detalhesAte(Infinity, ls, true).get('ascent-courtyard')).toHaveLength(2);
+    zerarCacheCameras();
+  });
 });
