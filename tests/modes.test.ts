@@ -36,7 +36,7 @@ describe('hub: os 9 jogos iguais', () => {
     const html = await menu('https://api.exemplo.dev');
     expect(html).not.toContain('mode-wide');
     const ids = [...html.matchAll(/data-mode="([^"]+)"/g)].map((m) => m[1]);
-    expect(ids).toEqual(['mapas', 'trivia', 'jogador', 'top5', 'maior-menor', 'linha-do-tempo', 'conexoes', 'trajetoria', 'flash', 'stream']);
+    expect(ids).toEqual(['mapas', 'conexoes', 'flash', 'trivia', 'jogador', 'top5', 'maior-menor', 'linha-do-tempo', 'trajetoria', 'stream']);
   });
 
   it('Mapas tem 1x1 ao vivo e por link, como Trivia, Jogador e Top 5', async () => {
@@ -49,7 +49,7 @@ describe('hub: os 9 jogos iguais', () => {
 
   it('sem API: só os 7 jogos diários', async () => {
     const html = await menu('');
-    expect([...html.matchAll(/data-mode="([^"]+)"/g)].map((m) => m[1])).toEqual(['trivia', 'jogador', 'top5', 'maior-menor', 'linha-do-tempo', 'conexoes', 'trajetoria', 'flash']);
+    expect([...html.matchAll(/data-mode="([^"]+)"/g)].map((m) => m[1])).toEqual(['conexoes', 'flash', 'trivia', 'jogador', 'top5', 'maior-menor', 'linha-do-tempo', 'trajetoria']);
   });
 });
 
