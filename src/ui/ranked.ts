@@ -514,7 +514,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
         </div>`
       : `<div class="rk-fila"><button class="btn primary big" data-act="rk-buscar">Jogar competitivo</button>
           <div class="rk-fila-outros"><a class="btn small" href="#/1x1/novo/duelo">Treinar com amigo</a><a class="btn small" href="#/duplas">👥 Duo (2v2)</a></div>
-          <label class="rk-modo-live" title="O adversário só vê o seu nome, a sua foto e a sua liga quando a partida começa, e você entra na fila com um delay sorteado de ${ATRASO_FILA_MIN_MS / 1000} a ${ATRASO_FILA_MAX_MS / 1000} s."><input type="checkbox" data-rk-modo-live${modoLive() ? ' checked' : ''} /> <span>🎥 <b>Estou em live</b> <small>esconde você do adversário e põe delay na fila</small></span></label>
+          <label class="rk-modo-live"><input type="checkbox" data-rk-modo-live${modoLive() ? ' checked' : ''} /> <span>🎥 <b>Estou em live</b></span><small role="tooltip">O adversário só vê o seu nome, a sua foto e a sua liga quando a partida começa, e você entra na fila com um delay de ${ATRASO_FILA_MIN_MS / 1000} a ${ATRASO_FILA_MAX_MS / 1000} s.</small></label>
           <p class="feedback" role="status" data-rk-fb></p></div>`;
   }
 

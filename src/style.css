@@ -2261,9 +2261,10 @@ body.mpo-claro .mpo-pausa { color: #4a5263; }
 .rk-ultima-subiu { border-color: rgba(93, 219, 148, 0.5); }
 .rk-ultima-caiu { border-color: rgba(255, 122, 134, 0.45); }
 .rk-fila { margin: 16px 0 6px; display: grid; gap: 8px; justify-items: start; }
-.rk-modo-live { display: flex; align-items: flex-start; gap: 8px; font-size: 0.85rem; color: var(--muted); cursor: pointer; text-align: left; }
+.rk-modo-live { position: relative; display: flex; align-items: flex-start; gap: 8px; font-size: 0.85rem; color: var(--muted); cursor: pointer; text-align: left; }
 .rk-modo-live input { margin-top: 3px; flex: none; }
-.rk-modo-live small { display: block; font-size: 0.76rem; }
+.rk-modo-live small { display: none; position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 6px); padding: 8px 10px; border-radius: 8px; font-size: 0.78rem; line-height: 1.35; color: var(--text, #fff); background: #1b1e27; border: 1px solid var(--line-strong); box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.7); }
+.rk-modo-live:hover small, .rk-modo-live:focus-within small { display: block; }
 .rk-fila-outros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
 .rk-fila-outros .btn { text-align: center; }
 details.rk-rot > summary { cursor: pointer; margin: 0; list-style: none; }
