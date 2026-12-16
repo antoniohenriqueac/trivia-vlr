@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pistaHtml } from '../src/ui/mapas';
+import { botaoReporteHtml, chamadaReporteHtml, pistaHtml } from '../src/ui/mapas';
 import { reporteHtml } from '../src/ui/reporte-lugar';
 
 describe('reporte de lugar errado', () => {
@@ -19,5 +19,10 @@ describe('reporte de lugar errado', () => {
     expect(ok).toContain('left:25%;top:50%');
     expect(ok).toContain('data-minimapa');
     expect(ok).toContain('data-rl-enviar disabled');
+  });
+
+  it('no fim da partida: o convite e o botão de cada rodada', () => {
+    expect(chamadaReporteHtml()).toContain('Algum lugar estava errado?');
+    expect(botaoReporteHtml({ foto: 'mapas/f/x.webp', mapa: 'haven', det: [0.4, 0.2], certo: [0.3, 0.9] })).toContain('data-mapa="haven" data-fx="0.4" data-fy="0.2" data-cx="0.3" data-cy="0.9"');
   });
 });

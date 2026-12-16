@@ -66,7 +66,7 @@ export const partidaAcabou = (phase: string | undefined) => phase === undefined 
 
 export function botaoJogoRolandoHtml(j: JogoRolando): string {
   return `<a class="jr-flut" href="${esc(j.href)}" data-jogo-rolando aria-label="Partida rolando: voltar para ${esc(j.rotulo)}">
-    <span class="jr-pulso" aria-hidden="true"></span><span class="jr-txt"><small>Partida rolando</small><b>${esc(j.rotulo)}</b></span><span class="jr-voltar">Voltar →</span></a>`;
+    <span class="jr-pulso" aria-hidden="true"></span><span class="jr-txt"><small>Partida rolando</small><b>${esc(j.rotulo)}</b></span><span class="jr-voltar">← Voltar</span></a>`;
 }
 
 let el: HTMLElement | null = null;

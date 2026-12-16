@@ -15,11 +15,14 @@ import { esc } from './html';
 export const ZOOM_MAX = 4;
 /** Movimento (px) a partir do qual um toque vira arrasto e não marca palpite. */
 const ARRASTO_PX = 7;
+/** Ícone de pin do lugar certo: a ponta fica exatamente no ponto. */
+const PIN_SVG =
+  '<svg class="mp-pin-svg" viewBox="0 0 24 31" aria-hidden="true"><path d="M12 1.2C6 1.2 1.2 6 1.2 12c0 7.9 10.8 17.8 10.8 17.8S22.8 19.9 22.8 12C22.8 6 18 1.2 12 1.2z"/><circle cx="12" cy="11.6" r="4"/></svg>';
 
 export interface Marca {
   p: Ponto;
   /** Classe extra do marcador: 'certo' (verde), 'palpite' (amarelo), 'outro' (azul), 'reporte' (rosa: onde um jogador acha que é). */
-  tipo: 'certo' | 'palpite' | 'outro' | 'reporte';
+  tipo: 'certo' | 'palpite' | 'outro' | 'parceiro' | 'reporte';
   rotulo?: string;
 }
 
@@ -94,10 +97,11 @@ export function montarMinimapa(
     aplicar();
   }
 
+  // O lugar certo é um pin (ponta no ponto); os jogadores são bolinhas ("bolinha" mantém o redondo no tema pixel).
   const pin = (m: Marca) =>
-    `<span class="mp-pin mp-pin-${m.tipo}" style="left:${m.p.x * 100}%;top:${m.p.y * 100}%">${
-      m.rotulo ? `<span class="mp-pin-rot">${esc(m.rotulo)}</span>` : ''
-    }</span>`;
+    `<span class="mp-pin mp-pin-${m.tipo}${m.tipo === 'certo' ? '' : ' mp-bolinha'}" style="left:${m.p.x * 100}%;top:${m.p.y * 100}%">${
+      m.tipo === 'certo' ? PIN_SVG : ''
+    }${m.rotulo ? `<span class="mp-pin-rot">${esc(m.rotulo)}</span>` : ''}</span>`;
   function desenharPalpite() {
     marcas.innerHTML = (opts.fixas ?? []).map(pin).join('') + (palpite ? pin({ p: palpite, tipo: 'palpite' }) : '');
     linhas.innerHTML = '';

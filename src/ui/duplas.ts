@@ -14,7 +14,7 @@ import { avatarHtml, duoQueueBeat, duoQueueLeave, getDuplasMe, getDuplasTop, typ
 import { setEstadoPresenca } from './amigos-barra';
 import { copyLinkRow, esc, offlineHtml, wireCopyLink } from './html';
 import { withAccount } from './live';
-import { MAPAS, mapaDe, pistaHtml, pistaInteira, urlAsset } from './mapas';
+import { MAPAS, botaoReporteHtml, chamadaReporteHtml, mapaDe, pistaHtml, pistaInteira, urlAsset } from './mapas';
 import { minimapaHtml, montarMinimapa, rascunhoAdiado, type Marca, type Minimapa } from './minimapa';
 
 /**
@@ -195,7 +195,8 @@ export function fimHtml(v: Vista, g: DuplasView | null, pediu: boolean): string 
       const dupla = (t: number) =>
         `<div class="duel-line${r.pontos[t] > r.pontos[1 - t] ? ' won' : ''}"><span class="duel-who">${NOME_DUPLA[t]} <small class="muted">(${esc(v.players[r.melhor[t]]?.nickname ?? '?')})</small></span>
           <span class="duel-ans">${distTexto(r.palpites[r.melhor[t]])}</span><span class="res-pts">${formatPoints(r.pontos[t])}</span></div>`;
-      return `<li class="res-row"><div class="res-top"><span class="res-n">${i + 1}</span><span class="res-q">${esc(nomeExibido(r))} <span class="muted">· ${esc(mapaDe(r.mapa).nome)}</span></span></div>
+      const reportar = r.foto && r.det ? botaoReporteHtml({ foto: r.foto, mapa: r.mapa, det: r.det, certo: [r.x, r.y] }) : '';
+      return `<li class="res-row"><div class="res-top"><span class="res-n">${i + 1}</span><span class="res-q">${esc(nomeExibido(r))} <span class="muted">· ${esc(mapaDe(r.mapa).nome)}</span></span>${reportar}</div>
         ${dupla(0)}${dupla(1)}<p class="fine du-res-dano">${r.alvo === null ? 'empate' : `${NOME_DUPLA[1 - r.alvo]} tirou ${formatPoints(r.dano)} (${fmtMult(r.mult)})`}</p></li>`;
     })
     .join('');
@@ -209,7 +210,7 @@ export function fimHtml(v: Vista, g: DuplasView | null, pediu: boolean): string 
         : `<button type="button" class="btn primary" data-dp-revanche${pediu ? ' disabled' : ''}>${pediu ? `Revanche pedida (${v.rematch.length}/4)` : `Revanche${v.rematch.length ? ` (${v.rematch.length}/4)` : ''}`}</button>
       <a class="btn" href="#/duplas">Nova sala Duo</a>`
     }<a class="btn" href="#/ranked">Competitivo</a></div>
-    ${linhas ? `<h2>Rodada a rodada</h2><ol class="res-list">${linhas}</ol>` : ''}`;
+    ${linhas ? `<h2>Rodada a rodada</h2>${(g?.rodadas ?? []).some((r) => r.foto && r.det) ? chamadaReporteHtml() : ''}<ol class="res-list">${linhas}</ol>` : ''}`;
 }
 
 const sinal = (n: number) => (n > 0 ? `+${n}` : String(n));
@@ -500,7 +501,7 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
       const nomes = [0, 1, 2, 3].map((seat) => esc(s.players[seat]?.nickname ?? '?'));
       const fim = g.vida[0] <= 0 || g.vida[1] <= 0;
       return `<div class="mapas live-mapas duelo">${placarDuplasHtml(s, g, r)}${resultadoDuplasHtml(r, minha)}${g.loja && !fim && !fora ? lojaSecaoHtml() : ''}${comprasDuplasHtml(r.caos, nomes, eu, true)}${avisoOcultoHtml(g, g.vida[0] <= 0 || g.vida[1] <= 0)}
-        <div class="mp-jogo"><div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det, autor: r.autor, certo: [r.x, r.y] } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}</div>
+        <div class="mp-jogo"><div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det, autor: r.autor } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}</div>
           <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
             <div class="mp-acoes">${revelaDuplasHtml(esc(nomeExibido(r)), esc(mapa.nome), r, nomes, eu)}</div>
             <p class="live-pulse">Próxima rodada em <b data-dp-next></b>…</p></div></div></div>${desistir}`;
@@ -574,7 +575,7 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
     const idMapa = a.oculto ? mapaEscolhido || (a.parceiro?.[2] ?? '') : a.mapa;
     // O palpite do parceiro aparece no mapa (se for no mapa que está na tela).
     const par = a.parceiro && (!a.oculto || a.parceiro[2] === idMapa) ? a.parceiro : null;
-    const fixas: Marca[] = par ? [{ p: { x: par[0], y: par[1] }, tipo: 'outro', rotulo: s.players[parceiroDe(s.you)]?.nickname ?? 'Parceiro' }] : [];
+    const fixas: Marca[] = par ? [{ p: { x: par[0], y: par[1] }, tipo: 'parceiro', rotulo: s.players[parceiroDe(s.you)]?.nickname ?? 'Parceiro' }] : [];
     const enviar = () => {
       if (!palpite || enviando || ja) return;
       enviando = true;

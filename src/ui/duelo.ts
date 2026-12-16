@@ -5,7 +5,7 @@ import { pixelLutadorHtml } from './avatar-pixel';
 import { REGRAS_DUELO, nomeExibido, type PalpiteRede, type Ponto } from '../game/mapas';
 import { formatPoints } from '../game/scoring';
 import { esc } from './html';
-import { MAPAS, mapaDe, pistaHtml, pistaInteira, urlAsset } from './mapas';
+import { MAPAS, botaoReporteHtml, chamadaReporteHtml, mapaDe, pistaHtml, pistaInteira, urlAsset } from './mapas';
 import { criarContagem } from './contagem';
 import { ROTULO_SOM, alternarSom, modoSom, musica, pararMusica, tocar } from './som';
 import { minimapaHtml, montarMinimapa, rascunhoAdiado, type Marca, type Minimapa } from './minimapa';
@@ -342,6 +342,8 @@ export function criarLojaUi(o: { root: () => HTMLElement; move: (m: Record<strin
       const v = atual;
       if (alvo.closest('[data-du-loja-pronto]')) {
         if (v?.loja && !v.loja.pronto?.me) o.move({ t: 'pronto', round: v.round + 1 });
+        // Pronto: a loja sai da frente (fica o botão do contador, que reabre se quiser trocar a compra).
+        min = true;
         return;
       }
       const b = alvo.closest<HTMLButtonElement>('[data-du-buff], [data-du-debuff]');
@@ -586,7 +588,7 @@ export function criarDuelo(h: DueloHost) {
       // Loja: entre as rodadas (não depois do golpe final), por cima da tela nos últimos segundos da revelação.
       const loja = g.loja && !fim ? '<section class="du-loja" role="dialog" aria-label="Fase de compra" data-du-loja hidden></section>' : '';
       return `<div class="mapas live-mapas duelo">${placar(g, r)}${resultadoRodadaHtml(fechada)}${loja}${sorteioCaosHtml(r.caos, { me: 'Você', opp: h.oppName() }, true, !!g.loja)}${avisoOcultoHtml(g, fim)}
-        <div class="mp-jogo"><div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det, autor: r.autor, certo: [r.x, r.y] } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}<div class="du-revela-sob">${revelaDueloHtml(esc(nomeExibido(r)), esc(mapa.nome), fechada)}</div></div>
+        <div class="mp-jogo"><div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det, autor: r.autor } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}<div class="du-revela-sob">${revelaDueloHtml(esc(nomeExibido(r)), esc(mapa.nome), fechada)}</div></div>
           <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
             ${
               fim
@@ -808,14 +810,16 @@ export function criarDuelo(h: DueloHost) {
         const dano =
           r.alvo === null ? 'empate' : `${r.alvo === 'opp' ? esc(h.meName()) : esc(h.oppName())} tirou ${formatPoints(r.dano)} (${fmtMult(r.mult)})`;
         const caos = r.caos ? `<div class="du-res-caos">${(['me', 'opp'] as const).map((q) => `<span>${esc(q === 'me' ? h.meName() : h.oppName())}: ${cartasCaosHtml(r.caos![q], true)}</span>`).join('')}</div>` : '';
+        const reportar = r.foto && r.det ? botaoReporteHtml({ foto: r.foto, mapa: r.mapa, det: r.det, certo: [r.x, r.y] }) : '';
         return `<li class="res-row"><div class="res-top"><span class="res-n">${i + 1}</span>
-          <span class="res-q">${esc(nomeExibido(r))} <span class="muted">· ${esc(mapaDe(r.mapa).nome)}${r.oculto ? ' · mapa escondido' : r.zoom > 1 ? ' · detalhe' : r.foto ? '' : ' · nome do lugar'}</span></span></div>
+          <span class="res-q">${esc(nomeExibido(r))} <span class="muted">· ${esc(mapaDe(r.mapa).nome)}${r.oculto ? ' · mapa escondido' : r.zoom > 1 ? ' · detalhe' : r.foto ? '' : ' · nome do lugar'}</span></span>${reportar}</div>
           ${linha('me', r, r.pontos > r.opp.pontos)}
           ${linha('opp', r.opp, r.opp.pontos > r.pontos)}
           <p class="fine du-res-dano">${dano}</p>${caos}</li>`;
       })
       .join('');
-    return `<h2>Rodada a rodada</h2><ol class="res-list">${rows}</ol>`;
+    const comDetalhe = g.rodadas.some((r) => r.foto && r.det);
+    return `<h2>Rodada a rodada</h2>${comDetalhe ? chamadaReporteHtml() : ''}<ol class="res-list">${rows}</ol>`;
   }
 
   return {

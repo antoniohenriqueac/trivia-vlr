@@ -1550,7 +1550,7 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .ov .vs-score { font-size: 1.1em; }
 
 /* ---------- Mapas (beta, estilo GeoGuessr) ---------- */
-.mapas { --mp-ok: #5ddb94; --mp-palpite: var(--warn); }
+.mapas { --mp-ok: #5ddb94; --mp-palpite: #2fd27a; --mp-outro: #ff4d4d; }
 .mp-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 16px; }
 .mp-head h1 { margin: 0; }
 .mp-tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
@@ -1648,15 +1648,24 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .mp-mm-zoom img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; -webkit-user-drag: none; }
 .mp-linha { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .mp-linha line { stroke: #fff; stroke-width: 2.5; stroke-dasharray: 6 5; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 2px #000); }
-.mp-linha line.mp-l-outro { stroke: #7cc4ff; stroke-width: 2; }
+.mp-linha line.mp-l-palpite { stroke: #8ff0b8; }
+.mp-linha line.mp-l-outro { stroke: #ff9a9a; stroke-width: 2; }
 .mp-pin {
   position: absolute; width: 18px; height: 18px; border-radius: 50%; pointer-events: none;
   transform: translate(-50%, -50%) scale(calc(1 / var(--z, 1)));
   border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55), 0 4px 10px rgba(0, 0, 0, 0.5);
 }
-.mp-pin-palpite { background: var(--mp-palpite, var(--warn)); }
-.mp-pin-certo { background: var(--mp-ok, #5ddb94); width: 22px; height: 22px; z-index: 2; }
-.mp-pin-outro { background: #3b8fe0; width: 14px; height: 14px; border-width: 2px; }
+/* Jogadores são bolinhas (verde = você/seu time, vermelho = adversário); o lugar certo é um pin, para não confundir. */
+.mp-pin-palpite { background: var(--mp-palpite, #2fd27a); }
+.mp-pin-outro { background: var(--mp-outro, #ff4d4d); width: 16px; height: 16px; border-width: 2px; }
+.mp-pin-parceiro { background: var(--mp-palpite, #2fd27a); width: 14px; height: 14px; border-width: 2px; opacity: 0.8; }
+.mp-pin.mp-pin-certo {
+  width: 28px; height: 36px; border: 0; border-radius: 0; background: none; box-shadow: none; z-index: 2;
+  transform: translate(-50%, -100%) scale(calc(1 / var(--z, 1))); transform-origin: 50% 100%;
+}
+.mp-pin-svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7)); }
+.mp-pin-svg path { fill: #ffd23f; stroke: #14161c; stroke-width: 1.8; }
+.mp-pin-svg circle { fill: #14161c; }
 .mp-pin-reporte { background: #ff5fa2; width: 12px; height: 12px; border-width: 2px; border-radius: 50%; }
 .mp-pin-rot {
   position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); white-space: nowrap;
@@ -2892,8 +2901,8 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .cam-tit { font-size: 1.15rem; margin: 10px 0 2px; }
 .cam-ok { color: #34d399; }
 .cam-pend { color: var(--warn); }
-.cam-callout { background: #3b8fe0; }
-.cam-camera { background: var(--mp-palpite, var(--warn)); }
+.cam-callout { background: #ff4d4d; }
+.cam-camera { background: #2fd27a; }
 .cam-legenda { display: flex; gap: 14px; font-size: 0.82rem; color: var(--muted); margin: 8px 0; }
 .cam-legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
 .cam-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -4650,6 +4659,15 @@ body.px .aviso-passe .aviso-passe-ir { background: #ffc857; color: #1a1306; }
 @keyframes jr-entra { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .jr-flut, .jr-pulso { animation: none; } }
 @media (max-width: 560px) { .jr-caixa { bottom: 10px; } .jr-txt small { display: none; } }
+/* Tela larga: fica no canto esquerdo, no meio da altura, onde não tem nada. */
+@media (min-width: 1340px) {
+  .jr-caixa { left: 14px; top: 50%; bottom: auto; transform: translateY(-50%); }
+  .jr-flut { position: relative; flex-direction: column; align-items: stretch; gap: 8px; padding: 12px; width: 124px; animation-name: jr-entra-lado; }
+  .jr-flut .jr-pulso { position: absolute; top: 15px; left: 12px; }
+  .jr-txt small { padding-left: 16px; }
+  .jr-voltar { margin-left: 0; text-align: center; padding: 7px 10px; }
+}
+@keyframes jr-entra-lado { from { transform: translateX(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* "📍 Lugar errado?": o botão na revelação da rodada de detalhe e a janela do reporte. */
 .mp-foto-dica .mp-reportar { margin-left: auto; flex: none; align-self: center; padding: 3px 10px; font-size: 0.8rem; }
@@ -4664,8 +4682,8 @@ body.px .aviso-passe .aviso-passe-ir { background: #ffc857; color: #1a1306; }
 .rl-leg { display: flex; gap: 14px; margin: 6px 0 0; }
 .rl-leg span { display: inline-flex; align-items: center; gap: 6px; }
 .rl-ponto { width: 10px; height: 10px; border: 2px solid #fff; display: inline-block; }
-.rl-ponto-certo { background: #2fd27a; }
-.rl-ponto-meu { background: #f5b83d; }
+.rl-ponto-certo { background: #ffd23f; }
+.rl-ponto-meu { background: #2fd27a; border-radius: 50%; }
 .rl-nota { display: grid; gap: 4px; font-size: 0.9rem; }
 .rl-nota textarea { width: 100%; resize: vertical; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; }
 .rl-msg { margin: 0; }
@@ -4674,3 +4692,6 @@ body.px .aviso-passe .aviso-passe-ir { background: #ffc857; color: #1a1306; }
 .det-reportes { margin: 8px 0; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255, 95, 162, 0.5); background: rgba(255, 95, 162, 0.08); }
 .det-reportes p { margin: 0 0 6px; }
 .det-reportes ul { margin: 0 0 8px; padding-left: 18px; display: grid; gap: 4px; }
+/* Fim da partida: o convite para revisar os lugares e o botão em cada rodada de detalhe. */
+.rl-chamada { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255, 95, 162, 0.5); background: rgba(255, 95, 162, 0.08); }
+.res-top .mp-reportar { margin-left: auto; flex: none; padding: 2px 8px; font-size: 0.78rem; }
