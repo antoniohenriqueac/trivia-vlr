@@ -129,6 +129,11 @@ com **30 segundos** cada. Qualquer resposta válida pontua, mas **quanto mais ra
   - **Estatísticas do dia** (`flash_tally` e `flash_seen`, migração `0039`): quantos acertaram em cada olhada, o mapa
     errado mais chutado de cada carta e, no fim, quantos jogadores gastaram mais olhadas do que você. Cada conta (ou
     IP, sem conta) entra uma vez por carta.
+  - **Bônus da região (cartas 4 e 5):** quem acerta o mapa responde em que parte dele a foto foi tirada (A, B, C,
+    Meio, base atacante ou defensora), uma tentativa. Vale uma ⭐ que desempata o "melhor que X%"; errar não tira
+    nada. A região sai do começo do nome oficial do lugar (`regiaoDoNome`), então as duas últimas cartas são sempre
+    de fotos com lugar conhecido (de 17/12/2026 em diante; antes disso o sorteio fica como foi). O nome do lugar só
+    aparece depois da resposta, e durante a pergunta o jogador vê parado o mesmo pedaço da foto.
   - Não entra no ranking nem nas missões do passe. Com conta, o fim do dia vai para `POST /api/play/acerto` e conta
     para o foguinho, como o Maior ou menor.
 - **Jogador do dia** (`#/jogador`): modo estilo Wordle — adivinhe o pro player secreto do VCT em até 8 palpites,

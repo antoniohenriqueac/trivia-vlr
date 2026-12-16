@@ -104,9 +104,10 @@ export function shareCXText(o: { mode: 'diaria' | 'livre'; key: string; won: boo
 }
 
 /** Card do Flash: cartas acertadas, olhadas gastas e uma linha de quadradinhos por carta (sem os mapas). */
-export function shareFlashText(o: { key: string; acertos: number; cartas: number; erros: number; grid: string }): string {
+export function shareFlashText(o: { key: string; acertos: number; cartas: number; erros: number; estrelas?: number; grid: string }): string {
   const olhadas = o.erros === 0 ? 'tudo de primeira' : `${o.erros} olhada${o.erros === 1 ? '' : 's'} a mais`;
-  return shareSimples('Flash', 'flash', '⚡', { mode: 'diaria', key: o.key, placar: `${o.acertos}/${o.cartas} · ${olhadas}`, grid: o.grid });
+  const estrelas = o.estrelas ? ` · ⭐ ${o.estrelas}` : '';
+  return shareSimples('Flash', 'flash', '⚡', { mode: 'diaria', key: o.key, placar: `${o.acertos}/${o.cartas} · ${olhadas}${estrelas}`, grid: o.grid });
 }
 
 export function shareTrajText(o: { mode: 'diaria' | 'livre'; key: string; won: boolean; guesses: number; max: number; grid: string }): string {

@@ -1290,6 +1290,8 @@ function viewHelp(secao?: string) {
       <li><b>Errar o mapa ou pular gasta a olhada.</b> Quanto menos olhadas, melhor. Gastou as ${MAX_OLHADAS} sem acertar, a carta fecha e mostra a resposta.</li>
       <li>As cartas ficam mais difíceis: ${NIVEIS_FLASH.map((n) => `<b>${n.nome}</b> (${n.zoom > 1 ? `zoom ${String(n.zoom).replace('.', ',')}×` : 'foto inteira'})`).join(', ')}.
         Com zoom, você vê só um <b>pedaço ampliado</b> da foto, sorteado pelo jogo.</li>
+      <li><b>Bônus nas duas últimas cartas:</b> acertou o mapa, vem mais uma pergunta: <b>em que parte do mapa</b> a foto foi tirada
+        (A, B, C, Meio ou uma das bases)? É uma tentativa só. Acertar vale uma <b>⭐</b>, que desempata o dia; errar não tira nada.</li>
       <li>Depois de cada carta aparece como todo mundo foi nela e o engano mais comum. No fim do dia, quantos jogadores você superou.</li>
       <li>Recarregar a página <b>não devolve a olhada</b>: ela é gasta quando a foto aparece.</li>
       <li>O card de compartilhar tem uma linha por carta (🟥 = olhada gasta, 🟩 = acertou) e não mostra os mapas.</li>

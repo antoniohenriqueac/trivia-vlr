@@ -82,6 +82,39 @@ export function totalFlash(cartas: readonly { won: boolean; erros: number }[]): 
 
 export const ERROS_MAX_FLASH = CARTAS_FLASH * MAX_OLHADAS;
 
+// ---------------------------------------------------------------- bônus: a região
+
+/**
+ * Nas duas últimas cartas, quem acerta o mapa ganha uma pergunta bônus: em que parte do mapa a foto
+ * foi tirada? Uma tentativa só. Acertar vale uma estrela (desempata o dia); errar não tira nada.
+ */
+export const CARTAS_COM_BONUS: readonly number[] = [3, 4];
+
+/** As partes de um mapa, na ordem em que aparecem. `prefixo` = como o nome oficial (em inglês) do lugar começa. */
+export const REGIOES_FLASH: readonly { id: string; nome: string; prefixo: string }[] = [
+  { id: 'a', nome: 'A', prefixo: 'A' },
+  { id: 'b', nome: 'B', prefixo: 'B' },
+  { id: 'c', nome: 'C', prefixo: 'C' },
+  { id: 'mid', nome: 'Meio', prefixo: 'Mid' },
+  { id: 'atk', nome: 'Base atacante', prefixo: 'Attacker Side' },
+  { id: 'def', nome: 'Base defensora', prefixo: 'Defender Side' },
+];
+export const nomeRegiao = (id: string) => REGIOES_FLASH.find((r) => r.id === id)?.nome ?? id;
+
+/** Região de um lugar pelo nome oficial em inglês ("B Tower" → 'b', "Defender Side Spawn" → 'def'); null = não dá para saber. */
+export function regiaoDoNome(nome: string | undefined): string | null {
+  if (!nome) return null;
+  return REGIOES_FLASH.find((r) => nome === r.prefixo || nome.startsWith(`${r.prefixo} `))?.id ?? null;
+}
+
+/** Lê as respostas do bônus: uma por carta ('' = sem resposta). Devolve a lista ou o erro. */
+export function lerRegioesFlash(raw: unknown): string[] | string {
+  if (raw === undefined || raw === null) return [];
+  if (!Array.isArray(raw) || raw.length > CARTAS_FLASH) return 'bônus inválido';
+  if (!raw.every((r) => r === '' || REGIOES_FLASH.some((x) => x.id === r))) return 'região desconhecida';
+  return raw as string[];
+}
+
 // ---------------------------------------------------------------- recorte
 
 /** Grade do mapa de detalhe de cada foto (scripts/flash/gerar-detalhe.py). */
@@ -144,6 +177,18 @@ export interface StatsCartaFlash {
   x: number;
   /** Os mapas errados mais chutados: [id do mapa, quantos]. */
   enganos: [string, number][];
+  /** Bônus da região: quantos responderam e quantos acertaram. */
+  regiao?: { n: number; ok: number };
+}
+
+/** A pergunta bônus de uma carta (só existe com o mapa acertado). Sem `resposta`, ainda está para responder. */
+export interface BonusFlash {
+  /** As partes que este mapa tem (ids de REGIOES_FLASH). */
+  opcoes: string[];
+  resposta?: string;
+  /** A região certa: só depois da resposta. */
+  certa?: string;
+  ok?: boolean;
 }
 
 export interface CartaFlashView {
@@ -157,8 +202,9 @@ export interface CartaFlashView {
   recorte?: Recorte;
   /** Só com a carta terminada. */
   mapa?: string;
-  /** Nome do lugar, quando a foto tem um. */
+  /** Nome do lugar, quando a foto tem um. Com bônus na carta, só depois de ele ser respondido. */
   nome?: string;
+  bonus?: BonusFlash;
   /** Foto enviada por um jogador: o apelido dele. */
   autor?: string;
   stats?: StatsCartaFlash;
@@ -173,7 +219,11 @@ export interface FlashView {
   done: boolean;
   acertos: number;
   erros: number;
-  /** Só no fim: quantos terminaram o dia e quantos deles gastaram mais olhadas do que você. */
+  /** Bônus de região acertados. */
+  estrelas: number;
+  /** Carta com bônus esperando resposta (−1 = nenhuma). */
+  pendente: number;
+  /** Só no fim: quantos terminaram o dia e quantos deles foram pior do que você (mais olhadas; no empate, menos estrelas). */
   dia?: { n: number; piores: number };
 }
 
@@ -182,6 +232,9 @@ export interface FlashView {
 export interface FlashRecord {
   key: string;
   jogadas: JogadasFlash;
+  /** Respostas do bônus, uma por carta ('' = sem resposta). */
+  regioes?: string[];
+  estrelas?: number;
   acertos: number;
   erros: number;
   finishedAt: number;
@@ -190,6 +243,7 @@ export interface FlashRecord {
 export interface FlashAndamento {
   key: string;
   jogadas: JogadasFlash;
+  regioes?: string[];
   /**
    * Quantas olhadas da carta em jogo já começaram. Guardado ANTES de a foto aparecer, para
    * recarregar a página não dar a mesma olhada de novo.
@@ -204,9 +258,9 @@ export interface FlashState {
 
 export const emptyFlash = (): FlashState => ({ dailies: {}, daily: null });
 
-/** Uma linha por carta: 🟥 por olhada gasta e 🟩 no acerto (sem spoiler). */
-export function gradeFlash(cartas: readonly { won: boolean; erros: number }[]): string {
-  return cartas.map((c) => '🟥'.repeat(c.erros) + (c.won ? '🟩' : '')).join('\n');
+/** Uma linha por carta: 🟥 por olhada gasta, 🟩 no acerto e ⭐ no bônus da região (sem spoiler). */
+export function gradeFlash(cartas: readonly { won: boolean; erros: number; estrela?: boolean }[]): string {
+  return cartas.map((c) => '🟥'.repeat(c.erros) + (c.won ? '🟩' : '') + (c.estrela ? '⭐' : '')).join('\n');
 }
 
 /** Sequência de dias jogados e os totais, para a tela de fim e a de estatísticas. */
