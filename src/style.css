@@ -1945,6 +1945,8 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .du-loja-item.du-carta-debuff.du-loja-meu { border-color: var(--accent); }
 .du-loja-pe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 12px; }
 .du-loja-resumo { font-weight: 700; font-size: 0.9rem; }
+.du-loja-botoes { display: flex; gap: 8px; flex: none; }
+.du-loja-espera { margin: 8px 0 0; font-size: 0.82rem; color: var(--muted); text-align: right; }
 .du-loja-nota { margin: 8px 0 0; }
 .du-loja .feedback:empty { display: none; }
 /* Minimizada ("Ver a rodada"): some o fundo e fica só o botão com o contador. */
@@ -1952,7 +1954,7 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .du-loja.du-loja-min { inset: auto 0 14px 0; padding: 0; background: none; backdrop-filter: none; pointer-events: none; animation: none; }
 .du-loja.du-loja-min .du-loja-caixa { display: none; }
 .du-loja.du-loja-min .du-loja-pill { display: inline-block; pointer-events: auto; }
-@media (max-width: 560px) { .du-loja { padding: 8px; } .du-loja-caixa { padding: 12px; } .du-loja-grade { grid-template-columns: 1fr 1fr; } .du-loja-item { font-size: 0.82rem; } .du-loja-item small { font-size: 0.7rem; } .du-loja-opp { margin-left: 0; } .du-loja-nota { display: none; } .du-loja-pe { position: sticky; bottom: -12px; margin: 8px -12px -12px; padding: 8px 12px; flex-wrap: nowrap; background: color-mix(in srgb, #ffc857 6%, var(--bg)); border-top: 1px solid var(--line); } .du-loja-resumo { font-size: 0.8rem; } .du-loja-ver { flex: none; padding: 6px 12px; font-size: 0.85rem; } }
+@media (max-width: 560px) { .du-loja { padding: 8px; } .du-loja-caixa { padding: 12px; } .du-loja-grade { grid-template-columns: 1fr 1fr; } .du-loja-item { font-size: 0.82rem; } .du-loja-item small { font-size: 0.7rem; } .du-loja-opp { margin-left: 0; } .du-loja-nota { display: none; } .du-loja-pe { position: sticky; bottom: -12px; margin: 8px -12px -12px; padding: 8px 12px; flex-wrap: nowrap; background: color-mix(in srgb, #ffc857 6%, var(--bg)); border-top: 1px solid var(--line); } .du-loja-resumo { font-size: 0.8rem; } .du-loja-ver, .du-loja-pronto { flex: none; padding: 6px 12px; font-size: 0.85rem; } .du-loja-espera { text-align: left; } }
 @media (prefers-reduced-motion: reduce) { .du-loja, .du-loja-fim .du-loja-rel { animation: none; } }
 .du-res-caos { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 0; font-size: 0.8rem; color: var(--muted); }
 .du-res-caos .du-carta { padding: 1px 7px; font-size: 0.78rem; }

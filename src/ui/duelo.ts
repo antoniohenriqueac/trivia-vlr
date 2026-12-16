@@ -280,13 +280,15 @@ export function lojaHtml(g: DueloView, oppNome: string): string {
       <div class="du-loja-grade">${(Object.keys(PRECO_DEBUFF) as CaosDebuff[]).map((id) => botao('debuff', id, CAOS_DEBUFFS[id], PRECO_DEBUFF[id])).join('')}</div>
       <p class="feedback" role="status" aria-live="polite" data-fb></p>
       <footer class="du-loja-pe"><span class="du-loja-resumo">${resumo}</span>
-        <button type="button" class="btn btn-ghost du-loja-ver" data-du-loja-min>Ver a rodada</button></footer>
+        <span class="du-loja-botoes"><button type="button" class="btn btn-ghost du-loja-ver" data-du-loja-min>Ver a rodada</button>
+        <button type="button" class="btn primary du-loja-pronto" data-du-loja-pronto${l.pronto?.me ? ' disabled' : ''}>${l.pronto?.me ? '✓ Pronto' : 'Pronto'}</button></span></footer>
+      <p class="du-loja-espera" role="status">${l.pronto?.me ? (l.pronto.opp ? 'Os dois prontos: começando…' : `Esperando ${esc(oppNome)}… (mexer na compra desfaz o seu pronto)`) : l.pronto?.opp ? `${esc(oppNome)} já está pronto.` : 'Os dois prontos, a rodada abre na hora.'}</p>
       <p class="fine du-loja-nota">Vale só para a próxima rodada. Ninguém vê a compra do outro até ela abrir; dá para trocar até o tempo acabar.</p>
     </div>
     <button type="button" class="du-loja-pill" data-du-loja-abrir>🛒 Loja · <span data-du-loja-rel></span>s</button>`;
 }
 /** Muda quando a loja precisa ser redesenhada. */
-const lojaChave = (g: DueloView) => (g.loja ? `${g.round}|${g.loja.creditos.me}|${g.loja.creditos.opp}|${g.loja.compra?.buff}|${g.loja.compra?.debuff}` : '');
+const lojaChave = (g: DueloView) => (g.loja ? `${g.round}|${g.loja.creditos.me}|${g.loja.creditos.opp}|${g.loja.compra?.buff}|${g.loja.compra?.debuff}|${g.loja.pronto?.me}|${g.loja.pronto?.opp}` : '');
 
 const distTexto = (r: Pick<DueloRodada, 'dist' | 'mapaErrado' | 'palpite'>) =>
   r.mapaErrado ? `mapa errado (${esc(mapaDe(r.mapaErrado).nome)})` : r.dist === null ? 'sem palpite' : `a ${r.dist} px`;
@@ -538,6 +540,10 @@ export function criarDuelo(h: DueloHost) {
         // Fora da caixa ou "Ver a rodada": minimiza; o botão do contador reabre.
         if (alvo === lojaEl || alvo.closest('[data-du-loja-min]')) return void (lojaMin = true);
         if (alvo.closest('[data-du-loja-abrir]')) return void (lojaMin = false);
+        if (alvo.closest('[data-du-loja-pronto]')) {
+          if (lojaAtual?.loja && !lojaAtual.loja.pronto?.me) h.move({ t: 'pronto', round: lojaAtual.round + 1 });
+          return;
+        }
         const b = alvo.closest<HTMLButtonElement>('[data-du-buff], [data-du-debuff]');
         const v = lojaAtual;
         if (!b || b.disabled || !v?.loja) return;

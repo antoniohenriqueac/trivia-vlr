@@ -191,6 +191,8 @@ export const CRED_MAX = 600;
 export const REVELA_COMPRA_MS = 17_000;
 /** Os últimos segundos da revelação são a fase de compra: a loja abre por cima da tela, com contador. */
 export const FASE_COMPRA_MS = 12_000;
+/** Os dois apertaram "Pronto": a rodada abre depois deste respiro, sem esperar o resto da fase de compra. */
+export const PRONTO_MS = 1500;
 /** A Limpeza é a vantagem mais cara: anula a sacanagem que o outro pagou para mandar. */
 export const PRECO_BUFF: Record<CaosBuff, number> = { escudo: 120, critico: 150, radar: 250, limpeza: 280 };
 export const PRECO_DEBUFF: Record<CaosDebuff, number> = { pb: 60, cabeca: 100, borrao: 120, smoke: 140, flash: 160, piscada: 180, espelho: 200, paranoia: 220 };
@@ -222,6 +224,8 @@ export interface LojaView {
   ganho: { me: number; opp: number } | null;
   /** Com a loja aberta: o que eu já comprei para a próxima rodada. */
   compra: CompraLoja | null;
+  /** Quem já apertou "Pronto" nesta fase de compra (mudar a compra desfaz o meu). */
+  pronto?: { me: boolean; opp: boolean };
   /** A próxima rodada é de mapa escondido: o Radar (que mostraria o mapa) não está à venda. */
   semRadar?: boolean;
 }

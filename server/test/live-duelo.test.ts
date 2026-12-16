@@ -22,6 +22,8 @@ import {
   PRECO_BUFF,
   PRECO_DEBUFF,
   REVELA_COMPRA_MS,
+  FASE_COMPRA_MS,
+  PRONTO_MS,
   caosNoCompetitivo,
   escolhasDuelo,
   podeCriarCaos,
@@ -468,6 +470,33 @@ describe('Duelo caótico com loja', () => {
     expect(g.loja!.pend).toEqual([{ buff: null, debuff: null }, { buff: null, debuff: null }]);
     // E a Limpeza é mesmo a vantagem mais cara.
     expect(Math.max(...Object.values(PRECO_BUFF))).toBe(PRECO_BUFF.limpeza);
+  });
+
+  it('"Pronto" dos dois abre a rodada logo; mexer na compra desfaz; nunca corta o resultado da rodada', () => {
+    const pronto = (g: DueloGame, seat: number, now: number) => dueloRules.move(g, seat, { t: 'pronto', round: g.round + 1 }, now);
+    const g = comLoja();
+    expect(pronto(g, 0, T0 + 500)).toMatchObject({ ok: false });
+    const t = fechar(g, T0);
+    const fim = t + REVELA_COMPRA_MS;
+    const naLoja = fim - FASE_COMPRA_MS + 2000;
+    expect(pronto(g, 0, naLoja)).toMatchObject({ ok: true });
+    expect(g.revealUntil).toBe(fim);
+    expect((dueloRules.view(g, 1, false, naLoja) as DueloView).loja!.pronto).toEqual({ me: false, opp: true });
+    // Mexeu na compra: deixa de estar pronto.
+    expect(compra(g, 0, { buff: 'escudo' }, naLoja + 100)).toMatchObject({ ok: true });
+    expect(pronto(g, 1, naLoja + 200)).toMatchObject({ ok: true });
+    expect(g.revealUntil).toBe(fim);
+    expect(pronto(g, 0, naLoja + 300)).toMatchObject({ ok: true });
+    expect(g.revealUntil).toBe(naLoja + 300 + PRONTO_MS);
+    dueloRules.tick(g, g.revealUntil!);
+    expect(g.round).toBe(1);
+    expect(g.caos![1][0].buff).toBe('escudo');
+    expect(g.loja!.pronto).toEqual([false, false]);
+    // Os dois prontos ainda durante o resultado: a rodada só abre quando a fase de compra começaria.
+    const t2 = fechar(g, g.roundStart);
+    pronto(g, 0, t2 + 100);
+    pronto(g, 1, t2 + 200);
+    expect(g.revealUntil).toBe(t2 + REVELA_COMPRA_MS - FASE_COMPRA_MS);
   });
 
   it('Radar comprado: só quem comprou recebe o círculo, com o lugar certo dentro', () => {

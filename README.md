@@ -426,7 +426,7 @@ créditos e ganha, a cada rodada, 30 + pontos ÷ 10 (+40 para quem perdeu a roda
 revelação dura 17 s: 5 s de resultado e 12 s de **fase de compra**, com a loja num modal com contador), cada um compra no máximo uma **vantagem** para si (Escudo: perdendo, metade do dano; Crítico: vencendo,
 dano ×1,5; Radar: um círculo de 170 px no minimapa com o lugar certo dentro, mandado só para quem comprou; Limpeza, a mais
 cara: anula a sacanagem recebida) e uma **sacanagem** para a foto do outro (preto e branco, espelhada, de ponta-cabeça,
-borrão, smoke, flash, piscada, paranoia). A jogada é `{ t: 'compra', round: próxima, compra: { buff, debuff } }` e troca a
+borrão, smoke, flash, piscada, paranoia). Com `{ t: 'pronto', round: próxima }` dos dois, a rodada abre 1,5 s depois, sem esperar o resto da fase de compra (mexer na compra desfaz o pronto). A jogada é `{ t: 'compra', round: próxima, compra: { buff, debuff } }` e troca a
 compra inteira; ela fica escondida, é cobrada quando a rodada abre e vale só para ela. Crítico e Escudo entram no
 multiplicador da rodada, no servidor; as sacanagens são só CSS no navegador de quem as recebeu (`.du-caos-*`). Preços em
 `PRECO_BUFF` / `PRECO_DEBUFF`; cartas e contas em `src/game/duelo.ts`; a tela, em `src/ui/duelo.ts`.
