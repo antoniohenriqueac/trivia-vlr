@@ -764,6 +764,77 @@ main { flex: 1; width: 100%; max-width: var(--page); margin: 0 auto; padding: 24
   .t5-nome { font-size: 0.98rem; }
 }
 
+/* ---------- Flash ---------- */
+.fl-trilha { list-style: none; padding: 0; margin: 14px 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.fl-trilha li {
+  display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--muted); font-size: 0.74rem; font-weight: 600; text-align: center; min-width: 0;
+}
+.fl-trilha b { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--surface-3); font: 700 0.74rem var(--font); }
+.fl-trilha span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.fl-trilha i { font-style: normal; font-size: 0.6rem; letter-spacing: -1px; min-height: 1em; line-height: 1; }
+.fl-trilha .fl-vez { border-color: var(--warn); color: var(--text); }
+.fl-trilha .fl-vez b { background: var(--warn); color: #1a1300; }
+.fl-trilha .fl-ok { border-color: rgba(93, 219, 148, 0.5); }
+.fl-trilha .fl-x { border-color: rgba(255, 77, 94, 0.45); }
+.fl-trilha li[aria-current] { background: var(--surface-3); }
+.fl-jogo { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+/* Resultado da carta: a foto aparece sem transição de opacidade. */
+.fl-foto { background: #05060a; }
+.fl-foto img { opacity: 0; }
+/* Carta em jogo: a foto é desenhada num canvas só durante a olhada e apagada depois. */
+.fl-tela { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.fl-foto.fl-visivel img { opacity: 1; }
+.fl-foto .mp-foto-zoom-tag { z-index: 2; }
+.fl-capa {
+  position: absolute; inset: 0; z-index: 1; display: grid; align-content: center; justify-items: center; gap: 10px; padding: 34px 16px 16px;
+  text-align: center; background: radial-gradient(circle at 50% 45%, #151a26, #05060a 75%);
+}
+.fl-capa[hidden] { display: none; }
+.fl-capa > b { font: 700 clamp(1.2rem, 3.4vw, 1.7rem) var(--display); }
+.fl-capa small { color: var(--muted); font-size: 0.88rem; max-width: 34ch; }
+.fl-capa small b { color: var(--warn); }
+.fl-olhar { min-height: 52px; padding: 12px 26px; font-size: 1.1rem; }
+.fl-barra { position: absolute; left: 0; bottom: 0; z-index: 2; height: 5px; width: 100%; background: var(--warn); transform-origin: left; animation: fl-barra linear forwards; }
+.fl-barra[hidden] { display: none; }
+@keyframes fl-barra { to { transform: scaleX(0); } }
+.fl-lado { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.fl-olhadas { display: flex; gap: 4px; margin: 0; }
+.fl-olhadas span {
+  flex: 1; text-align: center; padding: 4px 2px; border-radius: 8px; border: 1px solid var(--line); color: var(--faint);
+  font-size: 0.74rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.fl-olhadas .fl-gasta { background: rgba(255, 77, 94, 0.16); border-color: transparent; color: var(--muted); text-decoration: line-through; }
+.fl-olhadas .fl-agora { border-color: var(--warn); color: var(--text); }
+.fl .fl-mapas { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+.fl-mapas .btn { min-height: 44px; padding-left: 6px; padding-right: 6px; }
+.fl-mapas .fl-errado { text-decoration: line-through; border-color: rgba(255, 77, 94, 0.45); color: var(--accent-2); opacity: 0.7; }
+.fl-pular { width: 100%; justify-content: center; }
+.fl .feedback:empty { display: none; }
+.reveal.jd-end.fl-revela { margin: 0; text-align: left; }
+.fl-lugar { color: var(--muted); font-weight: 600; margin: -2px 0 8px; }
+.fl-stats-tit { margin: 12px 0 6px; color: var(--muted); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+.fl-hist { margin: 0 0 8px; max-width: none; }
+.fl-hist li { grid-template-columns: 22px 1fr 40px; }
+.fl-seguir { width: 100%; justify-content: center; margin-top: 10px; }
+.fl-resumo { color: var(--muted); margin: 0 0 10px; }
+.fl-resumo b { color: var(--text); }
+.fl-cartas { list-style: none; padding: 0; margin: 16px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; text-align: left; }
+.fl-cartas li { display: grid; gap: 6px; padding: 8px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); }
+.fl-cartas li > div { display: grid; gap: 1px; }
+.fl-cartas b { font: 700 1.02rem var(--display); }
+.fl-cartas small { color: var(--muted); font-size: 0.78rem; }
+.fl-quadrados { font-size: 0.8rem; letter-spacing: -1px; }
+@media (max-width: 760px) {
+  .fl-jogo { grid-template-columns: minmax(0, 1fr); }
+  .fl .fl-mapas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .fl-mapas .btn { font-size: 0.82rem; }
+  .fl-trilha { gap: 4px; }
+  .fl-trilha li { font-size: 0.64rem; padding: 6px 1px; }
+  .fl-cartas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { .fl-barra { animation-timing-function: steps(10); } }
+
 /* ---------- Maior ou menor ---------- */
 /* O campeonato de onde vêm os números: em destaque, porque a comparação só vale dentro dele. */
 .mm-evento {

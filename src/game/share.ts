@@ -103,6 +103,12 @@ export function shareCXText(o: { mode: 'diaria' | 'livre'; key: string; won: boo
   return shareSimples('Conexões', 'conexoes', '🧩', { mode: o.mode, key: o.key, placar, grid: o.grid });
 }
 
+/** Card do Flash: cartas acertadas, olhadas gastas e uma linha de quadradinhos por carta (sem os mapas). */
+export function shareFlashText(o: { key: string; acertos: number; cartas: number; erros: number; grid: string }): string {
+  const olhadas = o.erros === 0 ? 'tudo de primeira' : `${o.erros} olhada${o.erros === 1 ? '' : 's'} a mais`;
+  return shareSimples('Flash', 'flash', '⚡', { mode: 'diaria', key: o.key, placar: `${o.acertos}/${o.cartas} · ${olhadas}`, grid: o.grid });
+}
+
 export function shareTrajText(o: { mode: 'diaria' | 'livre'; key: string; won: boolean; guesses: number; max: number; grid: string }): string {
   return shareSimples('Trajetória', 'trajetoria', '🧳', { mode: o.mode, key: o.key, placar: `${o.won ? o.guesses : 'X'}/${o.max}`, grid: o.grid });
 }

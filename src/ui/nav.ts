@@ -6,7 +6,7 @@ import { esc } from './html';
  * dentro de qualquer jogo, "Jogos"). As páginas de cada jogo (diária, modo livre, arquivo…) ficam nos
  * botões da própria tela do jogo: não há barra do jogo abaixo do topo.
  */
-export type GameId = 'trivia' | 'jogador' | 'top5' | 'maior-menor' | 'linha-do-tempo' | 'conexoes' | 'trajetoria' | 'mapas';
+export type GameId = 'trivia' | 'jogador' | 'top5' | 'maior-menor' | 'linha-do-tempo' | 'conexoes' | 'trajetoria' | 'flash' | 'mapas';
 
 export interface NavItem {
   href: string;
@@ -44,6 +44,8 @@ export function gameOfRoute(a: string | undefined): GameId | null {
       return 'conexoes';
     case 'trajetoria':
       return 'trajetoria';
+    case 'flash':
+      return 'flash';
     case 'mapas':
       return 'mapas';
     default:

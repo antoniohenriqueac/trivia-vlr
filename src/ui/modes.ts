@@ -4,6 +4,7 @@ import { MAX_TENTATIVAS } from '../game/top5';
 import { RODADAS_DIARIA } from '../game/maiormenor';
 import { MAX_ERROS } from '../game/conexoes';
 import { MAX_PALPITES_TRAJ } from '../game/trajetoria';
+import { CARTAS_FLASH, MAX_OLHADAS } from '../game/flash';
 import { formatPoints } from '../game/scoring';
 import type { Store } from '../game/storage';
 import { esc } from './html';
@@ -138,6 +139,23 @@ export const MODES: GameMode[] = [
       return n ? `Em andamento · ${n}/${MAX_PALPITES_TRAJ} palpites` : 'Trajetória de hoje disponível';
     },
   },
+  {
+    id: 'flash',
+    href: '#/flash',
+    emoji: '⚡',
+    name: 'Flash',
+    desc: `A foto pisca por 0,1 s: que mapa é esse? ${CARTAS_FLASH} cartas por dia, ${MAX_OLHADAS} olhadas em cada uma.`,
+    badge: 'Novo',
+    hue: 52,
+    status: (store, today) => {
+      const rec = store.flash.dailies[today];
+      if (rec) return `Hoje: ${rec.acertos}/${CARTAS_FLASH} mapas ✓`;
+      const d = store.flash.daily?.key === today ? store.flash.daily : null;
+      // Cartas em que já houve jogada (o mapa certo não fica no navegador, então não dá para saber quantas fecharam).
+      const n = d ? d.jogadas.filter((c) => c.length).length : 0;
+      return d && (n || d.vistas) ? `Em andamento · ${n}/${CARTAS_FLASH} cartas` : 'Cartas de hoje disponíveis';
+    },
+  },
 ];
 
 /**
@@ -223,7 +241,7 @@ function cardHtml(m: Card, live: boolean): string {
     }</div>`;
 }
 
-/** Os jogos do hub, todos do mesmo tamanho: com a API ativa, o Mapas primeiro, os 7 diários e o Modo streamer. */
+/** Os jogos do hub, todos do mesmo tamanho: com a API ativa, o Mapas primeiro, os 8 diários e o Modo streamer. */
 export function modesMenu(store: Store, today: string): string {
   const live = onlineEnabled();
   const cards: Card[] = MODES.map((m) => ({ ...m, status: m.status(store, today) }));

@@ -12,7 +12,7 @@ import { degrau } from './core/leagues';
 
 /**
  * Dias em que a conta terminou pelo menos um jogo diário (o foguinho): os do ranking (Trivia, Jogador do
- * dia, Top 5, Mapas) e os anotados para o passe (Linha do tempo, Conexões, Trajetória), vencidos ou não.
+ * dia, Top 5, Mapas) e os anotados em acertos_diarios (Linha do tempo, Conexões, Trajetória, Maior ou menor, Flash), vencidos ou não.
  */
 export function diasJogados(db: D1Database, playerId: string) {
   return db.prepare('SELECT date FROM results WHERE player_id = ?1 UNION SELECT date FROM acertos_diarios WHERE player_id = ?1').bind(playerId).all<{ date: string }>();

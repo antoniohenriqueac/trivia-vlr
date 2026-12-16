@@ -35,6 +35,9 @@ import { mountMaiorMenor } from './ui/maiormenor';
 import { mountLinha } from './ui/linha';
 import { mountConexoes } from './ui/conexoes';
 import { mountTrajetoria } from './ui/trajetoria';
+import { mountFlash } from './ui/flash';
+import { sequenciaDe } from './game/streak';
+import { CARTAS_FLASH, MAX_OLHADAS, NIVEIS_FLASH, OLHADAS_FLASH, statsFlash, textoOlhada } from './game/flash';
 import { MAX_PALPITES_TRAJ } from './game/trajetoria';
 import { MAX_ERROS } from './game/conexoes';
 import { RODADAS_DIARIA, computeMMStats } from './game/maiormenor';
@@ -848,6 +851,12 @@ function startTrajetoria(mode: 'diaria' | 'livre') {
   cleanup = mountTrajetoria(main, store, { mode, today: t });
 }
 
+function startFlash() {
+  const t = today();
+  setTitle(`Flash #${dailyNumber(t)}`);
+  cleanup = mountFlash(main, store, { today: t });
+}
+
 // ---------------------------------------------------------------- Mapas (beta)
 
 type TelaMapas =
@@ -1122,6 +1131,17 @@ function viewStats() {
     </div>`,
       )
       .join('')}
+    ${(() => {
+      const f = statsFlash(store.flash, today());
+      return `<h2>Flash</h2>
+    <div class="stat-grid">
+      <div class="stat"><b>${sequenciaDe(Object.keys(store.flash.dailies), today()).current}</b><span>Dias seguidos</span></div>
+      <div class="stat"><b>${f.jogados}</b><span>Dias jogados</span></div>
+      <div class="stat"><b>${f.perfeitos}</b><span>Dias perfeitos</span></div>
+      <div class="stat"><b>${String(f.mediaErros).replace('.', ',')}</b><span>Média de olhadas a mais</span></div>
+      <div class="stat"><b>${f.melhor ?? '-'}</b><span>Melhor dia (olhadas a mais)</span></div>
+    </div>`;
+    })()}
     <p class="fine">Tudo fica salvo só neste navegador (localStorage). Limpar os dados do site apaga as estatísticas.</p>
     <button class="btn ghost small" data-act="reset">Apagar meus dados</button>
   </section>`;
@@ -1141,7 +1161,7 @@ function viewStats() {
 
 function viewHelp(secao?: string) {
   setTitle('Como jogar');
-  const IDS = ['trivia', 'jogador', 'top5', 'maior-ou-menor', 'linha-do-tempo', 'conexoes', 'trajetoria', 'mapas', '1x1', 'ranking', 'internet'];
+  const IDS = ['trivia', 'jogador', 'top5', 'maior-ou-menor', 'linha-do-tempo', 'conexoes', 'trajetoria', 'flash', 'mapas', '1x1', 'ranking', 'internet'];
   const aberta = secao && IDS.includes(secao) ? secao : 'trivia';
   const sec = (id: string, ico: string, nome: string, resumo: string, corpo: string) =>
     `<details class="card ajuda-sec" name="ajuda" data-ajuda="${id}"${id === aberta ? ' open' : ''}>
@@ -1262,6 +1282,21 @@ function viewHelp(secao?: string) {
         contam). Jogador com as duas listas divergentes fica de fora.</li>
     </ul>
     <a class="btn" href="#/trajetoria">Jogar a Trajetória</a>
+    `)}
+    ${sec('flash', '⚡', 'Flash', `A foto pisca e some: diga de que mapa ela é`, `
+    <p>Todo dia, <b>${CARTAS_FLASH} cartas</b>. Cada carta é a foto de um canto de um mapa competitivo, e os ${CARTAS_FLASH} mapas do dia
+      são diferentes. Você aperta <b>Olhar</b>, a foto aparece por <b>${textoOlhada(OLHADAS_FLASH[0])}</b> e some. Aí é só dizer
+      <b>qual é o mapa</b>.</p>
+    <ul>
+      <li>Cada carta tem até <b>${MAX_OLHADAS} olhadas</b>, cada uma mais longa: ${OLHADAS_FLASH.map((ms) => textoOlhada(ms)).join(', ')}.</li>
+      <li><b>Errar o mapa ou pular gasta a olhada.</b> Quanto menos olhadas, melhor. Gastou as ${MAX_OLHADAS} sem acertar, a carta fecha e mostra a resposta.</li>
+      <li>As cartas ficam mais difíceis: ${NIVEIS_FLASH.map((n) => `<b>${n.nome}</b> (${n.zoom > 1 ? `zoom ${String(n.zoom).replace('.', ',')}×` : 'foto inteira'})`).join(', ')}.
+        Com zoom, você vê só um <b>pedaço ampliado</b> da foto, sorteado pelo jogo.</li>
+      <li>Depois de cada carta aparece como todo mundo foi nela e o engano mais comum. No fim do dia, quantos jogadores você superou.</li>
+      <li>Recarregar a página <b>não devolve a olhada</b>: ela é gasta quando a foto aparece.</li>
+      <li>O card de compartilhar tem uma linha por carta (🟥 = olhada gasta, 🟩 = acertou) e não mostra os mapas.</li>
+    </ul>
+    <a class="btn" href="#/flash">Jogar o Flash</a>
     `)}
     ${sec('mapas', '🗺️', 'Mapas', `Estilo GeoGuessr: marque no minimapa onde fica o lugar`, `
     <p>Estilo GeoGuessr, em <b>dois jogos</b>: em <b>Fotos</b> aparece a foto de um lugar de um mapa competitivo (o nome do
@@ -1395,6 +1430,7 @@ function route() {
   else if (a === 'conexoes' && b === 'livre' && !c) startConexoes('livre');
   else if (a === 'trajetoria' && !b) startTrajetoria('diaria');
   else if (a === 'trajetoria' && b === 'livre' && !c) startTrajetoria('livre');
+  else if (a === 'flash' && !b) startFlash();
   else if (a === 'top5' && !b) startTop5('diaria');
   else if (a === 'top5' && b === 'livre' && !c) startTop5('livre');
   else if (a === 'mapas' && !b) startMapas({ tela: 'jogos' });
