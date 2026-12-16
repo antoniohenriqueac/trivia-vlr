@@ -520,9 +520,8 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
           <button class="btn" data-act="rk-cancelar">Cancelar</button>
         </div>`
       : `<div class="rk-fila"><button class="btn primary big" data-act="rk-buscar">Jogar competitivo</button>
-          <a class="btn" href="#/1x1/novo/duelo">Treinar com um amigo</a>
-          <a class="btn" href="#/duplas">👥 Duo (2v2)</a>
-          <label class="rk-modo-live"><input type="checkbox" data-rk-modo-live${modoLive() ? ' checked' : ''} /> <span>🎥 <b>Estou em live:</b> esconder meu nome, foto e liga do adversário até a partida começar, e entrar na fila com um delay sorteado de ${ATRASO_FILA_MIN_MS / 1000} a ${ATRASO_FILA_MAX_MS / 1000} s</span></label>
+          <div class="rk-fila-outros"><a class="btn small" href="#/1x1/novo/duelo">Treinar com amigo</a><a class="btn small" href="#/duplas">👥 Duo (2v2)</a></div>
+          <label class="rk-modo-live" title="O adversário só vê o seu nome, a sua foto e a sua liga quando a partida começa, e você entra na fila com um delay sorteado de ${ATRASO_FILA_MIN_MS / 1000} a ${ATRASO_FILA_MAX_MS / 1000} s."><input type="checkbox" data-rk-modo-live${modoLive() ? ' checked' : ''} /> <span>🎥 <b>Estou em live</b> <small>esconde você do adversário e põe delay na fila</small></span></label>
           <p class="feedback" role="status" data-rk-fb></p></div>`;
   }
 
@@ -551,12 +550,10 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
         <div class="rk-colunas">
           <aside class="card rk-lado">
             ${perfilHtml(me, acc.nickname)}
+            <div data-rk-fila>${filaHtml()}</div>
             ${formaHtml(me)}
             ${rotacaoHtml(me.rotation)}
-            <div class="rk-lado-fim">
-              <div data-rk-fila>${filaHtml()}</div>
-              ${me.hasLogin ? '' : loginHtml()}
-            </div>
+            ${me.hasLogin ? `` : `<div class="rk-lado-fim">${loginHtml()}</div>`}
           </aside>
           <div class="card rk-cartao">
             ${buscaJogadorHtml()}
