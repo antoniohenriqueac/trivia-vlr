@@ -48,7 +48,7 @@ import { isOwner } from './ui/numeros';
 import { isAbaAdmin, mountAdminPage, type AbaAdmin } from './ui/admin';
 import { iniciarMenuConta } from './ui/menu-conta';
 import { fimDoDiaHtml, ligarContagem } from './ui/fim-dia';
-import { navHtml } from './ui/nav';
+import { iniciarMenuTopo, navHtml } from './ui/nav';
 import { annotateTriviaRounds, annotateTriviaStats, mountRankingPage, mountRankingPanel } from './ui/ranking';
 import { mountApoie } from './ui/apoie';
 import { isAbaConta, mountConta } from './ui/conta';
@@ -1402,6 +1402,7 @@ function route() {
   setEstadoPresenca(a === 'duplas' && !!b && b !== 'fila' ? 'partida' : 'online');
   document.documentElement.classList.toggle('overlay', isOverlay);
   const nav = document.querySelector<HTMLElement>('.nav')!;
+  fecharMenuTopo();
   nav.innerHTML = navHtml(a, b);
   nav.querySelector<HTMLElement>('[aria-current]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   // Tema pixel em todas as páginas (o hub tem o botão de trocar); os overlays do OBS ficam como estão.
@@ -1634,6 +1635,9 @@ function setupCreditos() {
 
 setupCreditos();
 window.addEventListener('hashchange', route);
+const nickLogado = () => (onlineEnabled() ? (getAccount()?.nickname ?? null) : null);
+// Os itens do topo que abrem lista (Singleplayer, Competitivo, Multiplayer, Streamer).
+const fecharMenuTopo = iniciarMenuTopo(document.querySelector<HTMLElement>('.nav')!, { nick: nickLogado });
 // Clicar no apelido abre o menu da conta (atalhos); sem conta, o botão nem aparece.
 const fecharMenuConta = iniciarMenuConta(document.querySelector<HTMLAnchorElement>('.me-chip')!, {
   nick: () => (onlineEnabled() ? (getAccount()?.nickname ?? null) : null),

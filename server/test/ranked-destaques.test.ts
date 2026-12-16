@@ -45,7 +45,7 @@ describe('incentivos do competitivo', () => {
     const id = await jogador('Fundadora', 5, 1);
     db.raw.prepare("INSERT INTO ranked_firsts (league, player_id, week, at) VALUES (5, ?, '2026-11-30', ?)").run(id, clock);
     const p = await call('/api/ranked/profile/Fundadora');
-    expect(p.json.badges).toEqual({ fundador: true, primeiros: [5], temporadas: [] });
+    expect(p.json.badges).toEqual({ fundador: true, primeiros: [5], temporadas: [], medalhas: { ouro: 0, prata: 0, bronze: 0 } });
     const d = await call('/api/ranked/destaques');
     expect(d.json.season).toEqual({ number: 1, endsAt: FIM_TEMPORADA, ended: false });
     expect(d.json.firsts.map((f: any) => [f.league, f.nickname])).toEqual([[5, 'Fundadora']]);

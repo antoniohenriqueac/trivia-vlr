@@ -1,7 +1,7 @@
 import type { Context, Hono } from 'hono';
 import type { AvisoTipo } from '../avisos/room';
 import type { D1Database, DurableObjectNamespace } from '@cloudflare/workers-types';
-import { LIGA_RATING_VISIVEL, degrau, semanaDe } from '../core/leagues';
+import { degrau, semanaDe } from '../core/leagues';
 import { nicknameKey } from '../core/nickname';
 import { isLiveMode } from '../live/engine';
 import { isRoomCode } from '../live/host';
@@ -70,7 +70,7 @@ const publico = (r: AmigoRow) => ({
   avatar: r.avatar ?? null,
   league: r.league,
   division: r.league === null ? null : r.division,
-  rating: r.league !== null && r.league >= LIGA_RATING_VISIVEL ? r.rating : null,
+  rating: r.league !== null ? r.rating : null,
   games: r.games,
   wins: r.wins,
   weekPoints: Number(r.weekPoints),

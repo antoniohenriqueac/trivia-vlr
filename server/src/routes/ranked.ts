@@ -1,6 +1,6 @@
 import type { Context, Hono } from 'hono';
 import type { D1Database, DurableObjectNamespace } from '@cloudflare/workers-types';
-import { LIGAS, LIGA_MAX, LIGA_RATING_VISIVEL, MIN_PARTIDAS_SUBIR, fimDaSemana, ordenarGrupo, semanaDe, vagasDupla, vagasQueda, vagasSubida, zonas } from '../core/leagues';
+import { LIGAS, LIGA_MAX, MIN_PARTIDAS_MEDALHA, fimDaSemana, medalhas, ordenarGrupo, semanaDe } from '../core/leagues';
 import { PARTIDAS_COLOCACAO, RATING_INICIAL } from '../core/rating';
 import { nicknameKey } from '../core/nickname';
 import { FIM_TEMPORADA, FUNDADOR_ATE, PRIMEIRA_LIGA_COM_SELO, TEMPORADA_ATUAL } from '../../../src/game/temporada';
@@ -16,7 +16,7 @@ import { DIAS_SUSPENSAO, MAX_NOTA_DENUNCIA, contarAbertas, denunciaPorId, denunc
 import { MIN_PARTIDAS_RANKING_DUPLAS, duplasHistory, duplasPlayer, duplasRank, duplasTop } from '../ranked/duplas-store';
 import { amizade } from '../ranked/friends';
 import { lerMaestria, maestriaJson } from '../ranked/maestria';
-import { avatarOf, buscarPorApelido, ensureEntry, entryOf, groupRows, lastClosedEntry, leagueCounts, divisionCounts, leagueRows, linksOf, primeirosDasLigas, selosDe, subiramDeLiga, topDaSemana, rankedHistory, rankedLog, rankedMatchOf, rankedGeral, rankedPlayer, rankedTop, type RankedHistoryRow } from '../ranked/store';
+import { avatarOf, buscarPorApelido, ensureEntry, entryOf, groupRows, lastClosedEntry, leagueCounts, divisionCounts, leagueRows, linksOf, primeirosDasLigas, selosDe, subiramDeLiga, topDaSemana, rankedHistory, rankedLog, rankedMatchOf, rankedPlayer, rankedTop, type RankedHistoryRow } from '../ranked/store';
 
 /**
  * Rotas do ranked (o login com o Discord fica em routes/auth.ts, junto do Google e da senha):
@@ -26,7 +26,7 @@ import { avatarOf, buscarPorApelido, ensureEntry, entryOf, groupRows, lastClosed
  *   GET    /api/ranked/mastery         a maestria do jogador em cada mapa (lugares cravados nas partidas da fila)
  *   GET    /api/ranked/history         as últimas partidas do jogador, com o resumo rodada a rodada
  *   GET    /api/ranked/match/:id       uma partida do jogador, rodada a rodada, com os dois palpites (tela de resultados e replay)
- *   GET    /api/ranked/top             público: ranking global por rating (só quem já tem rating visível, de Ouro para cima); sem ninguém lá, `all` traz todas as ligas juntas
+ *   GET    /api/ranked/top             público: ranking global por rating (todos os que já têm liga)
  *   GET    /api/ranked/profile/:nick   público: perfil de um jogador no competitivo (com os selos)
  *   GET    /api/ranked/profile/:nick/match/:id   público: uma partida dele, rodada a rodada (replay no perfil)
  *   GET    /api/ranked/search?q=       público: jogadores cujo apelido começa com o texto (para achar um perfil)
@@ -140,8 +140,8 @@ function lerPartida(r: RankedHistoryRow): PartidaGravada | null {
   }
 }
 
-/** O rating só aparece para quem já chegou à liga em que ele fica visível (Ouro). */
-const ratingVisivel = (league: number | null) => league !== null && league >= LIGA_RATING_VISIVEL;
+/** O rating aparece para todo mundo que já terminou a colocação (é ele que decide o elo). */
+const ratingVisivel = (league: number | null) => league !== null;
 
 /**
  * Uma partida inteira para a tela de resultados e o replay: em cada rodada, o lugar certo, os dois
@@ -236,7 +236,7 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
     return c.json({ open: rankedOn(c.env) });
   });
 
-  /** Público: a liga inteira na semana (todos os grupos juntos), mais quantos jogadores há em cada liga. */
+  /** Público: quem está numa liga, por rating (com os pontos da semana de cada um), mais quantos jogadores há em cada liga. */
   app.get('/api/ranked/leaderboard', async (c) => {
     const raw = c.req.query('league') ?? '';
     const league = /^\d$/.test(raw) ? Number(raw) : NaN;
@@ -266,7 +266,7 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       division: division ?? null,
       first: primeiro ? { nickname: primeiro.nickname, at: primeiro.at } : null,
       firstBadge: league >= PRIMEIRA_LIGA_COM_SELO,
-      rows: rows.map((r, i) => ({ rank: i + 1, nickname: r.nickname, avatar: r.avatar ?? null, division: r.division ?? 1, points: r.points, games: r.games, wins: r.wins })),
+      rows: rows.map((r, i) => ({ rank: i + 1, nickname: r.nickname, avatar: r.avatar ?? null, division: r.division ?? 1, rating: r.rating, points: r.points, games: r.games, wins: r.wins })),
     });
   });
 
@@ -292,12 +292,11 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
     let group: object | null = null;
     if (entry) {
       const ordenado = ordenarGrupo(await groupRows(c.env.DB, entry.groupId));
-      const z = zonas(ordenado, entry.league);
+      // A medalha que cada um levaria se a semana fechasse agora.
+      const med = medalhas(ordenado);
       group = {
         league: entry.league,
-        // Vagas deste grupo, pelo tamanho dele: quantos sobem ao todo, quantos desses sobem duas divisões e quantos caem.
-        slots: { up: vagasSubida(ordenado.length), up2: vagasDupla(ordenado.length), down: vagasQueda(ordenado.length) },
-        rows: ordenado.map((r, i) => ({ rank: i + 1, nickname: r.nickname, avatar: r.avatar ?? null, division: r.division ?? 1, points: r.points, games: r.games, wins: r.wins, zone: z[i], me: r.playerId === player.id })),
+        rows: ordenado.map((r, i) => ({ rank: i + 1, nickname: r.nickname, avatar: r.avatar ?? null, league: r.league ?? entry.league, division: r.division ?? 1, points: r.points, games: r.games, wins: r.wins, medal: med[i], me: r.playerId === player.id })),
       };
     }
     const last = await lastClosedEntry(c.env.DB, player.id, week);
@@ -321,14 +320,14 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
       avatar: foto.url,
       /** O último avatar pixel montado: o boneco da tela inicial, mesmo com foto. */
       ...(foto.pixel ? { pixel: foto.pixel } : {}),
-      /** Rating e a curva das últimas partidas: null até a liga em que ele fica visível (`visibleFrom`). */
+      /** Rating e a curva das últimas partidas: null durante a colocação. */
       rating: serie ? { value: rp.rating, peak: Math.max(serie.peak, rp.rating), series: serie.series } : null,
-      ratingVisibleFrom: LIGA_RATING_VISIVEL,
+      ratingVisibleFrom: 0,
       record: { games: rp.games, wins: rp.wins, losses: rp.losses, draws: rp.draws },
       /** Últimos resultados, do mais antigo para o mais novo. */
       form: formaRecente(resultados),
       streak: sequencias(resultados),
-      week: { from: week, endsAt: fimDaSemana(week), minGamesToPromote: MIN_PARTIDAS_SUBIR },
+      week: { from: week, endsAt: fimDaSemana(week), minGamesForMedal: MIN_PARTIDAS_MEDALHA },
       rotation: rotacaoJson(t),
       entry: entry ? { points: entry.points, games: entry.games, wins: entry.wins } : null,
       group,
@@ -336,7 +335,7 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
         ? { week: last.week, league: last.league, division: last.division, result: last.result, newLeague: last.newLeague, newDivision: last.newDivision ?? 1, position: posPassada || null, size: grupoPassado.length, points: last.points }
         : null,
       /** A partida mais recente (a tela de fim de partida mostra os pontos que ela valeu). */
-      lastMatch: ultima ? { at: ultima.at, opponent: ultima.opponent, outcome: ultima.outcome, points: ultima.points } : null,
+      lastMatch: ultima ? { at: ultima.at, opponent: ultima.opponent, outcome: ultima.outcome, points: ultima.points, delta: ratingVisivel(rp.league) ? ultima.delta : null } : null,
     });
   });
 
@@ -452,18 +451,13 @@ export function rankedRoutes(app: Hono<{ Bindings: RankedEnv; Variables: { playe
     return c.json({ ok: true, report: depois ? denunciaPublica(depois, agora) : null });
   });
 
-  /** Público: os melhores por rating, entre quem já tem o rating visível (de Ouro para cima). */
+  /** Público: os melhores por rating, entre todos os que já têm liga. */
   app.get('/api/ranked/top', async (c) => {
-    const rows = await rankedTop(c.env.DB, LIGA_RATING_VISIVEL);
-    // Ninguém com rating visível ainda: todos os que têm liga, juntos, pela liga e pelos pontos da semana.
-    const geral = rows.length ? null : await rankedGeral(c.env.DB, semanaDe(deps.now()));
+    const rows = await rankedTop(c.env.DB, 0);
     c.header('Cache-Control', 'public, max-age=60');
     return c.json({
-      visibleFrom: LIGA_RATING_VISIVEL,
+      visibleFrom: 0,
       rows: rows.map((r, i) => ({ rank: i + 1, nickname: r.nickname, avatar: r.avatar ?? null, league: r.league, division: r.division, rating: r.rating, games: r.games, wins: r.wins })),
-      ...(geral
-        ? { all: geral.map((r, i) => ({ rank: i + 1, nickname: r.nickname, avatar: r.avatar ?? null, league: r.league, division: r.division, points: r.points, games: r.games, wins: r.wins })) }
-        : {}),
     });
   });
 

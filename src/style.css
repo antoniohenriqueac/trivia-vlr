@@ -2286,8 +2286,6 @@ details.rk-rot > summary small { margin-left: auto; }
 .rk-tabela .rk-pos { width: 4.5em; color: var(--muted); white-space: nowrap; }
 .rk-tabela .rk-nick { overflow-wrap: anywhere; }
 .rk-tabela .rk-nick .you { --tc: var(--accent-2); }
-.rk-zona-sobe .rk-pos { color: var(--t-comum); font-weight: 700; }
-.rk-zona-cai .rk-pos { color: var(--accent-2); font-weight: 700; }
 .rk-eu td { background: rgba(255, 77, 94, 0.08); }
 .rk-regras { margin-top: 18px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
 .rk-regras summary { cursor: pointer; font-weight: 700; }
@@ -2597,11 +2595,6 @@ a.rkp-diaria:hover, a.rkp-diaria:focus-visible { border-color: var(--accent); }
 .rk-cartao .fine { margin: 10px 0 0; }
 .rk-cartao .rk-ligas-link { margin: 12px 0 0; font-size: 0.9rem; }
 .rk-cartao .rk-tabela .rk-pos { width: 2.6em; }
-.rk-faixa td { padding: 2px 8px; border-bottom: 0; }
-.rk-faixa span { display: flex; align-items: center; gap: 10px; font-size: 0.76rem; font-weight: 700; white-space: nowrap; }
-.rk-faixa span::before, .rk-faixa span::after { content: ''; flex: 1; border-top: 1px dashed currentColor; opacity: 0.5; }
-.rk-faixa-sobe { color: var(--t-comum); }
-.rk-faixa-cai { color: var(--accent-2); }
 .rk-tela > .rk-regras { margin-top: 0; }
 .rk-tela .rk-regras .ranked-ligas { margin: 12px 0 4px; }
 @media (max-width: 760px) {
@@ -2910,7 +2903,6 @@ p.rk-vs-tit { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; col
 .rk-retrato .rk-retrato-foto { width: 100%; height: 100%; border: 0; font-size: 3rem; }
 .rk-retrato .rk-retrato-brasao { position: absolute; right: -10px; bottom: -10px; width: 56px; height: 56px; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.7)); }
 .rk-liga-col .liga-emblema { width: 26px; height: 26px; vertical-align: middle; }
-.rk-zona-sobe2 .rk-pos::after { content: '▲'; font-size: 0.6em; margin-left: 2px; vertical-align: super; }
 .rk-partida-rating { font-weight: 600; font-size: 0.85rem; opacity: 0.85; }
 .rk-partida-ver { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 2px; }
 /* Rating e gráfico. */
@@ -3758,6 +3750,28 @@ p.rk-eu > b { color: var(--text); font: 700 1rem var(--display); }
 .me-chip::after { content: '▾'; font-size: 0.7rem; color: var(--muted); margin-left: -2px; }
 .me-chip[aria-expanded="true"]::after { content: '▴'; }
 body.overlay .mc { display: none !important; }
+/* ---------- listas do menu do topo (Singleplayer, Competitivo, Multiplayer, Streamer) ---------- */
+.nav a.nav-grupo { cursor: pointer; }
+.nav a.nav-grupo .nav-txt::after { content: ' ▾'; font-size: 0.8em; opacity: 0.7; }
+.nav a.nav-grupo[aria-expanded="true"] { color: var(--text); background: var(--surface-3); }
+.nav a.nav-grupo[aria-expanded="true"] .nav-txt::after { content: ' ▴'; }
+.mc.nv { width: min(340px, calc(100vw - 16px)); gap: 2px; padding: 8px; }
+.mc.nv[data-menu="single"] { width: min(400px, calc(100vw - 16px)); }
+.nv-titulo { margin: 8px 8px 4px; font: 700 0.66rem var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.nv-titulo:first-child { margin-top: 2px; }
+.nv-sec { display: grid; gap: 4px; }
+.nv-grade { grid-template-columns: 1fr 1fr; }
+.nv-grade .mc-item { padding: 8px 10px; gap: 9px; }
+.nv-mini { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); gap: 0; }
+.nv-mini .mc-item { padding: 6px 10px; background: none; }
+.nv-mini .mc-item:hover, .nv-mini .mc-item:focus-visible { background: var(--surface-3); }
+.nv-mini .mc-ico { width: 22px; font-size: 1rem; }
+.nv-mini .mc-txt b { color: var(--muted); font-size: 0.72rem; }
+.nv-px { display: none; }
+body.px .mc.nv { border-radius: 0; border: 2px solid var(--line-strong); box-shadow: 6px 6px 0 var(--px-tinta); }
+body.px .mc.nv .mc-item { border-radius: 0; }
+body.px .nv-tem-px { font-size: 0; width: 32px; }
+body.px .nv-px { display: block; width: 32px; height: 32px; image-rendering: pixelated; }
 
 /* Editor do avatar: aba de skins */
 .av-ed-cat-skins { color: #ffcc4d; border-color: rgba(255, 204, 77, 0.4); }
@@ -4509,3 +4523,37 @@ body.px .aviso-passe .aviso-passe-ir { background: #ffc857; color: #1a1306; }
 @media (min-width: 1000px) { .passe-ponto .topbar .nav a[href="#/passe"]::after { top: 8px; right: auto; left: calc(50% + 14px); width: 9px; height: 9px; } }
 @media (prefers-reduced-motion: reduce) { .passe-ponto .nav a[href="#/passe"]::after { animation: none; } }
 .passe-ponto body.px .nav a[href="#/passe"]::after { border-radius: 0; }
+
+/* Competitivo: o rating em destaque com a barra até o elo de cima. */
+.rk-rt { width: 100%; margin: 6px 0 2px; display: grid; gap: 5px; justify-items: center; }
+.rk-rt-num { margin: 0 !important; display: flex; align-items: baseline; gap: 6px; }
+.rk-rt-num b { font: 800 1.7rem var(--display); line-height: 1; color: var(--text); font-variant-numeric: tabular-nums; }
+.rk-rt-num span { color: var(--muted); font-size: 0.85rem; }
+.rk-rt-barra { width: 100%; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.rk-rt-barra i { display: block; height: 100%; border-radius: inherit; background: currentColor; }
+.rk-rt-falta { margin: 0 !important; color: var(--muted); font-size: 0.85rem; }
+.rk-rt-falta b { color: var(--text); }
+.rk-rt-risco { margin: 0 !important; color: var(--accent-2); font-size: 0.8rem; }
+/* Perfil público: o rating ao lado do elo, legível. */
+.rk-perfil-rating { display: inline-block; margin-left: 8px; font-family: inherit; font-size: 0.95rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.rk-perfil-rating b { font: 800 1.25rem var(--display); color: var(--text); font-variant-numeric: tabular-nums; }
+/* Grupo da semana: o pódio. */
+.rk-medalha .rk-pos { font-size: 1.15rem; }
+.rk-medalha-ouro td { background: rgba(255, 215, 106, 0.07); }
+.rk-selo-medalha { border-color: rgba(255, 215, 106, 0.4); }
+.rkv-medalha { font-size: 7.5rem; line-height: 1; filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.55)); animation: rkv-brasao 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) 0.35s both; }
+/* Fim de partida: o que ela fez com o rating. */
+.rkf-rating { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line); color: var(--text); }
+.rkf-rating .liga-emblema { width: 28px; height: 28px; }
+.rkf-rating b { font-variant-numeric: tabular-nums; }
+.rkf-rating span { color: var(--muted); font-size: 0.88rem; }
+.rkf-rating:last-child { margin-bottom: 4px; padding-bottom: 0; border-bottom: 0; }
+/* A tabela das faixas de rating. */
+.rk-conta-rating .rk-tabela-wrap { margin-top: 12px; }
+.rk-faixas th[scope='row'] { text-transform: none; letter-spacing: 0; font-size: 0.9rem; font-weight: 700; color: inherit; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.rk-faixas th[scope='row'] .liga-emblema { width: 22px; height: 22px; vertical-align: middle; margin-right: 4px; }
+.rk-faixas td { color: var(--text); font-variant-numeric: tabular-nums; }
+.rk-div span { display: grid; justify-items: start; line-height: 1.15; }
+.rk-div small { color: var(--muted); font-size: 0.72rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .rk-div small { display: none; } .rk-faixas td, .rk-faixas th { padding: 6px 4px; font-size: 0.8rem; } }
+@media (prefers-reduced-motion: reduce) { .rkv-medalha { animation: none; } }

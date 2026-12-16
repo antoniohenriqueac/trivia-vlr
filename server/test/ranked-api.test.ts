@@ -313,7 +313,7 @@ describe('fila e partida ranked', () => {
 
     // Perfil público: liga, números e as últimas partidas; o rating só de quem já o vê.
     const perfA = await call('GET', '/api/ranked/profile/ana%20clara');
-    expect(perfA.json).toMatchObject({ nickname: 'Ana Clara', league: 3, rating: { value: 1020 }, record: { games: 1, wins: 1 }, form: ['win'], matches: [{ opponent: 'Beto Vlr', outcome: 'win' }] });
+    expect(perfA.json).toMatchObject({ nickname: 'Ana Clara', league: 2, division: 1, rating: { value: 1020 }, record: { games: 1, wins: 1 }, form: ['win'], matches: [{ opponent: 'Beto Vlr', outcome: 'win' }] });
     const perfB = await call('GET', '/api/ranked/profile/Beto%20Vlr');
     expect(perfB.json).toMatchObject({ league: null, rating: null, placement: { played: 1, done: false }, matches: [{ opponent: 'Ana Clara', outcome: 'loss' }] });
 
@@ -389,10 +389,11 @@ describe('fila e partida ranked', () => {
     await closeRankedWeek(db.db, semana, clock);
     const ma = (await call('GET', '/api/ranked/me', { token: a.token })).json;
     expect(ma.week.from).toBe('2026-12-07');
-    // Grupo de 2: uma vaga de subida, de uma divisão (Prata 1 para Prata 2).
-    expect(ma).toMatchObject({ league: 2, division: 2, last: { week: semana, league: 2, division: 1, result: 'subiu', newLeague: 2, newDivision: 2, position: 1, size: 2, points: 60 }, lastMatch: null });
+    // Os dois com pontos e o mínimo de partidas: ouro e prata. O elo não muda na virada.
+    expect(ma).toMatchObject({ league: 2, division: 1, last: { week: semana, league: 2, division: 1, result: 'ouro', newLeague: 2, newDivision: 1, position: 1, size: 2, points: 60 }, lastMatch: null });
     const mb = (await call('GET', '/api/ranked/me', { token: b.token })).json;
-    expect(mb.last).toMatchObject({ result: 'ficou', newLeague: 2, newDivision: 1, position: 2, size: 2, points: 20 });
+    expect(mb.last).toMatchObject({ result: 'prata', newLeague: 2, newDivision: 1, position: 2, size: 2, points: 20 });
+    expect((await call('GET', '/api/ranked/profile/Ana%20Clara')).json.badges.medalhas).toEqual({ ouro: 1, prata: 0, bronze: 0 });
   });
 
   it('quem não aparece na sala em 30 s perde; se ninguém aparece, ninguém ganha', async () => {
@@ -441,62 +442,44 @@ describe('ranking das ligas', () => {
     return p;
   }
 
-  it('o grupo vem com as vagas pelo tamanho dele (grupo pequeno: sobe 1, ninguém cai)', async () => {
-    const p = await naLiga('Prata Um', 2, { points: 50, games: 5, wins: 2 });
-    const g = (await call('GET', '/api/ranked/me', { token: p.token })).json.group;
-    expect(g.slots).toEqual({ up: 1, up2: 0, down: 0 });
-    expect(g.rows).toHaveLength(1);
+  it('o grupo vem com o elo de agora e a medalha que cada um levaria; o rating aparece para quem tem liga', async () => {
+    const p = await naLiga('Prata Um', 2, { points: 50, games: 5, wins: 2 }, 1040);
+    const m = (await call('GET', '/api/ranked/me', { token: p.token })).json;
+    expect(m.group.rows).toEqual([{ rank: 1, nickname: 'Prata Um', avatar: null, league: 2, division: 1, points: 50, games: 5, wins: 2, medal: 'ouro', me: true }]);
+    expect(m.group).not.toHaveProperty('slots');
+    expect(m.rating).toMatchObject({ value: 1040 });
+    expect(m.week.minGamesForMedal).toBe(3);
   });
 
-  it('lista só quem está na liga, pelos pontos da semana (sem partida = 0), e conta os jogadores de cada liga', async () => {
+  it('lista só quem está na liga, por rating, com os pontos da semana (sem partida = 0), e conta os jogadores de cada liga', async () => {
     await naLiga('Ouro Parado', 3, undefined, 1300);
-    await naLiga('Ouro Forte', 3, { points: 90, games: 4, wins: 4 });
-    await naLiga('Ouro Medio', 3, { points: 90, games: 5, wins: 3 });
+    await naLiga('Ouro Forte', 3, { points: 90, games: 4, wins: 4 }, 1100);
+    await naLiga('Ouro Medio', 3, { points: 60, games: 5, wins: 3 }, 1100);
     await naLiga('Prata Um', 2, { points: 200, games: 8, wins: 8 });
     await naLiga('Radiante Um', 8);
     const r = await call('GET', '/api/ranked/leaderboard?league=3');
     expect(r.status).toBe(200);
     expect(r.json).toMatchObject({ week: '2026-11-30', league: 3, total: 3, counts: [0, 0, 1, 3, 0, 0, 0, 0, 1] });
     expect(r.json.rows).toEqual([
-      { rank: 1, nickname: 'Ouro Forte', avatar: null, division: 1, points: 90, games: 4, wins: 4 },
-      { rank: 2, nickname: 'Ouro Medio', avatar: null, division: 1, points: 90, games: 5, wins: 3 },
-      { rank: 3, nickname: 'Ouro Parado', avatar: null, division: 1, points: 0, games: 0, wins: 0 },
+      { rank: 1, nickname: 'Ouro Parado', avatar: null, division: 1, rating: 1300, points: 0, games: 0, wins: 0 },
+      { rank: 2, nickname: 'Ouro Forte', avatar: null, division: 1, rating: 1100, points: 90, games: 4, wins: 4 },
+      { rank: 3, nickname: 'Ouro Medio', avatar: null, division: 1, rating: 1100, points: 60, games: 5, wins: 3 },
     ]);
-    // O rating não sai na resposta.
-    expect(JSON.stringify(r.json)).not.toMatch(/rating|1300/);
     expect((await call('GET', '/api/ranked/leaderboard?league=0')).json).toMatchObject({ total: 0, rows: [] });
   });
 
-  it('ranking global sem ninguém de Ouro para cima: todas as ligas juntas, pela liga, divisão e pontos da semana', async () => {
-    await naLiga('Bronze Forte', 1, { points: 300, games: 9, wins: 9 });
-    await naLiga('Prata Parado', 2, undefined, 1400);
-    await naLiga('Prata Forte', 2, { points: 40, games: 2, wins: 2 });
-    const d3 = await naLiga('Prata Tres', 2);
-    db.raw.prepare('UPDATE ranked_players SET division = 3 WHERE player_id = ?').run(d3.playerId);
-    await newPlayer('Sem Liga');
-    const r = await call('GET', '/api/ranked/top');
-    expect(r.json.rows).toEqual([]);
-    expect(r.json.all).toEqual([
-      { rank: 1, nickname: 'Prata Tres', avatar: null, league: 2, division: 3, points: 0, games: 0, wins: 0 },
-      { rank: 2, nickname: 'Prata Forte', avatar: null, league: 2, division: 1, points: 40, games: 2, wins: 2 },
-      { rank: 3, nickname: 'Prata Parado', avatar: null, league: 2, division: 1, points: 0, games: 0, wins: 0 },
-      { rank: 4, nickname: 'Bronze Forte', avatar: null, league: 1, division: 1, points: 300, games: 9, wins: 9 },
-    ]);
-    // O rating não sai na resposta.
-    expect(JSON.stringify(r.json)).not.toMatch(/rating|1400/);
-  });
-
-  it('ranking global: só de Ouro para cima, por rating', async () => {
+  it('ranking global: todos os que têm liga, por rating', async () => {
     await naLiga('Ouro Alto', 3, undefined, 1300);
     await naLiga('Platina Baixa', 4, undefined, 1100);
     await naLiga('Prata Forte', 2, undefined, 1500);
     const r = await call('GET', '/api/ranked/top');
     expect(r.status).toBe(200);
     expect(r.json).toEqual({
-      visibleFrom: 3,
+      visibleFrom: 0,
       rows: [
-        { rank: 1, nickname: 'Ouro Alto', avatar: null, league: 3, division: 1, rating: 1300, games: 20, wins: 0 },
-        { rank: 2, nickname: 'Platina Baixa', avatar: null, league: 4, division: 1, rating: 1100, games: 20, wins: 0 },
+        { rank: 1, nickname: 'Prata Forte', avatar: null, league: 2, division: 1, rating: 1500, games: 20, wins: 0 },
+        { rank: 2, nickname: 'Ouro Alto', avatar: null, league: 3, division: 1, rating: 1300, games: 20, wins: 0 },
+        { rank: 3, nickname: 'Platina Baixa', avatar: null, league: 4, division: 1, rating: 1100, games: 20, wins: 0 },
       ],
     });
   });
