@@ -48,7 +48,7 @@ export interface AdminUsersDeps {
 /** "Para sempre" = um instante que não chega. */
 export const BAN_SEMPRE = 9_999_999_999_999;
 const DIA_MS = 86_400_000;
-export const ACOES_ADMIN = ['ban', 'unban', 'suspend', 'unsuspend', 'rename', 'clear-avatar', 'remove-upload', 'block-upload', 'unblock-upload', 'reset-daily', 'reset-ranked', 'grant-skin', 'revoke-skin'] as const;
+export const ACOES_ADMIN = ['ban', 'unban', 'suspend', 'unsuspend', 'rename', 'clear-avatar', 'remove-upload', 'block-upload', 'unblock-upload', 'chat-free', 'chat-unfree', 'reset-daily', 'reset-ranked', 'grant-skin', 'revoke-skin'] as const;
 export type AcaoAdmin = (typeof ACOES_ADMIN)[number];
 const isAcao = (v: unknown): v is AcaoAdmin => (ACOES_ADMIN as readonly unknown[]).includes(v);
 
@@ -108,7 +108,7 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
     const [p, links, exclusivas] = await Promise.all([
       c.env.DB.prepare(
         `SELECT p.nickname AS nickname, p.created_at AS createdAt, p.banned_until AS bannedUntil, p.email IS NOT NULL AS temEmail, p.password_hash IS NOT NULL AS temSenha,
-                p.avatar_upload AS fotoEnviada, p.avatar_upload_blocked AS envioBloqueado,
+                p.avatar_upload AS fotoEnviada, p.avatar_upload_blocked AS envioBloqueado, p.chat_free AS chatLivre,
                 r.league AS league, r.division AS division, r.rating AS rating, r.games AS games, r.wins AS wins, r.losses AS losses, r.suspended_until AS suspendedUntil,
                 (SELECT COUNT(*) FROM results WHERE player_id = p.id) AS resultados,
                 (SELECT COUNT(DISTINCT date) FROM results WHERE player_id = p.id) AS dias,
@@ -132,6 +132,8 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
       /** A foto que o próprio jogador enviou (sem borda; aparece mesmo se ele a escondeu), e se novos envios estão bloqueados. */
       upload: p.fotoEnviada ? String(p.fotoEnviada) : null,
       uploadBlocked: !!p.envioBloqueado,
+      /** O dono liberou o chat para esta conta mesmo sem Discord/Google vinculado. */
+      chatFree: !!p.chatLivre,
       createdAt: Number(p.createdAt),
       hasEmail: !!p.temEmail,
       hasPassword: !!p.temSenha,
@@ -255,6 +257,12 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
         break;
       case 'unblock-upload':
         await db.prepare('UPDATE players SET avatar_upload_blocked = 0 WHERE id = ?').bind(alvo.id).run();
+        break;
+      case 'chat-free':
+        await db.prepare('UPDATE players SET chat_free = 1 WHERE id = ?').bind(alvo.id).run();
+        break;
+      case 'chat-unfree':
+        await db.prepare('UPDATE players SET chat_free = 0 WHERE id = ?').bind(alvo.id).run();
         break;
       case 'reset-daily':
         // Os totais dos rankings "desde sempre" são refeitos na próxima leitura (senão os pontos apagados continuariam lá).

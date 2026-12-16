@@ -103,6 +103,8 @@ export const setPhotoBorder = (photoBorder: number) => api<{ avatar: AvatarInfo 
 export const setAvatarSource = (source: Provider) => api<{ avatar: AvatarInfo }>('/api/me/avatar', { method: 'POST', body: { source } });
 export const setAvatarHidden = (hidden: boolean) => api<{ avatar: AvatarInfo }>('/api/me/avatar', { method: 'POST', body: { hidden } });
 export const getLoginInfo = () => api<LoginInfo>('/api/me/login');
+/** Desvincula o Google ou o Discord da conta. */
+export const unlinkProvider = (provider: Provider) => api<{ ok: true }>('/api/me/unlink', { method: 'POST', body: { provider } });
 
 /** Define (ou troca, com a atual) a senha. Ao trocar, os outros aparelhos saem e este ganha chave nova. */
 export async function savePassword(password: string, currentPassword: string): Promise<{ ok: true; changed: boolean } | { ok: false; error: string }> {

@@ -285,6 +285,31 @@ describe('rotas do chat', () => {
     return s;
   }
 
+  it('o dono libera o chat para uma conta sem vínculo, e tira a liberação; desvincular o login fecha o chat de novo', async () => {
+    const dono = await novo('OpalaTV');
+    const a = await novo('Ana Clara');
+    expect((await entra(a.token)).att.pode).toBe(false);
+    const agir = (action: string, token = dono.token) => call('POST', '/api/admin/users', { token, body: { nickname: 'Ana Clara', action } });
+    // Só o dono libera.
+    expect((await agir('chat-free', a.token)).status).toBe(403);
+    expect((await agir('chat-free')).json.user.chatFree).toBe(true);
+    const s = await entra(a.token);
+    expect(s.att).toMatchObject({ pode: true, dono: false });
+    expect(s.att.motivo).toBeUndefined();
+    expect((await agir('chat-unfree')).json.user.chatFree).toBe(false);
+    expect((await entra(a.token)).att.pode).toBe(false);
+
+    // Com o Google vinculado escreve; desvinculou, volta a só ler.
+    db.raw.prepare("INSERT INTO player_links (player_id, provider, external_id, name, linked_at) VALUES (?, 'google', 'g9', 'ana', 1)").run(a.playerId);
+    expect((await entra(a.token)).att.pode).toBe(true);
+    expect((await call('POST', '/api/me/unlink', { body: { provider: 'google' } })).status).toBe(401);
+    expect((await call('POST', '/api/me/unlink', { token: a.token, body: { provider: 'twitch' } })).status).toBe(400);
+    expect((await call('POST', '/api/me/unlink', { token: a.token, body: { provider: 'discord' } })).status).toBe(404);
+    expect((await call('POST', '/api/me/unlink', { token: a.token, body: { provider: 'google' } })).json).toEqual({ ok: true });
+    expect((await call('GET', '/api/me/login', { token: a.token })).json.google.linked).toBe(false);
+    expect((await entra(a.token)).att.pode).toBe(false);
+  });
+
   it('sem conta só lê; conta sem login vinculado também, por mais antiga que seja; com o Discord ou o Google, escreve', async () => {
     expect((await entra()).att).toEqual({ role: 'leitor' });
     const a = await novo('Ana Clara');

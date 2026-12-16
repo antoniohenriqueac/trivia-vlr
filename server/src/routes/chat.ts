@@ -29,7 +29,8 @@ export interface ChatDeps {
 }
 
 /**
- * Trava do chat: só escreve quem tem o Discord ou o Google vinculado (o dono do site escreve sempre).
+ * Trava do chat: só escreve quem tem o Discord ou o Google vinculado (o dono do site escreve sempre, e ele
+ * pode liberar contas sem vínculo no admin de usuários).
  * Quem é banido não volta na hora com outro apelido: precisaria de outro login de verdade.
  */
 /** Dias de diários jogados para escrever (0 = liberado desde o cadastro). */
@@ -50,17 +51,17 @@ export function chatRoutes(app: Hono<{ Bindings: ChatEnv; Variables: { player: P
   async function situacao(c: C, player: PlayerRow): Promise<PapoAtt> {
     const ehDono = deps.isOwner(player.nickname);
     const r = await c.env.DB.prepare(
-      `SELECT p.created_at AS criada,
+      `SELECT p.created_at AS criada, p.chat_free AS livre,
               (SELECT COUNT(DISTINCT date) FROM results WHERE player_id = p.id) AS dias,
               (SELECT COUNT(*) FROM player_links WHERE player_id = p.id) AS vinculos,
               (SELECT league FROM ranked_players WHERE player_id = p.id) AS liga
        FROM players p WHERE p.id = ?`,
     )
       .bind(player.id)
-      .first<{ criada: number; dias: number; vinculos: number; liga: number | null }>();
+      .first<{ criada: number; livre: number; dias: number; vinculos: number; liga: number | null }>();
     let motivo: string | undefined;
     if (!r) motivo = 'conta não encontrada';
-    else if (!ehDono && Number(r.vinculos) === 0) motivo = 'Para escrever no chat, vincule o Discord ou o Google na sua conta.';
+    else if (!ehDono && !r.livre && Number(r.vinculos) === 0) motivo = 'Para escrever no chat, vincule o Discord ou o Google na sua conta.';
     else if (!ehDono && r.dias < CHAT_DIARIOS) motivo = `Jogue ${CHAT_DIARIOS} dias de jogos diários para escrever no chat (você tem ${r.dias}).`;
     return { role: 'jogador', pid: player.id, nick: player.nickname, avatar: await deps.fotoDe(c.env.DB, player.id), liga: ehDono ? LIGA_MAX : (r?.liga ?? null), pode: !motivo, motivo, dono: ehDono };
   }
