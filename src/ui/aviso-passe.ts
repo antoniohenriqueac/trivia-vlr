@@ -1,7 +1,7 @@
 import { ACCOUNT_EVENT, getAccount, onlineEnabled } from '../online/api';
 
 /**
- * Aviso da novidade "Passe de Batalha": uma faixa que desce de trás do topo do site, uma vez só
+ * Aviso da novidade "Passe de Batalha": um cartãozinho no canto direito, que desce de trás do topo do site, uma vez só
  * por aparelho, para quem tem conta (aparece ao abrir o site já logado ou logo depois de entrar).
  * Some sozinha depois de alguns segundos, ao fechar ou ao clicar em "Ver o passe".
  */
@@ -28,10 +28,10 @@ const marcarVisto = () => {
 export const deveAvisarPasse = (logado: boolean, hash: string, visto: boolean) => logado && !visto && !hash.startsWith('#/passe');
 
 export const avisoPasseHtml = () => `<div class="aviso-passe-faixa">
-  <span class="aviso-passe-ico" aria-hidden="true">🎟️</span>
-  <p><b>Novidade: Passe de Batalha!</b> <span>É de graça: complete missões e libere skins para o seu personagem.</span></p>
+  <div class="aviso-passe-cab"><span class="aviso-passe-ico" aria-hidden="true">🎟️</span><b>Novidade: Passe de Batalha!</b>
+    <button type="button" class="aviso-passe-x" aria-label="Fechar aviso">✕</button></div>
+  <p>É de graça: complete missões e libere skins para o seu personagem.</p>
   <a class="btn aviso-passe-ir" href="#/passe">Ver o passe</a>
-  <button type="button" class="aviso-passe-x" aria-label="Fechar aviso">✕</button>
 </div>`;
 
 let aberto = false;
