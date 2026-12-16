@@ -1,7 +1,7 @@
 # Trivia VLR
 
 Hub de **jogos diários de Valorant e VCT**, em **português brasileiro**: Trivia de respostas raras, Jogador do dia,
-Top 5, Mapas, Maior ou menor, Linha do tempo, Conexões e Trajetória, com 1x1 ao vivo, competitivo e modo streamer.
+Top 5, Mapas, Maior ou menor, Linha do tempo, Conexões, Trajetória e Flash, com 1x1 ao vivo, competitivo e modo streamer.
 
 🎮 **Jogue em:** https://triviavlr.com.br
 
@@ -107,6 +107,27 @@ com **30 segundos** cada. Qualquer resposta válida pontua, mas **quanto mais ra
 - **Trajetória** (`#/trajetoria`): adivinhe o pro player do VCT pelos times em que jogou, do primeiro ao mais recente,
   em até 6 palpites; cada erro mostra o time seguinte e, no fim, o país e a função. Os dados ficam em
   `server/data/trajetoria.json` (regras em "Fontes e créditos").
+- **Flash** (`#/flash`, só diário): a foto de um canto de um mapa competitivo **pisca por 0,1 s** e o jogador diz
+  **qual é o mapa**. São 5 cartas por dia, de 5 mapas diferentes; cada carta tem até 5 olhadas (0,1 s, 0,5 s, 2 s, 5 s e
+  10 s) e errar o mapa ou pular gasta a olhada. Da 1ª para a 5ª carta a foto vira um pedaço cada vez mais ampliado
+  (foto inteira, 1,5×, 2×, 2,75× e 3,5×). Regras em `src/game/flash.ts`, tela em `src/ui/flash.ts`.
+  - **Fotos:** as do modo Mapas e também as fotos novas da wiki que ainda não têm câmera marcada (no Flash só importa
+    de que mapa a foto é): 489 hoje, fora as da comunidade. O sorteio (`server/src/core/flash.ts`) usa o `pickDaily`
+    com o sal secreto, em blocos de 14 dias dentro dos quais nenhuma foto se repete, e deixa de fora as fotos do
+    diário de mapas (ontem e hoje) e as do desafio semanal, que esconde o mapa.
+  - **Pedaço da foto:** quem escolhe é o servidor, não os detalhes marcados à mão. Ele sorteia 4 recortes pela data e
+    pela carta, descarta os que caem num pedaço liso (só céu, só chão) e fica com o mais longe do centro da foto. O
+    "liso" sai de `server/data/flash-detalhe.json`: uma grade de 16×9 notas por foto, gerada por
+    `python3 scripts/flash/gerar-detalhe.py` (precisa do Pillow; rode de novo quando entrarem fotos). Foto sem nota
+    continua valendo, só com o sorteio.
+  - **Servidor:** `POST /api/play/flash` recebe as jogadas de todas as cartas e devolve o estado; a foto de uma carta só
+    vem quando a anterior acaba, e o mapa só quando a carta acaba. O tempo da olhada é controlado pelo site, que marca a
+    olhada como gasta antes de mostrar a foto (recarregar não devolve).
+  - **Estatísticas do dia** (`flash_tally` e `flash_seen`, migração `0039`): quantos acertaram em cada olhada, o mapa
+    errado mais chutado de cada carta e, no fim, quantos jogadores gastaram mais olhadas do que você. Cada conta (ou
+    IP, sem conta) entra uma vez por carta.
+  - Não entra no ranking nem nas missões do passe. Com conta, o fim do dia vai para `POST /api/play/acerto` e conta
+    para o foguinho, como o Maior ou menor.
 - **Jogador do dia** (`#/jogador`): modo estilo Wordle — adivinhe o pro player secreto do VCT em até 8 palpites,
   com pistas de time, região, país, função e agente em 2026, idade e ano de entrada na liga de franquia do VCT. Tem modo livre, sequência e card de
   compartilhamento em emojis. Os dados ficam em `src/data/players.ts` (com a data de corte no topo do arquivo).
@@ -172,6 +193,7 @@ src/
     linha.ts              # regras da "Linha do tempo" (5 itens com 30 dias ou mais entre si)
     conexoes.ts           # regras do "Conexões" (monta o quadro sem nome ambíguo, corrige as jogadas)
     trajetoria.ts         # regras da "Trajetória" (times visíveis a cada palpite, jogador do dia)
+    flash.ts              # regras do "Flash" (olhadas, jogadas, recorte da foto por carta)
     storage.ts            # localStorage: partidas, estatísticas, sequências
     share.ts              # texto de compartilhamento sem spoiler
     challenge.ts          # desafio 1x1: codifica/decodifica o link e compara os placares
@@ -180,6 +202,7 @@ src/
   online/                 # cliente da API: jogos (play.ts), ranking (fila, apelido, payloads) e salas 1x1 ao vivo
 scripts/linha-do-tempo/   # coleta e conferência das datas da "Linha do tempo" (coletar, eventos, gerar)
 scripts/trajetoria/       # coleta do histórico de partidas no VLR.gg e geração da "Trajetória" (fora.json: quem ficou de fora e por quê)
+scripts/flash/            # mapa de detalhe das fotos para o recorte do "Flash" (gerar-detalhe.py)
 scripts/bundle-guard.ts   # trava do build: derruba o `vite build` se um gabarito aparecer em dist/
 tests/                    # Vitest
 server/                   # API: Cloudflare Worker (Hono) + D1 — ver seção "API do ranking"
@@ -191,6 +214,7 @@ server/                   # API: Cloudflare Worker (Hono) + D1 — ver seção "
     linha-do-tempo.json   # itens da "Linha do tempo" (gerado por scripts/linha-do-tempo)
     conexoes.ts           # quais perguntas da Trivia viram grupo do "Conexões", por família
     trajetoria.json       # carreira de cada pro player (gerado por scripts/trajetoria)
+    flash-detalhe.json    # nota de detalhe de cada foto, em grade 16×9 (gerado por scripts/flash)
   src/routes/play.ts      # API dos jogos: diária de hoje rodada a rodada, correção palpite a palpite
   src/core/calendar.ts    # sal secreto do calendário (no D1) e sementes assinadas do modo livre
   src/live/               # motor das salas 1x1 ao vivo (Durable Object) e as regras de cada modo

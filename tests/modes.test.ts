@@ -36,7 +36,7 @@ describe('hub: os 9 jogos iguais', () => {
     const html = await menu('https://api.exemplo.dev');
     expect(html).not.toContain('mode-wide');
     const ids = [...html.matchAll(/data-mode="([^"]+)"/g)].map((m) => m[1]);
-    expect(ids).toEqual(['mapas', 'trivia', 'jogador', 'top5', 'maior-menor', 'linha-do-tempo', 'conexoes', 'trajetoria', 'stream']);
+    expect(ids).toEqual(['mapas', 'trivia', 'jogador', 'top5', 'maior-menor', 'linha-do-tempo', 'conexoes', 'trajetoria', 'flash', 'stream']);
   });
 
   it('Mapas tem 1x1 ao vivo e por link, como Trivia, Jogador e Top 5', async () => {
@@ -49,7 +49,7 @@ describe('hub: os 9 jogos iguais', () => {
 
   it('sem API: só os 7 jogos diários', async () => {
     const html = await menu('');
-    expect([...html.matchAll(/data-mode="([^"]+)"/g)].map((m) => m[1])).toEqual(['trivia', 'jogador', 'top5', 'maior-menor', 'linha-do-tempo', 'conexoes', 'trajetoria']);
+    expect([...html.matchAll(/data-mode="([^"]+)"/g)].map((m) => m[1])).toEqual(['trivia', 'jogador', 'top5', 'maior-menor', 'linha-do-tempo', 'conexoes', 'trajetoria', 'flash']);
   });
 });
 
@@ -80,6 +80,7 @@ describe('botão do card do hub', () => {
       for (const k of ['jogador', 'top5', 'linha', 'conexoes', 'trajetoria'] as const) store[k].dailies[hoje] = fim;
       store.maiorMenor.dailies[hoje] = { ...(store.maiorMenor.dailies[hoje] ?? {}), key: hoje, palpites: [], score: won ? 10 : 2, finishedAt: 1 } as never;
       store.dailies[hoje] = { score: 100 } as never; // Trivia
+      store.flash.dailies[hoje] = { key: hoje, jogadas: [], acertos: won ? 5 : 0, erros: won ? 0 : 25, finishedAt: 1 };
       for (const m of MODES) expect(ctaLabel({ status: m.status(store, hoje) }), `${m.id} won=${won}: ${m.status(store, hoje)}`).toBe('Ver resultado');
     }
     // E sem jogar, todos convidam a jogar.

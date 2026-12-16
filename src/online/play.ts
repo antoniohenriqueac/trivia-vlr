@@ -4,6 +4,7 @@ import type { Celula } from '../game/jogador';
 import type { MetricaId } from '../data/top5';
 import type { PlayerCard, PlayerOption } from '../data/players';
 import type { Passagem } from '../game/trajetoria';
+import type { FlashView, JogadasFlash } from '../game/flash';
 import { RESULT_EVENT, api, getAccount, onlineEnabled } from './api';
 import { addDays as addDaysKey } from '../game/daily';
 
@@ -280,12 +281,15 @@ export const conexoesState = (ref: GameRef, palpites: string[]) => call<CXState>
 export const trajetoriaState = (ref: GameRef, guesses: string[]) => call<TrajState>('/api/play/traj', { ...ref, guesses });
 
 /**
- * Missões do passe: avisa o servidor que a diária de hoje da Linha do tempo, do Conexões ou da Trajetória
+ * Missões do passe e foguinho: avisa o servidor que a diária de hoje da Linha do tempo, do Conexões, da Trajetória,
+ * do Maior ou menor ou do Flash
  * acabou (ele refaz a partida com as jogadas). Só com conta; cada jogo e dia vai uma vez por aparelho, e
  * o servidor guarda só a primeira. Erro de rede fica para a próxima vez que a tela abrir.
  */
 const ACERTOS_KEY = 'triviavlr:acertos-enviados';
-export function anotarAcerto(jogo: 'linha' | 'conexoes' | 'trajetoria' | 'maiormenor', date: string, jogadas: string[]): void {
+export function anotarAcerto(jogo: 'linha' | 'conexoes' | 'trajetoria' | 'maiormenor', date: string, jogadas: string[]): void;
+export function anotarAcerto(jogo: 'flash', date: string, jogadas: JogadasFlash): void;
+export function anotarAcerto(jogo: 'linha' | 'conexoes' | 'trajetoria' | 'maiormenor' | 'flash', date: string, jogadas: string[] | JogadasFlash): void {
   if (!onlineEnabled() || !getAccount()) return;
   const k = `${jogo}|${date}`;
   let feitos: string[] = [];
@@ -296,7 +300,7 @@ export function anotarAcerto(jogo: 'linha' | 'conexoes' | 'trajetoria' | 'maiorm
   }
   if (!Array.isArray(feitos)) feitos = [];
   if (feitos.includes(k)) return;
-  const campo = jogo === 'linha' ? 'attempts' : jogo === 'conexoes' || jogo === 'maiormenor' ? 'palpites' : 'guesses';
+  const campo = jogo === 'flash' ? 'jogadas' : jogo === 'linha' ? 'attempts' : jogo === 'conexoes' || jogo === 'maiormenor' ? 'palpites' : 'guesses';
   void api('/api/play/acerto', { method: 'POST', body: { jogo, date, [campo]: jogadas } }).then((r) => {
     // Aceito ou recusado de vez (fora do prazo, jogadas inválidas): não tenta de novo. Rede/servidor fora: tenta depois.
     // Partida anotada: o foguinho (e as skins) conferem de novo.
@@ -321,6 +325,13 @@ export async function trajetoriaPlayers(): Promise<PlayResult<PlayerOption[]>> {
   return { ok: true, data: trajCache };
 }
 export const mmState = (ref: GameRef, palpites: string[]) => call<MMState>('/api/play/mm', { ...ref, palpites });
+
+/**
+ * Flash (só a diária): manda as jogadas de todas as cartas e recebe o estado. `contar` = a jogada acabou de
+ * terminar uma carta (entra nas estatísticas do dia; recarregar a página não manda).
+ */
+export const flashState = (date: string, jogadas: JogadasFlash, contar = false) =>
+  call<FlashView & { date: string; number: number }>('/api/play/flash', { date, jogadas, ...(contar ? { contar: true } : {}) });
 
 // ------------------------------------------------------------------ Mapas
 
