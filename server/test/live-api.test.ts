@@ -1,3 +1,4 @@
+import { CRED_INICIAL } from '../../src/game/duelo';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
 import { routeWebSocket } from '../src/index';
@@ -56,11 +57,11 @@ async function playingRoom(mode: 'trivia' | 'jogador' | 'top5') {
 }
 
 describe('salas 1x1: criação, convite e ingresso', () => {
-  it('Duelo caótico em teste: só o dono cria a sala; quem recebe o código entra e joga com o sorteio', async () => {
+  it('Duelo caótico (loja) em teste: só o dono cria a sala; quem recebe o código entra e joga', async () => {
     const [dono, outro] = [await newPlayer('opalatv'), await newPlayer('Convidado')];
-    expect((await call('POST', '/api/live/rooms', { token: outro.token, body: { mode: 'duelo', opts: { tipo: 'caos' } } })).status).toBe(403);
+    expect((await call('POST', '/api/live/rooms', { token: outro.token, body: { mode: 'duelo', opts: { tipo: 'caos' } } })).status).toBe(400);
     expect((await call('POST', '/api/live/rooms', { token: outro.token, body: { mode: 'duelo', opts: { tipo: 'compra' } } })).status).toBe(403);
-    const r = await call('POST', '/api/live/rooms', { token: dono.token, body: { mode: 'duelo', opts: { tipo: 'caos' } } });
+    const r = await call('POST', '/api/live/rooms', { token: dono.token, body: { mode: 'duelo', opts: { tipo: 'compra' } } });
     expect(r.status).toBe(201);
     const j = await call('POST', `/api/live/rooms/${r.json.code}/join`, { token: outro.token });
     expect(j.status).toBe(201);
@@ -71,8 +72,8 @@ describe('salas 1x1: criação, convite e ingresso', () => {
     clock += COUNTDOWN_MS;
     await room.runAlarm();
     expect(wb.state.phase).toBe('playing');
-    expect(wb.state.game.caos.me.buff).toBeTruthy();
-    expect(wb.state.game.caos.me).toEqual(wa.state.game.caos.opp);
+    expect(wb.state.game.loja.creditos).toEqual({ me: CRED_INICIAL, opp: CRED_INICIAL });
+    expect(wb.state.game.caos.me).toEqual({ buff: null, debuff: null });
   });
 
   it('sala de Duelo guarda a opção de só fotos ou só callouts', async () => {

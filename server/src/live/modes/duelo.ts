@@ -53,7 +53,7 @@ import { LATE_GRACE_MS } from './trivia';
  * de rodadas vencidas × escalada da rodada). Acaba quando a vida de alguém zera ou em
  * MAX_RODADAS, um teto só de segurança (vence quem tiver mais vida; empate, quem somou mais pontos; depois, o mais rápido).
  *
- * Duelo caótico (opção de sala entre amigos, `tipo: 'caos'`, e a fila do competitivo da Platina para cima): a cada rodada, cada um tira uma vantagem e uma
+ * Duelo caótico (a loja entre amigos, `tipo: 'compra'`, e o sorteio na fila do competitivo da Platina para cima): a cada rodada, cada um tira uma vantagem e uma
  * sacanagem (ver src/game/duelo.ts). Aqui entram só o Crítico e o Escudo (no multiplicador) e o círculo do Radar.
  */
 
@@ -326,7 +326,7 @@ export const dueloRules: LiveRules<DueloGame> = {
     const tipo = o && o !== 'erro' ? o.tipo : undefined;
     // Duelo caótico: na sala de amigos que pediu (as fotos da sala "só zoom", sem mapa escondido) ou na partida da
     // fila entre dois jogadores da Platina para cima (o sorteio de fotos do competitivo, sem mudar nada).
-    const caos = seats === 2 && (rotacao ? !!caosDaFila : tipo === 'caos');
+    const caos = seats === 2 && !!rotacao && !!caosDaFila;
     // Com loja (só entre amigos): as mesmas fotos, e as cartas vêm das compras, rodada a rodada (a 1ª, sem nada).
     const loja = seats === 2 && !rotacao && tipo === 'compra';
     const itens = dueloItens(seed, pickAt ?? startsAt, cal, evitar, horizonDays, ehCaotico(tipo) ? 'detalhe' : tipo, rotacao);

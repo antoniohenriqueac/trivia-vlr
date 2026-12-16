@@ -100,8 +100,9 @@ export const fmtMult = (m: number) => `×${String(Math.round(m * 100) / 100).rep
  * Duelo caótico (só nas salas entre amigos): a cada rodada o servidor sorteia, para cada jogador, uma
  * VANTAGEM e uma SACANAGEM. As vantagens mexem na conta (Crítico, Escudo), dão uma pista (Radar) ou
  * anulam a sacanagem (Limpeza). As sacanagens são só visuais, aplicadas na foto pelo navegador de
- * quem as recebeu. Vale nas salas de amigos que pedem (`tipo: 'caos'`) e, na fila do competitivo, nas
- * partidas entre dois jogadores da Platina para cima (`caosNoCompetitivo`). Nunca em campeonato.
+ * quem as recebeu. O sorteio só existe na fila do competitivo, nas partidas entre dois jogadores da Platina
+ * para cima (`caosNoCompetitivo`, desligado por enquanto); entre amigos, as cartas vêm da loja (`tipo: 'compra'`).
+ * Nunca em campeonato.
  */
 export type CaosBuff = 'critico' | 'escudo' | 'radar' | 'limpeza';
 export type CaosDebuff = 'pb' | 'espelho' | 'cabeca' | 'flash' | 'smoke' | 'paranoia' | 'piscada' | 'borrao';
@@ -143,7 +144,7 @@ export const CAOS_BUFFS: Record<CaosBuff, CaosCarta> = {
 
 export const CAOS_DEBUFFS: Record<CaosDebuff, CaosCarta> = {
   pb: { icone: '🎞️', nome: 'Preto e branco', desc: 'a foto perde as cores' },
-  espelho: { icone: '🪞', nome: 'Espelhada', desc: 'a foto aparece invertida, esquerda com direita' },
+  espelho: { icone: '↔️', nome: 'Espelhada', desc: 'a foto aparece invertida, esquerda com direita' },
   cabeca: { icone: '🙃', nome: 'De ponta-cabeça', desc: 'a foto aparece de cabeça para baixo' },
   flash: { icone: '💥', nome: 'Flash', desc: 'a tela começa branca e vai voltando aos poucos' },
   smoke: { icone: '💨', nome: 'Smoke', desc: 'uma fumaça cobre o meio da foto' },
@@ -191,8 +192,11 @@ export const CRED_BASE = 30;
 export const CRED_DERROTA = 40;
 export const CRED_MAX = 600;
 /** Entre as rodadas, com a loja aberta, a revelação dura mais. */
-export const REVELA_COMPRA_MS = 15_000;
-export const PRECO_BUFF: Record<CaosBuff, number> = { limpeza: 80, escudo: 120, critico: 150, radar: 250 };
+export const REVELA_COMPRA_MS = 17_000;
+/** Os últimos segundos da revelação são a fase de compra: a loja abre por cima da tela, com contador. */
+export const FASE_COMPRA_MS = 12_000;
+/** A Limpeza é a vantagem mais cara: anula a sacanagem que o outro pagou para mandar. */
+export const PRECO_BUFF: Record<CaosBuff, number> = { escudo: 120, critico: 150, radar: 250, limpeza: 280 };
 export const PRECO_DEBUFF: Record<CaosDebuff, number> = { pb: 60, espelho: 80, cabeca: 100, borrao: 120, smoke: 140, flash: 160, piscada: 180, paranoia: 220 };
 
 export const creditosDaRodada = (pontos: number, perdeu: boolean) => CRED_BASE + Math.floor(Math.max(0, pontos) / 10) + (perdeu ? CRED_DERROTA : 0);
@@ -283,14 +287,14 @@ export type PalpiteDuelo = PalpiteRede;
 /**
  * Opção da sala de Duelo (só entre amigos; a fila do competitivo é sempre misturada):
  * só fotos com zoom 3,5× (sem mapa escondido), só fotos inteiras ou só nomes de callout. Sem opção, igual ao competitivo.
- * 'caos' = Duelo caótico: as fotos com zoom, mais o sorteio de vantagem e sacanagem a cada rodada.
+ * 'compra' = Duelo caótico com loja: as fotos com zoom, e as vantagens e sacanagens compradas entre as rodadas.
  */
 export interface OpcoesDuelo {
-  tipo: 'foto' | 'detalhe' | 'nome' | 'caos' | 'compra';
+  tipo: 'foto' | 'detalhe' | 'nome' | 'compra';
 }
 
-/** As duas variantes do Duelo caótico: sorteio ('caos') e loja ('compra'). */
-export const ehCaotico = (t: unknown): t is 'caos' | 'compra' => t === 'caos' || t === 'compra';
+/** A sala é do Duelo caótico (com loja)? */
+export const ehCaotico = (t: unknown): t is 'compra' => t === 'compra';
 
 /** Lê a opção vinda da rede: undefined/null = misturado; 'erro' = inválida. */
 export function lerOpcoesDuelo(raw: unknown): OpcoesDuelo | null | 'erro' {
@@ -304,14 +308,13 @@ export const ESCOLHAS_DUELO: { tipo: 'misto' | OpcoesDuelo['tipo']; nome: string
   { tipo: 'detalhe', nome: '🔍 Só fotos com zoom 3,5×', desc: 'um pedaço ampliado da foto: onde fica o que aparece nele?' },
   { tipo: 'foto', nome: '📷 Só fotos inteiras', desc: 'a foto sem zoom: de onde ela foi tirada?' },
   { tipo: 'nome', nome: '🏷️ Só callouts', desc: 'onde fica o lugar com esse nome?' },
-  { tipo: 'caos', nome: '🌀 Duelo caótico', desc: 'fotos com zoom 3,5× e um sorteio por rodada: uma vantagem para você e uma sacanagem na sua tela' },
   { tipo: 'compra', nome: '🛒 Duelo caótico com loja', desc: 'ganhe créditos a cada rodada e, entre elas, compre uma vantagem para você e uma sacanagem para o outro' },
 ];
 
 /** As opções que a tela de criar sala mostra: a caótica só para quem pode criá-la. */
 export const escolhasDuelo = (dono: boolean) => ESCOLHAS_DUELO.filter((e) => !ehCaotico(e.tipo) || podeCriarCaos(dono));
 
-export const nomeOpcoesDuelo = (o: OpcoesDuelo | null | undefined) => (!o ? '' : o.tipo === 'caos' ? 'Duelo caótico' : o.tipo === 'compra' ? 'Duelo caótico com loja' : o.tipo === 'nome' ? 'Só callouts' : o.tipo === 'detalhe' ? 'Só fotos com zoom 3,5×' : 'Só fotos inteiras');
+export const nomeOpcoesDuelo = (o: OpcoesDuelo | null | undefined) => (!o ? '' : o.tipo === 'compra' ? 'Duelo caótico com loja' : o.tipo === 'nome' ? 'Só callouts' : o.tipo === 'detalhe' ? 'Só fotos com zoom 3,5×' : 'Só fotos inteiras');
 
 /** Opções de uma sala, conforme o modo: o Mapas e o Duelo têm; os outros, não. */
 export type OpcoesSala = OpcoesMapas1x1 | OpcoesDuelo;

@@ -83,7 +83,6 @@ function regraDe(mode: LiveMode, sala?: OpcoesSala | null): string {
   const d = mode === 'duelo' ? opcoesDuelo(sala) : null;
   if (d?.tipo === 'compra')
     return `${RULE.duelo} Duelo caótico com loja: só fotos com zoom de 3,5×. A cada rodada você ganha créditos (mais quando acerta perto; quem perde a rodada ganha um bônus) e, entre as rodadas, compra uma vantagem para você e uma sacanagem para a tela do outro. Ninguém vê a compra do outro até a rodada abrir.`;
-  if (d?.tipo === 'caos') return `${RULE.duelo} Duelo caótico: só fotos com zoom de 3,5× e, a cada rodada, um sorteio para cada um: uma vantagem (Crítico, Escudo, Radar ou Limpeza) e uma sacanagem na própria tela (flash, smoke, foto espelhada, de ponta-cabeça…).`;
   if (d) return `${RULE.duelo} Nesta sala: ${d.tipo === 'nome' ? 'só nomes de callout' : d.tipo === 'detalhe' ? 'só fotos com zoom de 3,5× (marque o lugar do que aparece no pedaço ampliado)' : 'só fotos inteiras'}.`;
   const opts = mode === 'mapas' ? opcoesMapas(sala) : null;
   if (!opts) return RULE[mode];
@@ -139,12 +138,15 @@ export function mountLiveLobby(main: HTMLElement): () => void {
   }
   let alive = true;
   const acc = getAccount();
-  const cards = LIVE_MODES.map(
-    (m) => `<div class="mode-wrap" style="--hue:${HUE[m]}"><div class="mode mode-static">
+  // Um cartão só de Mapas, grande e em cima: o "Ao vivo" dele já abre a escolha entre o duelo com vida
+  // (sem classificação), por pontos e campeonato; por isso o modo 'duelo' não tem cartão próprio aqui.
+  const DESC_MAPAS = 'Marque no minimapa onde a foto foi tirada. Ao vivo é o duelo: cada um com 6.000 de vida, e quem marca mais perto tira vida do outro (ou por pontos, se preferir). Offline: as mesmas 5 fotos, mais pontos vence.';
+  const cards = (['mapas', ...LIVE_MODES.filter((x) => x !== 'mapas' && x !== 'duelo')] as LiveMode[]).map(
+    (m) => `<div class="mode-wrap${m === 'mapas' ? ' live-modo-topo' : ''}" style="--hue:${HUE[m]}"><div class="mode mode-static">
       <span class="mode-emoji" aria-hidden="true">${LIVE_MODE_EMOJI[m]}</span>
       <span class="mode-body">
         <span class="mode-name">${esc(LIVE_MODE_LABEL[m])}</span>
-        <span class="mode-desc">${esc(RULE[m])}</span>
+        <span class="mode-desc">${esc(m === 'mapas' ? DESC_MAPAS : RULE[m])}</span>
       </span>
     </div><div class="mode-duels">
       <a class="mode-duel" href="#/1x1/novo/${m}" aria-label="Criar sala ao vivo de ${esc(LIVE_MODE_LABEL[m])}">⚔️ Ao vivo</a>
