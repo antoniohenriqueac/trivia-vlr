@@ -3813,6 +3813,10 @@ body.overlay .snc { display: none !important; }
 /* ---- Avatar com borda: o desenho é maior que o círculo (440 para 280) e sai para fora dele ---- */
 .av-com-borda { border-radius: 0 !important; border: 0 !important; background: none !important; overflow: visible; transform: scale(1.5714); }
 /* Onde a caixa recorta (opções do editor, cartões), a borda encolhe para caber inteira. */
+/* Avatar pixel com borda: o rosto (HTML) no meio e o <svg> da borda por cima, no mesmo quadro. */
+.av-borda-px { position: relative; display: inline-block; vertical-align: middle; }
+.av-borda-px-rosto { position: absolute; }
+.av-borda-px > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .av-ed-mini-skin.av-com-borda, .ind-av.av-com-borda, .av-ed-grande.av-com-borda { transform: none; }
 .rk-avatar.av-ed-grande.av-com-borda { width: 160px; height: 160px; }
 .ind-boneco:has(.av-com-borda) { background: none; overflow: visible; border-radius: 0; }
