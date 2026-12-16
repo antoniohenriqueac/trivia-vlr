@@ -1,7 +1,7 @@
 import { ACCOUNT_EVENT, getAccount, onlineEnabled } from '../online/api';
 
 /**
- * Aviso da novidade "Passe de Batalha": um cartãozinho no canto direito, que desce de trás do topo do site, uma vez só
+ * Aviso da novidade "Passe de Batalha": um cartãozinho no canto esquerdo (embaixo da marca; no celular, no direito), que desce de trás do topo do site, uma vez só
  * por aparelho, para quem tem conta (aparece ao abrir o site já logado ou logo depois de entrar).
  * Some sozinha depois de alguns segundos, ao fechar ou ao clicar em "Ver o passe".
  */

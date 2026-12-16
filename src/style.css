@@ -4477,9 +4477,9 @@ body.px table th { font-family: var(--px-fonte); }
 .ry-encerrar { display: block; margin: 16px 0 0 auto; }
 .ry-tela .mp-jogo { gap: 18px; }
 
-/* Aviso da novidade Passe de Batalha (src/ui/aviso-passe.ts): cartãozinho no canto direito, que desce de trás do topo, uma vez só.
+/* Aviso da novidade Passe de Batalha (src/ui/aviso-passe.ts): cartãozinho no canto esquerdo, embaixo da marca (no celular, no direito), que desce de trás do topo, uma vez só.
    A caixa corta o que passa da borda do topo: o cartão parece sair de trás dele. Fica acima do chat e dos amigos. */
-.aviso-passe { position: fixed; right: 0; z-index: 17; padding: 0 14px 28px 28px; overflow: hidden; pointer-events: none; }
+.aviso-passe { position: fixed; left: 0; z-index: 17; padding: 0 28px 28px 14px; overflow: hidden; pointer-events: none; }
 .aviso-passe-faixa { pointer-events: auto; width: 230px; display: grid; gap: 8px; padding: 10px 12px 12px;
   border: 1px solid rgba(255, 200, 87, 0.6); border-top: 0; border-radius: 0 0 12px 12px; color: var(--text);
   background: linear-gradient(180deg, #3a2a10, #1d1a22); box-shadow: 0 14px 34px -12px rgba(0, 0, 0, 0.8);
@@ -4494,7 +4494,7 @@ body.px table th { font-family: var(--px-fonte); }
 .aviso-passe-x:hover { color: var(--text); }
 @keyframes aviso-passe-desce { from { transform: translateY(-120%); } to { transform: translateY(0); } }
 @keyframes aviso-passe-sobe { from { transform: translateY(0); } to { transform: translateY(-120%); } }
-@media (max-width: 560px) { .aviso-passe { padding-right: 8px; } .aviso-passe-faixa { width: 168px; gap: 6px; padding: 8px 10px 10px; } .aviso-passe-faixa p, .aviso-passe-ico { display: none; } }
+@media (max-width: 560px) { .aviso-passe { left: auto; right: 0; padding: 0 8px 28px 28px; } .aviso-passe-faixa { width: 168px; gap: 6px; padding: 8px 10px 10px; } .aviso-passe-faixa p, .aviso-passe-ico { display: none; } }
 @media (prefers-reduced-motion: reduce) { .aviso-passe-faixa, .aviso-passe-saindo .aviso-passe-faixa { animation: none; } }
 body.px .aviso-passe-faixa { border-radius: 0; box-shadow: 4px 4px 0 var(--px-tinta); }
 body.px .aviso-passe-cab b { font-family: var(--px-fonte); }
