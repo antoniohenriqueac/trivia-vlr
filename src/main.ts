@@ -161,7 +161,7 @@ function viewHub() {
       <h1>Escolha o seu <em>jogo</em>.</h1>
       <p class="lead">Jogos diários de Valorant e VCT, em português. Cada um tem um desafio novo por dia —
         igual para todo mundo — e modos para jogar à vontade.</p>
-      ${onlineEnabled() ? '<p class="hub-passe" data-hub-passe><a class="btn hub-passe-btn" href="#/passe">🎟️ Passe <small>missões e prêmios para o avatar</small></a></p>' : ''}
+      ${onlineEnabled() ? '<p class="hub-passe" data-hub-passe><a class="btn hub-passe-btn" href="#/passe">🎟️ Passe de Batalha <small>missões e prêmios para o avatar</small></a></p>' : ''}
       ${rankedTeaserHtml()}
       ${modesMenu(store, t)}
       ${onlineEnabled() ? '<p class="hub-rank"><a class="btn" href="#/ranking">🏆 Ranking global</a></p>' : ''}
@@ -1460,7 +1460,7 @@ function route() {
     setTitle('Indique um amigo');
     cleanup = mountIndique(main);
   } else if (a === 'passe' && !b) {
-    setTitle('Passe');
+    setTitle('Passe de Batalha');
     cleanup = mountPasse(main);
   } else if (a === 'convite' && b && !c) {
     setTitle('Convite de amigo');

@@ -96,7 +96,7 @@ export function passeHtml(p: Passe, eu: BonecoPixel): string {
 
 export function mountPasse(main: HTMLElement): () => void {
   let alive = true;
-  const casca = (corpo: string) => `<section class="card ps"><p class="eyebrow">Passe</p><h1>🎟️ Passe do Trivia VLR</h1>${corpo}</section>`;
+  const casca = (corpo: string) => `<section class="card ps"><p class="eyebrow">Passe de Batalha</p><h1>🎟️ Passe de Batalha do Trivia VLR</h1>${corpo}</section>`;
   const acc = onlineEnabled() ? getAccount() : null;
   if (!acc) {
     main.innerHTML = casca(`<p class="lead">Complete missões diárias e semanais, suba de nível e libere roupas, poses e personagens para o seu avatar. É de graça e não tem prazo.</p>
@@ -125,5 +125,5 @@ export function mountPasse(main: HTMLElement): () => void {
 export function passeChamadaHtml(p: Passe): string {
   const feitas = p.daily.missions.filter((m) => m.done).length;
   const total = p.daily.missions.length;
-  return `<a class="btn hub-passe-btn" href="#/passe">🎟️ Passe · nível ${p.level} <small>${feitas === total ? 'missões de hoje completas ✓' : `${feitas} de ${total} missões hoje`}</small></a>`;
+  return `<a class="btn hub-passe-btn" href="#/passe">🎟️ Passe de Batalha · nível ${p.level} <small>${feitas === total ? 'missões de hoje completas ✓' : `${feitas} de ${total} missões hoje`}</small></a>`;
 }
