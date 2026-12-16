@@ -33,6 +33,8 @@ import { ordemInicial } from '../../../src/game/top5';
 import { DIFICULDADES, PONTOS_MAX_PARTIDA, RODADAS_MAPAS, estadoMapas, isDificuldade, isVariante, lerPalpites, revelar, rodadaPublica, distancia, pontosPorDistancia, temFoto, type Local } from '../../../src/game/mapas';
 import { dadosMapas, idsMapas, lerMapasFiltro, lerVistas, mapasDoDiaJogo, mapasLivre } from '../core/mapas';
 import { ZOOM_COM_DETALHE, comDetalhe } from '../core/detalhes';
+import { comStatsFlash, contarFlash, flashDoDia, flashState } from '../core/flash';
+import { CARTAS_FLASH } from '../../../src/game/flash';
 
 /**
  * Rotas dos jogos (`/api/play/*`): o conteúdo e o gabarito ficam aqui no Worker e o site
@@ -322,10 +324,29 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
     return c.json({ ...v.view, ...(r.daily ? { date: r.daily, number: dailyNumber(r.daily) } : {}) });
   });
 
+  // ---------------------------------------------------------------- Flash
+
+  /**
+   * Flash: só a diária de hoje (não tem arquivo nem modo livre). O cliente manda as jogadas de todas as
+   * cartas; a foto da carta seguinte só vem quando a anterior acaba, e o mapa só quando a carta acaba.
+   * `contar: true` (na jogada que termina uma carta) entra nas estatísticas do dia, uma vez por pessoa.
+   */
+  app.post('/api/play/flash', async (c) => {
+    const body = await readBody(c);
+    const date = typeof body.date === 'string' ? body.date : '';
+    const rule = playableDate(date, now(), false);
+    if (!rule.ok) return error(c, rule.status, rule.error);
+    const v = flashState(flashDoDia(date, await cal(c)), date, body.jogadas);
+    if (!v.ok) return error(c, 422, v.error);
+    const ultima = v.view.cartas.map((x) => x.done).lastIndexOf(true);
+    if (body.contar === true && ultima !== -1) await contarFlash(c.env.DB, date, v.view, ultima, await deps.who(c));
+    return c.json({ ...(await comStatsFlash(c.env.DB, date, v.view)), date, number: dailyNumber(date) });
+  });
+
   // ---------------------------------------------------------------- acerto para as missões do passe
 
   /**
-   * Fim de uma diária da Linha do tempo, do Conexões, da Trajetória ou do Maior ou menor com conta: o servidor refaz a partida
+   * Fim de uma diária da Linha do tempo, do Conexões, da Trajetória, do Maior ou menor ou do Flash com conta: o servidor refaz a partida
    * com as jogadas e anota se acertou (para as missões de acerto do passe). Só a diária de hoje (ou de
    * ontem, na janela de envio); a primeira partida anotada do dia é a que vale.
    */
@@ -334,9 +355,10 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
     if (!player) return error(c, 401, 'entre na sua conta');
     const body = await readBody(c);
     const jogo = body.jogo;
-    if (jogo !== 'linha' && jogo !== 'conexoes' && jogo !== 'trajetoria' && jogo !== 'maiormenor') return error(c, 400, 'jogo inválido');
+    if (jogo !== 'linha' && jogo !== 'conexoes' && jogo !== 'trajetoria' && jogo !== 'maiormenor' && jogo !== 'flash') return error(c, 400, 'jogo inválido');
     if (typeof body.seed === 'string') return error(c, 400, 'só a diária conta');
-    const r = await resolve(c, jogo === 'linha' ? 'lt' : jogo === 'conexoes' ? 'cx' : jogo === 'trajetoria' ? 'traj' : 'mm', body);
+    // O modo só importa para a semente (recusada acima); a regra de data é a mesma para todos estes jogos.
+    const r = await resolve(c, jogo === 'linha' ? 'lt' : jogo === 'conexoes' ? 'cx' : jogo === 'maiormenor' ? 'mm' : 'traj', body);
     if (!r.ok) return error(c, r.status, r.error);
     const date = r.daily!;
     let fim: { done: boolean; won: boolean };
@@ -353,6 +375,11 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
       const v = trajetoriaState(trajetoriaDoDiaServer(date, r.cal), body.guesses);
       if (!v.ok) return error(c, 422, v.error);
       fim = v.view;
+    } else if (jogo === 'flash') {
+      // Flash: "acertou" é acertar o mapa das 5 cartas (só o foguinho usa; não está nas missões de acerto).
+      const v = flashState(flashDoDia(date, r.cal), date, body.jogadas);
+      if (!v.ok) return error(c, 422, v.error);
+      fim = { done: v.view.done, won: v.view.done && v.view.acertos === CARTAS_FLASH };
     } else {
       // Maior ou menor: "acertou" é chegar ao fim sem errar (só o foguinho usa; não está nas missões de acerto).
       const tema = mmTemaDoDia(date, r.cal);

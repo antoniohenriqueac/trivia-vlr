@@ -91,6 +91,34 @@ export function fotosNoDia(date: string): LocalFoto[] {
   ];
 }
 
+/** Foto como o Flash precisa: o mapa é o gabarito; a posição não entra. */
+export interface FotoFlash {
+  id: string;
+  mapa: string;
+  foto: string;
+  /** Nome do lugar (pt-BR); as fotos novas ainda sem câmera não têm. */
+  nome?: string;
+  autor?: string;
+}
+
+/**
+ * As fotos que o Flash pode sortear no dia `date`: as do jogo (como em `fotosNoDia`) e também as fotos
+ * novas da wiki que ainda não têm câmera marcada, porque no Flash só importa de que mapa a foto é.
+ * Foto descartada pelo dono fica de fora a partir do dia seguinte ao descarte.
+ */
+export function fotosParaFlash(date: string): FotoFlash[] {
+  const doJogo = fotosNoDia(date);
+  const ids = new Set(doJogo.map((f) => f.id));
+  const fora = descartadasAte(historicoDescartes(), inicioDoDiaBRT(date));
+  return [
+    ...doJogo.map((f): FotoFlash => ({ id: f.id, mapa: f.mapa, foto: f.foto, nome: f.nomePt?.trim() || f.nome, ...(f.autor ? { autor: f.autor } : {}) })),
+    ...candidatasLista
+      .slice(0, candidatasFixas)
+      .filter((c) => !ids.has(c.id) && !fora.has(c.id))
+      .map((c): FotoFlash => ({ id: c.id, mapa: c.mapa, foto: c.foto })),
+  ];
+}
+
 /**
  * Troca as fotos da comunidade (aprovadas pelo dono) na lista de fotos novas. Uma foto aprovada
  * não sai mais da lista (tirar do jogo é o descarte), então as partidas antigas continuam abrindo.
