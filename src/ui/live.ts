@@ -821,7 +821,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
         return s.link ? linkWaitHtml() : s.ranked || s.torneio ? rankedWaitHtml() : waitingHtml();
       case 'ready':
         return `<div class="live-countdown"><p class="reveal-label">${s.link ? 'Seu jogo começa em' : 'Largada sincronizada'}</p>
-          <p class="live-cd live-cd-reserva" data-cd>3</p><p class="muted">${esc(regraDe(s.mode, s.opts))}</p></div>`;
+          <p class="live-cd live-cd-reserva" data-cd>3</p></div>`;
       case 'playing':
         return `${s.mode === 'trivia' ? triviaHtml() : s.mode === 'jogador' ? jogadorHtml() : s.mode === 'mapas' ? mapasLiveHtml() : s.mode === 'duelo' ? duelo.html(s.game as DueloView) : top5Html()}${forfeitHtml()}`;
       case 'finished':
