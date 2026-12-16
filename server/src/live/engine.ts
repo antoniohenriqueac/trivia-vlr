@@ -189,6 +189,8 @@ export interface RoomState {
   rankedDeadline?: number;
   /** Ranked: liga de cada assento quando a sala foi criada (null = na colocação). */
   leagues?: (number | null)[];
+  /** Modo live (fila do competitivo): assentos cujo nome, foto e liga o adversário só vê quando a partida começa. */
+  ocultos?: boolean[];
   /** Salas antigas do ranked guardavam a foto aqui; hoje ela fica em cada assento (`Seat.avatar`). */
   avatars?: (string | null)[];
   /**
@@ -677,6 +679,8 @@ export function view(s: RoomState, seat: number, now: number, rules: Registry): 
   if (isLink(s)) return viewLink(s, seat, now, rules);
   const r = rules[s.mode];
   const finished = s.phase === 'finished';
+  // Modo live: antes de a partida começar, quem pediu aparece para o adversário sem nome, foto nem liga.
+  const oculto = (i: number) => i !== seat && !!s.ocultos?.[i] && s.phase !== 'playing' && !finished;
   return {
     t: 'state',
     serverNow: now,
@@ -685,7 +689,7 @@ export function view(s: RoomState, seat: number, now: number, rules: Registry): 
     phase: s.phase,
     matchNo: s.matchNo,
     you: seat,
-    players: s.seats.map((p) => ({ nickname: p.nickname, ready: p.ready, connected: p.connected })),
+    players: s.seats.map((p, i) => ({ nickname: oculto(i) ? 'Adversário' : p.nickname, ready: p.ready, connected: p.connected })),
     startsAt: s.startsAt,
     endsAt: s.startsAt !== null ? s.startsAt + r.maxMs : null,
     // Durante a contagem regressiva o desafio ainda fica escondido.
@@ -696,10 +700,10 @@ export function view(s: RoomState, seat: number, now: number, rules: Registry): 
     rematch: s.rematch,
     kind: 'live',
     ...(s.opts ? { opts: s.opts } : {}),
-    avatars: s.seats.map((seat, i) => seat.avatar ?? s.avatars?.[i] ?? null),
-    pixels: s.seats.map((seat) => seat.pixel ?? null),
+    avatars: s.seats.map((seat, i) => (oculto(i) ? null : (seat.avatar ?? s.avatars?.[i] ?? null))),
+    pixels: s.seats.map((seat, i) => (oculto(i) ? null : (seat.pixel ?? null))),
     // Campeonato: larga sozinha como o ranked, mas o site mostra como partida de campeonato (sem liga).
-    ...(s.torneio ? { torneio: s.torneio, prazo: s.rankedDeadline } : s.ranked ? { ranked: true, leagues: s.leagues ?? [null, null] } : {}),
+    ...(s.torneio ? { torneio: s.torneio, prazo: s.rankedDeadline } : s.ranked ? { ranked: true, leagues: (s.leagues ?? [null, null]).map((l, i) => (oculto(i) ? null : l)) } : {}),
     // Duplas: assentos 0 e 1 contra 2 e 3; `result.winner` é a dupla (0 ou 1).
     ...(isTeams(s) ? { teams: true as const, out: (s.out ?? []).map((o) => o.seat) } : {}),
   };

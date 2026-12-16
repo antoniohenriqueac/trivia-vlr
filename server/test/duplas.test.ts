@@ -3,7 +3,7 @@ import { createApp } from '../src/app';
 import { ABANDON_DUELO_MS, COUNTDOWN_MS } from '../src/live/engine';
 import type { DuplasGame } from '../src/live/modes/duplas';
 import { localDoItem } from '../src/live/modes/duelo';
-import { APRESSA_MS, REVELA_DUELO_MS, RODADA_DUELO_MS, VIDA_INICIAL } from '../../src/game/duelo';
+import { APRESSA_MS, CRED_INICIAL, FASE_COMPRA_MS, FATOR_CRITICO, PRECO_BUFF, PRECO_DEBUFF, PRONTO_MS, REVELA_COMPRA_MS, RODADA_DUELO_MS, VIDA_INICIAL, multDuelo } from '../../src/game/duelo';
 import { createTestDb } from './d1-sqlite';
 import { fakeRooms, type FakeSocket } from './live-fakes';
 
@@ -146,10 +146,45 @@ describe('duplas: partida', () => {
     expect(r.palpites).toHaveLength(4);
     expect(v.sequencia).toEqual([1, 0]);
     // Próxima rodada abre para os quatro.
-    clock += REVELA_DUELO_MS;
+    clock += REVELA_COMPRA_MS;
     await room.runAlarm();
     expect(ultimo(ws[3]).game.round).toBe(1);
     expect(ultimo(ws[3]).game.atual.palpitou).toEqual([false, false, false, false]);
+  });
+
+  it('loja: carteira por jogador; a sacanagem vai para o adversário da frente; o Crítico vale para a dupla; "Pronto" de todos abre a rodada', async () => {
+    const { room, ws } = await jogando();
+    const mv = (w: FakeSocket, m: Record<string, unknown>) => room.send(w, { t: 'move', id: ++seq, m });
+    let seq = 1000;
+    expect(ultimo(ws[0]).game.loja.creditos).toEqual({ me: CRED_INICIAL, opp: CRED_INICIAL });
+    // Rodada 1: A2 acerta, o resto erra. A dupla B perde e os dois dela ganham o bônus de derrota.
+    await room.send(ws[0], palpite(room, false));
+    await room.send(ws[1], palpite(room, true));
+    await room.send(ws[2], palpite(room, false));
+    await room.send(ws[3], palpite(room, false));
+    const g = jogo(room);
+    expect(g.loja!.ganho![2]).toBe(g.loja!.ganho![3]);
+    expect(g.loja!.ganho![2]).toBeGreaterThan(g.loja!.ganho![0]);
+    expect(g.loja!.ganho![1]).toBeGreaterThan(g.loja!.ganho![2]);
+    const fim = g.revealUntil!;
+    clock = fim - FASE_COMPRA_MS + 1000;
+    // A2 (assento 1) compra Crítico e Preto e branco: a sacanagem vai para o assento 3.
+    await mv(ws[1], { t: 'compra', round: 1, compra: { buff: 'critico', debuff: 'pb' } });
+    expect(ultimo(ws[1]).game.loja.compra).toEqual({ buff: 'critico', debuff: 'pb' });
+    expect(JSON.stringify(ultimo(ws[3]).game)).not.toContain('critico');
+    for (const w of ws.slice(0, 3)) await mv(w, { t: 'pronto', round: 1 });
+    expect(jogo(room).revealUntil).toBe(fim);
+    expect(ultimo(ws[3]).game.loja.pronto).toEqual({ me: false, opp: true });
+    await mv(ws[3], { t: 'pronto', round: 1 });
+    expect(jogo(room).revealUntil).toBe(clock + PRONTO_MS);
+    clock = jogo(room).revealUntil!;
+    await room.runAlarm();
+    const v = ultimo(ws[3]).game;
+    expect(v.round).toBe(1);
+    expect(v.caos.map((c: any) => [c.buff, c.debuff])).toEqual([[null, null], ['critico', null], [null, null], [null, 'pb']]);
+    // O Crítico do A2 entra no multiplicador da dupla A; a carteira dele foi cobrada.
+    expect(v.mult[0]).toBe(v.mult[1] / multDuelo(1, 0) * multDuelo(1, 1) * FATOR_CRITICO);
+    expect(jogo(room).loja!.creditos[1]).toBe(CRED_INICIAL + g.loja!.ganho![1] - PRECO_BUFF.critico - PRECO_DEBUFF.pb);
   });
 
   it('a dupla que zera a vida perde; o resultado vai para os quatro e fora do ranking do 1x1', async () => {
@@ -159,7 +194,7 @@ describe('duplas: partida', () => {
       await room.send(ws[1], palpite(room, false));
       await room.send(ws[2], palpite(room, false));
       await room.send(ws[3], palpite(room, false));
-      clock += REVELA_DUELO_MS;
+      clock += REVELA_COMPRA_MS;
       await room.runAlarm();
     }
     const fim = ultimo(ws[2]);

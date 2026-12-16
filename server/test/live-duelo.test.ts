@@ -22,6 +22,7 @@ import {
   PRECO_BUFF,
   PRECO_DEBUFF,
   REVELA_COMPRA_MS,
+  vencedorDuelo,
   FASE_COMPRA_MS,
   PRONTO_MS,
   caosNoCompetitivo,
@@ -32,7 +33,7 @@ import {
   type DueloView,
 } from '../../src/game/duelo';
 import { temFoto } from '../../src/game/mapas';
-import { LIVE_ONLY_MODES, finish, newRankedRoom, newRoom, join, setReady, tick, tickRanked } from '../src/live/engine';
+import { LIVE_ONLY_MODES, finish, newRankedRoom, newRoom, join, setReady, tick, tickRanked, view } from '../src/live/engine';
 import { RULES } from '../src/live/modes';
 import { chaveItem, dueloRules, localDoItem, sorteiosDoCaos, type DueloGame } from '../src/live/modes/duelo';
 import { LATE_GRACE_MS } from '../src/live/modes/trivia';
@@ -62,6 +63,37 @@ function rodada(g: DueloGame, now: number, vencedor = 0): number {
   dueloRules.tick(g, depois);
   return depois;
 }
+
+describe('modo live na fila do competitivo', () => {
+  it('quem pediu fica sem nome, foto e liga para o adversário até a partida começar', () => {
+    const s = newRankedRoom('LIV234', 'duelo', [{ playerId: 'a', nickname: 'Streamer', ticketHash: 'x' }, { playerId: 'b', nickname: 'Rival', ticketHash: 'y' }], [], T0, [6, 3], ['https://x/a.png', null]);
+    s.ocultos = [true, false];
+    const [doRival, doStreamer] = [view(s, 1, T0, RULES), view(s, 0, T0, RULES)];
+    expect(doRival.players.map((p) => p.nickname)).toEqual(['Adversário', 'Rival']);
+    expect(doRival.avatars![0]).toBeNull();
+    expect((doRival as { leagues?: unknown[] }).leagues).toEqual([null, 3]);
+    expect(JSON.stringify(doRival)).not.toContain('Streamer');
+    // O próprio streamer vê tudo normalmente.
+    expect(doStreamer.players.map((p) => p.nickname)).toEqual(['Streamer', 'Rival']);
+    s.seats.forEach((p) => (p.connected = true));
+    tickRanked(s, T0, RULES);
+    // Na contagem ainda está escondido; quando a partida começa, aparece.
+    expect(view(s, 1, T0, RULES).players[0].nickname).toBe('Adversário');
+    tick(s, s.startsAt!, RULES);
+    expect(s.phase).toBe('playing');
+    expect(view(s, 1, s.startsAt!, RULES).players[0].nickname).toBe('Streamer');
+  });
+});
+
+describe('empate na rodada', () => {
+  it('mesmos pontos é empate, mesmo com distâncias diferentes; só com os dois zerados vale o mais perto', () => {
+    expect(vencedorDuelo({ pontos: 1000, dist: 3 }, { pontos: 1000, dist: 9 })).toBeNull();
+    expect(vencedorDuelo({ pontos: 640, dist: 120 }, { pontos: 640, dist: 121 })).toBeNull();
+    expect(vencedorDuelo({ pontos: 641, dist: 120 }, { pontos: 640, dist: 90 })).toBe(0);
+    expect(vencedorDuelo({ pontos: 0, dist: 700 }, { pontos: 0, dist: 500 })).toBe(1);
+    expect(vencedorDuelo({ pontos: 0, dist: null }, { pontos: 0, dist: null })).toBeNull();
+  });
+});
 
 describe('multiplicadores', () => {
   it('sequência: ×1, ×1,5, ×2… com teto ×3', () => {

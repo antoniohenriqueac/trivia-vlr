@@ -252,7 +252,7 @@ export function sorteiosDoCaos(seed: string, itens: readonly Pick<DueloItem, 'oc
 }
 
 /** Deslocamento do círculo do Radar (o lugar certo fica dentro dele): a até FOLGA_RADAR, pelo `rand`. */
-function deslocRadar(rand: () => number): { dx: number; dy: number } {
+export function deslocRadar(rand: () => number): { dx: number; dy: number } {
   const [ang, r] = [rand() * 2 * Math.PI, (Math.sqrt(rand()) * FOLGA_RADAR) / 1024];
   return { dx: Math.round(Math.cos(ang) * r * 1e4) / 1e4, dy: Math.round(Math.sin(ang) * r * 1e4) / 1e4 };
 }
@@ -275,7 +275,7 @@ function abrirRodadaDaLoja(g: DueloGame) {
 }
 
 /** O que os dois veem do sorteio de um assento: a Limpeza anula a sacanagem. */
-const caosVisto = (s: CaosSorteio): CaosVisto => ({ buff: s.buff, debuff: s.buff === 'limpeza' ? null : s.debuff });
+export const caosVisto = (s: CaosSorteio): CaosVisto => ({ buff: s.buff, debuff: s.buff === 'limpeza' ? null : s.debuff });
 const caosDaRodada = (g: DueloGame, rodada: number, seat: number): CaosDaRodada | null => {
   const r = g.caos?.[rodada];
   return r?.[seat] && r[1 - seat] ? { me: caosVisto(r[seat]), opp: caosVisto(r[1 - seat]) } : null;

@@ -25,7 +25,9 @@ import {
   type LeagueBoard,
   type LoginPendente,
   nomeLiga,
+  modoLive,
   queueBeat,
+  setModoLive,
   queueLeave,
   type RankedHistoryMatch,
   type RankedMe,
@@ -105,7 +107,7 @@ const regrasLista = () => `
   <ul>
     <li><b>A partida</b> é um Duelo de Mapas: cada um começa com ${formatPoints(VIDA_INICIAL)} de vida. Os dois veem o mesmo lugar e marcam no minimapa;
       quem chega mais perto tira vida do outro: a diferença de pontos — ou a de distância, quando os dois ficam longe — × o multiplicador.
-      Quem não palpita conta como o mais longe possível.</li>
+      Quem não palpita conta como o mais longe possível. <b>Mesmos pontos é empate:</b> ninguém perde vida (1.000 × 1.000 não vira dano por 1 px).</li>
     <li><b>Pressa:</b> quem palpita primeiro deixa só ${APRESSA_MS / 1000} s para o outro.</li>
     <li><b>Multiplicador:</b> cresce a cada rodada seguida que você vence e nas rodadas finais. A partida só acaba quando a vida de alguém zera.</li>
     ${!CAOS_NO_COMPETITIVO ? '' : `<li><b>🛒 Loja de poderes (em toda partida, em qualquer liga):</b> cada rodada rende créditos (quem perde a rodada ganha um bônus). Entre as rodadas abre a
@@ -517,6 +519,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
       : `<div class="rk-fila"><button class="btn primary big" data-act="rk-buscar">Jogar competitivo</button>
           <a class="btn" href="#/1x1/novo/duelo">Treinar com um amigo</a>
           <a class="btn" href="#/duplas">👥 Duo (2v2)</a>
+          <label class="rk-modo-live"><input type="checkbox" data-rk-modo-live${modoLive() ? ' checked' : ''} /> <span>🎥 <b>Estou em live:</b> esconder meu nome, foto e liga do adversário até a partida começar</span></label>
           <p class="feedback" role="status" data-rk-fb></p></div>`;
   }
 
@@ -617,6 +620,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
   }
 
   function wireFila() {
+    main.querySelector<HTMLInputElement>('[data-rk-modo-live]')?.addEventListener('change', (e) => setModoLive((e.currentTarget as HTMLInputElement).checked));
     main.querySelector('[data-act="rk-buscar"]')?.addEventListener('click', () => {
       buscando = true;
       aviso = null;

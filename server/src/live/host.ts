@@ -245,7 +245,7 @@ export class RoomHost {
     }
     if (req.method === 'POST' && url.pathname === '/init-ranked') {
       // Chamado só pela fila do ranked (nunca exposto pelo Worker): os dois já entram sentados.
-      const body = (await req.json().catch(() => null)) as { code?: string; mode?: string; players?: PlayerRef[]; evitar?: string[]; leagues?: unknown[]; avatars?: unknown[]; pixels?: unknown[]; torneio?: unknown } | null;
+      const body = (await req.json().catch(() => null)) as { code?: string; mode?: string; players?: PlayerRef[]; evitar?: string[]; leagues?: unknown[]; avatars?: unknown[]; pixels?: unknown[]; torneio?: unknown; ocultos?: unknown[] } | null;
       if (!body?.code || !isRoomCode(body.code) || !isLiveMode(body.mode) || body.players?.length !== seatsOf(body.mode)) return json({ error: 'pedido inválido' }, 400);
       // Confronto de campeonato: só o Duelo de Mapas 1x1.
       const torneio = body.torneio === undefined ? undefined : typeof body.torneio === 'string' && RE_CODIGO_TORNEIO.test(body.torneio) && body.mode === 'duelo' ? body.torneio : null;
@@ -255,6 +255,7 @@ export class RoomHost {
       const tickets = body.players.map(() => newTicket());
       const hashes = await Promise.all(tickets.map(sha256));
       const s = newRankedRoom(body.code, body.mode, body.players.map((p, i) => ({ ...p, ticketHash: hashes[i] })), body.evitar ?? [], now, body.leagues, body.avatars, body.pixels, torneio);
+      if (Array.isArray(body.ocultos) && body.ocultos.some((o) => o === true)) s.ocultos = body.players.map((_, i) => body.ocultos![i] === true);
       this.state = s;
       await this.commit(s);
       return json({ code: s.code, mode: s.mode, tickets }, 201);

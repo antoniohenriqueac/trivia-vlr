@@ -162,8 +162,8 @@ function viewHub() {
       <p class="lead">Jogos diários de Valorant e VCT, em português. Cada um tem um desafio novo por dia —
         igual para todo mundo — e modos para jogar à vontade.</p>
       ${onlineEnabled() ? '<p class="hub-passe" data-hub-passe><a class="btn hub-passe-btn" href="#/passe">🎟️ Passe <small>missões e prêmios para o avatar</small></a></p>' : ''}
-      ${modesMenu(store, t)}
       ${rankedTeaserHtml()}
+      ${modesMenu(store, t)}
       ${onlineEnabled() ? '<p class="hub-rank"><a class="btn" href="#/ranking">🏆 Ranking global</a></p>' : ''}
       <p class="px-alternar"><button type="button" class="link-btn" data-tema-pixel>${temaPixel() ? 'Ver tema clássico' : 'Ver tema pixel'}</button></p>
     </section>`;

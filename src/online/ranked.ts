@@ -582,8 +582,25 @@ export async function discordLogin(code: string, merge: boolean) {
 }
 
 /** Uma batida na fila. Quando vem a partida, o ingresso da sala já fica salvo. */
+/** Modo live: esconder o meu nome, foto e liga do adversário até a partida começar. Fica salvo neste navegador. */
+const MODO_LIVE_KEY = 'trivia-vlr:rk-modo-live';
+export const modoLive = () => {
+  try {
+    return localStorage.getItem(MODO_LIVE_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+export const setModoLive = (on: boolean) => {
+  try {
+    localStorage.setItem(MODO_LIVE_KEY, on ? '1' : '0');
+  } catch {
+    /* sem armazenamento: vale só nesta visita */
+  }
+};
+
 export async function queueBeat() {
-  const r = await api<QueueStatus>('/api/ranked/queue', { method: 'POST', body: {} });
+  const r = await api<QueueStatus>('/api/ranked/queue', { method: 'POST', body: modoLive() ? { oculto: true } : {} });
   if (r.ok && r.data.status === 'matched') saveTicket(r.data.code, r.data.ticket);
   return r;
 }

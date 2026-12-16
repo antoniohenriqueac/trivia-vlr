@@ -1,4 +1,4 @@
-import { APRESSA_MS, FASE_COMPRA_MS, CAOS_BUFFS, CAOS_DEBUFFS, PRECO_BUFF, PRECO_DEBUFF, RODADA_DUELO_MS, RODADA_MAPA_OCULTO, baseDaConta, fmtMult, precoCompra, type CaosBuff, type CaosDaRodada, type CaosDebuff, type CaosVisto, type CompraLoja, type DueloRodada, type DueloView } from '../game/duelo';
+import { APRESSA_MS, FASE_COMPRA_MS, CAOS_BUFFS, CAOS_DEBUFFS, PRECO_BUFF, PRECO_DEBUFF, RODADA_DUELO_MS, RODADA_MAPA_OCULTO, baseDaConta, fmtMult, precoCompra, type CaosBuff, type CaosDaRodada, type CaosDebuff, type CaosVisto, type CompraLoja, type DueloRodada, type DueloView, type LojaView } from '../game/duelo';
 import { avatarHtml, emblemaHtml } from '../online/ranked';
 import { bonecoDe } from '../game/avatar';
 import { pixelLutadorHtml } from './avatar-pixel';
@@ -230,7 +230,7 @@ export function revelaDueloHtml(lugar: string, mapa: string, r: RodadaFechada): 
 }
 
 /** As duas cartas de um jogador no Duelo caótico: a vantagem e a sacanagem que ele sofre (cada uma pode faltar). */
-function cartasCaosHtml(c: CaosVisto, compacto = false): string {
+export function cartasCaosHtml(c: CaosVisto, compacto = false): string {
   const carta = (tipo: 'buff' | 'debuff', x: { icone: string; nome: string; desc: string }) =>
     `<span class="du-carta du-carta-${tipo}" title="${esc(`${x.nome}: ${x.desc}`)}"><span aria-hidden="true">${x.icone}</span> <b>${esc(x.nome)}</b>${compacto ? '' : `<small>${esc(x.desc)}</small>`}</span>`;
   if (!c.buff && !c.debuff) return '<span class="du-carta du-carta-nada">nada</span>';
@@ -252,7 +252,7 @@ export function sorteioCaosHtml(c: CaosDaRodada | null | undefined, nomes: { me:
  * A loja do Duelo caótico, entre as rodadas: os créditos, uma vantagem para você e uma sacanagem para o outro
  * (clicar de novo desfaz). O que não cabe no saldo fica desligado; trocar devolve o preço da compra anterior.
  */
-export function lojaHtml(g: DueloView, oppNome: string): string {
+export function lojaHtml(g: { loja?: LojaView }, oppNome: string, duo = false): string {
   const l = g.loja;
   if (!l) return '';
   const compra: CompraLoja = l.compra ?? { buff: null, debuff: null };
@@ -282,18 +282,140 @@ export function lojaHtml(g: DueloView, oppNome: string): string {
       <footer class="du-loja-pe"><span class="du-loja-resumo">${resumo}</span>
         <span class="du-loja-botoes"><button type="button" class="btn btn-ghost du-loja-ver" data-du-loja-min>Ver a rodada</button>
         <button type="button" class="btn primary du-loja-pronto" data-du-loja-pronto${l.pronto?.me ? ' disabled' : ''}>${l.pronto?.me ? '✓ Pronto' : 'Pronto'}</button></span></footer>
-      <p class="du-loja-espera" role="status">${l.pronto?.me ? (l.pronto.opp ? 'Os dois prontos: começando…' : `Esperando ${esc(oppNome)}… (mexer na compra desfaz o seu pronto)`) : l.pronto?.opp ? `${esc(oppNome)} já está pronto.` : 'Os dois prontos, a rodada abre na hora.'}</p>
+      <p class="du-loja-espera" role="status">${l.pronto?.me ? (l.pronto.opp ? 'Todos prontos: começando…' : `Esperando ${duo ? 'os outros' : esc(oppNome)}… (mexer na compra desfaz o seu pronto)`) : l.pronto?.opp ? (duo ? 'Os outros já estão prontos.' : `${esc(oppNome)} já está pronto.`) : duo ? 'Todos prontos, a rodada abre na hora.' : 'Os dois prontos, a rodada abre na hora.'}</p>
       <p class="fine du-loja-nota">Vale só para a próxima rodada. Ninguém vê a compra do outro até ela abrir; dá para trocar até o tempo acabar.</p>
     </div>
     <button type="button" class="du-loja-pill" data-du-loja-abrir>🛒 Loja · <span data-du-loja-rel></span>s</button>`;
 }
 /** Muda quando a loja precisa ser redesenhada. */
-const lojaChave = (g: DueloView) => (g.loja ? `${g.round}|${g.loja.creditos.me}|${g.loja.creditos.opp}|${g.loja.compra?.buff}|${g.loja.compra?.debuff}|${g.loja.pronto?.me}|${g.loja.pronto?.opp}` : '');
+const lojaChave = (g: { round: number; loja?: LojaView }) => (g.loja ? `${g.round}|${g.loja.creditos.me}|${g.loja.creditos.opp}|${g.loja.compra?.buff}|${g.loja.compra?.debuff}|${g.loja.pronto?.me}|${g.loja.pronto?.opp}` : '');
 
 const distTexto = (r: Pick<DueloRodada, 'dist' | 'mapaErrado' | 'palpite'>) =>
   r.mapaErrado ? `mapa errado (${esc(mapaDe(r.mapaErrado).nome)})` : r.dist === null ? 'sem palpite' : `a ${r.dist} px`;
 
+/** O que a loja precisa de uma partida (o Duelo e o Duo mostram a mesma loja). */
+type VistaDaLoja = { round: number; revealUntil: number | null; loja?: LojaView };
+export const lojaSecaoHtml = () => '<section class="du-loja" role="dialog" aria-label="Fase de compra" data-du-loja hidden></section>';
+/**
+ * A fase de compra na tela: o modal abre sozinho nos últimos FASE_COMPRA_MS da revelação, é redesenhado quando
+ * a compra muda (sem trocar a tela), conta o tempo e manda as jogadas `compra` e `pronto`. `atualizar` roda a
+ * cada quadro, com a view mais nova; `wire`, depois de cada redesenho da tela; `novaRodada`, quando a rodada muda.
+ */
+export function criarLojaUi(o: { root: () => HTMLElement; move: (m: Record<string, unknown>) => unknown; oppNome: () => string; duo?: boolean }) {
+  let atual: VistaDaLoja | null = null;
+  /** Quem fechou a loja para olhar a rodada fica só com o botão do contador (volta ao normal na loja seguinte). */
+  let min = false;
+  let naFrente = false;
+  function atualizar(g: VistaDaLoja, now?: number) {
+    const el = o.root().querySelector<HTMLElement>('[data-du-loja]');
+    if (!el || !g.loja) return void (naFrente = false);
+    atual = g;
+    const chave = lojaChave(g);
+    if (el.dataset.chave !== chave) {
+      el.dataset.chave = chave;
+      el.innerHTML = lojaHtml(g, o.oppNome(), o.duo);
+    }
+    if (now === undefined || g.revealUntil === null) return;
+    // Primeiro o resultado da rodada; a loja abre sozinha quando faltar FASE_COMPRA_MS.
+    const left = g.revealUntil - now;
+    const aberta = left > 0 && left <= FASE_COMPRA_MS && !!g.loja.compra;
+    el.hidden = !aberta;
+    el.classList.toggle('du-loja-min', min);
+    el.classList.toggle('du-loja-fim', left <= 3000);
+    naFrente = aberta && !min;
+    const seg = String(Math.max(0, Math.ceil(left / 1000)));
+    for (const r of el.querySelectorAll<HTMLElement>('[data-du-loja-rel]')) if (r.textContent !== seg) r.textContent = seg;
+    const bar = el.querySelector<HTMLElement>('[data-du-loja-bar]');
+    if (bar) bar.style.width = `${Math.max(0, Math.min(100, (left / FASE_COMPRA_MS) * 100))}%`;
+  }
+  function wire(g: VistaDaLoja) {
+    const lojaEl = o.root().querySelector<HTMLElement>('[data-du-loja]');
+    if (!lojaEl) return;
+    atualizar(g);
+    lojaEl.addEventListener('click', (e) => {
+      const alvo = e.target as HTMLElement;
+      // Fora da caixa ou "Ver a rodada": minimiza; o botão do contador reabre.
+      if (alvo === lojaEl || alvo.closest('[data-du-loja-min]')) return void (min = true);
+      if (alvo.closest('[data-du-loja-abrir]')) return void (min = false);
+      const v = atual;
+      if (alvo.closest('[data-du-loja-pronto]')) {
+        if (v?.loja && !v.loja.pronto?.me) o.move({ t: 'pronto', round: v.round + 1 });
+        return;
+      }
+      const b = alvo.closest<HTMLButtonElement>('[data-du-buff], [data-du-debuff]');
+      if (!b || b.disabled || !v?.loja) return;
+      const tem: CompraLoja = v.loja.compra ?? { buff: null, debuff: null };
+      const compra: CompraLoja = b.dataset.duBuff
+        ? { ...tem, buff: tem.buff === b.dataset.duBuff ? null : (b.dataset.duBuff as CaosBuff) }
+        : { ...tem, debuff: tem.debuff === b.dataset.duDebuff ? null : (b.dataset.duDebuff as CaosDebuff) };
+      tocar('palpite');
+      o.move({ t: 'compra', round: v.round + 1, compra });
+    });
+  }
+  return { atualizar, wire, novaRodada: () => void (min = false), naFrente: () => naFrente };
+}
+
+/** O Radar comprado: o círculo no minimapa (depois de montá-lo), com o lugar certo dentro. */
+export function radarNoMinimapa(el: Element | null, regiao: [number, number, number] | undefined) {
+  if (!el || !regiao) return;
+  const [x, y, raio] = regiao;
+  el.querySelector('[data-zoom]')?.insertAdjacentHTML('beforeend', `<i class="du-radar" style="left:${x * 100}%;top:${y * 100}%;width:${raio * 200}%" title="Radar: o lugar certo está dentro deste círculo" aria-hidden="true"></i>`);
+}
+/** Os atributos do bloco da foto de quem sofre uma sacanagem (o efeito é só CSS; `--caos-t` acerta as animações ao reabrir a tela). */
+export const caosAttrHtml = (sacanagem: CaosDebuff | null | undefined, roundStart: number) =>
+  sacanagem ? ` class="du-caos du-caos-${sacanagem}" data-du-caos="${sacanagem}" style="--caos-t:${-Math.max(0, Date.now() - roundStart)}ms"` : '';
+
+/**
+ * Paranoia: o círculo visível segue o mouse ou o dedo. Ouve na janela (e não na foto, que é redesenhada no meio
+ * da rodada e perderia a posição) e segura o "arrastar imagem" do navegador, que cancelava o movimento e deixava
+ * o círculo travado. `aplicar()` devolve o círculo ao lugar depois de um redesenho; `zerar()` a cada rodada nova.
+ */
+export function criarParanoia(root: () => HTMLElement) {
+  let pos: { x: number; y: number } | null = null;
+  const alvo = () => root().querySelector<HTMLElement>('[data-du-caos="paranoia"]');
+  const aplicar = () => {
+    const el = alvo();
+    if (!el || !pos) return;
+    el.style.setProperty('--px', `${pos.x}%`);
+    el.style.setProperty('--py', `${pos.y}%`);
+  };
+  const mover = (cx: number, cy: number) => {
+    const q = alvo()?.querySelector('.mp-foto')?.getBoundingClientRect();
+    if (!q?.width || !q.height) return;
+    const lim = (n: number) => Math.max(-30, Math.min(130, n));
+    pos = { x: lim(((cx - q.left) / q.width) * 100), y: lim(((cy - q.top) / q.height) * 100) };
+    aplicar();
+  };
+  const noPonteiro = (e: PointerEvent) => mover(e.clientX, e.clientY);
+  const noToque = (e: TouchEvent) => {
+    const t = e.touches[0];
+    if (t) mover(t.clientX, t.clientY);
+  };
+  const semArrastar = (e: Event) => {
+    if (e.target instanceof Element && e.target.closest('[data-du-caos="paranoia"]')) e.preventDefault();
+  };
+  const passivo = { passive: true } as const;
+  window.addEventListener('pointermove', noPonteiro, passivo);
+  window.addEventListener('pointerdown', noPonteiro, passivo);
+  window.addEventListener('touchstart', noToque, passivo);
+  window.addEventListener('touchmove', noToque, passivo);
+  window.addEventListener('dragstart', semArrastar, true);
+  return {
+    aplicar,
+    zerar: () => void (pos = null),
+    destroy: () => {
+      window.removeEventListener('pointermove', noPonteiro);
+      window.removeEventListener('pointerdown', noPonteiro);
+      window.removeEventListener('touchstart', noToque);
+      window.removeEventListener('touchmove', noToque);
+      window.removeEventListener('dragstart', semArrastar, true);
+    },
+  };
+}
+
 export function criarDuelo(h: DueloHost) {
+  const paranoia = criarParanoia(() => h.root);
+  const loja = criarLojaUi({ root: () => h.root, move: (m) => h.move(m), oppNome: () => h.oppName() });
   let rodada = -1;
   let palpite: Ponto | null = null;
   let mapaEscolhido = '';
@@ -424,7 +546,8 @@ export function criarDuelo(h: DueloHost) {
     // Rodada nova na tela (não ao reabrir a página no meio de uma): "GO!".
     if (g.atual && g.revealUntil === null && (rodada !== -1 || g.round === 0)) contagem('GO!');
     rodada = g.round;
-    lojaMin = false;
+    loja.novaRodada();
+    paranoia.zerar();
     palpite = null;
     mapaEscolhido = '';
     enviando = false;
@@ -494,7 +617,7 @@ export function criarDuelo(h: DueloHost) {
     // Duelo caótico: a sacanagem é uma classe em volta da foto. As animações (flash, piscada) contam do começo
     // da rodada, não do último redesenho: o atraso negativo retoma de onde estavam.
     const sacanagem = g.caos?.me.debuff ?? null;
-    const caosAttr = sacanagem ? ` class="du-caos du-caos-${sacanagem}" data-du-caos="${sacanagem}" style="--caos-t:${-Math.max(0, Date.now() - g.roundStart)}ms"` : '';
+    const caosAttr = caosAttrHtml(sacanagem, g.roundStart);
     return `<div class="mapas live-mapas duelo">${placar(g, null)}${sorteioCaosHtml(g.caos, { me: 'Você', opp: h.oppName() }, false, !!g.loja)}${avisoOcultoHtml(g)}
       <div class="mp-jogo"><div class="mp-pista"><div${caosAttr}>${pistaHtml(a, regras, g.sal)}</div>
           <div class="mp-tempo"><span class="mp-tempo-barra"><span data-du-bar></span></span></div>
@@ -502,59 +625,8 @@ export function criarDuelo(h: DueloHost) {
         <div class="mp-lado">${lado}<p class="feedback" role="status" aria-live="polite" data-fb></p></div></div></div>`;
   }
 
-  /** A loja é redesenhada sozinha (a compra muda o estado sem trocar a tela): pelo `tick`, com a view mais nova. */
-  let lojaAtual: DueloView | null = null;
-  /** Quem fechou a loja para olhar a rodada fica só com o botão do contador (volta ao normal na loja seguinte). */
-  let lojaMin = false;
-  /** A fase de compra está na frente da tela (aberta e não minimizada)? */
-  let lojaNaFrente = false;
-  function atualizarLoja(g: DueloView, now?: number) {
-    const el = h.root.querySelector<HTMLElement>('[data-du-loja]');
-    if (!el || !g.loja) return void (lojaNaFrente = false);
-    lojaAtual = g;
-    const chave = lojaChave(g);
-    if (el.dataset.chave !== chave) {
-      el.dataset.chave = chave;
-      el.innerHTML = lojaHtml(g, h.oppName());
-    }
-    if (now === undefined || g.revealUntil === null) return;
-    // Primeiro o resultado da rodada; a loja abre sozinha quando faltar FASE_COMPRA_MS.
-    const left = g.revealUntil - now;
-    const aberta = left > 0 && left <= FASE_COMPRA_MS;
-    el.hidden = !aberta;
-    el.classList.toggle('du-loja-min', lojaMin);
-    el.classList.toggle('du-loja-fim', left <= 3000);
-    lojaNaFrente = aberta && !lojaMin;
-    const seg = String(Math.max(0, Math.ceil(left / 1000)));
-    for (const r of el.querySelectorAll<HTMLElement>('[data-du-loja-rel]')) if (r.textContent !== seg) r.textContent = seg;
-    const bar = el.querySelector<HTMLElement>('[data-du-loja-bar]');
-    if (bar) bar.style.width = `${Math.max(0, Math.min(100, (left / FASE_COMPRA_MS) * 100))}%`;
-  }
-
   function wire(g: DueloView) {
-    const lojaEl = h.root.querySelector<HTMLElement>('[data-du-loja]');
-    if (lojaEl) {
-      atualizarLoja(g);
-      lojaEl.addEventListener('click', (e) => {
-        const alvo = e.target as HTMLElement;
-        // Fora da caixa ou "Ver a rodada": minimiza; o botão do contador reabre.
-        if (alvo === lojaEl || alvo.closest('[data-du-loja-min]')) return void (lojaMin = true);
-        if (alvo.closest('[data-du-loja-abrir]')) return void (lojaMin = false);
-        if (alvo.closest('[data-du-loja-pronto]')) {
-          if (lojaAtual?.loja && !lojaAtual.loja.pronto?.me) h.move({ t: 'pronto', round: lojaAtual.round + 1 });
-          return;
-        }
-        const b = alvo.closest<HTMLButtonElement>('[data-du-buff], [data-du-debuff]');
-        const v = lojaAtual;
-        if (!b || b.disabled || !v?.loja) return;
-        const atual: CompraLoja = v.loja.compra ?? { buff: null, debuff: null };
-        const compra: CompraLoja = b.dataset.duBuff
-          ? { ...atual, buff: atual.buff === b.dataset.duBuff ? null : (b.dataset.duBuff as CaosBuff) }
-          : { ...atual, debuff: atual.debuff === b.dataset.duDebuff ? null : (b.dataset.duDebuff as CaosDebuff) };
-        tocar('palpite');
-        h.move({ t: 'compra', round: v.round + 1, compra });
-      });
-    }
+    loja.wire(g);
     h.root.querySelector<HTMLButtonElement>('[data-du-som]')?.addEventListener('click', (e) => {
       const b = e.currentTarget as HTMLButtonElement;
       b.textContent = ROTULO_SOM[alternarSom()];
@@ -634,25 +706,16 @@ export function criarDuelo(h: DueloHost) {
     }
     if (a.euPalpitei) mm.travar(true);
     // Radar (Duelo caótico): o círculo fica dentro da camada do zoom, para acompanhar o mapa.
-    if (a.regiao) {
-      const [x, y, raio] = a.regiao;
-      el.querySelector('[data-zoom]')?.insertAdjacentHTML('beforeend', `<i class="du-radar" style="left:${x * 100}%;top:${y * 100}%;width:${raio * 200}%" title="Radar: o lugar certo está dentro deste círculo" aria-hidden="true"></i>`);
-    }
-    // Paranoia: o círculo visível segue o mouse ou o dedo em cima da foto.
-    const paranoia = h.root.querySelector<HTMLElement>('[data-du-caos="paranoia"]');
-    paranoia?.addEventListener('pointermove', (e) => {
-      const q = paranoia.querySelector('.mp-foto')?.getBoundingClientRect();
-      if (!q?.width) return;
-      paranoia.style.setProperty('--px', `${((e.clientX - q.left) / q.width) * 100}%`);
-      paranoia.style.setProperty('--py', `${((e.clientY - q.top) / q.height) * 100}%`);
-    });
+    radarNoMinimapa(el, a.regiao);
+    // Paranoia: o círculo volta para onde estava (a tela foi redesenhada).
+    paranoia.aplicar();
     const f = h.root.querySelector<HTMLImageElement>('[data-foto]');
     if (f && !f.complete) f.decoding = 'sync';
   }
 
   /** Relógio e avisos, pelo relógio do servidor (não redesenha a tela). */
   function tick(g: DueloView, now: number) {
-    atualizarLoja(g, now);
+    loja.atualizar(g, now);
     const next = h.root.querySelector<HTMLElement>('[data-du-next]');
     const rel = h.root.querySelector<HTMLElement>('[data-du-rel]');
     if (next && g.revealUntil !== null) {
@@ -664,7 +727,7 @@ export function criarDuelo(h: DueloHost) {
       // Últimos 3 s antes da próxima rodada: 3, 2, 1 por cima da tela (não quando a partida acabou).
       const n = Math.ceil(left / 1000);
       // (com a loja na frente, o contador dela já faz esse papel.)
-      if (n >= 1 && n <= 3 && g.vida.me > 0 && g.vida.opp > 0 && !lojaNaFrente) contagem(String(n));
+      if (n >= 1 && n <= 3 && g.vida.me > 0 && g.vida.opp > 0 && !loja.naFrente()) contagem(String(n));
       if (left <= -1500) pedirEstado();
     }
     const bar = h.root.querySelector<HTMLElement>('[data-du-bar]');
@@ -766,6 +829,7 @@ export function criarDuelo(h: DueloHost) {
       pararFx();
       pararMusica();
       cdGrande.destroy();
+      paranoia.destroy();
     },
   };
 }
