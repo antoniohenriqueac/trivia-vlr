@@ -3750,6 +3750,28 @@ p.rk-eu > b { color: var(--text); font: 700 1rem var(--display); }
 .me-chip::after { content: '▾'; font-size: 0.7rem; color: var(--muted); margin-left: -2px; }
 .me-chip[aria-expanded="true"]::after { content: '▴'; }
 body.overlay .mc { display: none !important; }
+/* ---------- listas do menu do topo (Singleplayer, Competitivo, Multiplayer, Streamer) ---------- */
+.nav a.nav-grupo { cursor: pointer; }
+.nav a.nav-grupo .nav-txt::after { content: ' ▾'; font-size: 0.8em; opacity: 0.7; }
+.nav a.nav-grupo[aria-expanded="true"] { color: var(--text); background: var(--surface-3); }
+.nav a.nav-grupo[aria-expanded="true"] .nav-txt::after { content: ' ▴'; }
+.mc.nv { width: min(340px, calc(100vw - 16px)); gap: 2px; padding: 8px; }
+.mc.nv[data-menu="single"] { width: min(400px, calc(100vw - 16px)); }
+.nv-titulo { margin: 8px 8px 4px; font: 700 0.66rem var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.nv-titulo:first-child { margin-top: 2px; }
+.nv-sec { display: grid; gap: 4px; }
+.nv-grade { grid-template-columns: 1fr 1fr; }
+.nv-grade .mc-item { padding: 8px 10px; gap: 9px; }
+.nv-mini { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); gap: 0; }
+.nv-mini .mc-item { padding: 6px 10px; background: none; }
+.nv-mini .mc-item:hover, .nv-mini .mc-item:focus-visible { background: var(--surface-3); }
+.nv-mini .mc-ico { width: 22px; font-size: 1rem; }
+.nv-mini .mc-txt b { color: var(--muted); font-size: 0.72rem; }
+.nv-px { display: none; }
+body.px .mc.nv { border-radius: 0; border: 2px solid var(--line-strong); box-shadow: 6px 6px 0 var(--px-tinta); }
+body.px .mc.nv .mc-item { border-radius: 0; }
+body.px .nv-tem-px { font-size: 0; width: 32px; }
+body.px .nv-px { display: block; width: 32px; height: 32px; image-rendering: pixelated; }
 
 /* Editor do avatar: aba de skins */
 .av-ed-cat-skins { color: #ffcc4d; border-color: rgba(255, 204, 77, 0.4); }
