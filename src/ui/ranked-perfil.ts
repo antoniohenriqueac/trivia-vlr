@@ -7,7 +7,7 @@ import { formatPoints } from '../game/scoring';
 import { getAccount, onlineEnabled } from '../online/api';
 import { acceptFriend, addFriend, estadoAmizade, getFriends, removeFriend } from '../online/friends';
 import { confirmar } from './confirmar';
-import { avatarHtml, classeLiga, emblemaHtml, fmtQuando, getRankedProfile, hrefPartidaDe, hrefPerfil, nomeLiga, type DailyPeriodPoints, type RankedOutcome, type RankedProfile, LIGAS } from '../online/ranked';
+import { avatarHtml, classeLiga, emblemaHtml, fmtQuando, getRankedProfile, hrefPartidaDe, hrefPerfil, nomeLiga, type DailyPeriodPoints, type RankedOutcome, type RankedProfile, LIGAS, EMOJI_MEDALHA } from '../online/ranked';
 import { FUNDADOR_ATE, diaMesBR } from '../game/temporada';
 import { esc } from './html';
 import { withAccount } from './live';
@@ -17,7 +17,7 @@ import { isOwner } from './numeros';
 
 /**
  * Perfil público de um jogador no competitivo (#/perfil/<apelido>): foto, liga, números, a curva do
- * rating (de quem já o tem visível) e as últimas partidas. Só leitura; funciona sem conta.
+ * rating (de quem já terminou a colocação) e as últimas partidas. Só leitura; funciona sem conta.
  */
 
 const LETRA: Record<RankedOutcome, string> = { win: 'V', loss: 'D', draw: 'E' };
@@ -28,7 +28,7 @@ const resHtml = (r: RankedOutcome) => `<i class="rk-res rk-res-${r}" title="${NO
  * Gráfico de linha do rating (o primeiro ponto é o de partida; o último, o rating de agora).
  * Sem eixos: o menor e o maior valor aparecem escritos ao lado.
  */
-/** Selos do competitivo: Fundador, "1º a chegar" e o elo final de cada temporada. */
+/** Selos do competitivo: Fundador, "1º a chegar", o elo final de cada temporada e as medalhas da semana. */
 export function selosHtml(p: Pick<RankedProfile, 'badges'>): string {
   const b = p.badges;
   if (!b) return '';
@@ -39,6 +39,11 @@ export function selosHtml(p: Pick<RankedProfile, 'badges'>): string {
     itens.push(`<li class="rk-selo rk-selo-primeiro ${classeLiga(l)}" title="O primeiro jogador a chegar ao ${esc(LIGAS[l] ?? '')}">${emblemaHtml(l)}<span>1º ${esc(LIGAS[l] ?? '')} do Trivia VLR</span></li>`);
   for (const t of b.temporadas)
     itens.push(`<li class="rk-selo rk-selo-temporada ${classeLiga(t.league)}" title="Elo no fim da Temporada ${t.season}">${emblemaHtml(t.league, '', t.division)}<span>Temporada ${t.season}: ${esc(nomeLiga(t.league, t.division))}</span></li>`);
+  for (const m of ['ouro', 'prata', 'bronze'] as const) {
+    const n = b.medalhas?.[m] ?? 0;
+    if (n > 0)
+      itens.push(`<li class="rk-selo rk-selo-medalha" title="${n} ${n === 1 ? 'vez' : 'vezes'} em ${m === 'ouro' ? '1º' : m === 'prata' ? '2º' : '3º'} no grupo da semana">${EMOJI_MEDALHA[m]} <span>${n === 1 ? `Medalha de ${m}` : `${n}× medalha de ${m}`}</span></li>`);
+  }
   return itens.length ? `<ul class="rk-selos" aria-label="Selos">${itens.join('')}</ul>` : '';
 }
 
@@ -126,7 +131,7 @@ export function mountRankedPerfil(main: HTMLElement, nick: string): () => void {
         ? r.games
           ? `Em colocação <small>${p.placement.played} de ${p.placement.total}</small>`
           : 'Ainda não jogou o competitivo'
-        : `${esc(nomeLiga(p.league, p.division))}${p.rating ? ` <small title="Rating">${formatPoints(p.rating.value)}</small>` : ''}`;
+        : `${esc(nomeLiga(p.league, p.division))}${p.rating ? ` <span class="rk-perfil-rating" title="Rating: é ele que decide o elo"><b>${formatPoints(p.rating.value)}</b> de rating</span>` : ''}`;
     const meu = getAccount()?.nickname === p.nickname;
     // Avatar pixel: o boneco inteiro girando, à direita do topo do perfil (o último montado, mesmo se agora usa foto).
     // Sem um avatar pixel montado, o sorteado pelo apelido: todo perfil tem o seu boneco.

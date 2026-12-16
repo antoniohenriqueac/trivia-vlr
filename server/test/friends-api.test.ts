@@ -79,7 +79,7 @@ describe('amigos', () => {
     expect((await call('POST', '/api/friends/remove', { token: a.token, body: { nickname: 'Ninguem' } })).json).toEqual({ ok: true });
   });
 
-  it('a lista vem por liga e divisão, depois pontos da semana; o rating só de quem já o tem visível', async () => {
+  it('a lista vem por liga e divisão, depois pontos da semana; o rating só de quem já tem liga', async () => {
     const eu = await novo('Eu Mesmo');
     const amigos = [await novo('Prata Tres'), await novo('Ouro Um'), await novo('Sem Liga'), await novo('Ouro Dois')];
     naLiga(amigos[0].playerId, 2, 3, 1010);
@@ -96,7 +96,7 @@ describe('amigos', () => {
     expect(l.friends).toEqual([
       { nickname: 'Ouro Dois', avatar: null, league: 3, division: 2, rating: 1150, games: 10, wins: 6, weekPoints: 0, ...off },
       { nickname: 'Ouro Um', avatar: null, league: 3, division: 1, rating: 1100, games: 10, wins: 6, weekPoints: 75, ...off },
-      { nickname: 'Prata Tres', avatar: null, league: 2, division: 3, rating: null, games: 10, wins: 6, weekPoints: 0, ...off },
+      { nickname: 'Prata Tres', avatar: null, league: 2, division: 3, rating: 1010, games: 10, wins: 6, weekPoints: 0, ...off },
       { nickname: 'Sem Liga', avatar: null, league: null, division: null, rating: null, games: 0, wins: 0, weekPoints: 0, ...off },
     ]);
   });

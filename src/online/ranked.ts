@@ -7,7 +7,7 @@ import { saveTicket } from './live';
 import type { DueloRodada } from '../game/duelo';
 
 /**
- * Cliente do ranked (Duelo de Mapas com ligas semanais). A conta é a de sempre; o ranked
+ * Cliente do ranked (Duelo de Mapas com elo por rating e um grupo por semana). A conta é a de sempre; o ranked
  * exige vinculá-la ao Discord. A fila é por batidas: POST /api/ranked/queue a cada ~2 s até
  * vir a sala (código + ingresso), que é uma sala 1x1 comum — o jogo acontece em #/1x1/<código>.
  */
@@ -117,8 +117,10 @@ function guardarLiga(m: RankedMe) {
   }
 }
 
-/** 'sobe2' = sobe duas divisões; 'sobe' = uma; 'cai' = cai uma. */
-export type Zona = 'sobe2' | 'sobe' | 'cai' | null;
+/** A medalha da semana (pódio do grupo). */
+export type Medalha = 'ouro' | 'prata' | 'bronze';
+export const EMOJI_MEDALHA: Record<Medalha, string> = { ouro: '🥇', prata: '🥈', bronze: '🥉' };
+export const NOME_MEDALHA: Record<Medalha, string> = { ouro: 'ouro', prata: 'prata', bronze: 'bronze' };
 
 const escAttr = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 /**
@@ -208,12 +210,14 @@ export interface RankedGroupRow {
   rank: number;
   nickname: string;
   avatar?: string | null;
-  /** Divisão do jogador dentro da liga do grupo (1 a 3). */
+  /** Liga e divisão do jogador agora (o grupo mistura as ligas). `league` falta em servidor antigo. */
+  league?: number;
   division?: number;
   points: number;
   games: number;
   wins: number;
-  zone: Zona;
+  /** A medalha que ele leva se a semana fechar agora. */
+  medal?: Medalha | null;
   me: boolean;
 }
 
@@ -257,25 +261,24 @@ export interface RankedMe {
   avatar?: string | null;
   /** O último avatar pixel montado (fica mesmo com foto); null = nunca montou. */
   pixel?: string | null;
-  /** Rating e a curva das últimas partidas; null até a liga em que ele fica visível. */
+  /** Rating e a curva das últimas partidas; null durante a colocação. */
   rating?: RankedRating | null;
-  /** A partir de qual liga o rating aparece. */
-  ratingVisibleFrom?: number;
   record: { games: number; wins: number; losses: number; draws: number };
   /** Últimos resultados (até 10), do mais antigo para o mais novo. */
   form: RankedOutcome[];
   /** Sequência de vitórias atual e a melhor de todas. */
   streak: { current: number; best: number };
-  week: { from: string; endsAt: number; minGamesToPromote: number };
+  week: { from: string; endsAt: number; minGamesForMedal?: number };
   entry: { points: number; games: number; wins: number } | null;
-  /** `slots`: as vagas do grupo pelo tamanho dele (sobem ao todo, quantos desses sobem duas divisões, caem). */
-  group: { league: number; rows: RankedGroupRow[]; slots?: { up: number; up2: number; down: number } } | null;
+  group: { league: number; rows: RankedGroupRow[] } | null;
   /** Última semana fechada em que o jogador disputou. */
   last: {
     week: string;
     league: number;
     division?: number;
-    result: 'subiu' | 'caiu' | 'ficou';
+    /** A medalha da semana, ou 'ficou' (semanas antigas trazem 'subiu'/'caiu'). */
+    result: Medalha | 'ficou' | 'subiu' | 'caiu';
+    /** O elo na hora da virada. */
     newLeague: number;
     newDivision?: number;
     /** Posição final no grupo daquela semana, o tamanho do grupo e os pontos feitos. */
@@ -284,7 +287,7 @@ export interface RankedMe {
     points: number;
   } | null;
   /** A partida competitiva mais recente do jogador. */
-  lastMatch: { at: number; opponent: string; outcome: RankedOutcome; points: number } | null;
+  lastMatch: { at: number; opponent: string; outcome: RankedOutcome; points: number; delta?: number | null } | null;
 }
 
 export type RankedOutcome = 'win' | 'loss' | 'draw';
@@ -326,7 +329,7 @@ export interface RankedHistoryMatch {
   reason: string | null;
   life: { me: number; opp: number } | null;
   rounds: RankedRound[];
-  /** Variação do rating na partida; null para quem ainda não vê o rating. */
+  /** Variação do rating na partida; null durante a colocação. */
   delta?: number | null;
 }
 
@@ -404,13 +407,8 @@ export const judgeReport = (id: number, status: StatusDenuncia, suspendDays?: nu
 export interface RankedTop {
   visibleFrom: number;
   rows: { rank: number; nickname: string; avatar: string | null; league: number; division?: number; rating: number; games: number; wins: number }[];
-  /**
-   * Só quando `rows` está vazio: todos os que têm liga, da mais alta para a mais baixa e, na mesma
-   * divisão, pelos pontos da semana. Ausente em servidor antigo.
-   */
-  all?: { rank: number; nickname: string; avatar: string | null; league: number; division: number; points: number; games: number; wins: number }[];
 }
-/** Ranking global por rating (público): só quem já tem o rating visível. */
+/** Ranking global por rating (público): todos os que já têm liga. */
 export const getRankedTop = () => api<RankedTop>('/api/ranked/top', { auth: false });
 
 export interface RankedProfile {
@@ -477,9 +475,10 @@ export interface LeagueBoard {
   first?: { nickname: string; at: number } | null;
   /** Esta liga dá o selo de "1º a chegar"? */
   firstBadge?: boolean;
-  rows: { rank: number; nickname: string; avatar?: string | null; division?: number; points: number; games: number; wins: number }[];
+  /** `rating` falta em servidor antigo. `points`, `games` e `wins` são os da semana. */
+  rows: { rank: number; nickname: string; avatar?: string | null; division?: number; rating?: number; points: number; games: number; wins: number }[];
 }
-/** Ranking de uma liga na semana (público); com `division`, só a lista daquela divisão. */
+/** Quem está numa liga, por rating (público); com `division`, só a lista daquela divisão. */
 export const getLeagueBoard = (league: number, division?: number) =>
   api<LeagueBoard>(`/api/ranked/leaderboard?league=${league}${division ? `&division=${division}` : ''}`, { auth: false });
 
@@ -488,6 +487,8 @@ export interface RankedBadges {
   fundador: boolean;
   primeiros: number[];
   temporadas: { season: number; league: number; division: number }[];
+  /** Medalhas da semana já ganhas. Ausente em servidor antigo. */
+  medalhas?: Record<Medalha, number>;
 }
 
 export interface RankedDestaques {

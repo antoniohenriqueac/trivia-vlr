@@ -1,13 +1,16 @@
 import { janelaDaSubida, subidaNoGrupo, type LinhaSubida } from '../game/ranked';
 import { formatPoints } from '../game/scoring';
 import { getAccount } from '../online/api';
-import { DIVISOES, classeLiga, emblemaHtml, nomeLiga, type RankedMe } from '../online/ranked';
+import { EMOJI_MEDALHA, NOME_MEDALHA, classeLiga, emblemaHtml, nomeLiga, type Medalha, type RankedMe } from '../online/ranked';
+import { degrauDe } from '../game/skins';
+import { ligaDoDegrau, proximoDegrau } from '../game/elo';
 import { esc } from './html';
 
 /**
  * Momentos animados do competitivo:
- *   - fim de partida: o grupo da semana com a posição do jogador mudando e os pontos que a partida valeu;
- *   - virada da semana: na primeira entrada depois dela, a tela com o brasão grande da liga nova;
+ *   - fim de partida: o rating que a partida valeu e o grupo da semana com a posição do jogador mudando;
+ *   - mudança de elo: o brasão grande do elo novo, quando o rating passa de faixa;
+ *   - virada da semana: na primeira entrada depois dela, como o grupo fechou (e a medalha, se veio);
  *   - fim da colocação: a tela inteira com o brasão da liga em que o jogador caiu.
  */
 
@@ -40,6 +43,18 @@ export function pipsColocacaoHtml(m: RankedMe): string {
   return `<p class="rk-pips" aria-hidden="true">${pips}</p>`;
 }
 
+/** "+12 de rating · 1.103 · faltam 17 para o Ouro II": o que a última partida fez com o rating. */
+export function ratingDaPartidaHtml(m: RankedMe): string {
+  const d = m.lastMatch?.delta;
+  if (m.league === null || !m.rating || d == null) return '';
+  const prox = proximoDegrau(degrauDe(m.league, m.division), m.rating.value);
+  const alvo = prox ? ligaDoDegrau(prox.degrau) : null;
+  return `<p class="rkf-rating">${emblemaHtml(m.league, '', m.division)}
+      <b class="${d > 0 ? 'rkf-bom' : d < 0 ? 'rkf-ruim' : ''}">${d === 0 ? '±0' : sinal(d)}</b> de rating · agora <b>${formatPoints(m.rating.value)}</b>${
+        prox && alvo ? ` <span>· faltam ${formatPoints(prox.falta)} para o ${esc(nomeLiga(alvo.league, alvo.division))}</span>` : ''
+      }</p>`;
+}
+
 export function montarSubida(el: HTMLElement, m: RankedMe, animar: boolean): () => void {
   const lm = m.lastMatch;
   if (m.league === null) {
@@ -51,8 +66,9 @@ export function montarSubida(el: HTMLElement, m: RankedMe, animar: boolean): () 
       </div>`;
     return () => {};
   }
+  const ratingLinha = ratingDaPartidaHtml(m);
   if (!m.group || !lm) {
-    el.innerHTML = '';
+    el.innerHTML = ratingLinha ? `<div class="rkf ${classeLiga(m.league)}">${ratingLinha}</div>` : '';
     return () => {};
   }
   const delta = lm.points;
@@ -69,10 +85,11 @@ export function montarSubida(el: HTMLElement, m: RankedMe, animar: boolean): () 
     delta === 0
       ? lm.outcome === 'draw'
         ? 'Empate não muda os pontos.'
-        : 'Esta partida não valeu pontos: só as 3 primeiras da semana contra o mesmo adversário pontuam.'
+        : 'Esta partida não valeu pontos do grupo: só as 3 primeiras da semana contra o mesmo adversário pontuam (e, daí em diante, o rating vale metade).'
       : '';
-  el.innerHTML = `<div class="rkf ${classeLiga(m.group.league)}">
-      <p class="rkf-tit">${emblemaHtml(m.group.league)} Grupo ${esc(nomeLiga(m.group.league))} <span>nesta semana</span></p>
+  el.innerHTML = `<div class="rkf ${classeLiga(m.league)}">
+      ${ratingLinha}
+      <p class="rkf-tit">🏁 Grupo da semana</p>
       <ol class="rkf-lista" style="height:${linhas.length * ALTURA_LINHA}px">${linhas
         .map(
           (l) => `<li class="rkf-linha${l.me ? ' rkf-eu' : ''}" style="transform:${y(l, inicio)}">
@@ -146,53 +163,100 @@ function marcarViradaVista(m: RankedMe) {
   }
 }
 
-/**
- * Tela da virada: brasão grande da liga em que o jogador ficou, se subiu, caiu ou se manteve, e como
- * foi a semana passada. Aparece uma vez por semana por aparelho. `true` se mostrou.
- */
-export function mostrarVirada(m: RankedMe): boolean {
-  if (!viradaPendente(m) || document.querySelector('.rkv')) return false;
-  const l = m.last!;
-  marcarViradaVista(m);
-  const liga = esc(nomeLiga(l.newLeague, l.newDivision));
-  // Quantos degraus da escada (divisões) o jogador andou.
-  const passos = Math.abs(l.newLeague * DIVISOES + (l.newDivision ?? 1) - (l.league * DIVISOES + (l.division ?? 1)));
-  const mudouLiga = l.newLeague !== l.league;
-  const [selo, titulo, frase] =
-    l.result === 'subiu'
-      ? [
-          mudouLiga ? 'Promoção' : passos >= 2 ? 'Subida dupla' : 'Subida',
-          passos >= 2 ? `Você subiu duas divisões, para o ${liga}!` : `Você subiu para o ${liga}!`,
-          mudouLiga ? 'Parabéns! Semana nova, liga nova.' : passos >= 2 ? 'Parabéns! Você ficou entre os dois primeiros do grupo.' : 'Parabéns! Mais um degrau.',
-        ]
-      : l.result === 'caiu'
-        ? [mudouLiga ? 'Rebaixamento' : 'Queda', `Você caiu para o ${liga}`, 'Acontece. Bora recuperar nesta semana.']
-        : ['Semana fechada', `Você continua no ${liga}`, 'Faltou pouco? Esta semana é a sua.'];
-  const resumo = l.position
-    ? `Semana passada você ficou em <b>${l.position}º de ${l.size}</b> no grupo ${esc(nomeLiga(l.league))}, como ${esc(nomeLiga(l.league, l.division))}, com <b>${formatPoints(l.points)}</b> pts.`
-    : `Semana passada você jogou no ${esc(nomeLiga(l.league))}.`;
+const ehMedalha = (r: string): r is Medalha => r === 'ouro' || r === 'prata' || r === 'bronze';
+
+/** Um aviso de tela cheia com o brasão (ou a medalha) no meio; fecha no botão ou no Esc. */
+function avisoGrande(o: { classe: string; selo: string; brasao: string; titulo: string; frase: string; resumo: string }): boolean {
   const dlg = document.createElement('dialog');
-  dlg.className = `rkv rkv-${l.result} ${classeLiga(l.newLeague)}`;
+  if (typeof dlg.showModal !== 'function') return false;
+  dlg.className = `rkv ${o.classe}`;
   dlg.setAttribute('aria-labelledby', 'rkv-titulo');
   dlg.innerHTML = `<div class="rkv-caixa">
-      <p class="rkv-selo">${selo}</p>
-      <div class="rkv-brasao">${
-        l.result === 'ficou' ? '' : `<span class="rkv-antes">${emblemaHtml(l.league, '', l.division)}</span>`
-      }${emblemaHtml(l.newLeague, 'rkv-emblema', l.newDivision, true)}</div>
-      <h2 id="rkv-titulo">${titulo}</h2>
-      <p class="rkv-frase">${frase}</p>
-      <p class="rkv-resumo">${resumo}</p>
+      <p class="rkv-selo">${o.selo}</p>
+      <div class="rkv-brasao">${o.brasao}</div>
+      <h2 id="rkv-titulo">${o.titulo}</h2>
+      <p class="rkv-frase">${o.frase}</p>
+      <p class="rkv-resumo">${o.resumo}</p>
       <button type="button" class="btn primary big" data-rkv-ok>Continuar</button>
     </div>`;
-  const fechar = () => {
+  dlg.querySelector('[data-rkv-ok]')!.addEventListener('click', () => {
     dlg.close();
     dlg.remove();
-  };
-  dlg.querySelector('[data-rkv-ok]')!.addEventListener('click', fechar);
+  });
   dlg.addEventListener('cancel', () => dlg.remove());
   document.body.appendChild(dlg);
   dlg.showModal();
   return true;
+}
+
+/**
+ * Tela da virada: como o grupo da semana passada fechou e, para os três primeiros, a medalha.
+ * O elo não muda na virada (ele acompanha o rating). Aparece uma vez por semana por aparelho. `true` se mostrou.
+ */
+export function mostrarVirada(m: RankedMe): boolean {
+  if (!viradaPendente(m) || m.league === null || document.querySelector('.rkv')) return false;
+  const l = m.last!;
+  marcarViradaVista(m);
+  const medalha = ehMedalha(l.result) ? l.result : null;
+  const lugar = l.position ? `<b>${l.position}º de ${l.size}</b>` : '';
+  return avisoGrande({
+    classe: `${medalha ? 'rkv-subiu' : 'rkv-ficou'} ${classeLiga(m.league)}`,
+    selo: medalha ? 'Medalha da semana' : 'Semana fechada',
+    brasao: medalha ? `<span class="rkv-medalha" aria-hidden="true">${EMOJI_MEDALHA[medalha]}</span>` : emblemaHtml(m.league, 'rkv-emblema', m.division, true),
+    titulo: medalha ? `Medalha de ${NOME_MEDALHA[medalha]}!` : 'Semana nova, grupo novo',
+    frase: medalha ? 'Ela fica contada no seu perfil.' : 'Os três primeiros de cada grupo levam a medalha da semana.',
+    resumo: lugar ? `Semana passada você ficou em ${lugar} no grupo, com <b>${formatPoints(l.points)}</b> pts.` : 'A semana passada fechou.',
+  });
+}
+
+// ------------------------------------------------------------------ mudança de elo
+
+const ELO_KEY = 'triviavlr:elo';
+
+/** O degrau que este aparelho viu por último para a conta; null = nunca viu. */
+function degrauVisto(playerId: string): number | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(ELO_KEY) ?? 'null') as { playerId: string; degrau: number } | null;
+    return v && v.playerId === playerId && Number.isInteger(v.degrau) ? v.degrau : null;
+  } catch {
+    return null;
+  }
+}
+function guardarDegrau(playerId: string, degrau: number) {
+  try {
+    localStorage.setItem(ELO_KEY, JSON.stringify({ playerId, degrau }));
+  } catch {
+    /* modo privado */
+  }
+}
+
+/**
+ * O elo mudou desde a última vez que este aparelho olhou (o rating passou de faixa numa partida)?
+ * Mostra o brasão novo, uma vez. Na primeira vez que vê a conta, só guarda o elo. `true` se mostrou.
+ */
+export function mostrarMudancaDeElo(m: RankedMe): boolean {
+  const acc = getAccount();
+  if (!acc || m.league === null) return false;
+  const agora = degrauDe(m.league, m.division);
+  const antes = degrauVisto(acc.playerId);
+  if (antes === agora) return false;
+  guardarDegrau(acc.playerId, agora);
+  if (antes === null || document.querySelector('.rkv, .rkc')) return false;
+  const subiu = agora > antes;
+  const de = ligaDoDegrau(antes);
+  const nome = esc(nomeLiga(m.league, m.division));
+  const prox = m.rating ? proximoDegrau(agora, m.rating.value) : null;
+  const alvo = prox ? ligaDoDegrau(prox.degrau) : null;
+  return avisoGrande({
+    classe: `${subiu ? 'rkv-subiu' : 'rkv-caiu'} ${classeLiga(m.league)}`,
+    selo: subiu ? (de.league !== m.league ? 'Promoção' : 'Subida') : de.league !== m.league ? 'Rebaixamento' : 'Queda',
+    brasao: `<span class="rkv-antes">${emblemaHtml(de.league, '', de.division)}</span>${emblemaHtml(m.league, 'rkv-emblema', m.division, true)}`,
+    titulo: subiu ? `Você subiu para o ${nome}!` : `Você caiu para o ${nome}`,
+    frase: subiu ? 'O seu rating passou para a faixa de cima.' : 'O seu rating saiu da faixa. Bora recuperar.',
+    resumo: m.rating
+      ? `Rating: <b>${formatPoints(m.rating.value)}</b>${prox && alvo ? ` · faltam ${formatPoints(prox.falta)} para o ${esc(nomeLiga(alvo.league, alvo.division))}` : ''}.`
+      : '',
+  });
 }
 
 // ------------------------------------------------------------------ fim da colocação
@@ -226,6 +290,8 @@ export function mostrarColocacao(m: RankedMe): boolean {
   } catch {
     /* modo privado */
   }
+  // O elo da colocação já foi mostrado aqui: não vira "você subiu" depois.
+  guardarDegrau(getAccount()!.playerId, degrauDe(m.league, m.division));
   const jogadas = m.form.slice(-m.placement.total);
   const v = jogadas.filter((r) => r === 'win').length;
   const d = jogadas.filter((r) => r === 'loss').length;
@@ -238,7 +304,7 @@ export function mostrarColocacao(m: RankedMe): boolean {
       <div class="rkc-brasao"><i class="rkc-raios" aria-hidden="true"></i>${emblemaHtml(m.league, 'rkc-emblema', m.division, true)}</div>
       <h2 id="rkc-titulo"><span>Parabéns! Você pegou</span><b>${esc(nomeLiga(m.league, m.division))}</b></h2>
       ${partes.length ? `<p class="rkc-frase">${partes.join(' · ')} nas partidas de colocação</p>` : ''}
-      <p class="rkc-sub">A partir de agora você disputa um grupo por semana: os primeiros sobem de divisão.</p>
+      <p class="rkc-sub">${m.rating ? `Seu rating começa em <b>${formatPoints(m.rating.value)}</b>. ` : ''}Daqui em diante o elo acompanha o rating: venceu e passou de faixa, subiu na hora.</p>
       <button type="button" class="btn primary big" data-rkc-ok>Continuar</button>
     </div>`;
   const fechar = () => {

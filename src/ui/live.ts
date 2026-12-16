@@ -56,7 +56,7 @@ import { bandeira, linhaHtml, resumoJogador } from './jogador';
 import { nickForm, wireNickForm } from './ranking';
 import { avatarHtml, emblemaHtml, getRankedMe, type RankedMe } from '../online/ranked';
 import { setEstadoPresenca } from './amigos-barra';
-import { montarSubida, mostrarColocacao } from './ranked-fx';
+import { montarSubida, mostrarColocacao, mostrarMudancaDeElo } from './ranked-fx';
 
 /**
  * Telas do 1x1 (ao vivo e por link):
@@ -1481,7 +1481,7 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
       fimAnimado = true;
       return;
     }
-    el.innerHTML = '<p class="rkf-espera">Atualizando a sua liga…</p>';
+    el.innerHTML = '<p class="rkf-espera">Atualizando o seu rating…</p>';
     if (fimBuscando) return;
     fimBuscando = true;
     const fim = s.result.endedAt;
@@ -1498,7 +1498,8 @@ export function mountLiveRoom(main: HTMLElement, rawCode: string): () => void {
         pararSubida = montarSubida(alvo, fimRanked, true);
         fimAnimado = true;
         // Era a última partida de colocação: a tela inteira com a liga em que o jogador caiu.
-        mostrarColocacao(fimRanked);
+        // Ou o rating passou de faixa nesta partida: o brasão do elo novo.
+        if (!mostrarColocacao(fimRanked)) mostrarMudancaDeElo(fimRanked);
       }
     };
     void buscar(0);

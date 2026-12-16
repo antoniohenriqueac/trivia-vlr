@@ -3,6 +3,8 @@ import { getAccount, onlineEnabled } from '../online/api';
 import { LIGAS, avatarHtml, classeLiga, emblemaHtml, hrefPerfil, fmtAteVirada, getLeagueBoard, ligaGuardada, nomeLiga, slugLiga, type LeagueBoard } from '../online/ranked';
 import { esc } from './html';
 import { TEMPORADA_ATUAL, FIM_TEMPORADA, diaMesBR, faltaTemporada, temporadaEncerrada } from '../game/temporada';
+import { degrauDe } from '../game/skins';
+import { contaRatingHtml, faixaDaLiga, faixaDoDegrau } from './ranked-elo';
 
 /** "Temporada 1 · termina em 01/03 (faltam 81 dias)". */
 export function temporadaHtml(agora = Date.now()): string {
@@ -12,7 +14,7 @@ export function temporadaHtml(agora = Date.now()): string {
 }
 
 /**
- * Ranking de cada liga (#/ranked/ligas/<liga>): a liga inteira na semana, todos os grupos juntos.
+ * Ranking de cada liga (#/ranked/ligas/<liga>): quem está em cada elo, do maior rating para o menor.
  * Só leitura: funciona sem conta e sem Discord. Sem liga na rota, abre a do jogador (ou a mais alta com gente).
  */
 export function mountRankedLigas(main: HTMLElement, slug?: string): () => void {
@@ -24,7 +26,7 @@ export function mountRankedLigas(main: HTMLElement, slug?: string): () => void {
       <p class="rk-ligas-volta"><a class="btn small" href="#/ranked">← Competitivo</a></p>
       <p class="eyebrow">Competitivo</p>
       <h1>🏅 Ranking do competitivo</h1>
-      <p class="lead rk-lead">Quem está em cada elo do Competitivo (Duelo de Mapas valendo liga).</p>
+      <p class="lead rk-lead">Quem está em cada elo do Competitivo, por rating. O elo de cada um sai do rating dele.</p>
       ${corpo}
       <div class="hero-actions"><a class="btn primary" href="#/ranked">Jogar competitivo</a></div>
     </section>`;
@@ -50,7 +52,7 @@ export function mountRankedLigas(main: HTMLElement, slug?: string): () => void {
       .reverse()
       .map(
         ({ n, d }) =>
-          `<button type="button" role="tab" class="rk-div${d === b.division ? ' ativa' : ''}${n ? '' : ' rk-div-vazia'}" data-rk-div="${d}" aria-selected="${d === b.division}">${emblemaHtml(b.league, '', d)}<span>${esc(nomeLiga(b.league, d))}</span><b>${formatPoints(n)}</b></button>`,
+          `<button type="button" role="tab" class="rk-div${d === b.division ? ' ativa' : ''}${n ? '' : ' rk-div-vazia'}" data-rk-div="${d}" aria-selected="${d === b.division}">${emblemaHtml(b.league, '', d)}<span>${esc(nomeLiga(b.league, d))}<small>${faixaDoDegrau(degrauDe(b.league, d))}</small></span><b>${formatPoints(n)}</b></button>`,
       )
       .join('')}</div>`;
   }
@@ -80,14 +82,14 @@ export function mountRankedLigas(main: HTMLElement, slug?: string): () => void {
         (r) => `<tr class="${r.nickname === eu ? 'rk-eu' : ''}">
           <td class="rk-pos">${r.rank}º</td>
           <td class="rk-nick"><a class="rk-jog" href="${hrefPerfil(r.nickname)}">${avatarHtml(r.avatar, r.nickname)}<span>${esc(r.nickname)}</span></a>${r.nickname === eu ? ' <span class="you">você</span>' : ''}</td>
-          <td class="rk-num">${r.wins}/${r.games}</td>
-          <td class="rk-num"><b>${formatPoints(r.points)}</b></td></tr>`,
+          <td class="rk-num rk-col-partidas">${formatPoints(r.points)}</td>
+          <td class="rk-num"><b>${r.rating == null ? '–' : formatPoints(r.rating)}</b></td></tr>`,
       )
       .join('');
     const nomeLista = esc(nomeLiga(b.league, b.division ?? undefined));
     const naLista = b.division && b.divCounts ? b.divCounts[b.division - 1] ?? b.rows.length : b.total;
     const tabela = b.rows.length
-      ? `<div class="rk-tabela-wrap"><table class="rk-tabela"><caption class="sr-only">${nomeLista}</caption><thead><tr><th>#</th><th>Jogador</th><th class="rk-num" title="Vitórias / partidas na semana">V/P</th><th class="rk-num">Pontos</th></tr></thead>
+      ? `<div class="rk-tabela-wrap"><table class="rk-tabela"><caption class="sr-only">${nomeLista}</caption><thead><tr><th>#</th><th>Jogador</th><th class="rk-num rk-col-partidas" title="Pontos no grupo desta semana (valem a medalha, não o elo)">Pts da semana</th><th class="rk-num">Rating</th></tr></thead>
           <tbody>${linhas}</tbody></table></div>
         ${naLista > b.rows.length ? `<p class="fine">Mostrando os ${b.rows.length} primeiros de ${formatPoints(naLista)}.</p>` : ''}`
       : b.total
@@ -98,13 +100,14 @@ export function mountRankedLigas(main: HTMLElement, slug?: string): () => void {
         <span class="rk-emblema-box">${emblemaHtml(b.league, 'rk-emblema')}</span>
         <div><p class="rk-liga-rot">${b.league === LIGAS.length - 1 ? 'O topo · a última liga' : 'Liga'}</p>
         <p class="rk-liga-nome">${esc(nomeLiga(b.league))}</p>
-        <p class="muted"><b>${formatPoints(b.total)}</b> ${b.total === 1 ? 'jogador' : 'jogadores'} · pontos desta semana · vira em <b data-rk-virada>${fmtAteVirada(b.endsAt - Date.now())}</b></p>
+        <p class="muted"><b>${formatPoints(b.total)}</b> ${b.total === 1 ? 'jogador' : 'jogadores'} · rating ${faixaDaLiga(b.league)} · a semana vira em <b data-rk-virada>${fmtAteVirada(b.endsAt - Date.now())}</b></p>
         <p class="muted rk-temporada">${temporadaHtml()}</p></div>
       </div>
       ${primeiroHtml(b)}
       ${b.total && temDivs ? abasDivisao(b) : ''}
       ${tabela}
-      <p class="fine">${temDivs ? 'Cada divisão tem a sua lista. ' : ''}Quem sobe ou cai é decidido dentro de cada grupo de até 20 (o seu está em <a href="#/ranked">Competitivo</a>).</p>`);
+      <p class="fine">${temDivs ? 'Cada divisão tem a sua lista. ' : ''}Quem passa do rating da faixa sobe na hora, no fim da partida. Os pontos da semana são do grupo (o seu está em <a href="#/ranked">Competitivo</a>) e valem a medalha, não o elo.</p>
+      ${contaRatingHtml(null, b.league)}`);
     main.querySelectorAll<HTMLButtonElement>('[data-rk-div]').forEach((bt) =>
       bt.addEventListener('click', () => {
         const d = Number(bt.dataset.rkDiv);
