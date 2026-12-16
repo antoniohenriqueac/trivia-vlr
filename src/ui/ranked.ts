@@ -1,5 +1,5 @@
 import { isOwner } from './numeros';
-import { APRESSA_MS, VIDA_INICIAL } from '../game/duelo';
+import { APRESSA_MS, CAOS_NO_COMPETITIVO, LIGA_CAOS, VIDA_INICIAL } from '../game/duelo';
 import { formatPoints } from '../game/scoring';
 import { getAccount, onlineEnabled } from '../online/api';
 import {
@@ -108,6 +108,9 @@ const regrasLista = () => `
       Quem não palpita conta como o mais longe possível.</li>
     <li><b>Pressa:</b> quem palpita primeiro deixa só ${APRESSA_MS / 1000} s para o outro.</li>
     <li><b>Multiplicador:</b> cresce a cada rodada seguida que você vence e nas rodadas finais. A partida só acaba quando a vida de alguém zera.</li>
+    ${!CAOS_NO_COMPETITIVO ? '' : `<li><b>🌀 Duelo caótico (da ${nomeLiga(LIGA_CAOS)} para cima):</b> quando os dois jogadores são ${nomeLiga(LIGA_CAOS)} ou acima, cada rodada sorteia para cada um uma <b>vantagem</b>
+      (Crítico: dano ×1,5 se vencer; Escudo: metade do dano se perder; Radar: um círculo no minimapa com o lugar certo dentro; Limpeza: anula a sacanagem) e uma <b>sacanagem</b> na própria foto
+      (flash, smoke, preto e branco, espelhada, de ponta-cabeça, paranoia, piscada ou borrão). Os dois veem o que cada um tirou. Se um dos dois está abaixo da ${nomeLiga(LIGA_CAOS)} ou na colocação, a partida é a de sempre.</li>`}
     <li><b>Mapas da semana:</b> as partidas da fila sorteiam fotos de ${MAPAS_NA_ROTACAO} mapas por semana. Toda virada saem ${TROCAS_POR_SEMANA} e entram ${TROCAS_POR_SEMANA}; o painel mostra quais. No mapa escondido (rodada 10 em diante) pode cair qualquer mapa.</li>
     <li><b>Maestria:</b> acertar em cheio (${formatPoints(PONTOS_CRAVADO)} pontos) numa rodada de uma partida da fila <b>crava</b> aquele lugar. A aba Mapas conta quantos lugares de cada mapa você já cravou.</li>
     <li><b>Colocação:</b> as 3 primeiras partidas definem a sua liga inicial (de Ferro I a Ouro I).</li>
@@ -121,6 +124,18 @@ const regrasLista = () => `
     <li><b>Selos:</b> quem terminar a colocação até ${diaMesBR(FUNDADOR_ATE)}/2027 ganha o selo <b>Fundador</b>. O primeiro jogador a chegar a cada liga, da Platina ao Radiante, ganha o selo “1º da liga” para sempre.</li>
     <li>Sair da partida (mais de 2 min fora) ou desistir conta como derrota. Enquanto estiver fora, cada rodada sem palpite tira vida.</li>
   </ul>`;
+/** O aviso da novidade, no topo da tela do competitivo: da Platina para cima a partida é caótica. `liga` = a de quem olha. */
+export function avisoCaosHtml(liga: number | null | undefined): string {
+  if (!CAOS_NO_COMPETITIVO) return '';
+  const nome = nomeLiga(LIGA_CAOS);
+  const paraVoce =
+    typeof liga === 'number' && liga >= LIGA_CAOS
+      ? `Você já está nessa: contra outro jogador da ${nome} ou acima, cada rodada sorteia uma vantagem e uma sacanagem para cada um.`
+      : `Quando os dois jogadores são ${nome} ou acima, cada rodada sorteia uma vantagem e uma sacanagem para cada um. Abaixo disso, a partida é a de sempre.`;
+  return `<p class="rk-aviso rk-aviso-caos" role="note">🌀 <b>Novo: da ${nome} para cima, o competitivo é caótico.</b> ${paraVoce}
+    Dá para conhecer as cartas no <a href="#/1x1/novo/duelo">Duelo caótico com um amigo</a>.</p>`;
+}
+
 const regrasHtml = () => `<details class="rk-regras"><summary>Como funciona o competitivo</summary>${regrasLista()}</details>`;
 
 /** "Jogar de novo" no fim de uma partida competitiva (live.ts grava este aviso): a tela do competitivo já abre procurando adversário. */
@@ -512,7 +527,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
     if (!alive) return;
     const acc = getAccount();
     if (!acc) {
-      main.innerHTML = casca(`<h1>🏅 Competitivo</h1><p class="lead">Duelo de Mapas valendo liga, de Ferro a Radiante.</p>${chips()}<div data-rk-conta></div>${ligasLink()}${regrasHtml()}`);
+      main.innerHTML = casca(`<h1>🏅 Competitivo</h1><p class="lead">Duelo de Mapas valendo liga, de Ferro a Radiante.</p>${avisoCaosHtml(null)}${chips()}<div data-rk-conta></div>${ligasLink()}${regrasHtml()}`);
       withAccount(main.querySelector<HTMLElement>('[data-rk-conta]')!, '', 'Criar conta', () => void load());
       return;
     }
@@ -529,6 +544,7 @@ export function mountRanked(main: HTMLElement, motivoDiscord?: string): () => vo
     main.innerHTML = `<section class="ranked rk-tela" aria-label="Competitivo">
         ${aviso ? `<p class="rk-aviso ${aviso.ok ? 'rk-aviso-ok' : 'rk-aviso-erro'}" role="status">${esc(aviso.text)}</p>` : ''}
         ${me.suspendedUntil ? `<p class="rk-aviso rk-aviso-erro" role="status">⛔ Você está suspenso do competitivo até ${esc(new Date(me.suspendedUntil).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }))}, depois de uma denúncia revista pelo dono do site. O resto do site continua liberado.</p>` : ''}
+        ${avisoCaosHtml(me.league)}
         <div class="rk-colunas">
           <aside class="card rk-lado">
             ${perfilHtml(me, acc.nickname)}

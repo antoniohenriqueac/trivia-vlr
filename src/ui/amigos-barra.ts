@@ -14,7 +14,8 @@ import {
   type FriendsList,
 } from '../online/friends';
 import { ESCOLHAS_MAPAS_1X1, lerOpcoesMapas1x1 } from '../game/mapas';
-import { ESCOLHAS_DUELO, lerOpcoesDuelo, type OpcoesSala } from '../game/duelo';
+import { escolhasDuelo, lerOpcoesDuelo, type OpcoesSala } from '../game/duelo';
+import { isOwner } from './numeros';
 import { LIVE_MODES, LIVE_MODE_EMOJI, LIVE_MODE_LABEL, createRoom, isLiveMode, rotuloModo, type LiveMode, type RoomSocket } from '../online/live';
 import { CONVITE_EVENT } from '../online/convite';
 import { conectarAvisos, type Aviso } from '../online/avisos';
@@ -86,7 +87,7 @@ function escolhaMapasHtml(para: string): string {
 /** Duelo: misturado (como no competitivo), só fotos ou só callouts. */
 function escolhaDueloHtml(para: string): string {
   return `<div class="ab-jogos" role="group" aria-label="Mapas sem classificação com ${esc(para)}: fotos, callouts ou os dois?">
-      <p class="ab-jogos-tit">💥 Sem classificação (igual ao competitivo, sem valer rating): o que aparece?</p>${ESCOLHAS_DUELO.map(
+      <p class="ab-jogos-tit">💥 Sem classificação (igual ao competitivo, sem valer rating): o que aparece?</p>${escolhasDuelo(isOwner()).map(
         (e) => `<button type="button" class="btn small" data-ab-jogo="duelo" data-ab-tipo="${e.tipo}" data-ab-para="${esc(para)}"><b>${esc(e.nome)}</b> <small>${esc(e.desc)}</small></button>`,
       ).join('')}
       <button type="button" class="btn small ghost" data-ab-voltar>← Outros jogos</button></div>`;

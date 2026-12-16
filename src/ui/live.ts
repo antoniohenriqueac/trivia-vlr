@@ -1,3 +1,4 @@
+import { isOwner } from './numeros';
 import { mostrarVitoria } from './vitoria';
 import { MAX_TENTATIVAS } from '../game/top5';
 import type { PlayerOption } from '../data/players';
@@ -43,7 +44,7 @@ import {
   type TriviaSide,
   type TriviaView,
 } from '../online/live';
-import { ESCOLHAS_DUELO, lerOpcoesDuelo, opcoesDuelo, opcoesMapas, type DueloView, type OpcoesSala } from '../game/duelo';
+import { escolhasDuelo, lerOpcoesDuelo, opcoesDuelo, opcoesMapas, type DueloView, type OpcoesSala } from '../game/duelo';
 import { criarContagem } from './contagem';
 import { pararMusica } from './som';
 import { criarDuelo } from './duelo';
@@ -80,6 +81,7 @@ const RULE: Record<LiveMode, string> = {
 /** A regra da sala: no Mapas com opções, o texto fala do que foi escolhido. */
 function regraDe(mode: LiveMode, sala?: OpcoesSala | null): string {
   const d = mode === 'duelo' ? opcoesDuelo(sala) : null;
+  if (d?.tipo === 'caos') return `${RULE.duelo} Duelo caótico: só fotos com zoom de 3,5× e, a cada rodada, um sorteio para cada um: uma vantagem (Crítico, Escudo, Radar ou Limpeza) e uma sacanagem na própria tela (flash, smoke, foto espelhada, de ponta-cabeça…).`;
   if (d) return `${RULE.duelo} Nesta sala: ${d.tipo === 'nome' ? 'só nomes de callout' : d.tipo === 'detalhe' ? 'só fotos com zoom de 3,5× (marque o lugar do que aparece no pedaço ampliado)' : 'só fotos inteiras'}.`;
   const opts = mode === 'mapas' ? opcoesMapas(sala) : null;
   if (!opts) return RULE[mode];
@@ -293,7 +295,7 @@ export function mountLiveCreate(main: HTMLElement, mode: string, kind: RoomKind 
   };
   const seguir = () => withAccount(box, '', kind === 'link' ? 'Criar desafio' : 'Criar sala', () => void create());
   const botoesDuelo = () =>
-    `<div class="live-mp-botoes live-mp-lista">${ESCOLHAS_DUELO.map(
+    `<div class="live-mp-botoes live-mp-lista">${escolhasDuelo(isOwner()).map(
       (e) => `<button type="button" class="btn live-mp-btn" data-du-tipo="${e.tipo}"><b>${esc(e.nome)}</b><small>${esc(e.desc)}</small></button>`,
     ).join('')}</div>`;
   /** Botão do sem classificação: cria a sala no modo 'duelo' com o tipo escolhido. */
@@ -313,7 +315,7 @@ export function mountLiveCreate(main: HTMLElement, mode: string, kind: RoomKind 
     const telaModos = () => {
       lead.textContent = 'Dois jeitos de jogar: por pontos ou com vida, igual ao competitivo. Ou monte um campeonato com a galera.';
       box.innerHTML = `<p class="rk-title">Qual modo?</p><div class="live-mp-botoes live-mp-modos">
-          <button type="button" class="btn live-mp-btn" data-mp-modo="semclass"><b>💥 Sem classificação</b><small>igual ao competitivo, com 6.000 de vida e dano, mas sem valer rating</small></button>
+          <button type="button" class="btn live-mp-btn live-mp-destaque" data-mp-modo="semclass"><b>💥 Sem classificação <i class="du-destaque-selo">o duelo</i></b><small>igual ao competitivo, com 6.000 de vida e dano, mas sem valer rating</small></button>
           <button type="button" class="btn live-mp-btn" data-mp-modo="pontos"><b>🎯 Por pontos</b><small>5 rodadas com fotos ou callouts, no nível que você escolher: mais pontos vence</small></button>
           <a class="btn live-mp-btn" href="#/torneio"><b>🏆 Campeonato</b><small>mata-mata de Duelo de Mapas: crie, mande o link e a galera se inscreve</small></a>
         </div>`;

@@ -9,10 +9,23 @@ import {
   multDuelo,
   multRodada,
   multSequencia,
+  CAOS_BUFFS,
+  CAOS_DEBUFFS,
+  FATOR_CRITICO,
+  FATOR_ESCUDO,
+  RAIO_RADAR,
+  CAOS_NO_COMPETITIVO,
+  CAOS_SO_ADMIN,
+  LIGA_CAOS,
+  caosNoCompetitivo,
+  escolhasDuelo,
+  podeCriarCaos,
+  fatorCaos,
+  lerOpcoesDuelo,
   type DueloView,
 } from '../../src/game/duelo';
 import { temFoto } from '../../src/game/mapas';
-import { LIVE_ONLY_MODES, finish, newRoom, join, setReady, tick } from '../src/live/engine';
+import { LIVE_ONLY_MODES, finish, newRankedRoom, newRoom, join, setReady, tick, tickRanked } from '../src/live/engine';
 import { RULES } from '../src/live/modes';
 import { chaveItem, dueloRules, localDoItem, type DueloGame } from '../src/live/modes/duelo';
 import { LATE_GRACE_MS } from '../src/live/modes/trivia';
@@ -263,5 +276,116 @@ describe('Duelo de Mapas', () => {
     expect(s.phase).toBe('playing');
     finish(s, s.startsAt! + 5000, RULES, [{ seat: 0, status: 'abandono' }]);
     expect(s.result).toMatchObject({ winner: 1, reason: 'abandono' });
+  });
+});
+
+describe('Duelo caótico', () => {
+  const caotico = (seed = 'caos-1'): DueloGame => dueloRules.create({ seed, startsAt: T0, seats: 2, cal: null, opts: { tipo: 'caos' } });
+  /** Acha uma semente em que a 1ª rodada tem as vantagens pedidas (assento 0, assento 1). */
+  const com = (b0: string, b1: string): DueloGame => {
+    for (let s = 0; s < 500; s++) {
+      const g = caotico(`c${s}`);
+      if (g.caos![0][0].buff === b0 && g.caos![0][1].buff === b1) return g;
+    }
+    throw new Error(`sem semente para ${b0}/${b1}`);
+  };
+
+  it('é uma opção válida da sala; as outras salas não têm sorteio, e a fila só com o aviso do motor', () => {
+    expect(lerOpcoesDuelo({ tipo: 'caos' })).toEqual({ tipo: 'caos' });
+    expect(novo().caos).toBeUndefined();
+    expect((dueloRules.view(novo(), 0, false, T0) as DueloView).caos).toBeUndefined();
+    expect(dueloRules.create({ seed: 'x', startsAt: T0, seats: 2, cal: null, opts: { tipo: 'caos' }, rotacao: true }).caos).toBeUndefined();
+    expect(dueloRules.create({ seed: 'x', startsAt: T0, seats: 2, cal: null, caos: true }).caos).toBeUndefined();
+  });
+
+  it('competitivo: caótico só quando os dois são Platina ou acima; o sorteio de fotos não muda e o Radar não cai no mapa escondido', () => {
+    expect([[4, 4], [4, 8], [3, 4], [null, 5], [4], undefined].map((l) => caosNoCompetitivo(l as never, true))).toEqual([true, true, false, false, false, false]);
+    // Desligado (em teste, só o dono cria a sala caótica): nenhuma partida da fila é caótica.
+    expect(caosNoCompetitivo([8, 8], false)).toBe(false);
+    expect([podeCriarCaos(true), podeCriarCaos(false)]).toEqual([true, !CAOS_SO_ADMIN]);
+    expect(escolhasDuelo(false).some((e) => e.tipo === 'caos')).toBe(!CAOS_SO_ADMIN);
+    expect(escolhasDuelo(true).some((e) => e.tipo === 'caos')).toBe(true);
+    const sala = (leagues: (number | null)[]) => {
+      const s = newRankedRoom('ABC234', 'duelo', [{ playerId: 'a', nickname: 'A', ticketHash: 'x' }, { playerId: 'b', nickname: 'B', ticketHash: 'y' }], [], T0, leagues);
+      s.seats.forEach((p) => (p.connected = true));
+      tickRanked(s, T0, RULES);
+      return s.game as DueloGame;
+    };
+    const [platina, ouro] = [sala([LIGA_CAOS, 6]), sala([LIGA_CAOS - 1, 6])];
+    expect(ouro.caos).toBeUndefined();
+    expect(platina.caos?.length).toBe(CAOS_NO_COMPETITIVO ? platina.itens.length : undefined);
+    expect(platina.itens).toEqual(ouro.itens);
+    expect(platina.itens.some((i) => i.oculto)).toBe(true);
+    for (let s = 0; s < 20; s++) {
+      const g = dueloRules.create({ seed: `f${s}`, startsAt: T0, seats: 2, cal: null, rotacao: true, caos: true });
+      g.itens.forEach((it, i) => it.oculto && expect(g.caos![i].map((c) => c.buff)).not.toContain('radar'));
+    }
+  });
+
+  it('sorteia uma vantagem e uma sacanagem por rodada para cada um, igual para a mesma semente, sem mapa escondido', () => {
+    const g = caotico();
+    expect(g.caos).toHaveLength(g.itens.length);
+    expect(caotico().caos).toEqual(g.caos);
+    expect(g.itens.some((i) => i.oculto)).toBe(false);
+    const [buffs, debuffs] = [new Set<string>(), new Set<string>()];
+    for (let s = 0; s < 10; s++)
+      for (const r of caotico(`v${s}`).caos!) {
+        expect(r).toHaveLength(2);
+        for (const c of r) {
+          buffs.add(c.buff);
+          debuffs.add(c.debuff);
+        }
+      }
+    expect([...buffs].sort()).toEqual(Object.keys(CAOS_BUFFS).sort());
+    expect([...debuffs].sort()).toEqual(Object.keys(CAOS_DEBUFFS).sort());
+  });
+
+  it('Crítico de quem vence e Escudo de quem perde entram no multiplicador', () => {
+    expect(fatorCaos('critico', 'escudo')).toBe(FATOR_CRITICO * FATOR_ESCUDO);
+    expect(fatorCaos('escudo', 'critico')).toBe(1);
+    const critico = com('critico', 'radar');
+    expect((dueloRules.view(critico, 0, false, T0) as DueloView).mult).toEqual({ me: FATOR_CRITICO, opp: 1 });
+    rodada(critico, T0);
+    expect(critico.fechos[0]).toMatchObject({ alvo: 1, mult: FATOR_CRITICO, dano: 1000 * FATOR_CRITICO });
+    expect(critico.vida).toEqual([VIDA_INICIAL, VIDA_INICIAL - 1000 * FATOR_CRITICO]);
+    // O Crítico de quem perde não vale nada.
+    const perdeu = com('radar', 'critico');
+    rodada(perdeu, T0);
+    expect(perdeu.fechos[0]).toMatchObject({ alvo: 1, mult: 1, dano: 1000 });
+    const escudo = com('radar', 'escudo');
+    rodada(escudo, T0);
+    expect(escudo.fechos[0]).toMatchObject({ alvo: 1, mult: FATOR_ESCUDO, dano: 1000 * FATOR_ESCUDO });
+  });
+
+  it('os dois veem o sorteio da rodada aberta; a Limpeza anula a sacanagem; fechada, ele fica na rodada', () => {
+    const g = com('limpeza', 'critico');
+    const [v0, v1] = [dueloRules.view(g, 0, false, T0) as DueloView, dueloRules.view(g, 1, false, T0) as DueloView];
+    expect(v0.caos!.me).toEqual({ buff: 'limpeza', debuff: null });
+    expect(v0.caos!.opp).toEqual({ buff: 'critico', debuff: g.caos![0][1].debuff });
+    expect(v1.caos).toEqual({ me: v0.caos!.opp, opp: v0.caos!.me });
+    pin(g, 0, certo(g), T0 + 1000);
+    pin(g, 1, longe(g), T0 + 2000);
+    const f = dueloRules.view(g, 0, false, T0 + 2500) as DueloView;
+    // Na revelação o sorteio da próxima ainda não saiu, e o multiplicador mostrado é o puro.
+    expect(f.caos).toBeNull();
+    expect(f.rodadas[0].caos).toEqual(v0.caos);
+    expect(f.mult.me).toBe(multDuelo(1, 1));
+    expect((dueloRules.summary(g) as { caos: unknown[] }).caos).toHaveLength(1);
+  });
+
+  it('Radar: só quem tirou recebe o círculo, e o lugar certo fica dentro dele', () => {
+    const g = com('radar', 'escudo');
+    const [v0, v1] = [dueloRules.view(g, 0, false, T0) as DueloView, dueloRules.view(g, 1, false, T0) as DueloView];
+    expect(v1.atual!.regiao).toBeUndefined();
+    const [x, y, raio] = v0.atual!.regiao!;
+    const l = local(g);
+    expect(raio).toBeCloseTo(RAIO_RADAR / 1024, 3);
+    expect(Math.hypot(x - l.x, y - l.y)).toBeLessThan(raio);
+    // O centro não é o lugar certo.
+    for (let s = 0, iguais = 0; s < 30; s++) {
+      const c = caotico(`r${s}`).caos![0][0];
+      if (c.dx === 0 && c.dy === 0) iguais++;
+      expect(iguais).toBeLessThan(2);
+    }
   });
 });

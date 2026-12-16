@@ -11,6 +11,14 @@ import {
   danoDuelo,
   lerOpcoesDuelo,
   type OpcoesDuelo,
+  FOLGA_RADAR,
+  RAIO_RADAR,
+  fatorCaos,
+  sortearCaos,
+  type CaosBuff,
+  type CaosDaRodada,
+  type CaosDebuff,
+  type CaosVisto,
   vencedorDuelo,
   multDuelo,
   type DueloRodada,
@@ -35,6 +43,9 @@ import { LATE_GRACE_MS } from './trivia';
  * rodada, quem ficou mais longe perde vida: diferença de pontos × multiplicador (sequência
  * de rodadas vencidas × escalada da rodada). Acaba quando a vida de alguém zera ou em
  * MAX_RODADAS, um teto só de segurança (vence quem tiver mais vida; empate, quem somou mais pontos; depois, o mais rápido).
+ *
+ * Duelo caótico (opção de sala entre amigos, `tipo: 'caos'`, e a fila do competitivo da Platina para cima): a cada rodada, cada um tira uma vantagem e uma
+ * sacanagem (ver src/game/duelo.ts). Aqui entram só o Crítico e o Escudo (no multiplicador) e o círculo do Radar.
  */
 
 export type DueloTipo = 'foto' | 'nome';
@@ -67,8 +78,19 @@ export interface DueloFecho {
   mult: number;
 }
 
+/** Duelo caótico: o que um assento tirou numa rodada (o deslocamento do Radar fica só no servidor). */
+export interface CaosSorteio {
+  buff: CaosBuff;
+  debuff: CaosDebuff;
+  /** Do lugar certo até o centro do círculo do Radar (0..1 do minimapa). */
+  dx: number;
+  dy: number;
+}
+
 export interface DueloGame {
   sal: string;
+  /** Duelo caótico: caos[rodada][assento]. Ausente nas outras salas e no competitivo abaixo da Platina. */
+  caos?: CaosSorteio[][];
   itens: DueloItem[];
   startsAt: number;
   round: number;
@@ -198,6 +220,33 @@ export function dueloItens(seed: string, now: number, cal: Parameters<typeof fot
   });
 }
 
+/** O sorteio do Duelo caótico para a partida inteira: uma vantagem e uma sacanagem por rodada, para cada assento. */
+export function sorteiosDoCaos(seed: string, itens: readonly Pick<DueloItem, 'oculto'>[], seats: number): CaosSorteio[][] {
+  const rand = prng(hashString(`caos|${seed}`));
+  return itens.map((item) =>
+    Array.from({ length: seats }, () => {
+      const s = sortearCaos(rand);
+      // Mapa escondido (só no competitivo): o Radar não tem mapa onde aparecer; vira Escudo.
+      if (item.oculto && s.buff === 'radar') s.buff = 'escudo';
+      // Centro do Radar: um ponto qualquer a até FOLGA_RADAR do lugar certo (que fica sempre dentro do círculo).
+      const [ang, r] = [rand() * 2 * Math.PI, (Math.sqrt(rand()) * FOLGA_RADAR) / 1024];
+      return { ...s, dx: Math.round(Math.cos(ang) * r * 1e4) / 1e4, dy: Math.round(Math.sin(ang) * r * 1e4) / 1e4 };
+    }),
+  );
+}
+
+/** O que os dois veem do sorteio de um assento: a Limpeza anula a sacanagem. */
+const caosVisto = (s: CaosSorteio): CaosVisto => ({ buff: s.buff, debuff: s.buff === 'limpeza' ? null : s.debuff });
+const caosDaRodada = (g: DueloGame, rodada: number, seat: number): CaosDaRodada | null => {
+  const r = g.caos?.[rodada];
+  return r?.[seat] && r[1 - seat] ? { me: caosVisto(r[seat]), opp: caosVisto(r[1 - seat]) } : null;
+};
+/** Multiplicador da rodada se `seat` vencer, com as vantagens do Duelo caótico (Crítico de um, Escudo do outro). */
+const fatorDoCaos = (g: DueloGame, rodada: number, seat: number) => {
+  const r = g.caos?.[rodada];
+  return r ? fatorCaos(r[seat]?.buff, r[1 - seat]?.buff) : 1;
+};
+
 const lastRound = (g: DueloGame) => g.round === g.itens.length - 1;
 
 function closeRound(g: DueloGame, at: number) {
@@ -215,7 +264,7 @@ function closeRound(g: DueloGame, at: number) {
   // Vence quem fez mais pontos; com os dois zerados (longe demais, sem palpite), quem ficou mais perto.
   const v = rev.length === 2 ? vencedorDuelo(rev[0], rev[1]) : null;
   if (v !== null) {
-    fecho.mult = multDuelo(g.round, g.sequencia[v]);
+    fecho.mult = multDuelo(g.round, g.sequencia[v]) * fatorDoCaos(g, g.round, v);
     fecho.dano = danoDuelo(baseDuelo(rev[v], rev[1 - v]), 0, fecho.mult);
     fecho.alvo = 1 - v;
     g.vida[1 - v] = Math.max(0, g.vida[1 - v] - fecho.dano);
@@ -231,11 +280,17 @@ export const dueloRules: LiveRules<DueloGame> = {
   mode: 'duelo',
   maxMs: MAX_RODADAS * (RODADA_DUELO_MS + LATE_GRACE_MS + REVELA_DUELO_MS) + 10_000,
 
-  create({ seed, startsAt, seats, cal, pickAt, horizonDays, evitar, opts, rotacao }) {
+  create({ seed, startsAt, seats, cal, pickAt, horizonDays, evitar, opts, rotacao, caos: caosDaFila }) {
     const o = lerOpcoesDuelo(opts);
+    const tipo = o && o !== 'erro' ? o.tipo : undefined;
+    // Duelo caótico: na sala de amigos que pediu (as fotos da sala "só zoom", sem mapa escondido) ou na partida da
+    // fila entre dois jogadores da Platina para cima (o sorteio de fotos do competitivo, sem mudar nada).
+    const caos = seats === 2 && (rotacao ? !!caosDaFila : tipo === 'caos');
+    const itens = dueloItens(seed, pickAt ?? startsAt, cal, evitar, horizonDays, tipo === 'caos' ? 'detalhe' : tipo, rotacao);
     return {
       sal: hashString(`duelo-sal|${seed}`).toString(36),
-      itens: dueloItens(seed, pickAt ?? startsAt, cal, evitar, horizonDays, o && o !== 'erro' ? o.tipo : undefined, rotacao),
+      ...(caos ? { caos: sorteiosDoCaos(seed, itens, seats) } : {}),
+      itens,
       startsAt,
       round: 0,
       roundStart: startsAt,
@@ -335,8 +390,13 @@ export const dueloRules: LiveRules<DueloGame> = {
         alvo: f.alvo === null ? null : f.alvo === seat ? 'me' : 'opp',
         dano: f.dano,
         mult: f.mult,
+        ...(caosDaRodada(g, i, seat) ? { caos: caosDaRodada(g, i, seat)! } : {}),
       };
     });
+    // Com a rodada aberta, o multiplicador já conta o Crítico e o Escudo dela; fechada, o sorteio da próxima ainda não saiu.
+    const multDe = (s: number) => multDuelo(g.round + (closed ? 1 : 0), g.sequencia[s] ?? 0) * (closed ? 1 : fatorDoCaos(g, g.round, s));
+    const meu = closed ? undefined : g.caos?.[g.round]?.[seat];
+    const certo = meu?.buff === 'radar' ? localDoItem(item) : null;
     return {
       total: g.itens.length,
       round: g.round,
@@ -347,8 +407,9 @@ export const dueloRules: LiveRules<DueloGame> = {
       vida: { me: g.vida[seat] ?? 0, opp: g.vida[other] ?? 0 },
       sequencia: { me: g.sequencia[seat] ?? 0, opp: g.sequencia[other] ?? 0 },
       // Com a rodada fechada, o que interessa é o multiplicador da PRÓXIMA.
-      mult: { me: multDuelo(g.round + (closed ? 1 : 0), g.sequencia[seat] ?? 0), opp: multDuelo(g.round + (closed ? 1 : 0), g.sequencia[other] ?? 0) },
+      mult: { me: multDe(seat), opp: multDe(other) },
       sal: g.sal,
+      ...(g.caos ? { caos: closed ? null : caosDaRodada(g, g.round, seat) } : {}),
       rascunhos: true,
       // Do oponente, com a rodada aberta: só se já palpitou. O palpite aparece quando ela fecha.
       atual: closed
@@ -359,6 +420,7 @@ export const dueloRules: LiveRules<DueloGame> = {
             oculto: item.oculto,
             euPalpitei: !!es[seat]?.done,
             oppPalpitou: !!es[other]?.done,
+            ...(certo && meu ? { regiao: [Math.round((certo.x + meu.dx) * 1e4) / 1e4, Math.round((certo.y + meu.dy) * 1e4) / 1e4, Math.round((RAIO_RADAR / 1024) * 1e4) / 1e4] as [number, number, number] } : {}),
           },
       rodadas,
     };
@@ -368,5 +430,6 @@ export const dueloRules: LiveRules<DueloGame> = {
     itens: g.itens,
     rodadas: g.entries.slice(0, g.fechos.length).map((r, i) => ({ palpites: r.map((e) => e.p), tempos: r.map((e) => e.elapsedMs), ...g.fechos[i] })),
     vida: g.vida,
+    ...(g.caos ? { caos: g.caos.slice(0, g.fechos.length).map((r) => r.map(caosVisto)) } : {}),
   }),
 };

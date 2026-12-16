@@ -1,4 +1,4 @@
-import { APRESSA_MS, RODADA_DUELO_MS, RODADA_MAPA_OCULTO, baseDaConta, fmtMult, type DueloRodada, type DueloView } from '../game/duelo';
+import { APRESSA_MS, CAOS_BUFFS, CAOS_DEBUFFS, RODADA_DUELO_MS, RODADA_MAPA_OCULTO, baseDaConta, fmtMult, type CaosDaRodada, type CaosVisto, type DueloRodada, type DueloView } from '../game/duelo';
 import { avatarHtml, emblemaHtml } from '../online/ranked';
 import { bonecoDe } from '../game/avatar';
 import { pixelLutadorHtml } from './avatar-pixel';
@@ -229,6 +229,23 @@ export function revelaDueloHtml(lugar: string, mapa: string, r: RodadaFechada): 
     </div>`;
 }
 
+/** As duas cartas de um jogador no Duelo caótico: a vantagem e a sacanagem (ou "sem sacanagem", com a Limpeza). */
+function cartasCaosHtml(c: CaosVisto, compacto = false): string {
+  const carta = (tipo: 'buff' | 'debuff', x: { icone: string; nome: string; desc: string }) =>
+    `<span class="du-carta du-carta-${tipo}" title="${esc(`${x.nome}: ${x.desc}`)}"><span aria-hidden="true">${x.icone}</span> <b>${esc(x.nome)}</b>${compacto ? '' : `<small>${esc(x.desc)}</small>`}</span>`;
+  return `${carta('buff', CAOS_BUFFS[c.buff])}${c.debuff ? carta('debuff', CAOS_DEBUFFS[c.debuff]) : ''}`;
+}
+
+/**
+ * Duelo caótico: o sorteio da rodada, logo abaixo do placar. Com a rodada aberta, as cartas vêm com a
+ * explicação; na revelação (`compacto`), só os nomes, para lembrar de onde veio o multiplicador.
+ */
+export function sorteioCaosHtml(c: CaosDaRodada | null | undefined, nomes: { me: string; opp: string }, compacto = false): string {
+  if (!c) return '';
+  const lado = (q: 'me' | 'opp') => `<div class="du-sorteio-lado du-sorteio-${q}"><span class="du-sorteio-quem">${esc(nomes[q])}</span>${cartasCaosHtml(c[q], compacto)}</div>`;
+  return `<div class="du-sorteio${compacto ? ' du-sorteio-compacto' : ''}" role="status"><span class="du-sorteio-tit">🌀 Sorteio da rodada</span>${lado('me')}${lado('opp')}</div>`;
+}
+
 const distTexto = (r: Pick<DueloRodada, 'dist' | 'mapaErrado' | 'palpite'>) =>
   r.mapaErrado ? `mapa errado (${esc(mapaDe(r.mapaErrado).nome)})` : r.dist === null ? 'sem palpite' : `a ${r.dist} px`;
 
@@ -396,7 +413,7 @@ export function criarDuelo(h: DueloHost) {
         mult: r.mult,
         voce: true,
       };
-      return `<div class="mapas live-mapas duelo">${placar(g, r)}${resultadoRodadaHtml(fechada)}${avisoOcultoHtml(g, fim)}
+      return `<div class="mapas live-mapas duelo">${placar(g, r)}${resultadoRodadaHtml(fechada)}${sorteioCaosHtml(r.caos, { me: 'Você', opp: h.oppName() }, true)}${avisoOcultoHtml(g, fim)}
         <div class="mp-jogo"><div class="mp-pista">${pistaHtml(r.foto ? { mapa: r.mapa, foto: r.foto, det: r.det, autor: r.autor } : { mapa: r.mapa, nome: r.nome, nomePt: r.nomePt })}</div>
           <div class="mp-lado"><p class="mp-mapa">Mapa: <b>${esc(mapa.nome)}</b></p>${minimapaHtml(mapa, urlAsset(mapa.minimapa))}
             <div class="mp-acoes">${revelaDueloHtml(esc(nomeExibido(r)), esc(mapa.nome), fechada)}</div>
@@ -427,8 +444,12 @@ export function criarDuelo(h: DueloHost) {
           <div class="mp-acoes"><button class="btn primary big mp-confirmar" data-act="du-pin" disabled>Clique no minimapa</button></div>${
             g.rascunhos ? `<p class="fine mp-vale-marcado">Não precisa confirmar: se o tempo acabar, vale o ponto marcado. Confirmar trava o palpite e deixa só ${APRESSA_MS / 1000} s para o outro.</p>` : ''
           }`;
-    return `<div class="mapas live-mapas duelo">${placar(g, null)}${avisoOcultoHtml(g)}
-      <div class="mp-jogo"><div class="mp-pista">${pistaHtml(a, regras, g.sal)}
+    // Duelo caótico: a sacanagem é uma classe em volta da foto. As animações (flash, piscada) contam do começo
+    // da rodada, não do último redesenho: o atraso negativo retoma de onde estavam.
+    const sacanagem = g.caos?.me.debuff ?? null;
+    const caosAttr = sacanagem ? ` class="du-caos du-caos-${sacanagem}" data-du-caos="${sacanagem}" style="--caos-t:${-Math.max(0, Date.now() - g.roundStart)}ms"` : '';
+    return `<div class="mapas live-mapas duelo">${placar(g, null)}${sorteioCaosHtml(g.caos, { me: 'Você', opp: h.oppName() })}${avisoOcultoHtml(g)}
+      <div class="mp-jogo"><div class="mp-pista"><div${caosAttr}>${pistaHtml(a, regras, g.sal)}</div>
           <div class="mp-tempo"><span class="mp-tempo-barra"><span data-du-bar></span></span></div>
           <p class="du-aviso" role="status" aria-live="polite" data-du-aviso></p></div>
         <div class="mp-lado">${lado}<p class="feedback" role="status" aria-live="polite" data-fb></p></div></div></div>`;
@@ -513,6 +534,19 @@ export function criarDuelo(h: DueloHost) {
       }
     }
     if (a.euPalpitei) mm.travar(true);
+    // Radar (Duelo caótico): o círculo fica dentro da camada do zoom, para acompanhar o mapa.
+    if (a.regiao) {
+      const [x, y, raio] = a.regiao;
+      el.querySelector('[data-zoom]')?.insertAdjacentHTML('beforeend', `<i class="du-radar" style="left:${x * 100}%;top:${y * 100}%;width:${raio * 200}%" title="Radar: o lugar certo está dentro deste círculo" aria-hidden="true"></i>`);
+    }
+    // Paranoia: o círculo visível segue o mouse ou o dedo em cima da foto.
+    const paranoia = h.root.querySelector<HTMLElement>('[data-du-caos="paranoia"]');
+    paranoia?.addEventListener('pointermove', (e) => {
+      const q = paranoia.querySelector('.mp-foto')?.getBoundingClientRect();
+      if (!q?.width) return;
+      paranoia.style.setProperty('--px', `${((e.clientX - q.left) / q.width) * 100}%`);
+      paranoia.style.setProperty('--py', `${((e.clientY - q.top) / q.height) * 100}%`);
+    });
     const f = h.root.querySelector<HTMLImageElement>('[data-foto]');
     if (f && !f.complete) f.decoding = 'sync';
   }
@@ -608,11 +642,12 @@ export function criarDuelo(h: DueloHost) {
       .map((r, i) => {
         const dano =
           r.alvo === null ? 'empate' : `${r.alvo === 'opp' ? esc(h.meName()) : esc(h.oppName())} tirou ${formatPoints(r.dano)} (${fmtMult(r.mult)})`;
+        const caos = r.caos ? `<div class="du-res-caos">${(['me', 'opp'] as const).map((q) => `<span>${esc(q === 'me' ? h.meName() : h.oppName())}: ${cartasCaosHtml(r.caos![q], true)}</span>`).join('')}</div>` : '';
         return `<li class="res-row"><div class="res-top"><span class="res-n">${i + 1}</span>
           <span class="res-q">${esc(nomeExibido(r))} <span class="muted">· ${esc(mapaDe(r.mapa).nome)}${r.oculto ? ' · mapa escondido' : r.zoom > 1 ? ' · detalhe' : r.foto ? '' : ' · callout'}</span></span></div>
           ${linha('me', r, r.pontos > r.opp.pontos)}
           ${linha('opp', r.opp, r.opp.pontos > r.pontos)}
-          <p class="fine du-res-dano">${dano}</p></li>`;
+          <p class="fine du-res-dano">${dano}</p>${caos}</li>`;
       })
       .join('');
     return `<h2>Rodada a rodada</h2><ol class="res-list">${rows}</ol>`;
