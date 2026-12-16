@@ -82,6 +82,7 @@ export function goHtml(t: TorneioPublico, ocupado = false): string {
 
 export const regrasTorneioHtml = () => `<ul class="tn-regras">
     <li><b>Mata-mata de Duelo de Mapas:</b> perdeu, saiu. O sorteio da chave é feito na hora de começar.</li>
+    <li><b>🛒 Com loja de poderes,</b> igual ao competitivo: cada rodada rende créditos e, entre as rodadas, cada um compra uma vantagem para si e uma sacanagem para a foto do adversário.</li>
     <li><b>O organizador escolhe a largada:</b> ele dá o GO em cada partida (uma de cada vez ou várias juntas), ou deixa automático.</li>
     <li><b>Aberta a sala, a partida larga</b> quando os dois entram. Quem não entrar em 3 minutos perde por W.O.</li>
     <li><b>Não vale liga nem ranking:</b> é só pela taça.</li>
