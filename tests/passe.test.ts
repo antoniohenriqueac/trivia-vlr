@@ -24,7 +24,7 @@ import {
 } from '../src/game/passe';
 import { addDays } from '../src/game/daily';
 import type { Passe } from '../src/online/passe';
-import { faltaHtml, passeChamadaHtml, passeHtml } from '../src/ui/passe';
+import { faltaHtml, passeHtml } from '../src/ui/passe';
 
 describe('trilha do passe', () => {
   it('cada prêmio existe no catálogo e aparece uma vez só', () => {
@@ -218,10 +218,7 @@ describe('tela do passe', () => {
     expect(h).not.toContain('ps-novo');
   });
 
-  it('a chamada do hub e o tempo que falta', () => {
-    expect(passeChamadaHtml(p)).toContain('nível 2');
-    expect(passeChamadaHtml(p)).toContain('1 de 3 missões hoje');
-    expect(passeChamadaHtml({ ...p, daily: { ...p.daily, missions: [missao('a', 1, 1, 25)] } })).toContain('completas');
+  it('o tempo que falta', () => {
     expect(faltaHtml(30_000)).toBe('menos de 1 min');
     expect(faltaHtml(59 * 60_000)).toBe('59 min');
     expect(faltaHtml(26 * 3_600_000)).toBe('1 dia e 2h');

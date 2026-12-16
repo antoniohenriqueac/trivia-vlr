@@ -77,8 +77,7 @@ import { iniciarFogo } from './ui/fogo';
 import { iniciarAvisoDeSkins } from './ui/skin-nova';
 import { mountConvite } from './ui/convite';
 import { mountIndique } from './ui/indique';
-import { mountPasse, passeChamadaHtml } from './ui/passe';
-import { getPasse } from './online/passe';
+import { mountPasse } from './ui/passe';
 import { resgatarPendente } from './online/convite';
 import { mountRankedPartida } from './ui/ranked-partida';
 import { mountAssistir } from './ui/assistir';
@@ -161,7 +160,6 @@ function viewHub() {
       <h1>Escolha o seu <em>jogo</em>.</h1>
       <p class="lead">Jogos diários de Valorant e VCT, em português. Cada um tem um desafio novo por dia —
         igual para todo mundo — e modos para jogar à vontade.</p>
-      ${onlineEnabled() ? '<p class="hub-passe" data-hub-passe><a class="btn hub-passe-btn" href="#/passe">🎟️ Passe <small>missões e prêmios para o avatar</small></a></p>' : ''}
       ${rankedTeaserHtml()}
       ${modesMenu(store, t)}
       ${onlineEnabled() ? '<p class="hub-rank"><a class="btn" href="#/ranking">🏆 Ranking global</a></p>' : ''}
@@ -187,12 +185,6 @@ function viewHub() {
     route();
   });
   void ativarCartazRanked(main);
-  // Com conta: o botão do passe ganha o nível e as missões de hoje (abrir o hub já confere as missões).
-  const chamada = main.querySelector<HTMLElement>('[data-hub-passe]');
-  if (chamada && getAccount())
-    void getPasse().then((r) => {
-      if (r.ok && chamada.isConnected) chamada.innerHTML = passeChamadaHtml(r.data);
-    });
 }
 
 function viewHome() {
@@ -1460,7 +1452,7 @@ function route() {
     setTitle('Indique um amigo');
     cleanup = mountIndique(main);
   } else if (a === 'passe' && !b) {
-    setTitle('Passe');
+    setTitle('Passe de Batalha');
     cleanup = mountPasse(main);
   } else if (a === 'convite' && b && !c) {
     setTitle('Convite de amigo');

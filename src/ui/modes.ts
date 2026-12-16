@@ -244,7 +244,10 @@ function cardHtml(m: Card, live: boolean): string {
 /** Os jogos do hub, todos do mesmo tamanho: com a API ativa, o Mapas primeiro, os 8 diários e o Modo streamer. */
 export function modesMenu(store: Store, today: string): string {
   const live = onlineEnabled();
-  const cards: Card[] = MODES.map((m) => ({ ...m, status: m.status(store, today) }));
+  // Conexões e Flash vêm logo depois do Mapas, na frente dos outros.
+  const DESTAQUE = ['conexoes', 'flash'];
+  const ordem = [...MODES].sort((a, b) => (DESTAQUE.indexOf(a.id) + 1 || 99) - (DESTAQUE.indexOf(b.id) + 1 || 99));
+  const cards: Card[] = ordem.map((m) => ({ ...m, status: m.status(store, today) }));
   // Com a API: o Mapas abre a lista e o Modo streamer fecha.
   if (live) {
     cards.unshift({ ...MAPAS_MODE, status: mapasStatus(store, today) });

@@ -2521,8 +2521,6 @@ a.rkp-diaria:hover, a.rkp-diaria:focus-visible { border-color: var(--accent); }
 .mt-sub { margin: 2px 0 0; font-size: 0.78rem; color: var(--muted); }
 .pf-maestria { margin-top: 20px; }
 /* Passe (#/passe): nível, missões e a trilha de prêmios. */
-.hub-passe { margin: 0 0 16px; }
-.hub-passe-btn small { font-weight: 600; opacity: 0.8; margin-left: 6px; }
 .ps-barra { height: 8px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
 .ps-barra i { display: block; height: 100%; border-radius: inherit; background: var(--accent, #ff4655); min-width: 0; }
 .ps-novo { margin: 0 0 14px; padding: 10px 14px; border: 1px solid #1f8f5f; border-radius: 12px; background: rgba(31, 143, 95, 0.14); }

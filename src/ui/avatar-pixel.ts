@@ -222,7 +222,7 @@ export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel, tenho:
         ).join('')}</div>
         <p class="conta-avatar-rot">${TITULOS[aba]}</p>
         ${especialSemPecas() ? `<p class="av-ed-aviso">${esc(avisoEspecial())}</p>` : ''}
-        ${recado ? `<p class="av-ed-aviso av-ed-recado" role="status">🔒 ${esc(recado)}. As missões ficam em <b>Passe</b>, na tela inicial.</p>` : ''}
+        ${recado ? `<p class="av-ed-aviso av-ed-recado" role="status">🔒 ${esc(recado)}. As missões ficam no <b>Passe de Batalha</b>, na tela inicial.</p>` : ''}
         <div class="av-ed-grade" role="group" aria-label="${TITULOS[aba]}">${opcoes()}</div>
         <p class="fine">${passe ? 'As peças com 🔒 saem no passe: complete missões para liberar. ' : ''}Peças novas chegam com o tempo. Arte em pixel gerada no PixelLab.</p>
       </div>
