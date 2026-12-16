@@ -94,6 +94,71 @@ export function baseDaConta(dano: number, mult: number, diferencaDePontos: numbe
 /** "×1,5" */
 export const fmtMult = (m: number) => `×${String(Math.round(m * 100) / 100).replace('.', ',')}`;
 
+// ---------------------------------------------------------------- Duelo caótico
+
+/**
+ * Duelo caótico (só nas salas entre amigos): a cada rodada o servidor sorteia, para cada jogador, uma
+ * VANTAGEM e uma SACANAGEM. As vantagens mexem na conta (Crítico, Escudo), dão uma pista (Radar) ou
+ * anulam a sacanagem (Limpeza). As sacanagens são só visuais, aplicadas na foto pelo navegador de
+ * quem as recebeu: por isso o modo não vale para o competitivo nem para campeonato.
+ */
+export type CaosBuff = 'critico' | 'escudo' | 'radar' | 'limpeza';
+export type CaosDebuff = 'pb' | 'espelho' | 'cabeca' | 'flash' | 'smoke' | 'paranoia' | 'piscada' | 'borrao';
+
+export interface CaosCarta {
+  icone: string;
+  nome: string;
+  desc: string;
+}
+
+/** Vencer com Crítico multiplica o dano; perder com Escudo divide. */
+export const FATOR_CRITICO = 1.5;
+export const FATOR_ESCUDO = 0.5;
+/** Raio do círculo do Radar e até onde o centro dele se afasta do lugar certo (px do minimapa de 1024). */
+export const RAIO_RADAR = 170;
+export const FOLGA_RADAR = 110;
+
+export const CAOS_BUFFS: Record<CaosBuff, CaosCarta> = {
+  critico: { icone: '⚔️', nome: 'Crítico', desc: 'se vencer a rodada, o dano sai ×1,5' },
+  escudo: { icone: '🛡️', nome: 'Escudo', desc: 'se perder a rodada, leva só metade do dano' },
+  radar: { icone: '📡', nome: 'Radar', desc: 'um círculo no minimapa mostra a região do lugar certo' },
+  limpeza: { icone: '🧼', nome: 'Limpeza', desc: 'anula a sacanagem desta rodada' },
+};
+
+export const CAOS_DEBUFFS: Record<CaosDebuff, CaosCarta> = {
+  pb: { icone: '🎞️', nome: 'Preto e branco', desc: 'a foto perde as cores' },
+  espelho: { icone: '🪞', nome: 'Espelhada', desc: 'a foto aparece invertida, esquerda com direita' },
+  cabeca: { icone: '🙃', nome: 'De ponta-cabeça', desc: 'a foto aparece de cabeça para baixo' },
+  flash: { icone: '💥', nome: 'Flash', desc: 'a tela começa branca e vai voltando aos poucos' },
+  smoke: { icone: '💨', nome: 'Smoke', desc: 'uma fumaça cobre o meio da foto' },
+  paranoia: { icone: '👁️', nome: 'Paranoia', desc: 'só dá para ver um círculo da foto, que segue o mouse ou o dedo' },
+  piscada: { icone: '⏱️', nome: 'Piscada', desc: 'a foto aparece por 2 s e some por 3 s, sem parar' },
+  borrao: { icone: '🫥', nome: 'Borrão', desc: 'a foto fica desfocada a rodada inteira' },
+};
+
+/** O que um jogador tirou numa rodada, como os dois veem (debuff null = anulado pela Limpeza). */
+export interface CaosVisto {
+  buff: CaosBuff;
+  debuff: CaosDebuff | null;
+}
+export interface CaosDaRodada {
+  me: CaosVisto;
+  opp: CaosVisto;
+}
+
+/** O sorteio de um jogador numa rodada (`rand` em [0, 1)). */
+export function sortearCaos(rand: () => number): { buff: CaosBuff; debuff: CaosDebuff } {
+  const de = <T extends string>(cartas: Record<T, CaosCarta>) => {
+    const ids = Object.keys(cartas) as T[];
+    return ids[Math.floor(rand() * ids.length) % ids.length];
+  };
+  return { buff: de(CAOS_BUFFS), debuff: de(CAOS_DEBUFFS) };
+}
+
+/** Quanto as vantagens mudam o multiplicador da rodada, dado o que tinham quem venceu e quem perdeu. */
+export const fatorCaos = (vencedor: CaosBuff | undefined, perdedor: CaosBuff | undefined) =>
+  (vencedor === 'critico' ? FATOR_CRITICO : 1) * (perdedor === 'escudo' ? FATOR_ESCUDO : 1);
+
 // ---------------------------------------------------------------- o que o servidor mostra
 
 /** Rodada em jogo (sem posição). */
@@ -104,6 +169,8 @@ export interface DueloAtual extends RodadaPublica {
   oculto: boolean;
   euPalpitei: boolean;
   oppPalpitou: boolean;
+  /** Duelo caótico, vantagem "Radar": um círculo do minimapa que contém o lugar certo ([x, y, raio], 0..1). */
+  regiao?: [number, number, number];
 }
 
 /** Rodada fechada: a resposta, os dois palpites e o dano. */
@@ -114,7 +181,10 @@ export interface DueloRodada extends RodadaRevelada {
   /** Quem levou o dano (null = empate na rodada). */
   alvo: 'me' | 'opp' | null;
   dano: number;
+  /** No Duelo caótico, já com o Crítico e o Escudo da rodada. */
   mult: number;
+  /** Duelo caótico: o que cada um tinha tirado nesta rodada. */
+  caos?: CaosDaRodada;
 }
 
 export interface DueloView {
@@ -135,6 +205,8 @@ export interface DueloView {
   mult: { me: number; opp: number };
   /** Sal público do recorte das fotos (igual para os dois). */
   sal: string;
+  /** Duelo caótico, com a rodada aberta: o que cada um tirou no sorteio. Ausente nas outras salas. */
+  caos?: CaosDaRodada | null;
   atual: DueloAtual | null;
   rodadas: DueloRodada[];
 }
@@ -144,16 +216,17 @@ export type PalpiteDuelo = PalpiteRede;
 /**
  * Opção da sala de Duelo (só entre amigos; a fila do competitivo é sempre misturada):
  * só fotos com zoom 3,5× (sem mapa escondido), só fotos inteiras ou só nomes de callout. Sem opção, igual ao competitivo.
+ * 'caos' = Duelo caótico: as fotos com zoom, mais o sorteio de vantagem e sacanagem a cada rodada.
  */
 export interface OpcoesDuelo {
-  tipo: 'foto' | 'detalhe' | 'nome';
+  tipo: 'foto' | 'detalhe' | 'nome' | 'caos';
 }
 
 /** Lê a opção vinda da rede: undefined/null = misturado; 'erro' = inválida. */
 export function lerOpcoesDuelo(raw: unknown): OpcoesDuelo | null | 'erro' {
   if (raw === undefined || raw === null) return null;
   const t = (raw as { tipo?: unknown }).tipo;
-  return typeof raw === 'object' && (t === 'foto' || t === 'detalhe' || t === 'nome') ? { tipo: t } : 'erro';
+  return typeof raw === 'object' && (t === 'foto' || t === 'detalhe' || t === 'nome' || t === 'caos') ? { tipo: t } : 'erro';
 }
 
 export const ESCOLHAS_DUELO: { tipo: 'misto' | OpcoesDuelo['tipo']; nome: string; desc: string }[] = [
@@ -161,9 +234,10 @@ export const ESCOLHAS_DUELO: { tipo: 'misto' | OpcoesDuelo['tipo']; nome: string
   { tipo: 'detalhe', nome: '🔍 Só fotos com zoom 3,5×', desc: 'um pedaço ampliado da foto: onde fica o que aparece nele?' },
   { tipo: 'foto', nome: '📷 Só fotos inteiras', desc: 'a foto sem zoom: de onde ela foi tirada?' },
   { tipo: 'nome', nome: '🏷️ Só callouts', desc: 'onde fica o lugar com esse nome?' },
+  { tipo: 'caos', nome: '🌀 Duelo caótico', desc: 'fotos com zoom 3,5× e um sorteio por rodada: uma vantagem para você e uma sacanagem na sua tela' },
 ];
 
-export const nomeOpcoesDuelo = (o: OpcoesDuelo | null | undefined) => (!o ? '' : o.tipo === 'nome' ? 'Só callouts' : o.tipo === 'detalhe' ? 'Só fotos com zoom 3,5×' : 'Só fotos inteiras');
+export const nomeOpcoesDuelo = (o: OpcoesDuelo | null | undefined) => (!o ? '' : o.tipo === 'caos' ? 'Duelo caótico' : o.tipo === 'nome' ? 'Só callouts' : o.tipo === 'detalhe' ? 'Só fotos com zoom 3,5×' : 'Só fotos inteiras');
 
 /** Opções de uma sala, conforme o modo: o Mapas e o Duelo têm; os outros, não. */
 export type OpcoesSala = OpcoesMapas1x1 | OpcoesDuelo;

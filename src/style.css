@@ -1821,6 +1821,44 @@ body.overlay main { padding: 0 !important; margin: 0 !important; max-width: none
 .du-aviso-pressa { color: var(--accent-2); font-weight: 700; }
 .du-oculto-aviso { margin: 0 0 12px; padding: 10px 14px; border: 1px solid rgba(255, 200, 87, 0.45); border-radius: 12px; background: rgba(255, 200, 87, 0.08); color: var(--text); font-size: 0.92rem; }
 .du-oculto-aviso b { color: var(--warn); }
+/* Duelo caótico: o sorteio da rodada (uma coluna por jogador) e as cartas. */
+.du-sorteio { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid color-mix(in srgb, #b07cff 50%, transparent); border-radius: 12px; background: color-mix(in srgb, #b07cff 9%, transparent); }
+.du-sorteio-tit { grid-column: 1 / -1; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.du-sorteio-lado { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.du-sorteio-opp { align-items: flex-end; text-align: right; }
+.du-sorteio-quem { font-size: 0.8rem; font-weight: 700; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.du-carta { display: inline-block; max-width: 100%; padding: 4px 9px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); font-size: 0.86rem; line-height: 1.3; }
+.du-carta small { display: block; color: var(--muted); font-size: 0.76rem; font-weight: 500; }
+.du-carta-buff { border-color: color-mix(in srgb, #1fbf9c 55%, transparent); }
+.du-carta-debuff { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.du-sorteio-compacto { padding: 7px 10px; }
+.du-sorteio-compacto .du-sorteio-tit { display: none; }
+.du-sorteio-compacto .du-sorteio-lado { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.du-sorteio-compacto .du-sorteio-opp { justify-content: flex-end; }
+.du-res-caos { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 0; font-size: 0.8rem; color: var(--muted); }
+.du-res-caos .du-carta { padding: 1px 7px; font-size: 0.78rem; }
+/* Radar: o círculo com o lugar certo dentro, na camada do zoom do minimapa. */
+.du-radar { position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; border: 2px dashed #1fbf9c; background: rgba(31, 191, 156, 0.14); pointer-events: none; }
+/* As sacanagens: só na foto de quem as recebeu, com a rodada aberta. As camadas ficam no ::after da foto. */
+.du-caos .mp-foto::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+.du-caos-pb .mp-foto img { filter: grayscale(1) contrast(1.15); }
+.du-caos-borrao .mp-foto img { filter: blur(5px); }
+.du-caos-espelho .mp-foto { transform: scaleX(-1); }
+.du-caos-espelho .mp-foto-zoom-tag { transform: scaleX(-1); }
+.du-caos-cabeca .mp-foto { transform: rotate(180deg); }
+.du-caos-cabeca .mp-foto-zoom-tag { transform: rotate(180deg); }
+.du-caos-flash .mp-foto::after { background: #fff; animation: du-caos-flash 9s linear var(--caos-t, 0ms) both; }
+@keyframes du-caos-flash { 0%, 25% { opacity: 1; } 100% { opacity: 0; } }
+.du-caos-smoke .mp-foto::after { opacity: 1; background: radial-gradient(circle at 50% 50%, #6d7480 0 24%, rgba(109, 116, 128, 0.94) 31%, rgba(109, 116, 128, 0) 42%); animation: du-caos-smoke 5s ease-in-out infinite alternate; }
+@keyframes du-caos-smoke { from { transform: scale(1) translate(-2%, 1%); } to { transform: scale(1.12) translate(2%, -1%); } }
+.du-caos-paranoia { touch-action: none; }
+.du-caos-paranoia .mp-foto { touch-action: none; cursor: crosshair; }
+.du-caos-paranoia .mp-foto::after { opacity: 1; background: radial-gradient(circle at var(--px, 50%) var(--py, 50%), rgba(8, 4, 20, 0) 0 9%, rgba(8, 4, 20, 0.98) 17%); }
+.du-caos-piscada .mp-foto::after { background: #07070b; animation: du-caos-piscada 5s linear var(--caos-t, 0ms) infinite; }
+@keyframes du-caos-piscada { 0%, 38% { opacity: 0; } 42%, 96% { opacity: 1; } 100% { opacity: 0; } }
+@media (max-width: 560px) {
+  .du-carta small { display: none; }
+}
 .du-golpe-txt { margin-top: 8px !important; font-weight: 600; }
 /* Resultado da rodada logo abaixo do placar (a cor é a do painel de quem venceu). */
 .sb-res { margin: 0 0 12px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); text-align: center; font-size: 0.95rem; color: var(--muted); }

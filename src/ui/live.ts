@@ -80,6 +80,7 @@ const RULE: Record<LiveMode, string> = {
 /** A regra da sala: no Mapas com opções, o texto fala do que foi escolhido. */
 function regraDe(mode: LiveMode, sala?: OpcoesSala | null): string {
   const d = mode === 'duelo' ? opcoesDuelo(sala) : null;
+  if (d?.tipo === 'caos') return `${RULE.duelo} Duelo caótico: só fotos com zoom de 3,5× e, a cada rodada, um sorteio para cada um: uma vantagem (Crítico, Escudo, Radar ou Limpeza) e uma sacanagem na própria tela (flash, smoke, foto espelhada, de ponta-cabeça…).`;
   if (d) return `${RULE.duelo} Nesta sala: ${d.tipo === 'nome' ? 'só nomes de callout' : d.tipo === 'detalhe' ? 'só fotos com zoom de 3,5× (marque o lugar do que aparece no pedaço ampliado)' : 'só fotos inteiras'}.`;
   const opts = mode === 'mapas' ? opcoesMapas(sala) : null;
   if (!opts) return RULE[mode];
