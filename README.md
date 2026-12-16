@@ -421,7 +421,7 @@ servidor (alarme) e nada no D1; a lógica fica em `server/src/royale/host.ts` e 
 
 **Duelo caótico (com loja; sala de Duelo entre amigos, `opts: { tipo: 'compra' }`, e toda partida da fila do competitivo):**
 qualquer conta cria a sala (`CAOS_SO_ADMIN = false`; com `true`, só o dono do site cria e `POST /api/live/rooms` responde 403
-para as outras contas, mas quem recebe o código ou o convite entra e joga). Na sala entre amigos, as fotos são as da sala "só zoom 3,5×" (sem mapa escondido). Cada um começa com 100
+para as outras contas, mas quem recebe o código ou o convite entra e joga). A tela de criar sala oferece só três opções: igual ao competitivo (com loja), competitivo sem poderes e só nomes dos lugares. Na sala com loja, as fotos são as do competitivo (zoom 3,5× e mapa escondido da rodada 10 em diante). Cada um começa com 100
 créditos e ganha, a cada rodada, 30 + pontos ÷ 10 (+40 para quem perdeu a rodada; teto de 600). Entre as rodadas (a
 revelação dura 17 s: 5 s de resultado e 12 s de **fase de compra**, com a loja num modal com contador), cada um compra no máximo uma **vantagem** para si (Escudo: perdendo, metade do dano; Crítico: vencendo,
 dano ×1,5; Radar: um círculo de 170 px no minimapa com o lugar certo dentro, mandado só para quem comprou; Limpeza, a mais

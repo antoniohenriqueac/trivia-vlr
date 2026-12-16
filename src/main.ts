@@ -876,10 +876,10 @@ function startMapas(t0: TelaMapas) {
       : t0.tela === 'arquivo'
         ? 'Mapas · arquivo de diários'
       : t0.tela === 'jogo'
-        ? `Mapas · ${t0.variante === 'nome' ? 'Callouts' : 'Fotos'} (${DIFICULDADES[t0.dificuldade].nome})`
+        ? `Mapas · ${t0.variante === 'nome' ? 'Lugares' : 'Fotos'} (${DIFICULDADES[t0.dificuldade].nome})`
         : t0.tela === 'jogos'
           ? 'Mapas'
-          : `Mapas · ${t0.tela === 'nome' ? 'Callouts' : 'Fotos'}`,
+          : `Mapas · ${t0.tela === 'nome' ? 'Lugares' : 'Fotos'}`,
   );
   const seq = viewSeq;
   main.innerHTML = loadingHtml('Abrindo os mapas…');
@@ -1300,13 +1300,13 @@ function viewHelp(secao?: string) {
     `)}
     ${sec('mapas', '🗺️', 'Mapas', `Estilo GeoGuessr: marque no minimapa onde fica o lugar`, `
     <p>Estilo GeoGuessr, em <b>dois jogos</b>: em <b>Fotos</b> aparece a foto de um lugar de um mapa competitivo (o nome do
-      mapa é mostrado); em <b>Callouts</b> aparece só o nome oficial do spot, em português. Clique no minimapa onde fica,
+      mapa é mostrado); em <b>Lugares</b> aparece só o nome oficial do lugar, em português. Clique no minimapa onde fica,
       confirme e veja a posição certa, a distância e os pontos. Escolha o jogo e depois a dificuldade.</p>
     <ul>
       <li>Cada partida tem <b>${RODADAS_MAPAS} rodadas</b>, de mapas diferentes. Até <b>15 px</b> do lugar certo (no
         minimapa de 1024 px) vale <b>1.000</b>; depois os pontos caem até 0 a <b>350 px</b>.</li>
-      <li><b>Callouts:</b> em vez da foto, aparece o nome oficial do spot em pt-BR (ex.: “A Principal”, “Meio Topo”).</li>
-      <li><b>Dificuldades</b> (escolhidas antes de entrar; o padrão é o Difícil, e cada uma tem o seu recorde). Em Callouts
+      <li><b>Lugares:</b> em vez da foto, aparece o nome oficial do lugar em pt-BR (ex.: “A Principal”, “Meio Topo”).</li>
+      <li><b>Dificuldades</b> (escolhidas antes de entrar; o padrão é o Difícil, e cada uma tem o seu recorde). Em Lugares
         valem o tempo e o multiplicador.
         <div class="ajuda-tab-wrap"><table class="ajuda-tab">
           <thead><tr><th>Nível</th><th>O que aparece</th><th>Tempo</th><th>Pontos</th></tr></thead>

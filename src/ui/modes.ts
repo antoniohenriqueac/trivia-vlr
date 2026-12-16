@@ -185,7 +185,7 @@ export const MAPAS_MODE = {
   href: '#/mapas',
   emoji: '🗺️',
   name: 'Mapas',
-  desc: 'Ache no minimapa onde a foto foi tirada (Fotos) ou onde fica o spot pelo nome (Callouts).',
+  desc: 'Ache no minimapa onde a foto foi tirada (Fotos) ou onde fica o lugar pelo nome (Lugares).',
   badge: 'Novo',
   status: 'Diário com ranking · 3 dificuldades',
   hue: 182,

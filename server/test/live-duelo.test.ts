@@ -413,7 +413,8 @@ describe('Duelo caótico com loja', () => {
     const g = comLoja();
     expect(g.loja!.creditos).toEqual([CRED_INICIAL, CRED_INICIAL]);
     expect(g.caos).toEqual([[expect.objectContaining({ buff: null, debuff: null }), expect.objectContaining({ buff: null, debuff: null })]]);
-    expect(g.itens.some((i) => i.oculto)).toBe(false);
+    // As fotos são as do competitivo, com o mapa escondido.
+    expect(g.itens.some((i) => i.oculto)).toBe(true);
     expect(lerOpcoesDuelo({ tipo: 'compra' })).toEqual({ tipo: 'compra' });
     expect(escolhasDuelo(false).some((e) => e.tipo === 'compra')).toBe(!CAOS_SO_ADMIN);
     expect(escolhasDuelo(true).some((e) => e.tipo === 'compra')).toBe(true);

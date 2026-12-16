@@ -68,9 +68,10 @@ describe('barra de amigos', () => {
   it('tem o botão de convidar amigo', () => {
     expect(barraHtml(lista(), { meuNick: 'Eu' })).toContain('Convidar amigo');
   });
-  it('chamar para o Duelo abre a escolha: misturado, só fotos ou só callouts', () => {
+  it('chamar para o Duelo abre a escolha: igual ao competitivo, sem poderes ou só nomes dos lugares', () => {
     const h = chamarHtml(f('On'), { duelo: true });
-    for (const t of ['misto', 'detalhe', 'foto', 'nome']) expect(h).toContain(`data-ab-jogo="duelo" data-ab-tipo="${t}"`);
+    for (const t of ['compra', 'misto', 'nome']) expect(h).toContain(`data-ab-jogo="duelo" data-ab-tipo="${t}"`);
+    for (const t of ['detalhe', 'foto']) expect(h).not.toContain(`data-ab-tipo="${t}"`);
   });
   it('chamar para Mapas abre a escolha de fotos ou callouts e do nível', () => {
     const h = chamarHtml(f('On'), { mapas: true });

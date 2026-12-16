@@ -324,11 +324,11 @@ export const dueloRules: LiveRules<DueloGame> = {
   create({ seed, startsAt, seats, cal, pickAt, horizonDays, evitar, opts, rotacao, caos: caosDaFila }) {
     const o = lerOpcoesDuelo(opts);
     const tipo = o && o !== 'erro' ? o.tipo : undefined;
-    // Duelo caótico com loja: na sala de amigos que pediu (as fotos da sala "só zoom", sem mapa escondido) e em toda
+    // Duelo caótico com loja: na sala de amigos que pediu (as fotos de sempre, com o mapa escondido) e em toda
     // partida da fila do competitivo (o sorteio de fotos dela não muda). As cartas vêm das compras, rodada a rodada
     // (a 1ª, sem nada).
     const loja = seats === 2 && (rotacao ? !!caosDaFila : tipo === 'compra');
-    const itens = dueloItens(seed, pickAt ?? startsAt, cal, evitar, horizonDays, ehCaotico(tipo) ? 'detalhe' : tipo, rotacao);
+    const itens = dueloItens(seed, pickAt ?? startsAt, cal, evitar, horizonDays, ehCaotico(tipo) ? undefined : tipo, rotacao);
     return {
       sal: hashString(`duelo-sal|${seed}`).toString(36),
       ...(loja

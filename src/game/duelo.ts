@@ -301,18 +301,20 @@ export function lerOpcoesDuelo(raw: unknown): OpcoesDuelo | null | 'erro' {
   return typeof raw === 'object' && (t === 'foto' || t === 'detalhe' || t === 'nome' || ehCaotico(t)) ? { tipo: t } : 'erro';
 }
 
+/**
+ * As três opções da tela de criar sala. Os tipos 'foto' e 'detalhe' continuam valendo para as salas que já
+ * existem (e para quem mandar pela API), mas não são mais oferecidos.
+ */
 export const ESCOLHAS_DUELO: { tipo: 'misto' | OpcoesDuelo['tipo']; nome: string; desc: string }[] = [
-  { tipo: 'misto', nome: '🏆 Como no competitivo', desc: 'fotos com zoom 3,5×; da rodada 10 em diante, mapa escondido' },
-  { tipo: 'detalhe', nome: '🔍 Só fotos com zoom 3,5×', desc: 'um pedaço ampliado da foto: onde fica o que aparece nele?' },
-  { tipo: 'foto', nome: '📷 Só fotos inteiras', desc: 'a foto sem zoom: de onde ela foi tirada?' },
-  { tipo: 'nome', nome: '🏷️ Só callouts', desc: 'onde fica o lugar com esse nome?' },
-  { tipo: 'compra', nome: '🛒 Duelo caótico com loja', desc: 'ganhe créditos a cada rodada e, entre elas, compre uma vantagem para você e uma sacanagem para o outro' },
+  { tipo: 'compra', nome: '🏆 Igual ao competitivo', desc: 'fotos com zoom 3,5×, mapa escondido da rodada 10 em diante e loja de poderes entre as rodadas' },
+  { tipo: 'misto', nome: '🚫 Competitivo sem poderes', desc: 'as mesmas fotos e o mapa escondido, sem loja' },
+  { tipo: 'nome', nome: '📍 Só nomes dos lugares', desc: 'aparece só o nome do lugar: onde ele fica no mapa?' },
 ];
 
-/** As opções que a tela de criar sala mostra: a caótica só para quem pode criá-la. */
+/** As opções que a tela de criar sala mostra: a com loja só para quem pode criá-la. */
 export const escolhasDuelo = (dono: boolean) => ESCOLHAS_DUELO.filter((e) => !ehCaotico(e.tipo) || podeCriarCaos(dono));
 
-export const nomeOpcoesDuelo = (o: OpcoesDuelo | null | undefined) => (!o ? '' : o.tipo === 'compra' ? 'Duelo caótico com loja' : o.tipo === 'nome' ? 'Só callouts' : o.tipo === 'detalhe' ? 'Só fotos com zoom 3,5×' : 'Só fotos inteiras');
+export const nomeOpcoesDuelo = (o: OpcoesDuelo | null | undefined) => (!o ? '' : o.tipo === 'compra' ? 'Igual ao competitivo' : o.tipo === 'nome' ? 'Só nomes dos lugares' : o.tipo === 'detalhe' ? 'Só fotos com zoom 3,5×' : 'Só fotos inteiras');
 
 /** Opções de uma sala, conforme o modo: o Mapas e o Duelo têm; os outros, não. */
 export type OpcoesSala = OpcoesMapas1x1 | OpcoesDuelo;

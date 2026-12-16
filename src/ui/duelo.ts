@@ -739,7 +739,7 @@ export function criarDuelo(h: DueloHost) {
           r.alvo === null ? 'empate' : `${r.alvo === 'opp' ? esc(h.meName()) : esc(h.oppName())} tirou ${formatPoints(r.dano)} (${fmtMult(r.mult)})`;
         const caos = r.caos ? `<div class="du-res-caos">${(['me', 'opp'] as const).map((q) => `<span>${esc(q === 'me' ? h.meName() : h.oppName())}: ${cartasCaosHtml(r.caos![q], true)}</span>`).join('')}</div>` : '';
         return `<li class="res-row"><div class="res-top"><span class="res-n">${i + 1}</span>
-          <span class="res-q">${esc(nomeExibido(r))} <span class="muted">· ${esc(mapaDe(r.mapa).nome)}${r.oculto ? ' · mapa escondido' : r.zoom > 1 ? ' · detalhe' : r.foto ? '' : ' · callout'}</span></span></div>
+          <span class="res-q">${esc(nomeExibido(r))} <span class="muted">· ${esc(mapaDe(r.mapa).nome)}${r.oculto ? ' · mapa escondido' : r.zoom > 1 ? ' · detalhe' : r.foto ? '' : ' · nome do lugar'}</span></span></div>
           ${linha('me', r, r.pontos > r.opp.pontos)}
           ${linha('opp', r.opp, r.opp.pontos > r.pontos)}
           <p class="fine du-res-dano">${dano}</p>${caos}</li>`;

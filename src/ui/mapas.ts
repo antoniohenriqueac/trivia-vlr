@@ -81,7 +81,7 @@ export const ESTILO_DIFICULDADE: Record<Dificuldade, { emoji: string; hue: numbe
     emoji: '🖼️',
     hue: 150,
     fotos: 'A foto inteira, sem tempo. Bom para aprender os cantos de cada mapa.',
-    callouts: 'Só o nome do spot, sem tempo. Bom para decorar os callouts.',
+    callouts: 'Só o nome do spot, sem tempo. Bom para decorar os nomes.',
   },
   extrema: {
     emoji: '🕵️',
@@ -95,7 +95,7 @@ const raizJogo = (v: Variante) => (v === 'nome' ? '#/mapas/callouts' : '#/mapas/
 /** Rota de um jogo solo, ex.: "#/mapas/fotos/dificil". */
 export const hrefJogo = (v: Variante, dif: Dificuldade) => `${raizJogo(v)}/${dif}`;
 /** Nome curto do jogo, ex.: "Fotos · Difícil". */
-export const nomeJogo = (v: Variante, dif: Dificuldade) => `${v === 'nome' ? 'Callouts' : 'Fotos'} · ${DIFICULDADES[dif].nome}`;
+export const nomeJogo = (v: Variante, dif: Dificuldade) => `${v === 'nome' ? 'Lugares' : 'Fotos'} · ${DIFICULDADES[dif].nome}`;
 /** 1.25 → "1,25×". */
 export const fmtX = (n: number) => `${String(Math.round(n * 100) / 100).replace('.', ',')}×`;
 
@@ -124,7 +124,7 @@ export function creditosMapas(): string {
 export function pistaHtml(r: RodadaPublica & { det?: [number, number]; autor?: string }, regras: RegrasDificuldade = REGRAS_DUELO, sal = ''): string {
   const mapa = mapaDe(r.mapa);
   if (!r.foto) {
-    return `<div class="mp-nome-card"><span class="mp-nome-rot">Callout</span><b class="mp-nome">${esc(nomeExibido(r))}</b><span class="mp-nome-mapa">${esc(mapa.nome)}</span></div>`;
+    return `<div class="mp-nome-card"><span class="mp-nome-rot">Lugar</span><b class="mp-nome">${esc(nomeExibido(r))}</b><span class="mp-nome-mapa">${esc(mapa.nome)}</span></div>`;
   }
   // Rodada de detalhe: o recorte fica em volta do detalhe marcado (o servidor manda o centro) e vale o lugar DELE.
   const rec = r.foco ? recorteNoFoco(regras.zoom, r.foco) : recorteDaRodada(r.foto, regras.zoom, sal);
@@ -388,7 +388,7 @@ export function mountMapas(root: HTMLElement, store: Store, opts: MapasOptions):
         </div>`;
     const e = ESTILO_DIFICULDADE[difSolo];
     return `<div class="mp-head">
-        <div><p class="eyebrow">Mapas · ${variante === 'nome' ? 'Callouts' : 'Fotos'}</p><h1>${e.emoji} ${esc(DIFICULDADES[difSolo].nome)}</h1></div>
+        <div><p class="eyebrow">Mapas · ${variante === 'nome' ? 'Lugares' : 'Fotos'}</p><h1>${e.emoji} ${esc(DIFICULDADES[difSolo].nome)}</h1></div>
         <a class="btn small" href="${raizJogo(variante)}">← Trocar dificuldade</a>
       </div>`;
   }
@@ -758,7 +758,7 @@ export function mountMapasMenu(root: HTMLElement, store: Store, opts: MapasMenuO
         ${cardMenu({
           href: '#/mapas/callouts',
           emoji: '📍',
-          nome: 'Callouts',
+          nome: 'Lugares',
           desc: 'Veja o nome do spot e marque no minimapa onde ele fica.',
           status: bc ? `Melhor: ${formatPoints(bc)} pts` : 'Treino livre',
           hue: 275,
@@ -782,7 +782,7 @@ export function mountMapasMenu(root: HTMLElement, store: Store, opts: MapasMenuO
     const v = opts.tela;
     const fotos = v === 'foto';
     corpo = `<div class="mp-head">
-        <div><p class="eyebrow">Mapas · ${fotos ? 'Fotos' : 'Callouts'}</p><h1>${fotos ? '📷' : '📍'} Escolha a dificuldade</h1></div>
+        <div><p class="eyebrow">Mapas · ${fotos ? 'Fotos' : 'Lugares'}</p><h1>${fotos ? '📷' : '📍'} Escolha a dificuldade</h1></div>
         <a class="btn small" href="#/mapas">← Jogos de mapas</a>
       </div>
       <p class="lead mp-lead">${
@@ -862,6 +862,6 @@ function veredito(score: number, max = PONTOS_MAX_PARTIDA): string {
   if (pct >= 0.85) return 'Radiante. Você conhece cada canto.';
   if (pct >= 0.65) return 'Imortal! Mapa na palma da mão.';
   if (pct >= 0.45) return 'Diamante. Bom senso de mapa.';
-  if (pct >= 0.25) return 'Ouro. Dá para treinar os callouts!';
+  if (pct >= 0.25) return 'Ouro. Dá para treinar os nomes dos lugares!';
   return 'Ferro… hora de abrir o modo prática.';
 }
