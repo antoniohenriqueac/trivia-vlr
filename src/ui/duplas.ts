@@ -575,7 +575,7 @@ export function mountDuplasRoom(main: HTMLElement, rawCode: string): () => void 
     const idMapa = a.oculto ? mapaEscolhido || (a.parceiro?.[2] ?? '') : a.mapa;
     // O palpite do parceiro aparece no mapa (se for no mapa que está na tela).
     const par = a.parceiro && (!a.oculto || a.parceiro[2] === idMapa) ? a.parceiro : null;
-    const fixas: Marca[] = par ? [{ p: { x: par[0], y: par[1] }, tipo: 'outro', rotulo: s.players[parceiroDe(s.you)]?.nickname ?? 'Parceiro' }] : [];
+    const fixas: Marca[] = par ? [{ p: { x: par[0], y: par[1] }, tipo: 'parceiro', rotulo: s.players[parceiroDe(s.you)]?.nickname ?? 'Parceiro' }] : [];
     const enviar = () => {
       if (!palpite || enviando || ja) return;
       enviando = true;
