@@ -38,6 +38,8 @@ describe('chamada do topo do Competitivo', () => {
     expect(h.match(/rkch-passou/g)).toHaveLength(3);
     expect(h.match(/rkch-acima/g)).toHaveLength(5);
     expect(h).toContain('Buscar partida');
+    expect(h.match(/href="#\/ranked\/ligas\/[a-z]+"/g)).toHaveLength(9);
+    expect(h).toContain('href="#/ranked/ligas/radiante"');
   });
 
   it('no Radiante não tem "faltam"; procurando, sem botão', () => {
