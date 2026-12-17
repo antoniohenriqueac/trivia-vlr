@@ -121,6 +121,6 @@ export function jogadorExato<P extends PlayerOption>(query: string, players: P[]
 export const EMOJI_COR: Record<Cor, string> = { certo: '🟩', parcial: '🟨', errado: '⬛' };
 
 /** Uma linha de quadradinhos por palpite (sem spoiler). */
-export function gradeEmoji(linhas: Celula[][]): string {
+export function gradeEmoji(linhas: Pick<Celula, 'cor'>[][]): string {
   return linhas.map((l) => l.map((c) => EMOJI_COR[c.cor]).join('')).join('\n');
 }

@@ -4,6 +4,7 @@ import { MAX_TENTATIVAS } from '../game/top5';
 import { RODADAS_DIARIA } from '../game/maiormenor';
 import { MAX_ERROS } from '../game/conexoes';
 import { MAX_PALPITES_TRAJ } from '../game/trajetoria';
+import { MAX_PALPITES_AG } from '../game/agente';
 import { CARTAS_FLASH, MAX_OLHADAS } from '../game/flash';
 import { formatPoints } from '../game/scoring';
 import type { Store } from '../game/storage';
@@ -137,6 +138,21 @@ export const MODES: GameMode[] = [
       if (rec) return `Hoje: ${rec.won ? rec.guesses.length : 'X'}/${MAX_PALPITES_TRAJ} ${rec.won ? '✓' : ''}`.trim();
       const n = store.trajetoria.daily?.key === today ? store.trajetoria.daily.guesses.length : 0;
       return n ? `Em andamento · ${n}/${MAX_PALPITES_TRAJ} palpites` : 'Trajetória de hoje disponível';
+    },
+  },
+  {
+    id: 'agente',
+    href: '#/agente',
+    emoji: '🧑‍🚀',
+    name: 'Agente do dia',
+    desc: `Quem é o agente secreto? Função, origem, Radiante e ano de lançamento dão as pistas, em até ${MAX_PALPITES_AG} palpites.`,
+    badge: 'Novo',
+    hue: 200,
+    status: (store, today) => {
+      const rec = store.agente.dailies[today];
+      if (rec) return `Hoje: ${rec.won ? rec.guesses.length : 'X'}/${MAX_PALPITES_AG} ${rec.won ? '✓' : ''}`.trim();
+      const n = store.agente.daily?.key === today ? store.agente.daily.guesses.length : 0;
+      return n ? `Em andamento · ${n}/${MAX_PALPITES_AG} palpites` : 'Agente de hoje disponível';
     },
   },
   {

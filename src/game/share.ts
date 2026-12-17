@@ -113,3 +113,7 @@ export function shareFlashText(o: { key: string; acertos: number; cartas: number
 export function shareTrajText(o: { mode: 'diaria' | 'livre'; key: string; won: boolean; guesses: number; max: number; grid: string }): string {
   return shareSimples('Trajetória', 'trajetoria', '🧳', { mode: o.mode, key: o.key, placar: `${o.won ? o.guesses : 'X'}/${o.max}`, grid: o.grid });
 }
+
+export function shareAgenteText(o: { mode: 'diaria' | 'livre'; key: string; won: boolean; guesses: number; max: number; grid: string }): string {
+  return shareSimples('Agente do dia', 'agente', '🧑‍🚀', { mode: o.mode, key: o.key, placar: `${o.won ? o.guesses : 'X'}/${o.max}`, grid: o.grid });
+}
