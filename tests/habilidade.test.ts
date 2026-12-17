@@ -121,3 +121,16 @@ describe('compartilhar', () => {
     expect(t).not.toContain('Jett');
   });
 });
+
+describe('ranking', () => {
+  it('pontos: 1º palpite com bônus = 1.000, sem bônus = 850; 6º palpite = 100; errar = 0', async () => {
+    const { habilidadeScore, agenteScore } = await import('../server/src/core/puzzles');
+    expect(habilidadeScore(true, 1, true)).toBe(1000);
+    expect(habilidadeScore(true, 1, false)).toBe(850);
+    expect(habilidadeScore(true, 6, false)).toBe(100);
+    expect(habilidadeScore(false, 6, false)).toBe(0);
+    expect(agenteScore(true, 1)).toBe(1000);
+    expect(agenteScore(true, 6)).toBe(250);
+    expect(agenteScore(false, 6)).toBe(0);
+  });
+});

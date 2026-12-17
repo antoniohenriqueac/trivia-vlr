@@ -8,7 +8,8 @@ import { shareAgenteText } from '../game/share';
 import { computeJogadorStats, saveStore, type JogadorAndamento, type Store } from '../game/storage';
 import { esc, loadingHtml, shareOrCopy, showFailure } from './html';
 import { bandeira } from './jogador';
-import { agenteState, isSeed, newSeed, type AgenteState as View, type GameRef } from '../online/play';
+import { agenteState, anotarAcerto, isSeed, newSeed, type AgenteState as View, type GameRef } from '../online/play';
+import { mountRankingPanel } from './ranking';
 
 export interface AgenteOptions {
   mode: 'diaria' | 'livre';
@@ -92,7 +93,10 @@ export function mountAgente(root: HTMLElement, store: Store, opts: AgenteOptions
   function partida(): JogadorAndamento | null {
     if (mode === 'diaria') {
       const feito = ag.dailies[today];
-      if (feito) return feito;
+      if (feito) {
+        anotarAcerto('agente', today, feito.guesses); // jogada antes de entrar na conta: vale ao reabrir
+        return feito;
+      }
       if (!ag.daily || ag.daily.key !== today) {
         ag.daily = { key: today, secretId: '', guesses: [] };
         persist();
@@ -139,6 +143,7 @@ export function mountAgente(root: HTMLElement, store: Store, opts: AgenteOptions
     if (mode === 'diaria') {
       if (ag.dailies[today]) return;
       ag.dailies[today] = { key: today, secretId: v.secret?.id ?? '', guesses: [...jogo.guesses], won: v.won, finishedAt: Date.now() };
+      anotarAcerto('agente', today, jogo.guesses);
       ag.daily = null;
     } else {
       if (jogo.won !== undefined) return;
@@ -340,6 +345,7 @@ export function mountAgente(root: HTMLElement, store: Store, opts: AgenteOptions
           <button class="btn primary" data-act="share">Compartilhar resultado</button>
           <p class="fine" role="status" data-share-status>O card não mostra o nome do agente — sem spoiler.</p>
         </div>
+        ${mode === 'diaria' ? '<div data-rk-panel></div>' : ''}
         <div class="hero-actions">
           <button class="btn" data-act="again">${mode === 'livre' ? 'Jogar de novo' : 'Jogar de novo (modo livre)'}</button>
           ${mode === 'diaria' ? '' : '<a class="btn" href="#/agente">Agente do dia</a>'}
@@ -348,6 +354,11 @@ export function mountAgente(root: HTMLElement, store: Store, opts: AgenteOptions
   }
 
   function wireFim(v: View) {
+    if (mode === 'diaria')
+      mountRankingPanel(root.querySelector('[data-rk-panel]'), 'agente_do_dia', today, undefined, () => {
+        const feito = ag.dailies[today];
+        if (feito) anotarAcerto('agente', today, feito.guesses);
+      });
     root.querySelector('[data-act="share"]')!.addEventListener('click', () => {
       void shareOrCopy(textoShare(v), root.querySelector<HTMLElement>('[data-share-status]')!);
     });

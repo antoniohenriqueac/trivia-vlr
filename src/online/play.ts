@@ -318,9 +318,15 @@ const ACERTOS_KEY = 'triviavlr:acertos-enviados';
 const enviando = new Map<string, Promise<unknown>>();
 /** Espera o envio do fim da diária deste jogo e dia, se ainda estiver indo (para o ranking já ter a partida). */
 export const esperarAcerto = (jogo: string, date: string) => enviando.get(`${jogo}|${date}`) ?? Promise.resolve();
-export function anotarAcerto(jogo: 'linha' | 'conexoes' | 'trajetoria' | 'maiormenor', date: string, jogadas: string[]): void;
+export function anotarAcerto(jogo: 'linha' | 'conexoes' | 'trajetoria' | 'maiormenor' | 'agente', date: string, jogadas: string[]): void;
+export function anotarAcerto(jogo: 'habilidade', date: string, jogadas: string[], bonus: string | undefined): void;
 export function anotarAcerto(jogo: 'flash', date: string, jogadas: JogadasFlash): void;
-export function anotarAcerto(jogo: 'linha' | 'conexoes' | 'trajetoria' | 'maiormenor' | 'flash', date: string, jogadas: string[] | JogadasFlash): void {
+export function anotarAcerto(
+  jogo: 'linha' | 'conexoes' | 'trajetoria' | 'maiormenor' | 'flash' | 'agente' | 'habilidade',
+  date: string,
+  jogadas: string[] | JogadasFlash,
+  bonus?: string,
+): void {
   if (!onlineEnabled() || !getAccount()) return;
   const k = `${jogo}|${date}`;
   let feitos: string[] = [];
@@ -332,7 +338,7 @@ export function anotarAcerto(jogo: 'linha' | 'conexoes' | 'trajetoria' | 'maiorm
   if (!Array.isArray(feitos)) feitos = [];
   if (feitos.includes(k)) return;
   const campo = jogo === 'flash' ? 'jogadas' : jogo === 'linha' ? 'attempts' : jogo === 'conexoes' || jogo === 'maiormenor' ? 'palpites' : 'guesses';
-  const envio = api('/api/play/acerto', { method: 'POST', body: { jogo, date, [campo]: jogadas } }).then((r) => {
+  const envio = api('/api/play/acerto', { method: 'POST', body: { jogo, date, [campo]: jogadas, ...(bonus ? { bonus } : {}) } }).then((r) => {
     // Aceito ou recusado de vez (fora do prazo, jogadas inválidas): não tenta de novo. Rede/servidor fora: tenta depois.
     // Partida anotada: o foguinho (e as skins) conferem de novo.
     if (r.ok && typeof window !== 'undefined') window.dispatchEvent(new Event(RESULT_EVENT));

@@ -7,7 +7,8 @@ import { buscarJogadores, jogadorExato } from '../game/jogador';
 import { shareHabText } from '../game/share';
 import { computeJogadorStats, saveStore, type JogadorAndamento, type Store } from '../game/storage';
 import { esc, loadingHtml, shareOrCopy, showFailure } from './html';
-import { habilidadeState, isSeed, newSeed, type GameRef, type HabState as View } from '../online/play';
+import { anotarAcerto, habilidadeState, isSeed, newSeed, type GameRef, type HabState as View } from '../online/play';
+import { mountRankingPanel } from './ranking';
 
 export interface HabilidadeOptions {
   mode: 'diaria' | 'livre';
@@ -49,7 +50,10 @@ export function mountHabilidade(root: HTMLElement, store: Store, opts: Habilidad
   function partida(): JogadorAndamento | null {
     if (mode === 'diaria') {
       const feito = hb.dailies[today];
-      if (feito) return feito;
+      if (feito) {
+        anotarAcerto('habilidade', today, feito.guesses, feito.extra); // jogada antes de entrar na conta: vale ao reabrir
+        return feito;
+      }
       if (!hb.daily || hb.daily.key !== today) {
         hb.daily = { key: today, secretId: '', guesses: [] };
         persist();
@@ -103,6 +107,7 @@ export function mountHabilidade(root: HTMLElement, store: Store, opts: Habilidad
         finishedAt: Date.now(),
         ...(jogo.extra ? { extra: jogo.extra } : {}),
       };
+      anotarAcerto('habilidade', today, jogo.guesses, jogo.extra);
       hb.daily = null;
     } else {
       if (jogo.won !== undefined) return;
@@ -338,6 +343,7 @@ export function mountHabilidade(root: HTMLElement, store: Store, opts: Habilidad
           <button class="btn primary" data-act="share">Compartilhar resultado</button>
           <p class="fine" role="status" data-share-status>O card não mostra a habilidade nem o agente — sem spoiler.</p>
         </div>
+        ${mode === 'diaria' ? '<div data-rk-panel></div>' : ''}
         <div class="hero-actions">
           <button class="btn" data-act="again">${mode === 'livre' ? 'Jogar de novo' : 'Jogar de novo (modo livre)'}</button>
           ${mode === 'diaria' ? '' : '<a class="btn" href="#/habilidade">Habilidade do dia</a>'}
@@ -346,6 +352,11 @@ export function mountHabilidade(root: HTMLElement, store: Store, opts: Habilidad
   }
 
   function wireFim(v: View) {
+    if (mode === 'diaria')
+      mountRankingPanel(root.querySelector('[data-rk-panel]'), 'habilidade_do_dia', today, undefined, () => {
+        const feito = hb.dailies[today];
+        if (feito) anotarAcerto('habilidade', today, feito.guesses, feito.extra);
+      });
     root.querySelector('[data-act="share"]')!.addEventListener('click', () => {
       void shareOrCopy(textoShare(v), root.querySelector<HTMLElement>('[data-share-status]')!);
     });

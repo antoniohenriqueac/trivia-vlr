@@ -110,13 +110,13 @@ com **30 segundos** cada. Qualquer resposta válida pontua, mas **quanto mais ra
 - **Agente do dia** (`#/agente`, diário e modo livre): adivinhe o agente secreto em até 6 palpites, estilo Wordle. Cada
   palpite mostra função, gênero, origem (verde = mesmo país, amarelo = mesmo continente), se é Radiante e o ano de
   lançamento (amarelo = 1 ano de diferença, com seta). As fichas são públicas (`src/data/agentes-dia.ts`); o agente do dia
-  é sorteado só no servidor (`POST /api/play/agente`). Ainda não entra no ranking, no passe nem no 1x1.
+  é sorteado só no servidor (`POST /api/play/agente`). Entra no ranking global (aba própria) e nas missões do passe; ainda não entra no 1x1.
 - **Habilidade do dia** (`#/habilidade`, diário e modo livre): a descrição oficial de uma habilidade (pt-BR) com quase
   todas as palavras escondidas; o jogador diz de qual agente ela é, em até 6 palpites. Cada erro revela mais palavras (30%
   no começo, 100% no último palpite); com 2 erros aparece a tecla e com 4, a função do agente. O nome da habilidade e o do
   agente ficam sempre escondidos. Acertou o agente, o **bônus** é escolher o nome da habilidade entre as 4 dele (uma
   tentativa, ⭐ no card). As descrições ficam só no servidor (`server/data/habilidades-dia.json`, geradas por
-  `scripts/habilidades/gerar.mjs`) e entram na trava do build. Ainda não entra no ranking, no passe nem no 1x1.
+  `scripts/habilidades/gerar.mjs`) e entram na trava do build. Entra no ranking global (aba própria) e nas missões do passe; ainda não entra no 1x1.
 - **Flash** (`#/flash`, só diário): a foto de um canto de um mapa competitivo **pisca por 0,1 s** e o jogador diz
   **qual é o mapa**. São 5 cartas por dia, de 5 mapas diferentes; cada carta tem até 5 olhadas (0,1 s, 0,5 s, 2 s, 5 s e
   10 s) e errar o mapa ou pular gasta a olhada. Da 1ª para a 5ª carta a foto vira um pedaço cada vez mais ampliado

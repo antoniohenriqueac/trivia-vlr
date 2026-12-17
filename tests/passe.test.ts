@@ -21,6 +21,7 @@ import {
   type FeitoPasse,
   JOGOS_DE_ACERTO,
   jogosDoDia,
+  NOVOS_NO_RODIZIO,
 } from '../src/game/passe';
 import { addDays } from '../src/game/daily';
 import type { Passe } from '../src/online/passe';
@@ -99,15 +100,26 @@ describe('o que um boneco usa do passe', () => {
 describe('missão de acerto do dia', () => {
   const dias = Array.from({ length: 60 }, (_, i) => addDays('2026-12-01', i));
 
-  it('2 jogos diferentes, que mudam todo dia, e todo par aparece em 10 dias', () => {
+  it('2 jogos diferentes, que mudam todo dia (também na virada do rodízio)', () => {
     const jogos = Object.keys(JOGOS_DE_ACERTO);
-    expect(jogos).toEqual(['jogador', 'top5', 'linha', 'conexoes', 'trajetoria']);
+    expect(jogos).toEqual(['jogador', 'top5', 'linha', 'conexoes', 'trajetoria', 'agente', 'habilidade']);
     for (let i = 0; i < dias.length; i++) {
       const [a, b] = jogosDoDia(dias[i]);
       expect(a).not.toBe(b);
       if (i) expect(jogosDoDia(dias[i - 1]), dias[i]).not.toEqual([a, b]);
     }
-    for (let i = 0; i + 10 <= dias.length; i += 10) expect(new Set(dias.slice(i, i + 10).map((d) => jogosDoDia(d).join('+'))).size).toBe(10);
+  });
+
+  it('até 17/12/2026 o rodízio é o antigo (5 jogos, todo par em 10 dias); a partir de 18/12, os 7 jogos (todo par em 21 dias)', () => {
+    expect(NOVOS_NO_RODIZIO).toBe('2026-12-18');
+    // As missões de dias que já passaram não mudam.
+    expect(jogosDoDia('2026-12-16')).toEqual(['top5', 'conexoes']);
+    expect(jogosDoDia('2026-12-17')).toEqual(['top5', 'linha']);
+    const antes = Array.from({ length: 10 }, (_, i) => addDays('2026-12-01', i));
+    expect(new Set(antes.map((d) => jogosDoDia(d).join('+'))).size).toBe(10);
+    for (const d of antes) for (const j of jogosDoDia(d)) expect(['agente', 'habilidade']).not.toContain(j);
+    const depois = Array.from({ length: 21 }, (_, i) => addDays(NOVOS_NO_RODIZIO, i + 3));
+    expect(new Set(depois.map((d) => jogosDoDia(d).join('+'))).size).toBe(21);
   });
 
   it('o texto diz os 2 jogos do dia, com "ou" para 1 acerto e "e" para 2', () => {
