@@ -2,7 +2,7 @@ import { ligaDoDegrau, proximoDegrau } from '../game/elo';
 import { formatPoints } from '../game/scoring';
 import { degrauDe } from '../game/skins';
 import { FUNDADOR_ATE, diaMesBR } from '../game/temporada';
-import { LIGAS, classeLiga, emblemaHtml, nomeLiga, type RankedMe } from '../online/ranked';
+import { LIGAS, classeLiga, emblemaHtml, nomeLiga, slugLiga, type RankedMe } from '../online/ranked';
 import { pipsColocacaoHtml } from './ranked-fx';
 import { esc } from './html';
 
@@ -15,12 +15,15 @@ import { esc } from './html';
 
 const ordinal = (n: number) => `${n}ª`;
 
-/** A escada das ligas: as de baixo já passadas, a atual em destaque, as de cima ainda fechadas. Sem liga: todas iguais. */
+/**
+ * A escada das ligas: as de baixo já passadas, a atual em destaque, as de cima ainda fechadas. Sem liga: todas iguais.
+ * Cada degrau leva ao ranking daquela liga (#/ranked/ligas/<liga>).
+ */
 function escadaHtml(liga: number | null, divisao: number | null | undefined): string {
   return `<ol class="rkch-escada" aria-label="Ligas, de Ferro a Radiante">${LIGAS.map((nome, i) => {
     const estado = liga === null ? 'livre' : i < liga ? 'passou' : i === liga ? 'atual' : 'acima';
     const rotulo = estado === 'atual' ? `<b>${esc(nomeLiga(i, divisao))}</b><small>você está aqui</small>` : `<span>${esc(nome)}</span>`;
-    return `<li class="rkch-degrau rkch-${estado} ${classeLiga(i)}"${estado === 'atual' ? ' aria-current="step"' : ''}>${emblemaHtml(i, '', estado === 'atual' ? divisao : 1)}${rotulo}</li>`;
+    return `<li class="rkch-degrau rkch-${estado} ${classeLiga(i)}"${estado === 'atual' ? ' aria-current="step"' : ''}><a class="rkch-ir" href="#/ranked/ligas/${slugLiga(i)}" title="Ranking de ${esc(nome)}">${emblemaHtml(i, '', estado === 'atual' ? divisao : 1)}${rotulo}</a></li>`;
   }).join('')}</ol>`;
 }
 
