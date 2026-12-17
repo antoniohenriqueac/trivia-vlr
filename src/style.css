@@ -4748,3 +4748,4 @@ body.px .aviso-passe .aviso-passe-ir { background: #ffc857; color: #1a1306; }
 .hb-opcoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .hb-bonus-res { font-weight: 700; margin: 4px 0 10px; }
 .hb-bonus-res.ok { color: var(--jd-certo); }
+.hb-pistas { flex-direction: column; gap: 6px; }
