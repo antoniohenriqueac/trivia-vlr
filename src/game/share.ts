@@ -122,3 +122,7 @@ export function shareHabText(o: { mode: 'diaria' | 'livre'; key: string; won: bo
   const placar = `${o.won ? o.guesses : 'X'}/${o.max}${o.won ? (o.bonus ? ' · acertou o nome' : ' · errou o nome') : ''}`;
   return shareSimples('Habilidade do dia', 'habilidade', '✨', { mode: o.mode, key: o.key, placar, grid: o.grid });
 }
+
+export function shareArmaText(o: { mode: 'diaria' | 'livre'; key: string; won: boolean; guesses: number; max: number; grid: string }): string {
+  return shareSimples('Arma do dia', 'arma', '🔫', { mode: o.mode, key: o.key, placar: `${o.won ? o.guesses : 'X'}/${o.max}`, grid: o.grid });
+}

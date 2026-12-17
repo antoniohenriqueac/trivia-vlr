@@ -117,6 +117,10 @@ com **30 segundos** cada. Qualquer resposta válida pontua, mas **quanto mais ra
   agente ficam sempre escondidos. Acertou o agente, o **bônus** é escolher o nome da habilidade entre as 4 dele (uma
   tentativa, ⭐ no card). As descrições ficam só no servidor (`server/data/habilidades-dia.json`, geradas por
   `scripts/habilidades/gerar.mjs`) e entram na trava do build. Entra no ranking global (aba própria) e nas missões do passe; ainda não entra no 1x1.
+- **Arma do dia** (`#/arma`, diário e modo livre): adivinhe a arma secreta em até 6 palpites, estilo Wordle. Cada
+  palpite mostra tipo, preço, dano na cabeça, cadência, pente e disparo; nos números, amarelo = perto e a seta diz se o
+  certo é maior ou menor. As fichas das 20 armas são públicas (`src/data/armas-dia.ts`); a arma do dia é sorteada só no
+  servidor (`POST /api/play/arma`). Entra no ranking global (aba própria) e nas missões do passe a partir de 19/12/2026.
 - **Flash** (`#/flash`, só diário): a foto de um canto de um mapa competitivo **pisca por 0,1 s** e o jogador diz
   **qual é o mapa**. São 5 cartas por dia, de 5 mapas diferentes; cada carta tem até 5 olhadas (0,1 s, 0,5 s, 2 s, 5 s e
   10 s) e errar o mapa ou pular gasta a olhada. Da 1ª para a 5ª carta a foto vira um pedaço cada vez mais ampliado
@@ -508,6 +512,10 @@ torneio internacional vem do [VLR.gg](https://www.vlr.gg): o último dia do even
 origem, das mesmas fontes das perguntas de lore da Trivia (descrição oficial, Liquipedia e wiki de VALORANT no
 Fandom); ano de lançamento, da Liquipedia e do `releaseDate` do cliente (beta fechada = 2020). Conferido em dez/2026, até
 a Hush. Não usa arte da Riot.
+
+**Arma do dia:** números do cliente de VALORANT (valorant-api.com, `/v1/weapons`, pt-BR), conferidos em dez/2026: preço
+da loja, dano na cabeça de perto (por projétil nas escopetas e na Shorty), cadência sem mira, pente e modo de disparo. A
+faca fica de fora. Não usa arte da Riot.
 
 **Habilidade do dia:** nome e descrição de cada habilidade (Q, E, C e X; sem as passivas) vêm do cliente do jogo pela
 valorant-api.com (pt-BR), sem as marcações de cor; dados até 17/12/2026 (até a Hush). Para atualizar:

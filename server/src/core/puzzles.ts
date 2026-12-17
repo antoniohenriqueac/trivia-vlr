@@ -61,6 +61,9 @@ export const trajetoriaScore = (won: boolean, palpites: number) => (won ? Math.m
 /** Agente do dia no ranking: mesma conta da Trajetória (1º palpite = 1.000, −150 por palpite a mais; errou = 0). */
 export const agenteScore = trajetoriaScore;
 
+/** Arma do dia no ranking: a mesma conta do Agente do dia. */
+export const armaScore = trajetoriaScore;
+
 /**
  * Habilidade do dia no ranking: acertou o agente no 1º palpite = 850, −150 por palpite a mais (6º = 100), e o bônus
  * (nome da habilidade certo) soma 150 — 1º palpite com bônus = 1.000. Errou o agente = 0.

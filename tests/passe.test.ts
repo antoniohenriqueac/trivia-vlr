@@ -22,6 +22,7 @@ import {
   JOGOS_DE_ACERTO,
   jogosDoDia,
   NOVOS_NO_RODIZIO,
+  ARMA_NO_RODIZIO,
 } from '../src/game/passe';
 import { addDays } from '../src/game/daily';
 import type { Passe } from '../src/online/passe';
@@ -102,7 +103,7 @@ describe('missão de acerto do dia', () => {
 
   it('2 jogos diferentes, que mudam todo dia (também na virada do rodízio)', () => {
     const jogos = Object.keys(JOGOS_DE_ACERTO);
-    expect(jogos).toEqual(['jogador', 'top5', 'linha', 'conexoes', 'trajetoria', 'agente', 'habilidade']);
+    expect(jogos).toEqual(['jogador', 'top5', 'linha', 'conexoes', 'trajetoria', 'agente', 'habilidade', 'arma']);
     for (let i = 0; i < dias.length; i++) {
       const [a, b] = jogosDoDia(dias[i]);
       expect(a).not.toBe(b);
@@ -110,7 +111,7 @@ describe('missão de acerto do dia', () => {
     }
   });
 
-  it('até 17/12/2026 o rodízio é o antigo (5 jogos, todo par em 10 dias); a partir de 18/12, os 7 jogos (todo par em 21 dias)', () => {
+  it('até 17/12/2026 o rodízio é o antigo (5 jogos, todo par em 10 dias); em 18/12, os 7 jogos', () => {
     expect(NOVOS_NO_RODIZIO).toBe('2026-12-18');
     // As missões de dias que já passaram não mudam.
     expect(jogosDoDia('2026-12-16')).toEqual(['top5', 'conexoes']);
@@ -118,8 +119,16 @@ describe('missão de acerto do dia', () => {
     const antes = Array.from({ length: 10 }, (_, i) => addDays('2026-12-01', i));
     expect(new Set(antes.map((d) => jogosDoDia(d).join('+'))).size).toBe(10);
     for (const d of antes) for (const j of jogosDoDia(d)) expect(['agente', 'habilidade']).not.toContain(j);
-    const depois = Array.from({ length: 21 }, (_, i) => addDays(NOVOS_NO_RODIZIO, i + 3));
-    expect(new Set(depois.map((d) => jogosDoDia(d).join('+'))).size).toBe(21);
+    expect(jogosDoDia('2026-12-18')).toEqual(['conexoes', 'trajetoria']);
+    for (const j of jogosDoDia('2026-12-18')) expect(j).not.toBe('arma');
+  });
+
+  it('a partir de 19/12/2026 a Arma do dia entra: os 8 jogos, todo par em 28 dias, e a virada não repete o par', () => {
+    expect(ARMA_NO_RODIZIO).toBe('2026-12-19');
+    expect(jogosDoDia(ARMA_NO_RODIZIO)).not.toEqual(jogosDoDia(NOVOS_NO_RODIZIO));
+    const depois = Array.from({ length: 28 }, (_, i) => addDays(ARMA_NO_RODIZIO, i + 3));
+    expect(new Set(depois.map((d) => jogosDoDia(d).join('+'))).size).toBe(28);
+    expect(depois.some((d) => jogosDoDia(d).includes('arma'))).toBe(true);
   });
 
   it('o texto diz os 2 jogos do dia, com "ou" para 1 acerto e "e" para 2', () => {

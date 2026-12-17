@@ -188,12 +188,14 @@ export const JOGOS_DE_ACERTO = {
   trajetoria: 'a Trajetória',
   agente: 'o Agente do dia',
   habilidade: 'a Habilidade do dia',
+  arma: 'a Arma do dia',
 } as const;
 export type JogoDeAcerto = keyof typeof JOGOS_DE_ACERTO;
 
 /** Agente do dia e Habilidade do dia entram no rodízio a partir deste dia (antes, o rodízio era só dos 5 primeiros). */
 export const NOVOS_NO_RODIZIO = '2026-12-18';
-const JOGOS_ANTIGOS: readonly JogoDeAcerto[] = ['jogador', 'top5', 'linha', 'conexoes', 'trajetoria'];
+/** A Arma do dia entra no rodízio a partir deste dia. */
+export const ARMA_NO_RODIZIO = '2026-12-19';
 
 /** Todos os pares dos jogos, numa ordem fixa em que dois pares seguidos nunca são iguais. */
 function paresDe(js: readonly JogoDeAcerto[]): readonly (readonly [JogoDeAcerto, JogoDeAcerto])[] {
@@ -204,13 +206,21 @@ function paresDe(js: readonly JogoDeAcerto[]): readonly (readonly [JogoDeAcerto,
     .sort((x, y) => x.k - y.k)
     .map((x) => x.par);
 }
-const PARES_ANTIGOS = paresDe(JOGOS_ANTIGOS);
-const PARES = paresDe(Object.keys(JOGOS_DE_ACERTO) as JogoDeAcerto[]);
+
+/**
+ * As fases do rodízio, da mais nova para a mais antiga: cada jogo novo entra a partir de um dia, e as missões dos dias
+ * anteriores continuam as mesmas.
+ */
+const FASES: readonly { desde: string; pares: ReturnType<typeof paresDe> }[] = [
+  { desde: ARMA_NO_RODIZIO, pares: paresDe(Object.keys(JOGOS_DE_ACERTO) as JogoDeAcerto[]) },
+  { desde: NOVOS_NO_RODIZIO, pares: paresDe(['jogador', 'top5', 'linha', 'conexoes', 'trajetoria', 'agente', 'habilidade']) },
+  { desde: '', pares: paresDe(['jogador', 'top5', 'linha', 'conexoes', 'trajetoria']) },
+];
 
 /** Os 2 jogos da missão de acerto de um dia: percorre os pares em rodízio, então muda todo dia. */
 export function jogosDoDia(dia: string): readonly [JogoDeAcerto, JogoDeAcerto] {
   const n = Math.round(Date.parse(`${dia}T12:00:00Z`) / 86_400_000);
-  const pares = dia < NOVOS_NO_RODIZIO ? PARES_ANTIGOS : PARES;
+  const { pares } = FASES.find((f) => dia >= f.desde)!;
   return pares[((n % pares.length) + pares.length) % pares.length];
 }
 

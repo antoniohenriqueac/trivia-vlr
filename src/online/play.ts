@@ -6,6 +6,8 @@ import type { PlayerCard, PlayerOption } from '../data/players';
 import type { Passagem } from '../game/trajetoria';
 import type { AgenteFicha } from '../data/agentes-dia';
 import type { CelulaAg } from '../game/agente';
+import type { ArmaFicha } from '../data/armas-dia';
+import type { CelulaArma } from '../game/arma';
 import type { Palavra, Tecla } from '../game/habilidade';
 import type { FlashView, JogadasFlash } from '../game/flash';
 import { RESULT_EVENT, api, getAccount, onlineEnabled } from './api';
@@ -61,6 +63,14 @@ export interface AgenteState {
   done: boolean;
   won: boolean;
   secret?: AgenteFicha;
+}
+
+export interface ArmaState {
+  max: number;
+  rows: { arma: ArmaFicha; cells: CelulaArma[] }[];
+  done: boolean;
+  won: boolean;
+  secret?: ArmaFicha;
 }
 
 export interface HabState {
@@ -293,7 +303,7 @@ export async function jogadorPlayers(): Promise<PlayResult<PlayerOption[]>> {
   return { ok: true, data: playersCache };
 }
 
-export const newSeed = async (mode: 'jogador' | 'top5' | 'mm' | 'lt' | 'cx' | 'traj' | 'ag' | 'hab' | 'mapas' | 'mchat') => {
+export const newSeed = async (mode: 'jogador' | 'top5' | 'mm' | 'lt' | 'cx' | 'traj' | 'ag' | 'hab' | 'arma' | 'mapas' | 'mchat') => {
   const r = await call<{ seed: string }>(`/api/play/${mode}/livre`, {});
   return r.ok ? ({ ok: true, data: r.data.seed } as const) : r;
 };
@@ -304,6 +314,7 @@ export const linhaState = (ref: GameRef, attempts: string[]) => call<OrdenarStat
 export const conexoesState = (ref: GameRef, palpites: string[]) => call<CXState>('/api/play/cx', { ...ref, palpites });
 export const trajetoriaState = (ref: GameRef, guesses: string[]) => call<TrajState>('/api/play/traj', { ...ref, guesses });
 export const agenteState = (ref: GameRef, guesses: string[]) => call<AgenteState>('/api/play/agente', { ...ref, guesses });
+export const armaState = (ref: GameRef, guesses: string[]) => call<ArmaState>('/api/play/arma', { ...ref, guesses });
 export const habilidadeState = (ref: GameRef, guesses: string[], bonus?: string) =>
   call<HabState>('/api/play/habilidade', { ...ref, guesses, ...(bonus ? { bonus } : {}) });
 
@@ -318,11 +329,11 @@ const ACERTOS_KEY = 'triviavlr:acertos-enviados';
 const enviando = new Map<string, Promise<unknown>>();
 /** Espera o envio do fim da diária deste jogo e dia, se ainda estiver indo (para o ranking já ter a partida). */
 export const esperarAcerto = (jogo: string, date: string) => enviando.get(`${jogo}|${date}`) ?? Promise.resolve();
-export function anotarAcerto(jogo: 'linha' | 'conexoes' | 'trajetoria' | 'maiormenor' | 'agente', date: string, jogadas: string[]): void;
+export function anotarAcerto(jogo: 'linha' | 'conexoes' | 'trajetoria' | 'maiormenor' | 'agente' | 'arma', date: string, jogadas: string[]): void;
 export function anotarAcerto(jogo: 'habilidade', date: string, jogadas: string[], bonus: string | undefined): void;
 export function anotarAcerto(jogo: 'flash', date: string, jogadas: JogadasFlash): void;
 export function anotarAcerto(
-  jogo: 'linha' | 'conexoes' | 'trajetoria' | 'maiormenor' | 'flash' | 'agente' | 'habilidade',
+  jogo: 'linha' | 'conexoes' | 'trajetoria' | 'maiormenor' | 'flash' | 'agente' | 'habilidade' | 'arma',
   date: string,
   jogadas: string[] | JogadasFlash,
   bonus?: string,

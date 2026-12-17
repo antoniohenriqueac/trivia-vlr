@@ -13,6 +13,8 @@ import { EXTRAS_TRAJ, MAX_PALPITES_TRAJ, extrasVisiveis, passagensVisiveis, type
 import { trajById } from '../../data/trajetoria';
 import { agenteById, type AgenteFicha } from '../../../src/data/agentes-dia';
 import { MAX_PALPITES_AG, compararAgente, type CelulaAg } from '../../../src/game/agente';
+import { armaById, type ArmaFicha } from '../../../src/data/armas-dia';
+import { MAX_PALPITES_ARMA, compararArma, type CelulaArma } from '../../../src/game/arma';
 import { ERROS_FUNCAO, ERROS_TECLA, MAX_PALPITES_HAB, descricaoVisivel, type Habilidade, type Palavra, type Tecla } from '../../../src/game/habilidade';
 import { habilidades as todasHabilidades } from '../../data/habilidades-dia';
 import { MAX_TENTATIVAS, avaliarOrdem, codificar, ordemCerta, type Ordem } from '../../../src/game/top5';
@@ -439,4 +441,33 @@ export function habilidadeState(secret: Habilidade, rawGuesses: unknown, rawBonu
       ...(fim ? { secret: { agente: secret.agente, agenteNome: agente.nome, nome: secret.nome, tecla: secret.tecla, descricao: secret.descricao } } : {}),
     },
   };
+}
+
+// ------------------------------------------------------------------ Arma do dia
+
+export interface ArmaView {
+  max: number;
+  /** Cada palpite com a ficha da arma chutada (dados públicos) e as cores. */
+  rows: { arma: ArmaFicha; cells: CelulaArma[] }[];
+  done: boolean;
+  won: boolean;
+  /** Só no fim. */
+  secret?: ArmaFicha;
+}
+
+/** Estado da Arma do dia a partir dos palpites (ids). A secreta só sai no fim. */
+export function armaState(secret: ArmaFicha, rawGuesses: unknown): Checked<ArmaView> {
+  const guesses = readList(rawGuesses, MAX_PALPITES_ARMA, 'palpites');
+  if (typeof guesses === 'string') return { ok: false, error: guesses };
+  if (new Set(guesses).size !== guesses.length) return { ok: false, error: 'palpite repetido' };
+  if (guesses.some((id) => !armaById.has(id))) return { ok: false, error: 'arma desconhecida' };
+  const hit = guesses.indexOf(secret.id);
+  if (hit !== -1 && hit !== guesses.length - 1) return { ok: false, error: 'palpites depois do acerto' };
+  const won = hit !== -1;
+  const done = won || guesses.length >= MAX_PALPITES_ARMA;
+  const rows = guesses.map((id) => {
+    const arma = armaById.get(id)!;
+    return { arma, cells: compararArma(arma, secret) };
+  });
+  return { ok: true, view: { max: MAX_PALPITES_ARMA, rows, done, won, ...(done ? { secret } : {}) } };
 }
