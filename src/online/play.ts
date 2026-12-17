@@ -4,6 +4,8 @@ import type { Celula } from '../game/jogador';
 import type { MetricaId } from '../data/top5';
 import type { PlayerCard, PlayerOption } from '../data/players';
 import type { Passagem } from '../game/trajetoria';
+import type { AgenteFicha } from '../data/agentes-dia';
+import type { CelulaAg } from '../game/agente';
 import type { FlashView, JogadasFlash } from '../game/flash';
 import { RESULT_EVENT, api, getAccount, onlineEnabled } from './api';
 import { addDays as addDaysKey } from '../game/daily';
@@ -50,6 +52,14 @@ export interface JogadorState {
   done: boolean;
   won: boolean;
   secret?: PlayerCard;
+}
+
+export interface AgenteState {
+  max: number;
+  rows: { agente: AgenteFicha; cells: CelulaAg[] }[];
+  done: boolean;
+  won: boolean;
+  secret?: AgenteFicha;
 }
 
 /** A parte comum dos jogos de ordenar 5 itens (Top 5 e Linha do tempo). */
@@ -269,7 +279,7 @@ export async function jogadorPlayers(): Promise<PlayResult<PlayerOption[]>> {
   return { ok: true, data: playersCache };
 }
 
-export const newSeed = async (mode: 'jogador' | 'top5' | 'mm' | 'lt' | 'cx' | 'traj' | 'mapas' | 'mchat') => {
+export const newSeed = async (mode: 'jogador' | 'top5' | 'mm' | 'lt' | 'cx' | 'traj' | 'ag' | 'mapas' | 'mchat') => {
   const r = await call<{ seed: string }>(`/api/play/${mode}/livre`, {});
   return r.ok ? ({ ok: true, data: r.data.seed } as const) : r;
 };
@@ -279,6 +289,7 @@ export const top5State = (ref: GameRef, attempts: string[]) => call<Top5State>('
 export const linhaState = (ref: GameRef, attempts: string[]) => call<OrdenarState>('/api/play/lt', { ...ref, attempts });
 export const conexoesState = (ref: GameRef, palpites: string[]) => call<CXState>('/api/play/cx', { ...ref, palpites });
 export const trajetoriaState = (ref: GameRef, guesses: string[]) => call<TrajState>('/api/play/traj', { ...ref, guesses });
+export const agenteState = (ref: GameRef, guesses: string[]) => call<AgenteState>('/api/play/agente', { ...ref, guesses });
 
 /**
  * Missões do passe e foguinho: avisa o servidor que a diária de hoje da Linha do tempo, do Conexões, da Trajetória,

@@ -12,6 +12,8 @@ import { jogadorDoDia } from '../../../src/game/jogador';
 import { gerarQuadro, type CXQuadro } from '../../../src/game/conexoes';
 import { rodadaLinha } from '../../../src/game/linha';
 import { trajetoriaDoDia, type TrajJogador } from '../../../src/game/trajetoria';
+import { agenteDoDia } from '../../../src/game/agente';
+import { AGENTES_DIA, type AgenteFicha } from '../../../src/data/agentes-dia';
 import type { LTItem } from '../../../src/data/linha';
 import { temaDoDia } from '../../../src/game/maiormenor';
 import { PROMPTS_PER_GAME } from '../../../src/game/scoring';
@@ -74,6 +76,11 @@ export function trajetoriaDoDiaServer(date: string, cal: Calendar | null | undef
   return salt ? trajetoriaDoDia(date, trajJogadores, `trajetoria|${salt}`, cal!.since) : trajetoriaDoDia(date, trajJogadores);
 }
 
+export function agenteDoDiaServer(date: string, cal: Calendar | null | undefined): AgenteFicha {
+  const salt = saltFor(date, cal);
+  return salt ? agenteDoDia(date, AGENTES_DIA, `agente-do-dia|${salt}`, cal!.since) : agenteDoDia(date, AGENTES_DIA);
+}
+
 // ------------------------------------------------------------------ modos livres
 
 /** Escolhe um item pela semente (assinada) da partida + sal, fora dos itens de `evitar`. */
@@ -105,6 +112,11 @@ export function mmLivre(seed: string, cal: Calendar, issued: string): MMTema {
 export function trajetoriaLivre(seed: string, cal: Calendar, issued: string): TrajJogador {
   const evitar = new Set(vizinhas(issued).map((d) => trajetoriaDoDiaServer(d, cal).id));
   return porSemente(trajJogadores, seed, cal, 'trajetoria-livre', evitar);
+}
+
+export function agenteLivre(seed: string, cal: Calendar, issued: string): AgenteFicha {
+  const evitar = new Set(vizinhas(issued).map((d) => agenteDoDiaServer(d, cal).id));
+  return porSemente(AGENTES_DIA, seed, cal, 'agente-livre', evitar);
 }
 
 export { mmTemaById, playerById, top5ById };

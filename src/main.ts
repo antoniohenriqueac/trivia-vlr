@@ -35,10 +35,12 @@ import { mountMaiorMenor } from './ui/maiormenor';
 import { mountLinha } from './ui/linha';
 import { mountConexoes } from './ui/conexoes';
 import { mountTrajetoria } from './ui/trajetoria';
+import { mountAgente } from './ui/agente';
 import { mountFlash } from './ui/flash';
 import { sequenciaDe } from './game/streak';
 import { CARTAS_FLASH, MAX_OLHADAS, NIVEIS_FLASH, OLHADAS_FLASH, statsFlash, textoOlhada } from './game/flash';
 import { MAX_PALPITES_TRAJ } from './game/trajetoria';
+import { MAX_PALPITES_AG } from './game/agente';
 import { MAX_ERROS } from './game/conexoes';
 import { RODADAS_DIARIA, computeMMStats } from './game/maiormenor';
 import { MAX_TENTATIVAS } from './game/top5';
@@ -845,6 +847,12 @@ function startTrajetoria(mode: 'diaria' | 'livre') {
   cleanup = mountTrajetoria(main, store, { mode, today: t });
 }
 
+function startAgente(mode: 'diaria' | 'livre') {
+  const t = today();
+  setTitle(mode === 'diaria' ? `Agente do dia #${dailyNumber(t)}` : 'Agente do dia · modo livre');
+  cleanup = mountAgente(main, store, { mode, today: t });
+}
+
 function startFlash() {
   const t = today();
   setTitle(`Flash #${dailyNumber(t)}`);
@@ -1113,6 +1121,7 @@ function viewStats() {
       ['Linha do tempo', computeJogadorStats(store.linha, today(), MAX_TENTATIVAS), store.linha],
       ['Conexões', computeJogadorStats(store.conexoes, today(), MAX_ERROS + 3), store.conexoes],
       ['Trajetória', computeJogadorStats(store.trajetoria, today(), MAX_PALPITES_TRAJ), store.trajetoria],
+      ['Agente do dia', computeJogadorStats(store.agente, today(), MAX_PALPITES_AG), store.agente],
     ]
       .map(
         ([nome, e, st]) => `<h2>${nome as string}</h2>
@@ -1155,7 +1164,7 @@ function viewStats() {
 
 function viewHelp(secao?: string) {
   setTitle('Como jogar');
-  const IDS = ['trivia', 'jogador', 'top5', 'maior-ou-menor', 'linha-do-tempo', 'conexoes', 'trajetoria', 'flash', 'mapas', '1x1', 'ranking', 'internet'];
+  const IDS = ['trivia', 'jogador', 'top5', 'maior-ou-menor', 'linha-do-tempo', 'conexoes', 'trajetoria', 'agente', 'flash', 'mapas', '1x1', 'ranking', 'internet'];
   const aberta = secao && IDS.includes(secao) ? secao : 'trivia';
   const sec = (id: string, ico: string, nome: string, resumo: string, corpo: string) =>
     `<details class="card ajuda-sec" name="ajuda" data-ajuda="${id}"${id === aberta ? ' open' : ''}>
@@ -1276,6 +1285,20 @@ function viewHelp(secao?: string) {
         contam). Jogador com as duas listas divergentes fica de fora.</li>
     </ul>
     <a class="btn" href="#/trajetoria">Jogar a Trajetória</a>
+    `)}
+    ${sec('agente', '🧑‍🚀', 'Agente do dia', `Adivinhe o agente secreto pelas características dele`, `
+    <p>Todo dia, um <b>agente secreto</b>, o mesmo para todo mundo. Chute qualquer agente e veja, característica por
+      característica, o quão perto chegou. Você tem <b>${MAX_PALPITES_AG} palpites</b>.</p>
+    <ul>
+      <li><b>Função</b>, <b>gênero</b> e <b>Radiante</b>: verde se for igual.</li>
+      <li><b>Origem</b>: verde = mesmo país; amarelo = mesmo continente. Omen, KAY/O e Vyse não têm país revelado (só
+        batem entre si). A Clove é da Escócia (conta como Reino Unido); a Turquia da Fade conta como Europa e Ásia.</li>
+      <li><b>Ano</b> de lançamento: verde = mesmo ano; amarelo = 1 ano de diferença; a seta diz se o certo é mais novo (↑) ou
+        mais antigo (↓). Os agentes da beta contam como 2020.</li>
+      <li><b>Radiante</b> é quem tem poder vindo do próprio corpo, pela lore. Gekko e Veto ficam como “sem classificação”.</li>
+      <li>No <b>modo livre</b> o agente é sorteado na hora e dá para jogar quantas vezes quiser.</li>
+    </ul>
+    <a class="btn" href="#/agente">Jogar o Agente do dia</a>
     `)}
     ${sec('flash', '⚡', 'Flash', `A foto pisca e some: diga de que mapa ela é`, `
     <p>Todo dia, <b>${CARTAS_FLASH} cartas</b>. Cada carta é a foto de um canto de um mapa competitivo, e os ${CARTAS_FLASH} mapas do dia
@@ -1427,6 +1450,8 @@ function route() {
   else if (a === 'conexoes' && b === 'livre' && !c) startConexoes('livre');
   else if (a === 'trajetoria' && !b) startTrajetoria('diaria');
   else if (a === 'trajetoria' && b === 'livre' && !c) startTrajetoria('livre');
+  else if (a === 'agente' && !b) startAgente('diaria');
+  else if (a === 'agente' && b === 'livre' && !c) startAgente('livre');
   else if (a === 'flash' && !b) startFlash();
   else if (a === 'top5' && !b) startTop5('diaria');
   else if (a === 'top5' && b === 'livre' && !c) startTop5('livre');

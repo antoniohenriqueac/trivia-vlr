@@ -11,6 +11,8 @@ import { RODADAS_DIARIA, acertos, type MMItem, type Palpite } from '../../../src
 import { LETRAS_CX, MAX_ERROS, POR_GRUPO, jogarCX, lerPalpiteCX, type CXQuadro } from '../../../src/game/conexoes';
 import { EXTRAS_TRAJ, MAX_PALPITES_TRAJ, extrasVisiveis, passagensVisiveis, type Passagem, type TrajJogador } from '../../../src/game/trajetoria';
 import { trajById } from '../../data/trajetoria';
+import { agenteById, type AgenteFicha } from '../../../src/data/agentes-dia';
+import { MAX_PALPITES_AG, compararAgente, type CelulaAg } from '../../../src/game/agente';
 import { MAX_TENTATIVAS, avaliarOrdem, codificar, ordemCerta, type Ordem } from '../../../src/game/top5';
 import { LETRAS, lettersToOrder } from './puzzles';
 import { MAX_INPUT } from './trivia';
@@ -345,4 +347,33 @@ export function trajetoriaState(secret: TrajJogador, rawGuesses: unknown): Check
       ...(done ? { secret: { id: secret.id, nome: secret.nome, passagens: secret.times, pais: ficha.pais, funcao: ficha.funcao } } : {}),
     },
   };
+}
+
+// ------------------------------------------------------------------ Agente do dia
+
+export interface AgenteView {
+  max: number;
+  /** Cada palpite com a ficha do agente chutado (dados públicos) e as cores. */
+  rows: { agente: AgenteFicha; cells: CelulaAg[] }[];
+  done: boolean;
+  won: boolean;
+  /** Só no fim. */
+  secret?: AgenteFicha;
+}
+
+/** Estado do Agente do dia a partir dos palpites (ids). O secreto só sai no fim. */
+export function agenteState(secret: AgenteFicha, rawGuesses: unknown): Checked<AgenteView> {
+  const guesses = readList(rawGuesses, MAX_PALPITES_AG, 'palpites');
+  if (typeof guesses === 'string') return { ok: false, error: guesses };
+  if (new Set(guesses).size !== guesses.length) return { ok: false, error: 'palpite repetido' };
+  if (guesses.some((id) => !agenteById.has(id))) return { ok: false, error: 'agente desconhecido' };
+  const hit = guesses.indexOf(secret.id);
+  if (hit !== -1 && hit !== guesses.length - 1) return { ok: false, error: 'palpites depois do acerto' };
+  const won = hit !== -1;
+  const done = won || guesses.length >= MAX_PALPITES_AG;
+  const rows = guesses.map((id) => {
+    const agente = agenteById.get(id)!;
+    return { agente, cells: compararAgente(agente, secret) };
+  });
+  return { ok: true, view: { max: MAX_PALPITES_AG, rows, done, won, ...(done ? { secret } : {}) } };
 }

@@ -1,7 +1,7 @@
 # Trivia VLR
 
 Hub de **jogos diários de Valorant e VCT**, em **português brasileiro**: Trivia de respostas raras, Jogador do dia,
-Top 5, Mapas, Maior ou menor, Linha do tempo, Conexões, Trajetória e Flash, com 1x1 ao vivo, competitivo e modo streamer.
+Top 5, Mapas, Maior ou menor, Linha do tempo, Conexões, Trajetória, Agente do dia e Flash, com 1x1 ao vivo, competitivo e modo streamer.
 
 🎮 **Jogue em:** https://triviavlr.com.br
 
@@ -107,6 +107,10 @@ com **30 segundos** cada. Qualquer resposta válida pontua, mas **quanto mais ra
 - **Trajetória** (`#/trajetoria`): adivinhe o pro player do VCT pelos times em que jogou, do primeiro ao mais recente,
   em até 6 palpites; cada erro mostra o time seguinte e, no fim, o país e a função. Os dados ficam em
   `server/data/trajetoria.json` (regras em "Fontes e créditos").
+- **Agente do dia** (`#/agente`, diário e modo livre): adivinhe o agente secreto em até 6 palpites, estilo Wordle. Cada
+  palpite mostra função, gênero, origem (verde = mesmo país, amarelo = mesmo continente), se é Radiante e o ano de
+  lançamento (amarelo = 1 ano de diferença, com seta). As fichas são públicas (`src/data/agentes-dia.ts`); o agente do dia
+  é sorteado só no servidor (`POST /api/play/agente`). Ainda não entra no ranking, no passe nem no 1x1.
 - **Flash** (`#/flash`, só diário): a foto de um canto de um mapa competitivo **pisca por 0,1 s** e o jogador diz
   **qual é o mapa**. São 5 cartas por dia, de 5 mapas diferentes; cada carta tem até 5 olhadas (0,1 s, 0,5 s, 2 s, 5 s e
   10 s) e errar o mapa ou pular gasta a olhada. Da 1ª para a 5ª carta a foto vira um pedaço cada vez mais ampliado
@@ -201,6 +205,7 @@ src/
     linha.ts              # regras da "Linha do tempo" (5 itens com 30 dias ou mais entre si)
     conexoes.ts           # regras do "Conexões" (monta o quadro sem nome ambíguo, corrige as jogadas)
     trajetoria.ts         # regras da "Trajetória" (times visíveis a cada palpite, jogador do dia)
+    agente.ts             # regras do "Agente do dia" (comparação de atributos, agente do dia)
     flash.ts              # regras do "Flash" (olhadas, jogadas, recorte da foto por carta)
     storage.ts            # localStorage: partidas, estatísticas, sequências
     share.ts              # texto de compartilhamento sem spoiler
@@ -491,6 +496,11 @@ para agentes, a `releaseDate` da [valorant-api.com](https://valorant-api.com). O
 datas são iguais**; o que diverge fica de fora (por isso não há agentes e mapas do beta fechado). A grande final de cada
 torneio internacional vem do [VLR.gg](https://www.vlr.gg): o último dia do evento precisa bater com o dia da partida
 "Grand Final" (até 1 dia de diferença, por fuso), e por isso o jogo mostra só mês e ano das finais.
+
+**Agente do dia:** função e gênero vêm da descrição oficial de cada agente no cliente (valorant-api.com, pt-BR/en-US);
+origem e Radiante, das mesmas fontes das perguntas de lore da Trivia (descrição oficial, Liquipedia e wiki de VALORANT no
+Fandom); ano de lançamento, da Liquipedia e do `releaseDate` do cliente (beta fechada = 2020). Conferido em dez/2026, até
+a Hush. Não usa arte da Riot.
 
 **Trajetória:** vem de duas listas independentes do [VLR.gg](https://www.vlr.gg) para cada jogador: o histórico de
 partidas e a lista de times do perfil. Uma passagem só conta com **5 partidas seguidas ou mais** pelo time **e** o time
