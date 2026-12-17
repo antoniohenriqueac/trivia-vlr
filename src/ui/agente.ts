@@ -1,5 +1,5 @@
 import { fimDoDiaHtml, ligarContagem } from './fim-dia';
-import { AGENTES_DIA, CONTINENTES_AGENTE, GENEROS, RADIANTE_TEXTO, type AgenteFicha } from '../data/agentes-dia';
+import { AGENTES_DIA, CONTINENTES_AGENTE, GENEROS, type AgenteFicha } from '../data/agentes-dia';
 import { FUNCOES } from '../data/players';
 import { ATRIBUTOS_AG, MAX_PALPITES_AG, type AtributoAg, type CelulaAg } from '../game/agente';
 import { dailyNumber, formatDateBR } from '../game/daily';
@@ -21,7 +21,6 @@ const ROTULOS: Record<AtributoAg, { nome: string; curto: string }> = {
   funcao: { nome: 'Função', curto: 'Função' },
   genero: { nome: 'Gênero', curto: 'Gênero' },
   origem: { nome: 'Origem', curto: 'Origem' },
-  radiante: { nome: 'Radiante?', curto: 'Radiante' },
   ano: { nome: 'Ano de lançamento', curto: 'Ano' },
 };
 const COR_TEXTO = { certo: 'certo', parcial: 'quase', errado: 'errado' } as const;
@@ -43,8 +42,6 @@ function valorCelula(a: AgenteFicha, attr: AtributoAg): { html: string; texto: s
         texto: `${o.nome} (${cont})`,
       };
     }
-    case 'radiante':
-      return { html: esc(RADIANTE_TEXTO[a.radiante]), texto: RADIANTE_TEXTO[a.radiante] };
     case 'ano':
       return { html: String(a.ano), texto: String(a.ano) };
   }
@@ -69,7 +66,6 @@ function resumoAgente(a: AgenteFicha): string {
   return [
     FUNCOES[a.funcao].nome,
     a.origem ? `de ${a.origem.nome}` : 'origem não revelada',
-    RADIANTE_TEXTO[a.radiante],
     `lançado em ${a.ano}`,
   ].join(' · ');
 }
@@ -205,8 +201,7 @@ export function mountAgente(root: HTMLElement, store: Store, opts: AgenteOptions
           <li><span class="jd-dot jd-errado"></span>Diferente</li>
           <li><b>↑ ↓</b> o certo é mais novo / mais antigo</li>
         </ul>
-        <p class="fine">Origem e função vêm da descrição oficial de cada agente no jogo; “Radiante” segue a lore (poder que vem
-          do próprio corpo). Gekko e Veto ficam como “sem classificação”. Os agentes da beta contam como lançados em 2020.
+        <p class="fine">Origem e função vêm da descrição oficial de cada agente no jogo. Os agentes da beta contam como lançados em 2020.
           <a href="#/como-jogar/agente">Como funciona →</a></p>
       </section>`;
     if (v.done) wireFim(v);

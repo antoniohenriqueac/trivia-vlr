@@ -146,7 +146,7 @@ export const MODES: GameMode[] = [
     href: '#/agente',
     emoji: '🧑‍🚀',
     name: 'Agente do dia',
-    desc: `Quem é o agente secreto? Função, origem, Radiante e ano de lançamento dão as pistas, em até ${MAX_PALPITES_AG} palpites.`,
+    desc: `Quem é o agente secreto? Função, gênero, origem e ano de lançamento dão as pistas, em até ${MAX_PALPITES_AG} palpites.`,
     badge: 'Novo',
     hue: 200,
     status: (store, today) => {
