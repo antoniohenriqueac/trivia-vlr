@@ -51,6 +51,15 @@ describe('matchAnswer', () => {
     expect(matchAnswer('Deadlok', answers)).toMatchObject({ kind: 'match' });
   });
 
+  it('aceita quem escreve de ouvido (mesmo som, outra grafia) e erro de acento', () => {
+    const r = (texto: string, nome: string) => matchAnswer(texto, [{ id: 'a', name: nome, rarity: 10 }]).kind;
+    for (const [texto, nome] of [['fenix', 'Phoenix'], ['reina', 'Reyna'], ['quiljoi', 'Killjoy'], ['xamber', 'Chamber'], ['fantom', 'Phantom'], ['reiquiavik', 'Reykjavík'], ['faire', 'fire'], ['placa tectonica', 'placa tectônica']])
+      expect(r(texto, nome), texto).toBe('match');
+    // Sigla continua exata, e som parecido (não igual) de outra resposta não passa.
+    expect(r('ce', 'KJ')).not.toBe('match');
+    expect(r('Vaiper', 'Saifer')).not.toBe('match');
+  });
+
   it('não aceita typo em abreviação curta', () => {
     expect(matchAnswer('kk', answers).kind).not.toBe('match');
   });
