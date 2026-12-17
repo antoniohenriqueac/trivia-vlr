@@ -5,6 +5,7 @@ import { RODADAS_DIARIA } from '../game/maiormenor';
 import { MAX_ERROS } from '../game/conexoes';
 import { MAX_PALPITES_TRAJ } from '../game/trajetoria';
 import { MAX_PALPITES_AG } from '../game/agente';
+import { MAX_PALPITES_HAB } from '../game/habilidade';
 import { CARTAS_FLASH, MAX_OLHADAS } from '../game/flash';
 import { formatPoints } from '../game/scoring';
 import type { Store } from '../game/storage';
@@ -153,6 +154,21 @@ export const MODES: GameMode[] = [
       if (rec) return `Hoje: ${rec.won ? rec.guesses.length : 'X'}/${MAX_PALPITES_AG} ${rec.won ? '✓' : ''}`.trim();
       const n = store.agente.daily?.key === today ? store.agente.daily.guesses.length : 0;
       return n ? `Em andamento · ${n}/${MAX_PALPITES_AG} palpites` : 'Agente de hoje disponível';
+    },
+  },
+  {
+    id: 'habilidade',
+    href: '#/habilidade',
+    emoji: '✨',
+    name: 'Habilidade do dia',
+    desc: `A descrição de uma habilidade, com quase tudo escondido: de qual agente ela é? ${MAX_PALPITES_HAB} palpites e um bônus.`,
+    badge: 'Novo',
+    hue: 290,
+    status: (store, today) => {
+      const rec = store.habilidade.dailies[today];
+      if (rec) return `Hoje: ${rec.won ? rec.guesses.length : 'X'}/${MAX_PALPITES_HAB} ${rec.won ? '✓' : ''}`.trim();
+      const n = store.habilidade.daily?.key === today ? store.habilidade.daily.guesses.length : 0;
+      return n ? `Em andamento · ${n}/${MAX_PALPITES_HAB} palpites` : 'Habilidade de hoje disponível';
     },
   },
   {

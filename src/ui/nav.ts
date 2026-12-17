@@ -6,7 +6,7 @@ import { esc } from './html';
  * (Ranking, Passe de Batalha e ajuda). Só um fica marcado: a seção em que a pessoa está (dentro de qualquer
  * jogo, "Singleplayer"). Quem abre e fecha as listas é `iniciarMenuTopo`.
  */
-export type GameId = 'trivia' | 'jogador' | 'top5' | 'maior-menor' | 'linha-do-tempo' | 'conexoes' | 'trajetoria' | 'agente' | 'flash' | 'mapas';
+export type GameId = 'trivia' | 'jogador' | 'top5' | 'maior-menor' | 'linha-do-tempo' | 'conexoes' | 'trajetoria' | 'agente' | 'habilidade' | 'flash' | 'mapas';
 
 export interface NavItem {
   href: string;
@@ -68,6 +68,8 @@ export function gameOfRoute(a: string | undefined): GameId | null {
       return 'trajetoria';
     case 'agente':
       return 'agente';
+    case 'habilidade':
+      return 'habilidade';
     case 'flash':
       return 'flash';
     case 'mapas':
@@ -90,6 +92,7 @@ const SINGLE: NavSecao[] = [
       { href: '#/conexoes', icon: '🧩', titulo: 'Conexões', px: 'conexoes' },
       { href: '#/trajetoria', icon: '🧭', titulo: 'Trajetória', px: 'trajetoria' },
       { href: '#/agente', icon: '🧑‍🚀', titulo: 'Agente do dia', px: 'agente' },
+      { href: '#/habilidade', icon: '✨', titulo: 'Habilidade do dia', px: 'habilidade' },
       { href: '#/flash', icon: '⚡', titulo: 'Flash', px: 'flash' },
     ],
   },

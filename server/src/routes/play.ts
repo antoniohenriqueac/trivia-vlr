@@ -20,10 +20,12 @@ import {
   trajetoriaLivre,
   agenteDoDiaServer,
   agenteLivre,
+  habilidadeDoDiaServer,
+  habilidadeLivre,
   triviaDailyIds,
 } from '../core/dailies';
 import { acceptsSubmissions, isDateKey, todayBRT } from '../core/dates';
-import { agenteState, conexoesState, jogadorState, linhaState, mmState, trajetoriaState, publicAnswers, publicPrompt, top5State, triviaAnswer } from '../core/play';
+import { agenteState, habilidadeState, conexoesState, jogadorState, linhaState, mmState, trajetoriaState, publicAnswers, publicPrompt, top5State, triviaAnswer } from '../core/play';
 import { addDays, dailyNumber, LAUNCH_DATE } from '../../../src/game/daily';
 import { learnedPrompt } from '../core/trivia';
 import { insertResult, isUniqueViolation, learnedById, promptTallies, recordTally } from '../db';
@@ -235,7 +237,7 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
 
   // ---------------------------------------------------------------- modos livres: semente
 
-  for (const mode of ['jogador', 'top5', 'mm', 'lt', 'cx', 'traj', 'ag', 'mapas', 'mchat'] as const) {
+  for (const mode of ['jogador', 'top5', 'mm', 'lt', 'cx', 'traj', 'ag', 'hab', 'mapas', 'mchat'] as const) {
     app.post(`/api/play/${mode}/livre`, async (c) => {
       if (!(await deps.writeLimit(c, 'livre', NEW_GAME_LIMIT, 3600))) return error(c, 429, 'muitas partidas novas deste IP, tente mais tarde');
       return c.json({ seed: await newSeed(await cal(c), mode, todayBRT(now())) }, 201);
@@ -243,7 +245,7 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
   }
 
   /** De qual partida é a jogada: diária (`date`) ou livre (`seed` assinada). */
-  async function resolve(c: Context<Env>, mode: 'jogador' | 'top5' | 'mm' | 'lt' | 'cx' | 'traj' | 'ag' | 'mapas', body: Record<string, unknown>) {
+  async function resolve(c: Context<Env>, mode: 'jogador' | 'top5' | 'mm' | 'lt' | 'cx' | 'traj' | 'ag' | 'hab' | 'mapas', body: Record<string, unknown>) {
     const k = await cal(c);
     if (typeof body.seed === 'string') {
       const issued = await checkSeed(k, body.seed, mode);
@@ -339,6 +341,19 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
     if (!r.ok) return error(c, r.status, r.error);
     const secret = r.daily ? agenteDoDiaServer(r.daily, r.cal) : agenteLivre(r.seed!, r.cal, r.issued);
     const v = agenteState(secret, body.guesses);
+    if (!v.ok) return error(c, 422, v.error);
+    return c.json({ ...v.view, ...(r.daily ? { date: r.daily, number: dailyNumber(r.daily) } : {}) });
+  });
+
+  // ---------------------------------------------------------------- Habilidade do dia
+
+  /** A descrição chega com as palavras escondidas; o nome da habilidade só no fim (depois do bônus). */
+  app.post('/api/play/habilidade', async (c) => {
+    const body = await readBody(c);
+    const r = await resolve(c, 'hab', body);
+    if (!r.ok) return error(c, r.status, r.error);
+    const secret = r.daily ? habilidadeDoDiaServer(r.daily, r.cal) : habilidadeLivre(r.seed!, r.cal, r.issued);
+    const v = habilidadeState(secret, body.guesses, body.bonus);
     if (!v.ok) return error(c, 422, v.error);
     return c.json({ ...v.view, ...(r.daily ? { date: r.daily, number: dailyNumber(r.daily) } : {}) });
   });

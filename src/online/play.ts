@@ -6,6 +6,7 @@ import type { PlayerCard, PlayerOption } from '../data/players';
 import type { Passagem } from '../game/trajetoria';
 import type { AgenteFicha } from '../data/agentes-dia';
 import type { CelulaAg } from '../game/agente';
+import type { Palavra, Tecla } from '../game/habilidade';
 import type { FlashView, JogadasFlash } from '../game/flash';
 import { RESULT_EVENT, api, getAccount, onlineEnabled } from './api';
 import { addDays as addDaysKey } from '../game/daily';
@@ -60,6 +61,19 @@ export interface AgenteState {
   done: boolean;
   won: boolean;
   secret?: AgenteFicha;
+}
+
+export interface HabState {
+  max: number;
+  palavras: Palavra[];
+  tecla?: Tecla;
+  funcao?: string;
+  guesses: { id: string; nome: string }[];
+  done: boolean;
+  won: boolean;
+  bonus?: { opcoes: string[]; escolha?: string; certo?: boolean };
+  fim: boolean;
+  secret?: { agente: string; agenteNome: string; nome: string; tecla: Tecla; descricao: string };
 }
 
 /** A parte comum dos jogos de ordenar 5 itens (Top 5 e Linha do tempo). */
@@ -279,7 +293,7 @@ export async function jogadorPlayers(): Promise<PlayResult<PlayerOption[]>> {
   return { ok: true, data: playersCache };
 }
 
-export const newSeed = async (mode: 'jogador' | 'top5' | 'mm' | 'lt' | 'cx' | 'traj' | 'ag' | 'mapas' | 'mchat') => {
+export const newSeed = async (mode: 'jogador' | 'top5' | 'mm' | 'lt' | 'cx' | 'traj' | 'ag' | 'hab' | 'mapas' | 'mchat') => {
   const r = await call<{ seed: string }>(`/api/play/${mode}/livre`, {});
   return r.ok ? ({ ok: true, data: r.data.seed } as const) : r;
 };
@@ -290,6 +304,8 @@ export const linhaState = (ref: GameRef, attempts: string[]) => call<OrdenarStat
 export const conexoesState = (ref: GameRef, palpites: string[]) => call<CXState>('/api/play/cx', { ...ref, palpites });
 export const trajetoriaState = (ref: GameRef, guesses: string[]) => call<TrajState>('/api/play/traj', { ...ref, guesses });
 export const agenteState = (ref: GameRef, guesses: string[]) => call<AgenteState>('/api/play/agente', { ...ref, guesses });
+export const habilidadeState = (ref: GameRef, guesses: string[], bonus?: string) =>
+  call<HabState>('/api/play/habilidade', { ...ref, guesses, ...(bonus ? { bonus } : {}) });
 
 /**
  * Missões do passe e foguinho: avisa o servidor que a diária de hoje da Linha do tempo, do Conexões, da Trajetória,

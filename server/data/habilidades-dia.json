@@ -1,0 +1,842 @@
+[
+ {
+  "id": "astra-q",
+  "agente": "astra",
+  "tecla": "q",
+  "nome": "Pulso Nova",
+  "descricao": "ATIVE uma Estrela para detoná-la, causando Concussão a todos os jogadores atingidos."
+ },
+ {
+  "id": "astra-e",
+  "agente": "astra",
+  "tecla": "e",
+  "nome": "Nebulosa",
+  "descricao": "ATIVE uma Estrela para transformá-la em uma fumaça."
+ },
+ {
+  "id": "astra-c",
+  "agente": "astra",
+  "tecla": "c",
+  "nome": "Poço Gravitacional",
+  "descricao": "ATIVE uma Estrela para criar uma zona que puxa todos os jogadores para o centro, explodindo e aplicando Vulnerável a todos eles."
+ },
+ {
+  "id": "astra-x",
+  "agente": "astra",
+  "tecla": "x",
+  "nome": "Divisa Cósmica",
+  "descricao": "ENTRE na Forma Astral. Use o DISPARO ALTERNATIVO para EQUIPAR Divisa Cósmica. DISPARE para posicionar, gire e DISPARE novamente para criar uma parede indestrutível que bloqueia o som."
+ },
+ {
+  "id": "breach-q",
+  "agente": "breach",
+  "tecla": "q",
+  "nome": "Estopim",
+  "descricao": "EQUIPE um Estopim. DISPARE para lançar através de uma parede. Ele explodirá e cegará quem estiver olhando."
+ },
+ {
+  "id": "breach-e",
+  "agente": "breach",
+  "tecla": "e",
+  "nome": "Falha Tectônica",
+  "descricao": "EQUIPE Falha Tectônica. SEGURE O DISPARO para aumentar a distância. SOLTE para detonar uma zona que causa Concussão a todos os jogadores."
+ },
+ {
+  "id": "breach-c",
+  "agente": "breach",
+  "tecla": "c",
+  "nome": "Pós-choque",
+  "descricao": "EQUIPE Pós-choque. DISPARE para lançar uma zona através de uma parede que explode e causa dano repetidamente a todos os jogadores."
+ },
+ {
+  "id": "breach-x",
+  "agente": "breach",
+  "tecla": "x",
+  "nome": "Onda Trovejante",
+  "descricao": "EQUIPE Onda Trovejante. DISPARE para lançar uma onda que causa Concussão e lança ao ar todos os jogadores."
+ },
+ {
+  "id": "brimstone-q",
+  "agente": "brimstone",
+  "tecla": "q",
+  "nome": "Incendiário",
+  "descricao": "EQUIPE Incendiário. DISPARE para lançar. Ao aterrissar, cria uma zona que causa dano a todos os jogadores."
+ },
+ {
+  "id": "brimstone-e",
+  "agente": "brimstone",
+  "tecla": "e",
+  "nome": "Fumaça Celeste",
+  "descricao": "EQUIPE um mapa tático. DISPARE para definir os pontos da fumaça. Use o DISPARO ALTERNATIVO para conjurar fumaças."
+ },
+ {
+  "id": "brimstone-c",
+  "agente": "brimstone",
+  "tecla": "c",
+  "nome": "Sinalizador Estimulante",
+  "descricao": "ARREMESSE um Sinalizador Estimulante INSTANTANEAMENTE. Ao aterrissar, cria uma zona que concede Estimulante de Combate e aceleração a aliados."
+ },
+ {
+  "id": "brimstone-x",
+  "agente": "brimstone",
+  "tecla": "x",
+  "nome": "Ataque Orbital",
+  "descricao": "EQUIPE um mapa tático. DISPARE para lançar um Ataque Orbital em um local, causando alto dano ao longo do tempo a todos os jogadores."
+ },
+ {
+  "id": "chamber-q",
+  "agente": "chamber",
+  "tecla": "q",
+  "nome": "Caçador de Cabeças",
+  "descricao": "EQUIPE Caçador de Cabeças. DISPARE para atirar. Use o DISPARO ALTERNATIVO para mirar."
+ },
+ {
+  "id": "chamber-e",
+  "agente": "chamber",
+  "tecla": "e",
+  "nome": "Rendezvous",
+  "descricao": "EQUIPE um Rendezvous destrutível. DISPARE para posicionar. Enquanto estiver no alcance, REATIVE para se teleportar instantaneamente até o local. Pode ser recuperado."
+ },
+ {
+  "id": "chamber-c",
+  "agente": "chamber",
+  "tecla": "c",
+  "nome": "Marca Registrada",
+  "descricao": "EQUIPE uma Marca Registrada destrutível. DISPARE para posicionar. Ela é ativada por inimigos visíveis no alcance, criando uma zona que causa Lentidão a todos os jogadores. Pode ser recuperada."
+ },
+ {
+  "id": "chamber-x",
+  "agente": "chamber",
+  "tecla": "x",
+  "nome": "Tour de Force",
+  "descricao": "ATIVE para acessar um Fuzil de Precisão que causa dano letal com acertos diretos na parte superior do corpo. DISPARE para atirar. Use o DISPARO ALTERNATIVO para mirar. Ao realizar abates, cria uma zona que causa Lentidão a todos os jogadores."
+ },
+ {
+  "id": "clove-q",
+  "agente": "clove",
+  "tecla": "q",
+  "nome": "Desvitalização",
+  "descricao": "EQUIPE Desvitalização. DISPARE para lançar. Explode ao aterrissar, deteriorando todos os jogadores."
+ },
+ {
+  "id": "clove-e",
+  "agente": "clove",
+  "tecla": "e",
+  "nome": "Artimanha",
+  "descricao": "EQUIPE um mapa tático. DISPARE para definir os pontos da fumaça. Use o DISPARO ALTERNATIVO para conjurar fumaças. Durante a morte, Clove pode usar Artimanha para lançar fumaças breves."
+ },
+ {
+  "id": "clove-c",
+  "agente": "clove",
+  "tecla": "c",
+  "nome": "Revitalizar",
+  "descricao": "ATIVE em um inimigo morto que tenha sido abatido ou sofrido dano seu para receber aceleração e Sobrecura."
+ },
+ {
+  "id": "clove-x",
+  "agente": "clove",
+  "tecla": "x",
+  "nome": "Ainda Não Morri",
+  "descricao": "Ao morrer, ATIVE para canalizar uma autorressurreição. Durante a canalização, Clove fica intangível. REATIVE para encerrar a canalização antes. Depois de ressuscitar, garanta um abate ou uma assistência de dano para continuar com vida."
+ },
+ {
+  "id": "cypher-q",
+  "agente": "cypher",
+  "tecla": "q",
+  "nome": "Jaula Cibernética",
+  "descricao": "Arremesse INSTANTANEAMENTE uma Jaula Cibernética. INTERAJA para criar um cilindro que bloqueia a visão e emite um sinal sonoro quando inimigos entram em contato. Pode ser recolhida durante a FASE DE COMPRA."
+ },
+ {
+  "id": "cypher-e",
+  "agente": "cypher",
+  "tecla": "e",
+  "nome": "Câmera de Vigilância",
+  "descricao": "EQUIPE uma Câmera de Vigilância destrutível. DISPARE para posicionar. A Câmera de Vigilância entra em furtividade após ser posicionada. REATIVE para controlá-la. DISPARE para lançar um dardo que marca os inimigos atingidos até que eles o removam. Pode ser recolhida."
+ },
+ {
+  "id": "cypher-c",
+  "agente": "cypher",
+  "tecla": "c",
+  "nome": "Fio-armadilha",
+  "descricao": "EQUIPE um Fio-Armadilha destrutível. DISPARE para posicionar um fio entre superfícies. O Fio-Armadilha entra em furtividade após ser posicionado. Ele é acionado quando inimigos entram em contato, prendendo-os e, após um breve intervalo, revelando-os se o Fio-Armadilha não for destruído. Pode ser recolhido."
+ },
+ {
+  "id": "cypher-x",
+  "agente": "cypher",
+  "tecla": "x",
+  "nome": "Assalto Neural",
+  "descricao": "ATIVE em um inimigo morto. Após um tempo, captura a imagem de inimigos vivos duas vezes."
+ },
+ {
+  "id": "deadlock-q",
+  "agente": "deadlock",
+  "tecla": "q",
+  "nome": "Sensor Sônico",
+  "descricao": "EQUIPE um Sensor Sônico destrutível. DISPARE para posicionar. Ele é ativado por ruído inimigo detectado nas proximidades, criando uma zona que causa Concussão a todos os jogadores. O Sensor Sônico entra em furtividade após ser posicionado. Pode ser recolhido."
+ },
+ {
+  "id": "deadlock-e",
+  "agente": "deadlock",
+  "tecla": "e",
+  "nome": "GravNet",
+  "descricao": "EQUIPE GravNet. DISPARE para lançar. Use o DISPARO ALTERNATIVO para arremessar a curta distância. Explode ao aterrissar, forçando todos os jogadores a se agacharem e se moverem lentamente até removerem a rede."
+ },
+ {
+  "id": "deadlock-c",
+  "agente": "deadlock",
+  "tecla": "c",
+  "nome": "Barreira de Contenção",
+  "descricao": "EQUIPE Barreira de Contenção. DISPARE para lançar. Ao aterrissar, cria marcadores destrutíveis que se fortificam após um intervalo. Esses marcadores formam barreiras que bloqueiam o movimento de jogadores."
+ },
+ {
+  "id": "deadlock-x",
+  "agente": "deadlock",
+  "tecla": "x",
+  "nome": "Aniquilação",
+  "descricao": "EQUIPE Aniquilação. DISPARE para lançar uma zona que força o primeiro inimigo atingido a entrar em um casulo destrutível, puxando-o por um caminho e causando dano letal, a menos que o casulo seja destruído."
+ },
+ {
+  "id": "fade-q",
+  "agente": "fade",
+  "tecla": "q",
+  "nome": "Clausura",
+  "descricao": "EQUIPE Clausura. DISPARE para lançar. REATIVE para fazer cair antes. Ao aterrissar, ensurdece, deteriora e prende os inimigos."
+ },
+ {
+  "id": "fade-e",
+  "agente": "fade",
+  "tecla": "e",
+  "nome": "Assombrar",
+  "descricao": "EQUIPE um Assombrar destrutível. DISPARE para lançar. REATIVE para fazer cair antes. Ao aterrissar, marca e revela inimigos no alcance e na linha de visão."
+ },
+ {
+  "id": "fade-c",
+  "agente": "fade",
+  "tecla": "c",
+  "nome": "Espreitador",
+  "descricao": "EQUIPE um Espreitador destrutível. DISPARE para lançar. SEGURE O DISPARO para guiar em direção à sua retícula. Persegue o primeiro inimigo ou rastros sinistros que vê, causando Visão Turva no impacto."
+ },
+ {
+  "id": "fade-x",
+  "agente": "fade",
+  "tecla": "x",
+  "nome": "Véu da Noite",
+  "descricao": "EQUIPE Véu da Noite. DISPARE para enviar uma onda que ensurdece, deteriora e marca os inimigos."
+ },
+ {
+  "id": "gekko-q",
+  "agente": "gekko",
+  "tecla": "q",
+  "nome": "Wingman",
+  "descricao": "EQUIPE um Wingman destrutível. DISPARE para lançar. Persegue o primeiro inimigo que vê, causando Concussão no impacto. Use o DISPARO ALTERNATIVO para que o Wingman plante ou desarme em um Ponto de Spike direcionado. Depois, transforma-se em um Glóbulo."
+ },
+ {
+  "id": "gekko-e",
+  "agente": "gekko",
+  "tecla": "e",
+  "nome": "Dizzy",
+  "descricao": "EQUIPE uma Dizzy destrutível. DISPARE para lançar. Dispara plasma contra inimigos na linha de visão, cegando-os. Depois, transforma-se em um Glóbulo."
+ },
+ {
+  "id": "gekko-c",
+  "agente": "gekko",
+  "tecla": "c",
+  "nome": "Mosh Pit",
+  "descricao": "EQUIPE Mosh. DISPARE para lançar. Use o DISPARO ALTERNATIVO para arremessar a curta distância. Ao aterrissar, cria uma zona que causa pouco dano ao longo do tempo e depois explode, causando muito dano a todos os jogadores. Depois, transforma-se em um Glóbulo."
+ },
+ {
+  "id": "gekko-x",
+  "agente": "gekko",
+  "tecla": "x",
+  "nome": "Thrash",
+  "descricao": "EQUIPE uma Thrash destrutível. DISPARE para assumir o controle. DISPARE novamente para avançar e explodir, detendo todos os jogadores pegos. DISPARE durante o avanço para explodir mais cedo. Transforma-se em um Glóbulo apenas uma vez."
+ },
+ {
+  "id": "harbor-q",
+  "agente": "harbor",
+  "tecla": "q",
+  "nome": "Maré Alta",
+  "descricao": "EQUIPE Maré Alta. DISPARE para lançar uma parede à frente que bloqueia a visão e causa Lentidão a quem entrar em contato com ela. SEGURE O DISPARO para guiar em direção à sua retícula. Use o DISPARO ALTERNATIVO para parar antes."
+ },
+ {
+  "id": "harbor-e",
+  "agente": "harbor",
+  "tecla": "e",
+  "nome": "Enseada",
+  "descricao": "ENTRE nas Profundezas. REATIVE para lançar uma fumaça. SEGURE o DISPARO/DISPARO ALTERNATIVO para ajustar a distância. RECARREGUE para alternar a visão. Após conjurar, REATIVE para transformar a fumaça em um escudo destrutível."
+ },
+ {
+  "id": "harbor-c",
+  "agente": "harbor",
+  "tecla": "c",
+  "nome": "Temporal",
+  "descricao": "EQUIPE um Temporal. DISPARE para lançar. Explode ao aterrissar, causando Visão Turva e Lentidão a todos os jogadores."
+ },
+ {
+  "id": "harbor-x",
+  "agente": "harbor",
+  "tecla": "x",
+  "nome": "Acerto de Contas",
+  "descricao": "EQUIPE Acerto de Contas. DISPARE para lançar uma parede à frente que bloqueia a visão e causa Visão Turva e Lentidão a quem entrar em contato com ela. REATIVE para interromper a parede antes."
+ },
+ {
+  "id": "hush-q",
+  "agente": "hush",
+  "tecla": "q",
+  "nome": "Lampejo",
+  "descricao": "EQUIPE Lampejo. DISPARE para lançar ou use o DISPARO ALTERNATIVO para preparar. REATIVE para direcionar para a sua retícula. Explode em qualquer superfície ou após um tempo, cegando quem estiver olhando."
+ },
+ {
+  "id": "hush-e",
+  "agente": "hush",
+  "tecla": "e",
+  "nome": "Deslocamento",
+  "descricao": "EQUIPE Deslocamento. DISPARE para lançar ou use o DISPARO ALTERNATIVO para preparar. REATIVE para direcionar para a sua retícula. Explode em qualquer superfície ou após um tempo, puxando todos os jogadores em direção ao centro e causando Concussão se colidirem com uma superfície ou com outro jogador. A habilidade é redefinida a cada dois abates."
+ },
+ {
+  "id": "hush-c",
+  "agente": "hush",
+  "tecla": "c",
+  "nome": "Fluxo",
+  "descricao": "Crie INSTANTANEAMENTE uma âncora. Se Hush estiver no ar, levita brevemente no lugar. Após um intervalo, se lança na direção da âncora."
+ },
+ {
+  "id": "hush-x",
+  "agente": "hush",
+  "tecla": "x",
+  "nome": "Suspensão",
+  "descricao": "Prepare Suspensão INSTANTANEAMENTE. DISPARE para lançar à frente, guiando com sua retícula. REATIVE ou DISPARE novamente para detonar, fazendo todos os jogadores levitarem."
+ },
+ {
+  "id": "iso-q",
+  "agente": "iso",
+  "tecla": "q",
+  "nome": "Centelha Debilitante",
+  "descricao": "EQUIPE Centelha Debilitante. DISPARE para lançar. Aplica Supressão e Vulnerável a todos os jogadores."
+ },
+ {
+  "id": "iso-e",
+  "agente": "iso",
+  "tecla": "e",
+  "nome": "Fluxo Protetor",
+  "descricao": "Canalize Foco INSTANTANEAMENTE. Receba um escudo que bloqueia uma instância de dano."
+ },
+ {
+  "id": "iso-c",
+  "agente": "iso",
+  "tecla": "c",
+  "nome": "Contingência",
+  "descricao": "EQUIPE Contingência. DISPARE para lançar uma muralha indestrutível que bloqueia a visão. Use o DISPARO ALTERNATIVO para lançar uma parede mais lenta."
+ },
+ {
+  "id": "iso-x",
+  "agente": "iso",
+  "tecla": "x",
+  "nome": "Contrato de Abate",
+  "descricao": "EQUIPE Contrato de Abate. DISPARE para lançar uma zona que puxa você e o primeiro inimigo atingido para um duelo. Canaliza Foco no início de um duelo."
+ },
+ {
+  "id": "jett-q",
+  "agente": "jett",
+  "tecla": "q",
+  "nome": "Corrente Ascendente",
+  "descricao": "Lance-se INSTANTANEAMENTE bem alto no ar."
+ },
+ {
+  "id": "jett-e",
+  "agente": "jett",
+  "tecla": "e",
+  "nome": "Brisa de Impulso",
+  "descricao": "Prepare um avanço INSTANTANEAMENTE. REATIVE para se deslocar para a frente ou na direção da sua movimentação. A habilidade é redefinida a cada dois abates."
+ },
+ {
+  "id": "jett-c",
+  "agente": "jett",
+  "tecla": "c",
+  "nome": "Erupção das Brumas",
+  "descricao": "Arremesse uma nuvem INSTANTANEAMENTE. Forma uma fumaça breve em qualquer superfície ou após um intervalo. SEGURE ATIVAR para guiar em direção à sua retícula."
+ },
+ {
+  "id": "jett-x",
+  "agente": "jett",
+  "tecla": "x",
+  "nome": "Tormenta de Aço",
+  "descricao": "Acesse INSTANTANEAMENTE cinco facas de arremesso precisas que causam dano letal com acertos diretos na cabeça. DISPARE para atirar. Ao realizar abates, suas facas são redefinidas. Use o DISPARO ALTERNATIVO para lançar todas as facas restantes sem redefinir."
+ },
+ {
+  "id": "kayo-q",
+  "agente": "kayo",
+  "tecla": "q",
+  "nome": "GRANADA/clarão",
+  "descricao": "EQUIPE uma GRANADA/clarão. DISPARE para lançar. Use o DISPARO ALTERNATIVO para arremessar a curta distância. Após um intervalo, explode, cegando quem estiver olhando."
+ },
+ {
+  "id": "kayo-e",
+  "agente": "kayo",
+  "tecla": "e",
+  "nome": "PONTO/zero",
+  "descricao": "EQUIPE um PONTO/zero destrutível. DISPARE para lançar. Pulsa em qualquer superfície, suprimindo inimigos dentro do alcance."
+ },
+ {
+  "id": "kayo-c",
+  "agente": "kayo",
+  "tecla": "c",
+  "nome": "FRAG/mento",
+  "descricao": "EQUIPE FRAG/mento. DISPARE para lançar. Use o DISPARO ALTERNATIVO para arremessar a curta distância. Explode ao aterrissar, causando pulsos de dano repetidamente a todos os jogadores."
+ },
+ {
+  "id": "kayo-x",
+  "agente": "kayo",
+  "tecla": "x",
+  "nome": "ANULAR/cmd",
+  "descricao": "Receba Sobrecarga INSTANTANEAMENTE e emita pulsos repetidos que suprimem inimigos no alcance. Sobrecarga concede Estimulante de Combate. Ao sofrer dano letal, KAY/O é derrubado e pode ser reestabilizado."
+ },
+ {
+  "id": "killjoy-q",
+  "agente": "killjoy",
+  "tecla": "q",
+  "nome": "Robô de Alarme",
+  "descricao": "EQUIPE um Robô de Alarme destrutível. DISPARE para posicionar. O Robô de Alarme entra em furtividade após ser posicionado. Ele é ativado por inimigos visíveis próximos no alcance. Persegue o primeiro inimigo que vê, explodindo e aplicando Vulnerável. Pode ser recuperado."
+ },
+ {
+  "id": "killjoy-e",
+  "agente": "killjoy",
+  "tecla": "e",
+  "nome": "Torreta",
+  "descricao": "EQUIPE uma Torreta destrutível. Enquanto estiver equipada, REATIVE para inverter a direção ou SEGURE o DISPARO ALTERNATIVO para girar. DISPARE para posicionar. Atira em inimigos na linha de visão. Pode ser recuperada."
+ },
+ {
+  "id": "killjoy-c",
+  "agente": "killjoy",
+  "tecla": "c",
+  "nome": "Nanoenxame",
+  "descricao": "EQUIPE um Nanoenxame destrutível. DISPARE para lançar. Use o DISPARO ALTERNATIVO para arremessar a curta distância. O Nanoenxame entra em furtividade após aterrissar. INTERAJA para criar uma zona que causa dano a todos os jogadores. Pode ser recolhido durante a FASE DE COMPRA."
+ },
+ {
+  "id": "killjoy-x",
+  "agente": "killjoy",
+  "tecla": "x",
+  "nome": "Confinamento",
+  "descricao": "EQUIPE um Confinamento destrutível. DISPARE para preparar uma zona. Após um intervalo, detém inimigos no alcance."
+ },
+ {
+  "id": "miks-q",
+  "agente": "miks",
+  "tecla": "q",
+  "nome": "Harmonia",
+  "descricao": "EQUIPE Harmonia. DISPARE em um aliado para conceder Estimulante de Combate e aceleração a vocês. Ao obter abates enquanto o efeito está ativo, o fortalecimento é redefinido se ambas as pessoas Harmonizadas ainda estiverem vivas. Use o DISPARO ALTERNATIVO para autoconjurar sem redefinição."
+ },
+ {
+  "id": "miks-e",
+  "agente": "miks",
+  "tecla": "e",
+  "nome": "Ressonância",
+  "descricao": "EQUIPE um mapa tático. DISPARE para definir os pontos da fumaça. Use o DISPARO ALTERNATIVO para conjurar fumaças."
+ },
+ {
+  "id": "miks-c",
+  "agente": "miks",
+  "tecla": "c",
+  "nome": "Pulso M",
+  "descricao": "EQUIPE um Pulso M destrutível. Use o DISPARO ALTERNATIVO para alternar entre Concussão e cura. DISPARE para lançar. Pulsa repetidamente ao aterrissar, aplicando o efeito selecionado a todos os jogadores na área de alcance."
+ },
+ {
+  "id": "miks-x",
+  "agente": "miks",
+  "tecla": "x",
+  "nome": "Melodia Sísmica",
+  "descricao": "EQUIPE Melodia Sísmica. DISPARE para enviar uma zona que ensurdece, empurra para trás e causa Lentidão a todos os jogadores."
+ },
+ {
+  "id": "neon-q",
+  "agente": "neon",
+  "tecla": "q",
+  "nome": "Ricochete Elétrico",
+  "descricao": "Solte INSTANTANEAMENTE um raio que ricocheteia uma vez. Ele explode em cada superfície, causando Concussão a todos os jogadores."
+ },
+ {
+  "id": "neon-e",
+  "agente": "neon",
+  "tecla": "e",
+  "nome": "Equipamento Voltaico",
+  "descricao": "Consuma combustível INSTANTANEAMENTE para receber aceleração. REATIVE para cancelar. Use o DISPARO ALTERNATIVO para deslizar para a frente ou na direção do seu movimento. O deslize é redefinido a cada dois abates."
+ },
+ {
+  "id": "neon-c",
+  "agente": "neon",
+  "tecla": "c",
+  "nome": "Via Expressa",
+  "descricao": "Lance INSTANTANEAMENTE duas paredes que bloqueiam a visão e se estendem até atingirem uma superfície."
+ },
+ {
+  "id": "neon-x",
+  "agente": "neon",
+  "tecla": "x",
+  "nome": "Sobrecarga",
+  "descricao": "Redefine INSTANTANEAMENTE o Equipamento Voltaico. Concede acesso a um raio preciso que pode ser usado durante a ativação do Equipamento Voltaico. DISPARE para atirar. Ao realizar abates, recarrega totalmente o combustível."
+ },
+ {
+  "id": "omen-q",
+  "agente": "omen",
+  "tecla": "q",
+  "nome": "Paranoia",
+  "descricao": "EQUIPE Paranoia. DISPARE para lançar. Aplica Visão Turva e ensurdece todos os jogadores."
+ },
+ {
+  "id": "omen-e",
+  "agente": "omen",
+  "tecla": "e",
+  "nome": "Manto Sombrio",
+  "descricao": "ENTRE na Visão Sombria. REATIVE para lançar uma fumaça. SEGURE o DISPARO/DISPARO ALTERNATIVO para ajustar a distância. RECARREGUE para alternar a visão."
+ },
+ {
+  "id": "omen-c",
+  "agente": "omen",
+  "tecla": "c",
+  "nome": "Passos Tenebrosos",
+  "descricao": "EQUIPE Passos Tenebrosos. DISPARE para canalizar brevemente e, então, se teleportar para o local direcionado."
+ },
+ {
+  "id": "omen-x",
+  "agente": "omen",
+  "tecla": "x",
+  "nome": "Salto das Sombras",
+  "descricao": "EQUIPE um mapa tático. DISPARE para começar um teleporte para o local selecionado. Enquanto se teleporta, Omen aparece como uma sombra destrutível no local de destino. REATIVE para cancelar."
+ },
+ {
+  "id": "phoenix-q",
+  "agente": "phoenix",
+  "tecla": "q",
+  "nome": "Mãos Quentes",
+  "descricao": "EQUIPE Mãos Quentes. DISPARE para lançar. Use o DISPARO ALTERNATIVO para arremessar a curta distância. Ao aterrissar, cria uma zona de fogo que causa dano a todos os jogadores."
+ },
+ {
+  "id": "phoenix-e",
+  "agente": "phoenix",
+  "tecla": "e",
+  "nome": "Bola Curva",
+  "descricao": "EQUIPE uma Bola Curva. DISPARE para fazer curva à esquerda ou use o DISPARO ALTERNATIVO para fazer curva à direita. Após um intervalo, explode, cegando quem estiver olhando. A habilidade é redefinida a cada dois abates."
+ },
+ {
+  "id": "phoenix-c",
+  "agente": "phoenix",
+  "tecla": "c",
+  "nome": "Labareda",
+  "descricao": "EQUIPE Labareda. DISPARE para lançar uma parede de fogo que bloqueia a visão e causa dano a todos os jogadores. SEGURE O DISPARO para guiar em direção à sua retícula."
+ },
+ {
+  "id": "phoenix-x",
+  "agente": "phoenix",
+  "tecla": "x",
+  "nome": "Renascimento",
+  "descricao": "Posicione INSTANTANEAMENTE um marcador no seu local. Ao sofrer dano letal ou quando o Renascimento expira, você retorna ao marcador com a Vida cheia e a mesma quantidade de armadura que tinha quando a habilidade foi ativada."
+ },
+ {
+  "id": "raze-q",
+  "agente": "raze",
+  "tecla": "q",
+  "nome": "Carga de Explosivos",
+  "descricao": "Arremesse INSTANTANEAMENTE uma Carga de Explosivos destrutível que adere a superfícies e se arma totalmente após um intervalo. REATIVE para detonar, empurrando tudo o que for atingido. Se estiver totalmente armada, a Carga de Explosivos também causará dano aos inimigos."
+ },
+ {
+  "id": "raze-e",
+  "agente": "raze",
+  "tecla": "e",
+  "nome": "Cartuchos de Tinta",
+  "descricao": "EQUIPE Cartuchos de Tinta. DISPARE para lançar. Use o DISPARO ALTERNATIVO para arremessar a curta distância. Após um intervalo, explode, causando dano e criando submunições. Cada uma delas também causa dano a todos os jogadores. A habilidade é redefinida a cada dois abates."
+ },
+ {
+  "id": "raze-c",
+  "agente": "raze",
+  "tecla": "c",
+  "nome": "Bumba",
+  "descricao": "EQUIPE um Bumba destrutível. DISPARE para lançar. Persegue o primeiro inimigo que vê, explodindo e causando dano aos inimigos no impacto."
+ },
+ {
+  "id": "raze-x",
+  "agente": "raze",
+  "tecla": "x",
+  "nome": "Estraga-prazeres",
+  "descricao": "Prepare INSTANTANEAMENTE o Estraga-Prazeres. DISPARE para lançar. Explode em qualquer superfície, causando alto dano a todos os jogadores."
+ },
+ {
+  "id": "reyna-q",
+  "agente": "reyna",
+  "tecla": "q",
+  "nome": "Devorar",
+  "descricao": "Consuma INSTANTANEAMENTE um Orbe de Alma para se curar. A cura excedente é convertida em Sobrecura. Enquanto a ULTIMATE está ativa, Devorar é conjurada automaticamente."
+ },
+ {
+  "id": "reyna-e",
+  "agente": "reyna",
+  "tecla": "e",
+  "nome": "Dispensar",
+  "descricao": "Consuma INSTANTANEAMENTE um Orbe de Alma para se tornar intangível por um curto período. REATIVE para cancelar mais cedo. Enquanto a ULTIMATE está ativa, você também recebe invisibilidade."
+ },
+ {
+  "id": "reyna-c",
+  "agente": "reyna",
+  "tecla": "c",
+  "nome": "Olhar Voraz",
+  "descricao": "EQUIPE um Olhar Voraz destrutível. DISPARE para lançar. Forma-se após um intervalo, causando Visão Turva aos inimigos que estiverem olhando."
+ },
+ {
+  "id": "reyna-x",
+  "agente": "reyna",
+  "tecla": "x",
+  "nome": "Imperatriz",
+  "descricao": "Receba Imperatriz INSTANTANEAMENTE. Imperatriz concede Estimulante de Combate, consumo infinito de Orbes de Alma e Sobrecura permanente."
+ },
+ {
+  "id": "sage-q",
+  "agente": "sage",
+  "tecla": "q",
+  "nome": "Orbe de Lentidão",
+  "descricao": "EQUIPE um Orbe de Lentidão. DISPARE para lançar. Ao aterrissar, cria uma zona que causa Lentidão a todos os jogadores e toca um sinal sonoro quando inimigos passam por ela."
+ },
+ {
+  "id": "sage-e",
+  "agente": "sage",
+  "tecla": "e",
+  "nome": "Orbe Curativo",
+  "descricao": "EQUIPE um Orbe Curativo. DISPARE em um aliado ferido para conceder cura. Use o DISPARO ALTERNATIVO para autoconjurar."
+ },
+ {
+  "id": "sage-c",
+  "agente": "sage",
+  "tecla": "c",
+  "nome": "Orbe de Barreira",
+  "descricao": "EQUIPE um Orbe de Barreira destrutível. Enquanto estiver equipado, REATIVE para rotacionar a barreira ou SEGURE o DISPARO ALTERNATIVO para girar. DISPARE para posicionar uma parede destrutível que se fortifica após um intervalo."
+ },
+ {
+  "id": "sage-x",
+  "agente": "sage",
+  "tecla": "x",
+  "nome": "Ressurreição",
+  "descricao": "EQUIPE Ressurreição. DISPARE em um aliado abatido para ressuscitá-lo."
+ },
+ {
+  "id": "skye-q",
+  "agente": "skye",
+  "tecla": "q",
+  "nome": "Predador Explosivo",
+  "descricao": "EQUIPE um Predador Explosivo destrutível. DISPARE para assumir o controle. DISPARE novamente para avançar e explodir, causando Concussão a todos os jogadores e dano a inimigos atingidos diretamente."
+ },
+ {
+  "id": "skye-e",
+  "agente": "skye",
+  "tecla": "e",
+  "nome": "Luz Desbravadora",
+  "descricao": "EQUIPE uma Luz Desbravadora. DISPARE para lançar. SEGURE O DISPARO para guiar em direção à sua retícula. REATIVE para detonar, cegando quem estiver olhando."
+ },
+ {
+  "id": "skye-c",
+  "agente": "skye",
+  "tecla": "c",
+  "nome": "Reflorescer",
+  "descricao": "EQUIPE Reflorescer. SEGURE o DISPARO para curar aliados no alcance e na sua linha de visão. Usa uma reserva de cura limitada. Não pode curar a si."
+ },
+ {
+  "id": "skye-x",
+  "agente": "skye",
+  "tecla": "x",
+  "nome": "Rastreadores",
+  "descricao": "EQUIPE Rastreadores destrutíveis. DISPARE para lançar até três Rastreadores. Persegue os três inimigos mais próximos, causando Visão Turva e Lentidão no impacto."
+ },
+ {
+  "id": "sova-q",
+  "agente": "sova",
+  "tecla": "q",
+  "nome": "Flecha de Choque",
+  "descricao": "EQUIPE uma Flecha de Choque. DISPARE para lançar uma flecha que explode em qualquer superfície, causando dano a todos os jogadores. SEGURE O DISPARO para aumentar a velocidade da flecha. Use o DISPARO ALTERNATIVO para adicionar até dois ricochetes à flecha."
+ },
+ {
+  "id": "sova-e",
+  "agente": "sova",
+  "tecla": "e",
+  "nome": "Flecha Rastreadora",
+  "descricao": "EQUIPE uma Flecha Rastreadora destrutível. DISPARE para atirar uma flecha que revela inimigos no alcance e na linha de visão repetidamente. SEGURE O DISPARO para aumentar a velocidade da flecha. Use o DISPARO ALTERNATIVO para adicionar até dois ricochetes à flecha."
+ },
+ {
+  "id": "sova-c",
+  "agente": "sova",
+  "tecla": "c",
+  "nome": "Drone Coruja",
+  "descricao": "EQUIPE um Drone Coruja destrutível. DISPARE para assumir o controle. DISPARE novamente para atirar um dardo que revela os inimigos repetidamente."
+ },
+ {
+  "id": "sova-x",
+  "agente": "sova",
+  "tecla": "x",
+  "nome": "Fúria do Caçador",
+  "descricao": "EQUIPE Fúria do Caçador. DISPARE para lançar uma zona que causa dano. Pode ser disparada mais duas vezes. Inimigos atingidos são revelados para Sova."
+ },
+ {
+  "id": "tejo-q",
+  "agente": "tejo",
+  "tecla": "q",
+  "nome": "Entrega Especial",
+  "descricao": "EQUIPE Entrega Especial. DISPARE para lançar. Use o DISPARO ALTERNATIVO para lançar com um ricochete. Explode em qualquer superfície, causando Concussão e dano a todos os jogadores."
+ },
+ {
+  "id": "tejo-e",
+  "agente": "tejo",
+  "tecla": "e",
+  "nome": "Rajada Guiada",
+  "descricao": "EQUIPE um mapa tático. DISPARE para definir os locais. Use o DISPARO ALTERNATIVO para lançar mísseis que avançam e pulsam repetidamente, causando dano a todos os jogadores."
+ },
+ {
+  "id": "tejo-c",
+  "agente": "tejo",
+  "tecla": "c",
+  "nome": "Drone Furtivo",
+  "descricao": "EQUIPE um Drone Furtivo destrutível. DISPARE para assumir o controle. DISPARE novamente para revelar e suprimir inimigos no alcance e na linha de visão."
+ },
+ {
+  "id": "tejo-x",
+  "agente": "tejo",
+  "tecla": "x",
+  "nome": "Armagedom",
+  "descricao": "EQUIPE um mapa tático. DISPARE para posicionar, gire e DISPARE novamente para lançar uma onda que causa alto dano a todos os jogadores. Use o DISPARO ALTERNATIVO para cancelar a mira."
+ },
+ {
+  "id": "veto-q",
+  "agente": "veto",
+  "tecla": "q",
+  "nome": "Imobilidade",
+  "descricao": "EQUIPE uma Imobilidade destrutível. DISPARE para lançar. A Imobilidade entra em furtividade após aterrissar. Ela é ativada por inimigos visíveis no alcance, ensurdecendo, deteriorando e prendendo-os. Pode ser recuperada durante a FASE DE COMPRA."
+ },
+ {
+  "id": "veto-e",
+  "agente": "veto",
+  "tecla": "e",
+  "nome": "Interceptador",
+  "descricao": "EQUIPE um Interceptador destrutível. DISPARE para posicionar. REATIVE para ativar. Enquanto estiver ativo, destrói qualquer utilitário inimigo que possa ser alvejado ou que ricochetearia em jogadores no alcance e na linha de visão. Pode ser recuperado."
+ },
+ {
+  "id": "veto-c",
+  "agente": "veto",
+  "tecla": "c",
+  "nome": "Travessia",
+  "descricao": "EQUIPE uma Travessia destrutível. DISPARE para posicionar. Enquanto estiver no alcance, INTERAJA para se teleportar até o local. Pode ser recuperada durante a FASE DE COMPRA."
+ },
+ {
+  "id": "veto-x",
+  "agente": "veto",
+  "tecla": "x",
+  "nome": "Evolução",
+  "descricao": "Receba Evolução INSTANTANEAMENTE. Evolução concede Estimulante de Combate, cura contínua e imunidade a todos os efeitos negativos e dano, exceto de armas."
+ },
+ {
+  "id": "viper-q",
+  "agente": "viper",
+  "tecla": "q",
+  "nome": "Nuvem Venenosa",
+  "descricao": "EQUIPE Nuvem Venenosa. DISPARE para lançar. Use o DISPARO ALTERNATIVO para arremessar a curta distância. REATIVE para consumir combustível e criar uma fumaça tóxica que deteriora os inimigos. Pode ser recolhida durante a FASE DE COMPRA."
+ },
+ {
+  "id": "viper-e",
+  "agente": "viper",
+  "tecla": "e",
+  "nome": "Cortina Tóxica",
+  "descricao": "EQUIPE Cortina Tóxica. DISPARE para lançar e posicionar uma linha de emissores. REATIVE para consumir combustível e criar uma muralha tóxica que bloqueia a visão e deteriora os inimigos."
+ },
+ {
+  "id": "viper-c",
+  "agente": "viper",
+  "tecla": "c",
+  "nome": "Veneno de Cobra",
+  "descricao": "EQUIPE Veneno de Cobra. DISPARE para lançar. Ao aterrissar, cria uma zona que aplica Vulnerável e causa baixo dano a todos os jogadores."
+ },
+ {
+  "id": "viper-x",
+  "agente": "viper",
+  "tecla": "x",
+  "nome": "Poço Peçonhento",
+  "descricao": "EQUIPE Poço Peçonhento. DISPARE para formar uma grande nuvem tóxica que bloqueia a visão e deteriora os inimigos dentro dela. SEGURE ATIVAR para cancelar a nuvem."
+ },
+ {
+  "id": "vyse-q",
+  "agente": "vyse",
+  "tecla": "q",
+  "nome": "Cerca-Viva",
+  "descricao": "EQUIPE Cerca-Viva. DISPARE para posicionar. A Cerca-Viva entra em furtividade após ser posicionada. Ela é acionada quando inimigos pisam nela e, após um intervalo, cria uma breve parede indestrutível. Pode ser recuperada durante a FASE DE COMPRA."
+ },
+ {
+  "id": "vyse-e",
+  "agente": "vyse",
+  "tecla": "e",
+  "nome": "Rosa Arcana",
+  "descricao": "EQUIPE uma Rosa Arcana destrutível. DISPARE para posicionar. Use o DISPARO ALTERNATIVO para posicionar através de uma parede. REATIVE para cegar quem estiver olhando. Pode ser recuperada."
+ },
+ {
+  "id": "vyse-c",
+  "agente": "vyse",
+  "tecla": "c",
+  "nome": "Espinheiro Cortante",
+  "descricao": "EQUIPE um Espinheiro Cortante destrutível. DISPARE para lançar. O Espinheiro Cortante entra em furtividade após aterrissar. INTERAJA para criar uma zona que causa Lentidão e dano quando alguém se move sobre ela. Pode ser recuperado durante a FASE DE COMPRA."
+ },
+ {
+  "id": "vyse-x",
+  "agente": "vyse",
+  "tecla": "x",
+  "nome": "Jardim de Aço",
+  "descricao": "EQUIPE Jardim de Aço. DISPARE para preparar uma zona. Após um intervalo, trave as armas primárias de inimigos no alcance."
+ },
+ {
+  "id": "waylay-q",
+  "agente": "waylay",
+  "tecla": "q",
+  "nome": "Velocidade da Luz",
+  "descricao": "EQUIPE Velocidade da Luz. DISPARE para avançar duas vezes. Use o DISPARO ALTERNATIVO para avançar uma vez. Apenas o primeiro avanço pode arremessar você para o alto."
+ },
+ {
+  "id": "waylay-e",
+  "agente": "waylay",
+  "tecla": "e",
+  "nome": "Refração",
+  "descricao": "Posicione INSTANTANEAMENTE um marcador no seu local. REATIVE para viajar até ele. Ao se deslocar, Waylay fica imune, mas não consegue ver inimigos. A habilidade é redefinida a cada dois abates."
+ },
+ {
+  "id": "waylay-c",
+  "agente": "waylay",
+  "tecla": "c",
+  "nome": "Saturação",
+  "descricao": "EQUIPE Saturação. DISPARE para lançar Explode ao aterrissar, retendo todo mundo."
+ },
+ {
+  "id": "waylay-x",
+  "agente": "waylay",
+  "tecla": "x",
+  "nome": "Caminhos Convergentes",
+  "descricao": "EQUIPE Caminhos Convergentes. DISPARE para receber aceleração e lançar uma zona que retém todos os jogadores."
+ },
+ {
+  "id": "yoru-q",
+  "agente": "yoru",
+  "tecla": "q",
+  "nome": "Ponto Cego",
+  "descricao": "EQUIPE Ponto Cego. DISPARE para lançar. Depois de ricochetear em uma superfície, explode, cegando quem estiver olhando."
+ },
+ {
+  "id": "yoru-e",
+  "agente": "yoru",
+  "tecla": "e",
+  "nome": "Passagem Dimensional",
+  "descricao": "EQUIPE uma Passagem Dimensional. DISPARE para lançar. Use o DISPARO ALTERNATIVO para posicionar. REATIVE para se teleportar até o local. INTERAJA para fingir um teleporte. A habilidade é redefinida a cada dois abates."
+ },
+ {
+  "id": "yoru-c",
+  "agente": "yoru",
+  "tecla": "c",
+  "nome": "Distração",
+  "descricao": "EQUIPE Distração. DISPARE para lançar um clone destrutível à frente. Use o DISPARO ALTERNATIVO para colocar um marcador na sua localização. INTERAJA para transformar o marcador em um clone. O clone anda continuamente para a frente e se vira na direção do primeiro inimigo que atirar nele, cegando quem estiver olhando para ele."
+ },
+ {
+  "id": "yoru-x",
+  "agente": "yoru",
+  "tecla": "x",
+  "nome": "Espionagem Dimensional",
+  "descricao": "EQUIPE Espionagem Dimensional. DISPARE para ficar intangível e invisível. A Passagem Dimensional fica acessível nesse estado. REATIVE para encerrar antes."
+ }
+]
