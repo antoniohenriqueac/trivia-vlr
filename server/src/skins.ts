@@ -39,9 +39,13 @@ export async function progressoDe(db: D1Database, playerId: string, agora: numbe
   return { dias: r?.dias ?? 0, seguidos, v1x1: r?.v1x1 ?? 0, jrank: r?.jrank ?? 0, vrank: r?.vrank ?? 0, liga: r?.liga ?? -1, degrau: r?.liga == null ? -1 : degrau(r.liga, r.divisao ?? 1), amigos: r?.amigos ?? 0, indicados: r?.indicados ?? 0 };
 }
 
+/** O dono do site liberou tudo para esta conta (skins e prêmios do passe), como na conta dele. */
+export const tudoLiberado = async (db: D1Database, playerId: string) =>
+  !!(await db.prepare('SELECT all_unlocked AS x FROM players WHERE id = ?').bind(playerId).first<{ x: number }>())?.x;
+
 /**
  * O progresso e as skins do jogador, já guardando as que ele acabou de ganhar (`novas`).
- * `tudo`: o dono do site tem todas (para testar e mostrar).
+ * `tudo`: o dono do site tem todas (para testar e mostrar), e as contas que ele liberou (`tudoLiberado`).
  */
 export async function skinsDe(db: D1Database, playerId: string, agora: number, tudo = false): Promise<{ progress: ProgressoSkins; owned: string[]; novas: string[] }> {
   const [progress, r] = await Promise.all([progressoDe(db, playerId, agora), db.prepare('SELECT skin FROM player_skins WHERE player_id = ?').bind(playerId).all<{ skin: string }>()]);
