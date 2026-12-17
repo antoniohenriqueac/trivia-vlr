@@ -55,8 +55,8 @@ export interface AdminLogRow {
   detail: string | null;
 }
 
-/** `log` falta em servidor antigo. */
-export type AdminUsersList = { found: AdminUserRow[] } | { punished: AdminUserRow[]; recent: AdminUserRow[]; log?: AdminLogRow[] };
+/** `log` e `unlocked` (as contas com tudo liberado) faltam em servidor antigo. */
+export type AdminUsersList = { found: AdminUserRow[] } | { punished: AdminUserRow[]; recent: AdminUserRow[]; unlocked?: AdminUserRow[]; log?: AdminLogRow[] };
 
 export type AcaoAdmin = 'ban' | 'unban' | 'suspend' | 'unsuspend' | 'rename' | 'clear-avatar' | 'remove-upload' | 'block-upload' | 'unblock-upload' | 'chat-free' | 'chat-unfree' | 'unlock-all' | 'lock-all' | 'reset-daily' | 'reset-ranked' | 'grant-skin' | 'revoke-skin';
 

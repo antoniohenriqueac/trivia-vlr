@@ -162,7 +162,7 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
       const r = await c.env.DB.prepare(`${LISTA_SQL} AND p.nickname_key >= ?1 AND p.nickname_key < ?2 ORDER BY p.nickname_key LIMIT 30`).bind(key, `${key}￿`).all<ListaRow>();
       return c.json({ found: (r.results ?? []).map((x) => linha(x, agora)) });
     }
-    const [punidos, novos] = await Promise.all([
+    const [punidos, novos, liberados] = await Promise.all([
       c.env.DB.prepare(
         `${LISTA_SQL} AND (p.banned_until > ?1 OR r.suspended_until > ?1)
          ORDER BY p.nickname_key LIMIT 200`,
@@ -170,8 +170,9 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
         .bind(agora)
         .all<ListaRow>(),
       c.env.DB.prepare(`${LISTA_SQL} ORDER BY p.created_at DESC LIMIT 20`).all<ListaRow>(),
+      c.env.DB.prepare(`${LISTA_SQL} AND p.all_unlocked = 1 ORDER BY p.nickname_key LIMIT 200`).all<ListaRow>(),
     ]);
-    return c.json({ punished: (punidos.results ?? []).map((x) => linha(x, agora)), recent: (novos.results ?? []).map((x) => linha(x, agora)), log: await ultimasAcoes(c.env.DB, { limit: 50 }) });
+    return c.json({ punished: (punidos.results ?? []).map((x) => linha(x, agora)), recent: (novos.results ?? []).map((x) => linha(x, agora)), unlocked: (liberados.results ?? []).map((x) => linha(x, agora)), log: await ultimasAcoes(c.env.DB, { limit: 50 }) });
   });
 
   app.get('/api/admin/users/:nick', async (c) => {

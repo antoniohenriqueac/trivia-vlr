@@ -75,6 +75,7 @@ export function listaUsuariosHtml(d: AdminUsersList | null, erro = '', now = Dat
   if (!d) return '<p class="muted">Carregando…</p>';
   if ('found' in d) return `<h2>Resultado da busca</h2>${linhasHtml(d.found, 'Nenhuma conta com esse começo de apelido.', now)}`;
   return `<h2>⛔ Punidos agora</h2>${linhasHtml(d.punished, 'Ninguém banido ou suspenso.', now)}
+    ${d.unlocked ? `<h2>🎁 Com tudo liberado</h2><p class="muted">Contas com todas as skins e o passe, como a sua. Para liberar outra, busque o apelido acima e abra a ficha.</p>${linhasHtml(d.unlocked, 'Nenhuma conta com tudo liberado.', now)}` : ''}
     <h2>🆕 Contas mais novas</h2>${linhasHtml(d.recent, 'Nenhuma conta ainda.', now)}
     ${registroHtml(d.log, true, now)}`;
 }

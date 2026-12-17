@@ -210,6 +210,7 @@ describe('painel de usuários', () => {
     const g = await agir(d.token, { nickname: 'Ana Clara', action: 'unlock-all' });
     expect(g.json.user.allUnlocked).toBe(true);
     expect(g.json.log[0]).toMatchObject({ action: 'unlock-all' });
+    expect((await call('GET', '/api/admin/users', { token: d.token })).json.unlocked.map((u: any) => u.nickname)).toEqual(['Ana Clara']);
     const [dela, doDono] = [await skins(a.token), await skins(d.token)];
     expect(dela.owned.sort()).toEqual(doDono.owned.sort());
     expect(dela.passe.sort()).toEqual(doDono.passe.sort());
