@@ -8,6 +8,7 @@ import { mmTemas } from '../server/data/maiormenor.ts';
 import ltItens from '../server/data/linha-do-tempo.json' with { type: 'json' };
 import trajetorias from '../server/data/trajetoria.json' with { type: 'json' };
 import mapasGabarito from '../server/data/mapas.json' with { type: 'json' };
+import habilidadesDia from '../server/data/habilidades-dia.json' with { type: 'json' };
 
 /**
  * Trava do build: o conteúdo dos jogos (perguntas, respostas, jogador secreto, Top 5 e
@@ -68,6 +69,8 @@ export function collectNeedles(): Needle[] {
   for (const f of (mapasGabarito as { fotos: { foto: string }[] }).fotos) out.push({ kind: 'foto do gabarito de Mapas', text: f.foto });
   // As fotos novas (fora do jogo, só na ferramenta do dono) também só existem no servidor.
   for (const f of (mapasGabarito as { candidatas?: { foto: string }[] }).candidatas ?? []) out.push({ kind: 'foto nova de Mapas (fora do jogo)', text: f.foto });
+  // Habilidade do dia: o texto inteiro de cada descrição (o site recebe só as palavras já reveladas, uma a uma).
+  for (const h of habilidadesDia as { id: string; descricao: string }[]) out.push({ kind: `descrição da habilidade ${h.id}`, text: h.descricao });
   return out;
 }
 

@@ -36,11 +36,13 @@ import { mountLinha } from './ui/linha';
 import { mountConexoes } from './ui/conexoes';
 import { mountTrajetoria } from './ui/trajetoria';
 import { mountAgente } from './ui/agente';
+import { mountHabilidade } from './ui/habilidade';
 import { mountFlash } from './ui/flash';
 import { sequenciaDe } from './game/streak';
 import { CARTAS_FLASH, MAX_OLHADAS, NIVEIS_FLASH, OLHADAS_FLASH, statsFlash, textoOlhada } from './game/flash';
 import { MAX_PALPITES_TRAJ } from './game/trajetoria';
 import { MAX_PALPITES_AG } from './game/agente';
+import { ERROS_FUNCAO, ERROS_TECLA, MAX_PALPITES_HAB } from './game/habilidade';
 import { MAX_ERROS } from './game/conexoes';
 import { RODADAS_DIARIA, computeMMStats } from './game/maiormenor';
 import { MAX_TENTATIVAS } from './game/top5';
@@ -853,6 +855,12 @@ function startAgente(mode: 'diaria' | 'livre') {
   cleanup = mountAgente(main, store, { mode, today: t });
 }
 
+function startHabilidade(mode: 'diaria' | 'livre') {
+  const t = today();
+  setTitle(mode === 'diaria' ? `Habilidade do dia #${dailyNumber(t)}` : 'Habilidade do dia · modo livre');
+  cleanup = mountHabilidade(main, store, { mode, today: t });
+}
+
 function startFlash() {
   const t = today();
   setTitle(`Flash #${dailyNumber(t)}`);
@@ -1122,6 +1130,7 @@ function viewStats() {
       ['Conexões', computeJogadorStats(store.conexoes, today(), MAX_ERROS + 3), store.conexoes],
       ['Trajetória', computeJogadorStats(store.trajetoria, today(), MAX_PALPITES_TRAJ), store.trajetoria],
       ['Agente do dia', computeJogadorStats(store.agente, today(), MAX_PALPITES_AG), store.agente],
+      ['Habilidade do dia', computeJogadorStats(store.habilidade, today(), MAX_PALPITES_HAB), store.habilidade],
     ]
       .map(
         ([nome, e, st]) => `<h2>${nome as string}</h2>
@@ -1164,7 +1173,7 @@ function viewStats() {
 
 function viewHelp(secao?: string) {
   setTitle('Como jogar');
-  const IDS = ['trivia', 'jogador', 'top5', 'maior-ou-menor', 'linha-do-tempo', 'conexoes', 'trajetoria', 'agente', 'flash', 'mapas', '1x1', 'ranking', 'internet'];
+  const IDS = ['trivia', 'jogador', 'top5', 'maior-ou-menor', 'linha-do-tempo', 'conexoes', 'trajetoria', 'agente', 'habilidade', 'flash', 'mapas', '1x1', 'ranking', 'internet'];
   const aberta = secao && IDS.includes(secao) ? secao : 'trivia';
   const sec = (id: string, ico: string, nome: string, resumo: string, corpo: string) =>
     `<details class="card ajuda-sec" name="ajuda" data-ajuda="${id}"${id === aberta ? ' open' : ''}>
@@ -1299,6 +1308,17 @@ function viewHelp(secao?: string) {
       <li>No <b>modo livre</b> o agente é sorteado na hora e dá para jogar quantas vezes quiser.</li>
     </ul>
     <a class="btn" href="#/agente">Jogar o Agente do dia</a>
+    `)}
+    ${sec('habilidade', '✨', 'Habilidade do dia', `Pela descrição escondida, diga de qual agente é a habilidade`, `
+    <p>Todo dia, a <b>descrição oficial de uma habilidade</b> (em português), com quase todas as palavras escondidas.
+      Você tem <b>${MAX_PALPITES_HAB} palpites</b> para dizer de qual <b>agente</b> ela é.</p>
+    <ul>
+      <li>Cada erro revela mais palavras. O nome da habilidade e o do agente ficam sempre escondidos.</li>
+      <li>Com ${ERROS_TECLA} erros aparece a <b>tecla</b> (Q, E, C ou X); com ${ERROS_FUNCAO}, a <b>função</b> do agente.</li>
+      <li><b>Bônus:</b> acertou o agente, escolha o <b>nome da habilidade</b> entre as 4 dele. Uma tentativa, vale a ⭐ no card.</li>
+      <li>Entram as 4 habilidades de cada agente (as passivas ficam de fora).</li>
+    </ul>
+    <a class="btn" href="#/habilidade">Jogar a Habilidade do dia</a>
     `)}
     ${sec('flash', '⚡', 'Flash', `A foto pisca e some: diga de que mapa ela é`, `
     <p>Todo dia, <b>${CARTAS_FLASH} cartas</b>. Cada carta é a foto de um canto de um mapa competitivo, e os ${CARTAS_FLASH} mapas do dia
@@ -1452,6 +1472,8 @@ function route() {
   else if (a === 'trajetoria' && b === 'livre' && !c) startTrajetoria('livre');
   else if (a === 'agente' && !b) startAgente('diaria');
   else if (a === 'agente' && b === 'livre' && !c) startAgente('livre');
+  else if (a === 'habilidade' && !b) startHabilidade('diaria');
+  else if (a === 'habilidade' && b === 'livre' && !c) startHabilidade('livre');
   else if (a === 'flash' && !b) startFlash();
   else if (a === 'top5' && !b) startTop5('diaria');
   else if (a === 'top5' && b === 'livre' && !c) startTop5('livre');

@@ -13,6 +13,8 @@ import { EXTRAS_TRAJ, MAX_PALPITES_TRAJ, extrasVisiveis, passagensVisiveis, type
 import { trajById } from '../../data/trajetoria';
 import { agenteById, type AgenteFicha } from '../../../src/data/agentes-dia';
 import { MAX_PALPITES_AG, compararAgente, type CelulaAg } from '../../../src/game/agente';
+import { ERROS_FUNCAO, ERROS_TECLA, MAX_PALPITES_HAB, descricaoVisivel, type Habilidade, type Palavra, type Tecla } from '../../../src/game/habilidade';
+import { habilidades as todasHabilidades } from '../../data/habilidades-dia';
 import { MAX_TENTATIVAS, avaliarOrdem, codificar, ordemCerta, type Ordem } from '../../../src/game/top5';
 import { LETRAS, lettersToOrder } from './puzzles';
 import { MAX_INPUT } from './trivia';
@@ -376,4 +378,65 @@ export function agenteState(secret: AgenteFicha, rawGuesses: unknown): Checked<A
     return { agente, cells: compararAgente(agente, secret) };
   });
   return { ok: true, view: { max: MAX_PALPITES_AG, rows, done, won, ...(done ? { secret } : {}) } };
+}
+
+// ------------------------------------------------------------------ Habilidade do dia
+
+export interface HabView {
+  max: number;
+  /** A descrição: palavra à mostra (texto) ou escondida (número de letras). */
+  palavras: Palavra[];
+  /** Pistas extras, depois de alguns erros. */
+  tecla?: Tecla;
+  funcao?: string;
+  guesses: { id: string; nome: string }[];
+  /** Acabaram os palpites (acertou ou gastou todos). */
+  done: boolean;
+  won: boolean;
+  /** Acertou o agente: o bônus de escolher o nome da habilidade (uma tentativa). */
+  bonus?: { opcoes: string[]; escolha?: string; certo?: boolean };
+  /** Partida inteira acabou (perdeu, ou acertou e respondeu o bônus). */
+  fim: boolean;
+  /** Só no fim. */
+  secret?: { agente: string; agenteNome: string; nome: string; tecla: Tecla; descricao: string };
+}
+
+/**
+ * Estado da Habilidade do dia a partir dos palpites (ids de agentes) e da escolha do bônus (nome da habilidade).
+ * O nome da habilidade nunca sai antes do fim: com o acerto vêm só as 4 opções do bônus.
+ */
+export function habilidadeState(secret: Habilidade, rawGuesses: unknown, rawBonus: unknown): Checked<HabView> {
+  const guesses = readList(rawGuesses, MAX_PALPITES_HAB, 'palpites');
+  if (typeof guesses === 'string') return { ok: false, error: guesses };
+  if (new Set(guesses).size !== guesses.length) return { ok: false, error: 'palpite repetido' };
+  if (guesses.some((id) => !agenteById.has(id))) return { ok: false, error: 'agente desconhecido' };
+  const hit = guesses.indexOf(secret.agente);
+  if (hit !== -1 && hit !== guesses.length - 1) return { ok: false, error: 'palpites depois do acerto' };
+  const won = hit !== -1;
+  const done = won || guesses.length >= MAX_PALPITES_HAB;
+  const erros = won ? guesses.length - 1 : guesses.length;
+  const opcoes = won ? todasHabilidades.filter((h) => h.agente === secret.agente).map((h) => h.nome).sort((a, b) => a.localeCompare(b, 'pt-BR')) : [];
+  let escolha: string | undefined;
+  if (rawBonus !== undefined && rawBonus !== null && rawBonus !== '') {
+    if (!won) return { ok: false, error: 'bônus sem acerto' };
+    if (typeof rawBonus !== 'string' || !opcoes.includes(rawBonus)) return { ok: false, error: 'opção inválida' };
+    escolha = rawBonus;
+  }
+  const fim = done && (!won || escolha !== undefined);
+  const agente = agenteById.get(secret.agente)!;
+  return {
+    ok: true,
+    view: {
+      max: MAX_PALPITES_HAB,
+      palavras: descricaoVisivel(secret, agente.nome, erros, fim),
+      ...(erros >= ERROS_TECLA || fim ? { tecla: secret.tecla } : {}),
+      ...(erros >= ERROS_FUNCAO || done ? { funcao: agente.funcao } : {}),
+      guesses: guesses.map((id) => ({ id, nome: agenteById.get(id)!.nome })),
+      done,
+      won,
+      ...(won ? { bonus: { opcoes, ...(escolha !== undefined ? { escolha, certo: escolha === secret.nome } : {}) } } : {}),
+      fim,
+      ...(fim ? { secret: { agente: secret.agente, agenteNome: agente.nome, nome: secret.nome, tecla: secret.tecla, descricao: secret.descricao } } : {}),
+    },
+  };
 }

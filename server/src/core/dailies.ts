@@ -13,6 +13,8 @@ import { gerarQuadro, type CXQuadro } from '../../../src/game/conexoes';
 import { rodadaLinha } from '../../../src/game/linha';
 import { trajetoriaDoDia, type TrajJogador } from '../../../src/game/trajetoria';
 import { agenteDoDia } from '../../../src/game/agente';
+import { habilidadeDoDia, type Habilidade } from '../../../src/game/habilidade';
+import { habilidades } from '../../data/habilidades-dia';
 import { AGENTES_DIA, type AgenteFicha } from '../../../src/data/agentes-dia';
 import type { LTItem } from '../../../src/data/linha';
 import { temaDoDia } from '../../../src/game/maiormenor';
@@ -81,6 +83,11 @@ export function agenteDoDiaServer(date: string, cal: Calendar | null | undefined
   return salt ? agenteDoDia(date, AGENTES_DIA, `agente-do-dia|${salt}`, cal!.since) : agenteDoDia(date, AGENTES_DIA);
 }
 
+export function habilidadeDoDiaServer(date: string, cal: Calendar | null | undefined): Habilidade {
+  const salt = saltFor(date, cal);
+  return salt ? habilidadeDoDia(date, habilidades, `habilidade-do-dia|${salt}`, cal!.since) : habilidadeDoDia(date, habilidades);
+}
+
 // ------------------------------------------------------------------ modos livres
 
 /** Escolhe um item pela semente (assinada) da partida + sal, fora dos itens de `evitar`. */
@@ -117,6 +124,11 @@ export function trajetoriaLivre(seed: string, cal: Calendar, issued: string): Tr
 export function agenteLivre(seed: string, cal: Calendar, issued: string): AgenteFicha {
   const evitar = new Set(vizinhas(issued).map((d) => agenteDoDiaServer(d, cal).id));
   return porSemente(AGENTES_DIA, seed, cal, 'agente-livre', evitar);
+}
+
+export function habilidadeLivre(seed: string, cal: Calendar, issued: string): Habilidade {
+  const evitar = new Set(vizinhas(issued).map((d) => habilidadeDoDiaServer(d, cal).id));
+  return porSemente(habilidades, seed, cal, 'habilidade-livre', evitar);
 }
 
 export { mmTemaById, playerById, top5ById };
