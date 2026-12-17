@@ -131,6 +131,9 @@ describe('sala do chat', () => {
     expect(filtrar('que merda de jogo')).toBe('que ***** de jogo');
     expect(filtrar('P0RR4, vai  tomar no cu!')).toBe('*****, ********!');
     expect(filtrar('bom jogo, parabéns')).toBe('bom jogo, parabéns');
+    expect(filtrar('TCK ARROMBA MEU CU')).toBe('TCK ******* MEU **');
+    expect(filtrar('seus putas, que jogo fodido')).toBe('seus *****, que jogo ******');
+    expect(filtrar('o viaduto de Boston caiu, que cura rápida, escutou?')).toBe('o viaduto de Boston caiu, que cura rápida, escutou?');
     const f = sala();
     const d = (await f.connect(jog('dono', { dono: true })))!;
     for (let i = 0; i < PAPO_MAX_HISTORICO + 5; i++) await f.say(d, `m${i}`);
