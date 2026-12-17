@@ -8,7 +8,8 @@ import {
   PONTOS_MISSAO_SEMANA,
   PONTOS_POR_NIVEL,
   TODOS_PREMIOS,
-  TRILHA,
+  NIVEL_DO_PREMIO,
+  premiosAteNivel,
   idPremio,
   missoesDaSemana,
   missoesDoDia,
@@ -53,8 +54,11 @@ export async function garantirLegado(db: D1Database, conta: Conta, agora: number
 
 /** Os prêmios do passe que a conta tem (liberados pelo passe ou guardados de antes dele). */
 export async function premiosDe(db: D1Database, playerId: string): Promise<string[]> {
-  const r = await db.prepare("SELECT skin FROM player_skins WHERE player_id = ? AND skin LIKE 'px:%'").bind(playerId).all<{ skin: string }>();
-  return (r.results ?? []).map((x) => x.skin).filter((s) => s !== MARCA_LEGADO);
+  const r = await db.prepare("SELECT skin FROM player_skins WHERE player_id = ? AND (skin LIKE 'px:%' OR skin LIKE 'exclusivo:%')").bind(playerId).all<{ skin: string }>();
+  // O personagem que o dono liberou pelo painel ("exclusivo:…") vale como o prêmio do passe dele.
+  const ids = (r.results ?? []).map((x) => (x.skin.startsWith('exclusivo:') ? `px:especial:${x.skin.slice('exclusivo:'.length)}` : x.skin));
+  const eram = new Set((r.results ?? []).map((x) => x.skin));
+  return [...new Set(ids)].filter((s) => s !== MARCA_LEGADO && (eram.has(s) || NIVEL_DO_PREMIO.has(s)));
 }
 
 /** Modo do ranking → jogo das missões de acerto (Trivia e Mapas não têm acerto). */
@@ -139,7 +143,7 @@ export async function passeDe(db: D1Database, conta: Conta, agora: Date, tudo = 
   const points = soma?.p ?? 0;
   const level = nivelDoPasse(points);
   const tinha = new Set(await premiosDe(db, conta.id));
-  const liberados = TRILHA.slice(0, level).map(idPremio).filter((id) => !tinha.has(id));
+  const liberados = premiosAteNivel(level).map(idPremio).filter((id) => !tinha.has(id));
   if (liberados.length)
     await db.batch(liberados.map((id) => db.prepare("INSERT OR IGNORE INTO player_skins (player_id, skin, origem, created_at) VALUES (?, ?, 'passe', ?)").bind(conta.id, id, t)));
 

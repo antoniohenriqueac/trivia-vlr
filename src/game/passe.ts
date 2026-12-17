@@ -21,7 +21,7 @@ export type Premio = { tipo: 'peca'; peca: Exclude<PecaPixel, 'pele'>; arq: stri
 const peca = (arq: string): Premio => ({ tipo: 'peca', peca: arq.slice(0, arq.indexOf('-')) as Exclude<PecaPixel, 'pele'>, arq });
 const pose = (id: string): Premio => ({ tipo: 'pose', id });
 
-/** O prêmio de cada nível (o nível 1 é o primeiro). As poses ficam nos níveis redondos e o corpo inteiro fecha a trilha. */
+/** O prêmio de cada nível (o nível 1 é o primeiro). As poses ficam nos níveis redondos e o corpo inteiro fecha a trilha; o prêmio final é PREMIO_FINAL. */
 export const TRILHA: readonly Premio[] = [
   peca('tenis-coturno'),
   peca('cabeca-headset'),
@@ -95,9 +95,22 @@ export const TRILHA: readonly Premio[] = [
 /** O id do prêmio como fica guardado em player_skins ("px:roupa:roupa-blazer", "px:pose:danca", "px:especial:marombeiro"). */
 export const idPremio = (p: Premio) => (p.tipo === 'peca' ? `px:${p.peca}:${p.arq}` : `px:${p.tipo}:${p.id}`);
 
+/**
+ * O prêmio final do passe: fica num nível redondo, bem depois do fim da trilha. Os níveis entre o fim da
+ * trilha e ele ainda não têm prêmio (as peças novas entram ali, no fim da TRILHA).
+ */
+export const NIVEL_FINAL = 100;
+export const PREMIO_FINAL: Premio = { tipo: 'especial', id: 'soca-fofo' };
+/** Todos os prêmios com o nível de cada um, em ordem. */
+export const PREMIOS: readonly { nivel: number; premio: Premio }[] = [...TRILHA.map((premio, i) => ({ nivel: i + 1, premio })), { nivel: NIVEL_FINAL, premio: PREMIO_FINAL }];
+/** Os prêmios que um nível já liberou. */
+export const premiosAteNivel = (nivel: number): Premio[] => PREMIOS.filter((x) => x.nivel <= nivel).map((x) => x.premio);
+/** O próximo prêmio depois de um nível (undefined no fim do passe). */
+export const proximoPremio = (nivel: number) => PREMIOS.find((x) => x.nivel > nivel);
+
 /** O nível em que cada prêmio sai (pelo id). O que não está aqui é básico: livre para todo mundo. */
-export const NIVEL_DO_PREMIO: ReadonlyMap<string, number> = new Map(TRILHA.map((p, i) => [idPremio(p), i + 1]));
-export const TODOS_PREMIOS: readonly string[] = TRILHA.map(idPremio);
+export const NIVEL_DO_PREMIO: ReadonlyMap<string, number> = new Map(PREMIOS.map((x) => [idPremio(x.premio), x.nivel]));
+export const TODOS_PREMIOS: readonly string[] = PREMIOS.map((x) => idPremio(x.premio));
 /** O marcador de que as peças que a conta já vestia antes do passe foram guardadas (uma vez por conta). */
 export const MARCA_LEGADO = 'px:legado';
 
@@ -107,8 +120,8 @@ export function nomePremio(p: Premio): string {
   return (PECAS_PIXEL[p.peca] as readonly ItemPixel[]).find((x) => x.arq === p.arq)?.nome ?? p.arq;
 }
 
-/** O nível do passe com estes pontos (0 = nenhum prêmio ainda; para na última casa da trilha). */
-export const nivelDoPasse = (pontos: number) => Math.min(TRILHA.length, Math.max(0, Math.floor(pontos / PONTOS_POR_NIVEL)));
+/** O nível do passe com estes pontos (0 = nenhum prêmio ainda; para no nível do prêmio final). */
+export const nivelDoPasse = (pontos: number) => Math.min(NIVEL_FINAL, Math.max(0, Math.floor(pontos / PONTOS_POR_NIVEL)));
 
 /**
  * Os prêmios do passe que um boneco USA (o que aparece nele): as peças vestidas, a pose e o corpo

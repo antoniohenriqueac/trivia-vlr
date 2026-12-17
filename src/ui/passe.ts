@@ -1,5 +1,5 @@
 import { ESPECIAIS_PIXEL, PECAS_PIXEL, POSES_PIXEL, type BonecoPixel, type ItemPixel } from '../game/avatar-pixel';
-import { NIVEL_DO_PREMIO, TRILHA, idPremio, nomePremio, type Premio } from '../game/passe';
+import { NIVEL_FINAL, PREMIOS, TRILHA, idPremio, nomePremio, proximoPremio, type Premio } from '../game/passe';
 import { formatPoints } from '../game/scoring';
 import { getAccount, onlineEnabled } from '../online/api';
 import { getPasse, type MissaoPasse, type Passe } from '../online/passe';
@@ -47,29 +47,33 @@ function premioImg(pr: Premio, eu: BonecoPixel): string {
 }
 
 export function nivelHtml(p: Passe): string {
-  const noFim = p.level >= TRILHA.length;
+  const noFim = p.level >= NIVEL_FINAL;
   const noNivel = noFim ? p.perLevel : p.points - p.level * p.perLevel;
-  const prox = TRILHA[p.level];
+  const prox = proximoPremio(p.level);
   return `<div class="ps-nivel">
       <p class="ps-nivel-num"><span>Nível <b>${p.level}</b></span><small>${formatPoints(p.points)} pontos</small></p>
       <div class="ps-barra ps-barra-nivel" role="img" aria-label="${noNivel} de ${p.perLevel} pontos neste nível"><i style="width:${Math.round((noNivel / p.perLevel) * 100)}%"></i></div>
       <p class="ps-nivel-prox">${
         noFim || !prox
           ? 'Você liberou tudo o que o passe tem hoje. Prêmios novos entram no fim da trilha.'
-          : `Faltam <b>${p.perLevel - noNivel}</b> pontos para o nível ${p.level + 1}: <b>${esc(nomePremio(prox))}</b>`
+          : prox.nivel === p.level + 1
+            ? `Faltam <b>${p.perLevel - noNivel}</b> pontos para o nível ${p.level + 1}: <b>${esc(nomePremio(prox.premio))}</b>`
+            : `Faltam <b>${p.perLevel - noNivel}</b> pontos para o nível ${p.level + 1}. Próximo prêmio: <b>${esc(nomePremio(prox.premio))}</b>, no nível ${prox.nivel}.`
       }</p>
     </div>`;
 }
 
 export function trilhaHtml(p: Passe, eu: BonecoPixel): string {
   const tenho = new Set(p.owned);
-  return `<ol class="ps-trilha">${TRILHA.map((pr, i) => {
+  const prox = proximoPremio(p.level)?.nivel;
+  return `<ol class="ps-trilha">${PREMIOS.map(({ nivel: nv, premio: pr }) => {
     const id = idPremio(pr);
-    const nv = NIVEL_DO_PREMIO.get(id)!;
     const meu = tenho.has(id);
-    const estado = meu ? (nv <= p.level ? '✓ Liberado' : '✓ Já é seu') : nv === p.level + 1 ? 'Próximo' : '🔒';
-    return `<li class="ps-premio${meu ? ' ps-meu' : ''}${!meu && nv === p.level + 1 ? ' ps-prox' : ''}${pr.tipo !== 'peca' ? ' ps-grande' : ''}">
-        <span class="ps-premio-nv">Nível ${i + 1}</span>
+    const estado = meu ? (nv <= p.level ? '✓ Liberado' : '✓ Já é seu') : nv === prox ? 'Próximo' : '🔒';
+    // Antes do prêmio final, o trecho da trilha que ainda não tem prêmio.
+    const salto = nv === NIVEL_FINAL && nv > TRILHA.length + 1 ? `<li class="ps-salto">Níveis ${TRILHA.length + 1} a ${nv - 1}: prêmios novos chegam com o tempo. No fim do passe:</li>` : '';
+    return `${salto}<li class="ps-premio${meu ? ' ps-meu' : ''}${!meu && nv === prox ? ' ps-prox' : ''}${pr.tipo !== 'peca' ? ' ps-grande' : ''}">
+        <span class="ps-premio-nv">Nível ${nv}</span>
         <span class="ps-premio-img">${premioImg(pr, eu)}</span>
         <b>${esc(nomePremio(pr))}</b>
         <small>${estado}</small>
@@ -80,7 +84,7 @@ export function trilhaHtml(p: Passe, eu: BonecoPixel): string {
 /** O que acabou de acontecer ao abrir o passe: missões completadas e prêmios liberados. */
 export function novidadesHtml(p: Passe): string {
   if (!p.earned.length && !p.unlocked.length) return '';
-  const premios = p.unlocked.map((id) => TRILHA.find((x) => idPremio(x) === id)).filter((x): x is Premio => !!x);
+  const premios = p.unlocked.map((id) => PREMIOS.find((x) => idPremio(x.premio) === id)?.premio).filter((x): x is Premio => !!x);
   return `<div class="ps-novo" role="status">
       ${p.earned.length ? `<p>✅ ${p.earned.length === 1 ? 'Missão completa' : 'Missões completas'}: ${p.earned.map((e) => `${esc(e.text)} <b>+${e.points}</b>`).join(' · ')}</p>` : ''}
       ${premios.length ? `<p>🎁 ${premios.length === 1 ? 'Você liberou' : 'Você liberou'}: <b>${premios.map((x) => esc(nomePremio(x))).join(', ')}</b>. Já ${premios.length === 1 ? 'está' : 'estão'} no editor do avatar.</p>` : ''}

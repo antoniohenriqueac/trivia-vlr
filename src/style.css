@@ -2580,6 +2580,8 @@ a.rkp-diaria:hover, a.rkp-diaria:focus-visible { border-color: var(--accent); }
 .ps-feita .ps-missao-txt b { color: #2fbf83; }
 .ps-trilha { list-style: none; margin: 12px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
 .ps-premio { position: relative; padding: 8px 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+/* O trecho da trilha ainda sem prêmio, antes do prêmio final. */
+.ps-salto { grid-column: 1 / -1; padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: 12px; color: var(--muted); font-size: 0.85rem; text-align: center; }
 .ps-premio-nv { font-size: 0.7rem; font-weight: 800; color: var(--muted); }
 .ps-premio-img { width: 72px; height: 72px; display: block; overflow: hidden; }
 .ps-premio b { font-size: 0.78rem; line-height: 1.2; }

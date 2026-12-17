@@ -53,6 +53,27 @@ export function typoTolerance(len: number): number {
   return 2;
 }
 
+/**
+ * A chave "pelo som": quem escreve de ouvido troca letras que soam igual ("Fenix" por "Phoenix",
+ * "Reina" por "Reyna", "Quiljoi" por "Killjoy", "Xamber" por "Chamber"). Recebe um texto já normalizado.
+ */
+export function soundKey(key: string): string {
+  return key
+    .replace(/ph/g, 'f')
+    .replace(/tch/g, 'x')
+    .replace(/[cs]h/g, 'x')
+    .replace(/c(?=[eiy])/g, 's')
+    .replace(/ck|qu?|c/g, 'k')
+    .replace(/[yj](?=[aeiou])|y/g, 'i')
+    .replace(/w/g, 'u')
+    .replace(/z/g, 's')
+    .replace(/h/g, '')
+    .replace(/oe/g, 'e')
+    .replace(/(.)\1+/g, '$1');
+}
+/** Abaixo disso a chave precisa ser exata ("KJ", "Op"): pelo som, uma sigla casaria com outra. */
+const SOUND_MIN = 4;
+
 /** Todas as formas aceitas de uma resposta (nome + aliases), normalizadas. */
 export function answerKeys(answer: Answer): string[] {
   const keys = [answer.name, ...(answer.aliases ?? [])].map(normalize).filter(Boolean);
@@ -67,8 +88,9 @@ export type MatchResult =
 /**
  * Tenta casar a entrada do jogador com uma resposta válida.
  * 1. Igualdade exata (normalizada) com nome ou alias → acerto.
- * 2. Distância de edição dentro da tolerância → acerto (typo).
- * 3. Distância um pouco maior → sugestão "Você quis dizer…?".
+ * 2. Mesmo som, com outra grafia (soundKey) → acerto.
+ * 3. Distância de edição dentro da tolerância → acerto (typo).
+ * 4. Distância um pouco maior → sugestão "Você quis dizer…?".
  */
 export function matchAnswer(input: string, answers: Answer[]): MatchResult {
   const q = normalize(input);
@@ -76,6 +98,14 @@ export function matchAnswer(input: string, answers: Answer[]): MatchResult {
 
   for (const a of answers) {
     if (answerKeys(a).includes(q)) return { kind: 'match', answer: a, exact: true };
+  }
+
+  // Só vale o som IGUAL: com folga de letras por cima, respostas diferentes passariam uma pela outra.
+  if (q.length >= SOUND_MIN) {
+    const som = soundKey(q);
+    for (const a of answers) {
+      if (answerKeys(a).some((k) => k.length >= SOUND_MIN && soundKey(k) === som)) return { kind: 'match', answer: a, exact: false };
+    }
   }
 
   let best: { answer: Answer; dist: number; tol: number } | null = null;

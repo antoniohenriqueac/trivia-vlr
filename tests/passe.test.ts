@@ -23,6 +23,11 @@ import {
   jogosDoDia,
   NOVOS_NO_RODIZIO,
   ARMA_NO_RODIZIO,
+  NIVEL_FINAL,
+  PREMIOS,
+  PREMIO_FINAL,
+  premiosAteNivel,
+  proximoPremio,
 } from '../src/game/passe';
 import { addDays } from '../src/game/daily';
 import type { Passe } from '../src/online/passe';
@@ -54,7 +59,12 @@ describe('trilha do passe', () => {
     expect(nivelDoPasse(0)).toBe(0);
     expect(nivelDoPasse(PONTOS_POR_NIVEL - 1)).toBe(0);
     expect(nivelDoPasse(PONTOS_POR_NIVEL * 3 + 40)).toBe(3);
-    expect(nivelDoPasse(1e9)).toBe(TRILHA.length);
+    expect(nivelDoPasse(1e9)).toBe(NIVEL_FINAL);
+    // O prêmio final fica no nível 100, depois do fim da trilha; os níveis do meio ainda não têm prêmio.
+    expect(NIVEL_DO_PREMIO.get(idPremio(PREMIO_FINAL))).toBe(100);
+    expect(premiosAteNivel(99)).toHaveLength(TRILHA.length);
+    expect(premiosAteNivel(100).at(-1)).toEqual(PREMIO_FINAL);
+    expect(proximoPremio(TRILHA.length)?.nivel).toBe(100);
   });
 });
 
@@ -73,7 +83,8 @@ describe('o que um boneco usa do passe', () => {
     const b = com({ especial: 1, roupa: idx('roupa', 'roupa-blazer'), costas: idx('costas', 'costas-barra'), veste: 4 });
     expect(premiosDoBoneco(b).sort()).toEqual(['px:costas:costas-barra', 'px:especial:marombeiro']);
     const soca = lerPixel('av:x:6.0.0.0.0.0.0.0~0.5.2')!;
-    expect(premiosDoBoneco(soca)).toEqual([]);
+    // O Soca Fofo é o prêmio final do passe; a dança só dele vem junto e não é prêmio.
+    expect(premiosDoBoneco(soca)).toEqual(['px:especial:soca-fofo']);
   });
 
   it('"só com o que tenho" troca o que falta por peça livre e mantém o que a conta tem', () => {
@@ -226,15 +237,19 @@ describe('tela do passe', () => {
     expect(h).toContain('+75');
     expect(h).toContain('Jogue 1 jogo &lt;diário&gt; <b>+25</b>');
     expect(h).toContain(`Você liberou: <b>${nomePremio(TRILHA[1])}</b>`);
-    expect(h.match(/class="ps-premio/g)!.length - h.match(/class="ps-premio-/g)!.length).toBe(TRILHA.length);
+    expect(h.match(/class="ps-premio/g)!.length - h.match(/class="ps-premio-/g)!.length).toBe(PREMIOS.length);
+    expect(h).toContain('Nível 100');
+    expect(h).toContain('Personagem: Soca Fofo');
     expect(h.match(/✓ Liberado/g)).toHaveLength(2);
     expect(h.match(/✓ Já é seu/g)).toHaveLength(1);
     expect(h.match(/>Próximo</g)).toHaveLength(1);
   });
 
   it('no fim da trilha avisa que liberou tudo', () => {
-    const h = passeHtml({ ...p, points: 99_999, level: TRILHA.length, unlocked: [], earned: [] }, PIXEL_PADRAO);
+    const h = passeHtml({ ...p, points: 99_999, level: NIVEL_FINAL, unlocked: [], earned: [] }, PIXEL_PADRAO);
     expect(h).toContain('Você liberou tudo');
+    // No fim da trilha, mas antes do nível 100: o próximo prêmio é o final.
+    expect(passeHtml({ ...p, points: TRILHA.length * PONTOS_POR_NIVEL + 10, level: TRILHA.length, unlocked: [], earned: [] }, PIXEL_PADRAO)).toContain('Próximo prêmio: <b>Personagem: Soca Fofo</b>, no nível 100');
     expect(h).toContain('width:100%');
     expect(h).not.toContain('ps-novo');
   });
