@@ -8,7 +8,7 @@ import { insertLiveResults } from '../src/db';
 import { createTestDb } from './d1-sqlite';
 
 /** Os jogos que entram no ranking pelo /api/play/acerto. */
-const NOVOS = { linha_do_tempo: 0, conexoes: 0, trajetoria: 0, maior_ou_menor: 0, flash: 0, agente_do_dia: 0, habilidade_do_dia: 0 };
+const NOVOS = { linha_do_tempo: 0, conexoes: 0, trajetoria: 0, maior_ou_menor: 0, flash: 0, agente_do_dia: 0, habilidade_do_dia: 0, arma_do_dia: 0 };
 
 /** 15h de Brasília (UTC−3). */
 let clock = new Date('2026-12-05T18:00:00Z');

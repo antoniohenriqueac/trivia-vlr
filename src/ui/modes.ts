@@ -6,6 +6,7 @@ import { MAX_ERROS } from '../game/conexoes';
 import { MAX_PALPITES_TRAJ } from '../game/trajetoria';
 import { MAX_PALPITES_AG } from '../game/agente';
 import { MAX_PALPITES_HAB } from '../game/habilidade';
+import { MAX_PALPITES_ARMA } from '../game/arma';
 import { CARTAS_FLASH, MAX_OLHADAS } from '../game/flash';
 import { formatPoints } from '../game/scoring';
 import type { Store } from '../game/storage';
@@ -169,6 +170,21 @@ export const MODES: GameMode[] = [
       if (rec) return `Hoje: ${rec.won ? rec.guesses.length : 'X'}/${MAX_PALPITES_HAB} ${rec.won ? '✓' : ''}`.trim();
       const n = store.habilidade.daily?.key === today ? store.habilidade.daily.guesses.length : 0;
       return n ? `Em andamento · ${n}/${MAX_PALPITES_HAB} palpites` : 'Habilidade de hoje disponível';
+    },
+  },
+  {
+    id: 'arma',
+    href: '#/arma',
+    emoji: '🔫',
+    name: 'Arma do dia',
+    desc: `Qual é a arma secreta? Tipo, preço, dano, cadência, pente e disparo dão as pistas, em até ${MAX_PALPITES_ARMA} palpites.`,
+    badge: 'Novo',
+    hue: 25,
+    status: (store, today) => {
+      const rec = store.arma.dailies[today];
+      if (rec) return `Hoje: ${rec.won ? rec.guesses.length : 'X'}/${MAX_PALPITES_ARMA} ${rec.won ? '✓' : ''}`.trim();
+      const n = store.arma.daily?.key === today ? store.arma.daily.guesses.length : 0;
+      return n ? `Em andamento · ${n}/${MAX_PALPITES_ARMA} palpites` : 'Arma de hoje disponível';
     },
   },
   {

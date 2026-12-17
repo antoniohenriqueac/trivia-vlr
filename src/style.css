@@ -4724,7 +4724,7 @@ body.px .aviso-passe .aviso-passe-ir { background: #ffc857; color: #1a1306; }
 .rk-modo-live input:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
 .rk-aba details.rk-rot { margin: 0 0 16px; }
 
-/* Agente do dia: 5 atributos em vez dos 7 do Jogador do dia. */
+/* Agente do dia: 4 atributos em vez dos 7 do Jogador do dia. */
 .ag .jd-head, .ag .jd-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (min-width: 721px) {
   .ag .jd-head, .ag .jd-row { grid-template-columns: minmax(110px, 1.5fr) repeat(4, minmax(0, 1fr)); }
@@ -4749,3 +4749,14 @@ body.px .aviso-passe .aviso-passe-ir { background: #ffc857; color: #1a1306; }
 .hb-bonus-res { font-weight: 700; margin: 4px 0 10px; }
 .hb-bonus-res.ok { color: var(--jd-certo); }
 .hb-pistas { flex-direction: column; gap: 6px; }
+
+/* Arma do dia: 6 atributos. */
+.arma .jd-head, .arma .jd-row { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (max-width: 420px) {
+  .arma .jd-head, .arma .jd-row { gap: 3px; }
+  .arma .jd-cell { font-size: 0.62rem; padding-left: 1px; padding-right: 1px; overflow-wrap: normal; }
+  .arma .jd-head span { font-size: 0.56rem; }
+}
+@media (min-width: 721px) {
+  .arma .jd-head, .arma .jd-row { grid-template-columns: minmax(110px, 1.3fr) repeat(6, minmax(0, 1fr)); }
+}

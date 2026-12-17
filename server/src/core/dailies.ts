@@ -13,9 +13,11 @@ import { gerarQuadro, type CXQuadro } from '../../../src/game/conexoes';
 import { rodadaLinha } from '../../../src/game/linha';
 import { trajetoriaDoDia, type TrajJogador } from '../../../src/game/trajetoria';
 import { agenteDoDia } from '../../../src/game/agente';
+import { armaDoDia } from '../../../src/game/arma';
 import { habilidadeDoDia, type Habilidade } from '../../../src/game/habilidade';
 import { habilidades } from '../../data/habilidades-dia';
 import { AGENTES_DIA, type AgenteFicha } from '../../../src/data/agentes-dia';
+import { ARMAS_DIA, type ArmaFicha } from '../../../src/data/armas-dia';
 import type { LTItem } from '../../../src/data/linha';
 import { temaDoDia } from '../../../src/game/maiormenor';
 import { PROMPTS_PER_GAME } from '../../../src/game/scoring';
@@ -83,6 +85,11 @@ export function agenteDoDiaServer(date: string, cal: Calendar | null | undefined
   return salt ? agenteDoDia(date, AGENTES_DIA, `agente-do-dia|${salt}`, cal!.since) : agenteDoDia(date, AGENTES_DIA);
 }
 
+export function armaDoDiaServer(date: string, cal: Calendar | null | undefined): ArmaFicha {
+  const salt = saltFor(date, cal);
+  return salt ? armaDoDia(date, ARMAS_DIA, `arma-do-dia|${salt}`, cal!.since) : armaDoDia(date, ARMAS_DIA);
+}
+
 export function habilidadeDoDiaServer(date: string, cal: Calendar | null | undefined): Habilidade {
   const salt = saltFor(date, cal);
   return salt ? habilidadeDoDia(date, habilidades, `habilidade-do-dia|${salt}`, cal!.since) : habilidadeDoDia(date, habilidades);
@@ -124,6 +131,11 @@ export function trajetoriaLivre(seed: string, cal: Calendar, issued: string): Tr
 export function agenteLivre(seed: string, cal: Calendar, issued: string): AgenteFicha {
   const evitar = new Set(vizinhas(issued).map((d) => agenteDoDiaServer(d, cal).id));
   return porSemente(AGENTES_DIA, seed, cal, 'agente-livre', evitar);
+}
+
+export function armaLivre(seed: string, cal: Calendar, issued: string): ArmaFicha {
+  const evitar = new Set(vizinhas(issued).map((d) => armaDoDiaServer(d, cal).id));
+  return porSemente(ARMAS_DIA, seed, cal, 'arma-livre', evitar);
 }
 
 export function habilidadeLivre(seed: string, cal: Calendar, issued: string): Habilidade {
