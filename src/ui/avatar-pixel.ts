@@ -67,7 +67,7 @@ const ABAS: Aba[] = ['personagens', 'pose', 'pele', 'cabelo', 'cabeca', 'roupa',
 
 /** Monta o editor em `box`; `codigo()` dá o código do boneco escolhido. */
 /**
- * `tenho`: as skins da conta; os personagens exclusivos só aparecem para quem tem a skin deles.
+ * `tenho`: as skins da conta; os personagens exclusivos só aparecem para quem tem a skin deles (ou trancados, se são prêmio do passe).
  * `passe`: as peças do passe que a conta tem ("px:…"); as outras do passe aparecem com cadeado e o nível
  * em que saem. null = não deu para saber (nada fica trancado aqui; o servidor confere ao salvar).
  */
@@ -78,9 +78,10 @@ export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel, tenho:
   const cadeado = '<i class="av-ed-cadeado" aria-hidden="true">🔒</i>';
   /** O recado da peça trancada que a pessoa tocou. */
   let recado = '';
+  // O exclusivo que também é prêmio do passe aparece para todo mundo, trancado até o nível dele.
   const conjuntos = CONJUNTOS_PIXEL.filter((c) => {
     const ex = exclusivoDoConjunto(c);
-    return !ex || tenho.includes(ex);
+    return !ex || tenho.includes(ex) || NIVEL_DO_PREMIO.has(`px:especial:${ESPECIAIS_PIXEL[c.especial ?? 0]?.id}`);
   });
   let b: BonecoPixel = { ...inicial };
   let aba: Aba = 'personagens';
@@ -93,7 +94,7 @@ export function montarEditorPixel(box: HTMLElement, inicial: BonecoPixel, tenho:
         const falta = passe ? premiosFaltando(vestido, meus) : [];
         if (falta.length) {
           const ultimo = Math.max(...falta.map((id) => NIVEL_DO_PREMIO.get(id) ?? 0));
-          const txt = `${c.nome}: ${falta.length === 1 ? 'falta 1 peça' : `faltam ${falta.length} peças`} do passe (completo no nível ${ultimo})`;
+          const txt = falta.length === 1 && falta[0].startsWith('px:especial:') ? `${c.nome}: sai no nível ${ultimo} do passe` : `${c.nome}: ${falta.length === 1 ? 'falta 1 peça' : `faltam ${falta.length} peças`} do passe (completo no nível ${ultimo})`;
           return `<button type="button" class="av-ed-op av-ed-boneco av-px-op av-px-conj av-ed-trancada" data-px-trava="${esc(txt)}" aria-label="${esc(txt)}" title="${esc(txt)}">${pixelHtml(vestido, 'av-px-mini', { corpo: true, semFundo: true })}${cadeado}<span class="av-px-conj-nome">${esc(c.nome)}</span></button>`;
         }
         return `<button type="button" class="av-ed-op av-ed-boneco av-px-op av-px-conj${on ? ' on' : ''}" data-px-conj="${c.id}" aria-pressed="${on}" aria-label="${esc(c.nome)}" title="${esc(c.nome)}">${pixelHtml(vestido, 'av-px-mini', { corpo: true, semFundo: true })}<span class="av-px-conj-nome">${esc(c.nome)}</span></button>`;

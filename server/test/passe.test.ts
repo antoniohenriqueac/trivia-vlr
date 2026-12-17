@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { pixelDoNick } from '../../src/game/avatar';
 import { PECAS_PIXEL, codigoPixel, PIXEL_PADRAO, type ItemPixel } from '../../src/game/avatar-pixel';
-import { JOGOS_DE_ACERTO, PONTOS_MISSAO_DIA, PONTOS_MISSAO_SEMANA, TRILHA, idPremio, jogosDoDia, missoesDaSemana, missoesDoDia, premiosDoBoneco, type JogoDeAcerto, type Missao } from '../../src/game/passe';
+import { JOGOS_DE_ACERTO, PONTOS_MISSAO_DIA, PONTOS_MISSAO_SEMANA, TODOS_PREMIOS, TRILHA, idPremio, jogosDoDia, missoesDaSemana, missoesDoDia, premiosDoBoneco, type JogoDeAcerto, type Missao } from '../../src/game/passe';
 import { loadCalendar } from '../src/core/calendar';
 import { mmSementeDoDia, mmTemaDoDia, trajetoriaDoDiaServer } from '../src/core/dailies';
 import { RODADAS_DIARIA, respostaCerta, sequencia } from '../../src/game/maiormenor';
@@ -161,13 +161,33 @@ describe('passe', () => {
     expect((await usar(blazer)).status).toBe(200);
   });
 
+  it('o Soca Fofo é o prêmio do nível 100: trancado até lá, e quem chega pode vestir', async () => {
+    const a = await novo('Ana Clara');
+    const SOCA = 'av:x:6.0.0.0.0.0.0.0~0.5.2';
+    const usar = () => call('POST', '/api/me/avatar', { token: a.token, body: { custom: SOCA } });
+    const pontos = (n: number) => db.raw.prepare("INSERT OR REPLACE INTO passe_missoes (player_id, chave, pontos, created_at) VALUES (?, 'teste', ?, 0)").run(a.playerId, n);
+    expect((await usar()).status).toBe(403);
+    // No nível 99 ainda não: os níveis depois do fim da trilha não liberam nada.
+    pontos(99 * 100);
+    const p99 = await passe(a.token);
+    expect(p99.level).toBe(99);
+    expect(p99.owned).not.toContain('px:especial:soca-fofo');
+    expect((await usar()).status).toBe(403);
+    pontos(100 * 100);
+    const p100 = await passe(a.token);
+    expect(p100.level).toBe(100);
+    expect(p100.unlocked).toEqual(['px:especial:soca-fofo']);
+    expect((await call('GET', '/api/me/skins', { token: a.token })).json.owned).toContain('exclusivo:soca-fofo');
+    expect((await usar()).status).toBe(200);
+  });
+
   it('o dono tem tudo', async () => {
     const d = await novo('OpalaTV');
     const p = await passe(d.token);
-    expect(p.owned).toHaveLength(TRILHA.length);
+    expect(p.owned).toHaveLength(TODOS_PREMIOS.length);
     const tudo = codigoPixel({ ...PIXEL_PADRAO, roupa: peca('roupa', 'roupa-astronauta'), especial: 1, pose: 1 });
     expect((await call('POST', '/api/me/avatar', { token: d.token, body: { custom: tudo } })).status).toBe(200);
-    expect((await call('GET', '/api/me/skins', { token: d.token })).json.passe).toHaveLength(TRILHA.length);
+    expect((await call('GET', '/api/me/skins', { token: d.token })).json.passe).toHaveLength(TODOS_PREMIOS.length);
   });
 });
 

@@ -299,7 +299,8 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
           }
           break;
         }
-        await db.prepare('DELETE FROM player_skins WHERE player_id = ? AND skin = ?').bind(alvo.id, sk.id).run();
+        // Vai junto o prêmio do passe do mesmo personagem (se a conta chegou ao nível dele, o passe devolve).
+        await db.prepare('DELETE FROM player_skins WHERE player_id = ? AND skin IN (?, ?)').bind(alvo.id, sk.id, `px:especial:${sk.id.slice('exclusivo:'.length)}`).run();
         // Se estava usando, o avatar volta para o boneco com as peças dele (fundo, borda e pose ficam).
         const atual = await db.prepare('SELECT avatar_custom AS a, avatar_pixel AS g FROM players WHERE id = ?').bind(alvo.id).first<{ a: string | null; g: string | null }>();
         const semEle = (s: string | null | undefined) => {
