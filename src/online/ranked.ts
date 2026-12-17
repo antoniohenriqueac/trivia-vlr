@@ -32,8 +32,10 @@ export const slugLiga = (i: number) => SLUG_LIGA[i] ?? 'ferro';
 const SLUG_LIGA = ['ferro', 'bronze', 'prata', 'ouro', 'platina', 'diamante', 'ascendente', 'imortal', 'radiante'] as const;
 export function urlEmblema(i: number | null | undefined, div?: number | null, grande = false): string {
   const slug = i === null || i === undefined ? undefined : SLUG_LIGA[i];
-  // Tema pixel (prévia, só no hub): os emblemas próprios em pixel art (public/pixel/ligas/), um por liga, sem divisão.
-  if (slug && typeof document !== 'undefined' && document.body?.classList.contains('px')) return `${import.meta.env.BASE_URL}pixel/ligas/${slug}.png`;
+  // Tema pixel (prévia, só no hub): os emblemas próprios em pixel art (public/pixel/ligas/). Com a divisão, o brasão
+  // da liga com 1, 2 ou 3 estrelas embaixo (ouro-1, ouro-2, ouro-3; gerados por scripts/pixel-divisoes.py).
+  if (slug && typeof document !== 'undefined' && document.body?.classList.contains('px'))
+    return `${import.meta.env.BASE_URL}pixel/ligas/${temDivisao(i!, div) ? `${slug}-${div}` : slug}.png`;
   // Com a divisão, o emblema daquele nível (ouro-1, ouro-2, ouro-3); sem ela, o da liga.
   // `grande`: a versão de 256 px (pasta g/), para as telas em que o emblema aparece bem grande.
   return `${import.meta.env.BASE_URL}ranked/ligas/${slug && grande ? 'g/' : ''}${slug ? (temDivisao(i!, div) ? `${slug}-${div}` : slug) : 'sem-liga'}.webp`;
