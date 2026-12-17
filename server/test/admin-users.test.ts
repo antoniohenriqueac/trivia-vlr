@@ -197,6 +197,29 @@ describe('painel de usuários', () => {
     expect(db.raw.prepare('SELECT size FROM ranked_groups WHERE id = ?').get(g.lastInsertRowid)).toEqual({ size: 0 });
   });
 
+  it('libera tudo para uma conta (skins e passe, como a do dono) e tira a liberação', async () => {
+    const d = await novo('OpalaTV');
+    const a = await novo('Ana Clara');
+    const COD = 'av:x:6.0.0.0.0.0.0.0~0.1.2';
+    const usar = () => call('POST', '/api/me/avatar', { token: a.token, body: { custom: COD } });
+    const skins = async (token: string) => (await call('GET', '/api/me/skins', { token })).json;
+    const passe = async (token: string) => (await call('GET', '/api/passe', { token })).json.owned;
+    expect((await usar()).status).toBe(403);
+    // Só o dono libera.
+    expect((await agir(a.token, { nickname: 'Ana Clara', action: 'unlock-all' })).status).toBe(403);
+    const g = await agir(d.token, { nickname: 'Ana Clara', action: 'unlock-all' });
+    expect(g.json.user.allUnlocked).toBe(true);
+    expect(g.json.log[0]).toMatchObject({ action: 'unlock-all' });
+    expect((await call('GET', '/api/admin/users', { token: d.token })).json.unlocked.map((u: any) => u.nickname)).toEqual(['Ana Clara']);
+    const [dela, doDono] = [await skins(a.token), await skins(d.token)];
+    expect(dela.owned.sort()).toEqual(doDono.owned.sort());
+    expect(dela.passe.sort()).toEqual(doDono.passe.sort());
+    expect((await passe(a.token)).sort()).toEqual((await passe(d.token)).sort());
+    expect((await usar()).status).toBe(200);
+    expect((await agir(d.token, { nickname: 'Ana Clara', action: 'lock-all' })).json.user.allUnlocked).toBe(false);
+    expect((await skins(a.token)).owned).not.toContain('exclusivo:soca-fofo');
+  });
+
   it('libera e tira a skin exclusiva; só quem tem pode usar o avatar dela', async () => {
     const d = await novo('OpalaTV');
     const a = await novo('Ana Clara');

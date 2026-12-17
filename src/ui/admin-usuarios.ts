@@ -32,6 +32,8 @@ const ROTULO_ACAO: Record<string, string> = {
   'clear-avatar': 'Tirou a foto e a borda',
   'chat-free': '💬 Liberou o chat sem vínculo',
   'chat-unfree': 'Tirou a liberação do chat',
+  'unlock-all': '🎁 Liberou todas as skins e o passe',
+  'lock-all': 'Tirou a liberação de tudo',
   'reset-daily': '🧨 Zerou as diárias',
   'reset-ranked': '🧨 Zerou o competitivo',
   'grant-skin': '🎁 Liberou skin exclusiva',
@@ -73,6 +75,7 @@ export function listaUsuariosHtml(d: AdminUsersList | null, erro = '', now = Dat
   if (!d) return '<p class="muted">Carregando…</p>';
   if ('found' in d) return `<h2>Resultado da busca</h2>${linhasHtml(d.found, 'Nenhuma conta com esse começo de apelido.', now)}`;
   return `<h2>⛔ Punidos agora</h2>${linhasHtml(d.punished, 'Ninguém banido ou suspenso.', now)}
+    ${d.unlocked ? `<h2>🎁 Com tudo liberado</h2><p class="muted">Contas com todas as skins e o passe, como a sua. Para liberar outra, busque o apelido acima e abra a ficha.</p>${linhasHtml(d.unlocked, 'Nenhuma conta com tudo liberado.', now)}` : ''}
     <h2>🆕 Contas mais novas</h2>${linhasHtml(d.recent, 'Nenhuma conta ainda.', now)}
     ${registroHtml(d.log, true, now)}`;
 }
@@ -165,6 +168,15 @@ export function fichaHtml(u: AdminUser | null, erro = '', now = Date.now(), log?
             : u.owner
               ? ''
               : '<button type="button" class="btn small" data-adm-acao="chat-free">Liberar o chat sem vínculo</button>'
+        }</div></section>
+      <section class="adm-user-bloco"><h3>🎁 Tudo liberado</h3>
+        <p class="muted">${u.owner ? 'O dono já tem tudo.' : u.allUnlocked ? '<b>Tudo liberado.</b> A conta tem todas as skins e todos os prêmios do passe, sem precisar das missões.' : 'A conta só tem as skins e os prêmios do passe que ganhou.'}</p>
+        <div class="adm-papo-acoes">${
+          u.owner
+            ? ''
+            : u.allUnlocked
+              ? '<button type="button" class="btn small" data-adm-acao="lock-all">Tirar a liberação de tudo</button>'
+              : '<button type="button" class="btn small" data-adm-acao="unlock-all">Liberar todas as skins e o passe</button>'
         }</div></section>
       <section class="adm-user-bloco adm-user-perigo"><h3>🧨 Zerar pontos</h3><p class="muted">Não tem como desfazer.</p>
         <div class="adm-papo-acoes"><button type="button" class="btn small" data-adm-acao="reset-daily">Zerar as diárias</button>

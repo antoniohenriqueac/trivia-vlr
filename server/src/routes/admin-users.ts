@@ -24,7 +24,8 @@ import { CONJUNTOS_PIXEL, EXCLUSIVOS_PIXEL, PIXEL_PADRAO, codigoPixel, exclusivo
  * (impede ou libera novos envios de foto) ·
  * reset-daily (apaga os resultados das diárias) · reset-ranked (volta o competitivo ao começo) ·
  * grant-skin / revoke-skin {skin} (libera ou tira uma skin exclusiva, de EXCLUSIVOS_PIXEL; tirar a que está em uso
- * volta o avatar para o corpo normal).
+ * volta o avatar para o corpo normal) · unlock-all / lock-all (a conta passa a ter todas as skins e prêmios do passe,
+ * como a do dono, ou volta a ter só o que ganhou).
  * Banir e suspender não valem contra o próprio dono.
  * Toda ação fica no registro (admin_log), que sai junto da lista (`log`, as últimas do site) e da ficha.
  */
@@ -48,7 +49,7 @@ export interface AdminUsersDeps {
 /** "Para sempre" = um instante que não chega. */
 export const BAN_SEMPRE = 9_999_999_999_999;
 const DIA_MS = 86_400_000;
-export const ACOES_ADMIN = ['ban', 'unban', 'suspend', 'unsuspend', 'rename', 'clear-avatar', 'remove-upload', 'block-upload', 'unblock-upload', 'chat-free', 'chat-unfree', 'reset-daily', 'reset-ranked', 'grant-skin', 'revoke-skin'] as const;
+export const ACOES_ADMIN = ['ban', 'unban', 'suspend', 'unsuspend', 'rename', 'clear-avatar', 'remove-upload', 'block-upload', 'unblock-upload', 'chat-free', 'chat-unfree', 'unlock-all', 'lock-all', 'reset-daily', 'reset-ranked', 'grant-skin', 'revoke-skin'] as const;
 export type AcaoAdmin = (typeof ACOES_ADMIN)[number];
 const isAcao = (v: unknown): v is AcaoAdmin => (ACOES_ADMIN as readonly unknown[]).includes(v);
 
@@ -108,7 +109,7 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
     const [p, links, exclusivas] = await Promise.all([
       c.env.DB.prepare(
         `SELECT p.nickname AS nickname, p.created_at AS createdAt, p.banned_until AS bannedUntil, p.email IS NOT NULL AS temEmail, p.password_hash IS NOT NULL AS temSenha,
-                p.avatar_upload AS fotoEnviada, p.avatar_upload_blocked AS envioBloqueado, p.chat_free AS chatLivre,
+                p.avatar_upload AS fotoEnviada, p.avatar_upload_blocked AS envioBloqueado, p.chat_free AS chatLivre, p.all_unlocked AS tudoLiberado,
                 r.league AS league, r.division AS division, r.rating AS rating, r.games AS games, r.wins AS wins, r.losses AS losses, r.suspended_until AS suspendedUntil,
                 (SELECT COUNT(*) FROM results WHERE player_id = p.id) AS resultados,
                 (SELECT COUNT(DISTINCT date) FROM results WHERE player_id = p.id) AS dias,
@@ -134,6 +135,8 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
       uploadBlocked: !!p.envioBloqueado,
       /** O dono liberou o chat para esta conta mesmo sem Discord/Google vinculado. */
       chatFree: !!p.chatLivre,
+      /** O dono liberou tudo para esta conta: todas as skins e todos os prêmios do passe. */
+      allUnlocked: !!p.tudoLiberado,
       createdAt: Number(p.createdAt),
       hasEmail: !!p.temEmail,
       hasPassword: !!p.temSenha,
@@ -159,7 +162,7 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
       const r = await c.env.DB.prepare(`${LISTA_SQL} AND p.nickname_key >= ?1 AND p.nickname_key < ?2 ORDER BY p.nickname_key LIMIT 30`).bind(key, `${key}￿`).all<ListaRow>();
       return c.json({ found: (r.results ?? []).map((x) => linha(x, agora)) });
     }
-    const [punidos, novos] = await Promise.all([
+    const [punidos, novos, liberados] = await Promise.all([
       c.env.DB.prepare(
         `${LISTA_SQL} AND (p.banned_until > ?1 OR r.suspended_until > ?1)
          ORDER BY p.nickname_key LIMIT 200`,
@@ -167,8 +170,9 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
         .bind(agora)
         .all<ListaRow>(),
       c.env.DB.prepare(`${LISTA_SQL} ORDER BY p.created_at DESC LIMIT 20`).all<ListaRow>(),
+      c.env.DB.prepare(`${LISTA_SQL} AND p.all_unlocked = 1 ORDER BY p.nickname_key LIMIT 200`).all<ListaRow>(),
     ]);
-    return c.json({ punished: (punidos.results ?? []).map((x) => linha(x, agora)), recent: (novos.results ?? []).map((x) => linha(x, agora)), log: await ultimasAcoes(c.env.DB, { limit: 50 }) });
+    return c.json({ punished: (punidos.results ?? []).map((x) => linha(x, agora)), recent: (novos.results ?? []).map((x) => linha(x, agora)), unlocked: (liberados.results ?? []).map((x) => linha(x, agora)), log: await ultimasAcoes(c.env.DB, { limit: 50 }) });
   });
 
   app.get('/api/admin/users/:nick', async (c) => {
@@ -263,6 +267,12 @@ export function adminUsersRoutes(app: Hono<{ Bindings: AdminEnv; Variables: { pl
         break;
       case 'chat-unfree':
         await db.prepare('UPDATE players SET chat_free = 0 WHERE id = ?').bind(alvo.id).run();
+        break;
+      case 'unlock-all':
+        await db.prepare('UPDATE players SET all_unlocked = 1 WHERE id = ?').bind(alvo.id).run();
+        break;
+      case 'lock-all':
+        await db.prepare('UPDATE players SET all_unlocked = 0 WHERE id = ?').bind(alvo.id).run();
         break;
       case 'reset-daily':
         // Os totais dos rankings "desde sempre" são refeitos na próxima leitura (senão os pontos apagados continuariam lá).

@@ -4,13 +4,17 @@
  * não pega tudo, e por isso o chat também tem denúncia e banimento.
  */
 const LISTA = [
-  'porra', 'caralho', 'krl', 'crl', 'merda', 'bosta', 'puta', 'puto', 'putaria', 'fdp', 'filho da puta', 'filha da puta',
-  'cuzao', 'cuzona', 'arrombado', 'arrombada', 'vagabunda', 'vagabundo', 'viado', 'viadinho', 'bicha', 'traveco', 'sapatao',
-  'buceta', 'boceta', 'xoxota', 'piroca', 'pinto', 'rola', 'punheta', 'foder', 'fodase', 'foda-se', 'foda se', 'vsf', 'vtnc', 'tnc',
-  'vai tomar no cu', 'tomar no cu', 'otario', 'otaria', 'babaca', 'idiota', 'imbecil', 'retardado', 'retardada', 'mongol', 'mongoloide',
-  'macaco', 'macaca', 'crioulo', 'preto imundo', 'nazista', 'hitler', 'estupro', 'estuprar', 'estuprador', 'se mata', 'te mato',
-  'nigger', 'nigga', 'faggot', 'retard', 'fuck', 'fucking', 'shit', 'bitch', 'cunt', 'whore', 'kys',
+  'porra', 'poha', 'caralho', 'caraio', 'carai', 'karalho', 'krl', 'krlh', 'crl', 'crlh', 'cacete', 'pqp', 'puta que pariu', 'bosta', 'bostinha',
+  'puta', 'puto', 'putinha', 'putaria', 'fdp', 'filho da puta', 'filha da puta', 'vadia', 'piranha', 'corno', 'corna',
+  'cu', 'cuzao', 'cuzona', 'cuzinho', 'pau no cu', 'pnc', 'vagabunda', 'vagabundo', 'viado', 'viadinho', 'viadao', 'bicha', 'boiola', 'baitola', 'traveco', 'sapatao',
+  'buceta', 'boceta', 'bct', 'ppk', 'xoxota', 'xota', 'xereca', 'piroca', 'pinto', 'rola', 'meu pau', 'boquete', 'siririca', 'sexo',
+  'foda-se', 'foda se', 'fds', 'vsf', 'vsfd', 'vtnc', 'vtmnc', 'tnc', 'tmnc', 'vai tomar no cu', 'tomar no cu',
+  'otario', 'otaria', 'babaca', 'idiota', 'imbecil', 'retardado', 'retardada', 'mongol', 'mongoloide',
+  'macaco', 'macaca', 'crioulo', 'preto imundo', 'nazista', 'hitler', 'se mata', 'te mato',
+  'nigger', 'nigga', 'faggot', 'retard', 'fuck', 'fucking', 'fucker', 'motherfucker', 'shit', 'bitch', 'cunt', 'whore', 'kys',
 ];
+/** Começos de palavra: pegam a família inteira ("arromba", "arrombado", "arrombei"; "foda", "foder", "fodido"). */
+const RAIZES = ['arromb', 'fod', 'fude', 'fudi', 'merd', 'punhet', 'estupr', 'pedofil', 'porn', 'desgrac'];
 
 const LEET: Record<string, string> = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', $: 's' };
 
@@ -32,7 +36,9 @@ const padrao = (termo: string) =>
     .split(/[\s-]+/)
     .map((p) => [...p].map((c) => `${esc(c)}+`).join(''))
     .join('[\\s._-]*');
-const RE = new RegExp(`(?<![a-z0-9])(?:${LISTA.map(padrao).sort((a, b) => b.length - a.length).join('|')})(?![a-z0-9])`, 'g');
+// As palavras da lista aceitam plural ("putas"); as raízes, qualquer final.
+const PADROES = [...LISTA.map((t) => `${padrao(t)}s*`), ...RAIZES.map((r) => `${padrao(r)}[a-z]*`)];
+const RE = new RegExp(`(?<![a-z0-9])(?:${PADROES.sort((a, b) => b.length - a.length).join('|')})(?![a-z0-9])`, 'g');
 
 /** O texto com os palavrões trocados por asteriscos (o resto fica igual). */
 export function filtrar(texto: string): string {

@@ -3,7 +3,7 @@ import { exclusivoDoAvatar, lerPixel } from '../../../src/game/avatar-pixel';
 import { TODOS_PREMIOS, premiosFaltando } from '../../../src/game/passe';
 import { garantirLegado, premiosDe } from '../core/passe';
 import { SKINS, idSkin, skinsFaltando } from '../../../src/game/skins';
-import { skinsDe } from '../skins';
+import { skinsDe, tudoLiberado } from '../skins';
 import type { Context, Hono } from 'hono';
 import type { D1Database, R2Bucket } from '@cloudflare/workers-types';
 import { apagarFotoEnviada } from './foto';
@@ -252,6 +252,9 @@ export function authRoutes(app: Hono<{ Bindings: AuthEnv; Variables: { player: P
     });
   });
 
+  /** O dono do site, ou uma conta para quem ele liberou tudo: tem todas as skins e todos os prêmios do passe. */
+  const temTudo = async (db: D1Database, p: { id: string; nickname: string }) => !!deps.isOwner?.(p.nickname) || (await tudoLiberado(db, p.id));
+
   /** Esconde ou volta a mostrar a foto de perfil, ou troca a foto por um avatar montado no site. */
   app.post('/api/me/avatar', async (c) => {
     const player = c.get('player');
@@ -263,19 +266,19 @@ export function authRoutes(app: Hono<{ Bindings: AuthEnv; Variables: { player: P
       // Skin só entra no avatar de quem já ganhou cada peça.
       const skin = skinDoAvatar(b.custom);
       if (skin) {
-        const { owned } = await skinsDe(c.env.DB, player.id, deps.now().getTime(), deps.isOwner?.(player.nickname));
+        const { owned } = await skinsDe(c.env.DB, player.id, deps.now().getTime(), await temTudo(c.env.DB, player));
         if (skinsFaltando(skin, new Set(owned)).length) return err(c, 403, 'você ainda não ganhou essa skin');
       }
       // Skin exclusiva (a de uma pessoa real): só de quem o dono do site liberou.
       const exclusivo = exclusivoDoAvatar(b.custom);
       if (exclusivo) {
-        const { owned } = await skinsDe(c.env.DB, player.id, deps.now().getTime(), deps.isOwner?.(player.nickname));
+        const { owned } = await skinsDe(c.env.DB, player.id, deps.now().getTime(), await temTudo(c.env.DB, player));
         if (!owned.includes(exclusivo)) return err(c, 403, 'essa skin é exclusiva');
       }
       // Peças do passe: antes de qualquer troca, guarda o que a conta já vestia; depois, só entra o que ela tem.
       await garantirLegado(c.env.DB, player, deps.now().getTime());
       const px = lerPixel(b.custom);
-      if (px && !deps.isOwner?.(player.nickname) && premiosFaltando(px, await premiosDe(c.env.DB, player.id)).length)
+      if (px && !(await temTudo(c.env.DB, player)) && premiosFaltando(px, await premiosDe(c.env.DB, player.id)).length)
         return err(c, 403, 'essa peça ainda não saiu no seu passe');
       await setAvatarCustom(c.env.DB, player.id, b.custom as string | null);
       // Montar um avatar do site tira a foto enviada (as duas não convivem: a enviada viria na frente).
@@ -285,7 +288,7 @@ export function authRoutes(app: Hono<{ Bindings: AuthEnv; Variables: { player: P
       const n = b.photoBorder;
       if (typeof n !== 'number' || !Number.isInteger(n) || n < 0 || n >= SKINS.borda.length) return err(c, 400, 'borda inválida');
       if (n > 0) {
-        const { owned } = await skinsDe(c.env.DB, player.id, deps.now().getTime(), deps.isOwner?.(player.nickname));
+        const { owned } = await skinsDe(c.env.DB, player.id, deps.now().getTime(), await temTudo(c.env.DB, player));
         if (!owned.includes(idSkin('borda', n))) return err(c, 403, 'você ainda não ganhou essa borda');
       }
       await setPhotoBorder(c.env.DB, player.id, n);
@@ -311,7 +314,7 @@ export function authRoutes(app: Hono<{ Bindings: AuthEnv; Variables: { player: P
     c.header('Cache-Control', 'no-store');
     // `passe`: as peças do passe que a conta tem ("px:…"), para o editor do avatar pixel trancar as outras.
     await garantirLegado(c.env.DB, player, deps.now().getTime());
-    const dono = deps.isOwner?.(player.nickname);
+    const dono = await temTudo(c.env.DB, player);
     const [skins, passe] = await Promise.all([skinsDe(c.env.DB, player.id, deps.now().getTime(), dono), dono ? [...TODOS_PREMIOS] : premiosDe(c.env.DB, player.id)]);
     return c.json({ ...skins, passe });
   });

@@ -1,6 +1,7 @@
 import type { Context, Hono } from 'hono';
 import type { D1Database } from '@cloudflare/workers-types';
 import { passeDe } from '../core/passe';
+import { tudoLiberado } from '../skins';
 import type { PlayerRow } from '../db';
 
 /**
@@ -16,6 +17,6 @@ export function passeRoutes(app: Hono<Env>, deps: { now: () => Date; isOwner?: (
     const player = c.get('player');
     if (!player) return c.json({ error: 'token ausente ou inválido' }, 401);
     c.header('Cache-Control', 'no-store');
-    return c.json(await passeDe(c.env.DB, player, deps.now(), deps.isOwner?.(player.nickname)));
+    return c.json(await passeDe(c.env.DB, player, deps.now(), !!deps.isOwner?.(player.nickname) || (await tudoLiberado(c.env.DB, player.id))));
   });
 }
