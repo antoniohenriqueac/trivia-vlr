@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { avatarHtml, hrefPerfil } from '../src/online/ranked';
 import { graficoRating } from '../src/ui/ranked-perfil';
 
@@ -57,5 +57,18 @@ describe('divisões', () => {
     expect(urlEmblema(3)).toMatch(/ranked\/ligas\/ouro\.webp$/);
     expect(urlEmblema(8, 1)).toMatch(/ranked\/ligas\/radiante\.webp$/);
     expect(urlEmblema(null, 1)).toMatch(/sem-liga\.webp$/);
+  });
+
+  it('no tema pixel, a divisão vira 1, 2 ou 3 estrelas (arquivo por divisão); Radiante e sem divisão, o da liga', async () => {
+    const { urlEmblema } = await import('../src/online/ranked');
+    vi.stubGlobal('document', { body: { classList: { contains: (c: string) => c === 'px' } } });
+    try {
+      expect(urlEmblema(1, 2)).toMatch(/pixel\/ligas\/bronze-2\.png$/);
+      expect(urlEmblema(7, 3)).toMatch(/pixel\/ligas\/imortal-3\.png$/);
+      expect(urlEmblema(1)).toMatch(/pixel\/ligas\/bronze\.png$/);
+      expect(urlEmblema(8, 1)).toMatch(/pixel\/ligas\/radiante\.png$/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
