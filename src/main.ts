@@ -1299,12 +1299,11 @@ function viewHelp(secao?: string) {
     <p>Todo dia, um <b>agente secreto</b>, o mesmo para todo mundo. Chute qualquer agente e veja, característica por
       característica, o quão perto chegou. Você tem <b>${MAX_PALPITES_AG} palpites</b>.</p>
     <ul>
-      <li><b>Função</b>, <b>gênero</b> e <b>Radiante</b>: verde se for igual.</li>
+      <li><b>Função</b> e <b>gênero</b>: verde se for igual.</li>
       <li><b>Origem</b>: verde = mesmo país; amarelo = mesmo continente. Omen, KAY/O e Vyse não têm país revelado (só
         batem entre si). A Clove é da Escócia (conta como Reino Unido); a Turquia da Fade conta como Europa e Ásia.</li>
       <li><b>Ano</b> de lançamento: verde = mesmo ano; amarelo = 1 ano de diferença; a seta diz se o certo é mais novo (↑) ou
         mais antigo (↓). Os agentes da beta contam como 2020.</li>
-      <li><b>Radiante</b> é quem tem poder vindo do próprio corpo, pela lore. Gekko e Veto ficam como “sem classificação”.</li>
       <li>No <b>modo livre</b> o agente é sorteado na hora e dá para jogar quantas vezes quiser.</li>
     </ul>
     <a class="btn" href="#/agente">Jogar o Agente do dia</a>

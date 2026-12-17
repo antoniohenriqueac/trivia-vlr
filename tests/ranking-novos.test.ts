@@ -23,6 +23,8 @@ describe('jogos do ranking: site e servidor iguais', () => {
       ['trajetoria', 'trajetoria'],
       ['maior-ou-menor', 'maior_ou_menor'],
       ['flash', 'flash'],
+      ['agente', 'agente_do_dia'],
+      ['habilidade', 'habilidade_do_dia'],
     ])
       expect(rankingTabs(slug).tab.mode, slug).toBe(mode);
   });

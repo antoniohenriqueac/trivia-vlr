@@ -186,24 +186,32 @@ export const JOGOS_DE_ACERTO = {
   linha: 'a Linha do tempo',
   conexoes: 'o Conexões',
   trajetoria: 'a Trajetória',
+  agente: 'o Agente do dia',
+  habilidade: 'a Habilidade do dia',
 } as const;
 export type JogoDeAcerto = keyof typeof JOGOS_DE_ACERTO;
 
-/** Todos os pares de jogos, numa ordem fixa em que dois pares seguidos nunca são iguais. */
-const PARES: readonly (readonly [JogoDeAcerto, JogoDeAcerto])[] = (() => {
-  const js = Object.keys(JOGOS_DE_ACERTO) as JogoDeAcerto[];
+/** Agente do dia e Habilidade do dia entram no rodízio a partir deste dia (antes, o rodízio era só dos 5 primeiros). */
+export const NOVOS_NO_RODIZIO = '2026-12-18';
+const JOGOS_ANTIGOS: readonly JogoDeAcerto[] = ['jogador', 'top5', 'linha', 'conexoes', 'trajetoria'];
+
+/** Todos os pares dos jogos, numa ordem fixa em que dois pares seguidos nunca são iguais. */
+function paresDe(js: readonly JogoDeAcerto[]): readonly (readonly [JogoDeAcerto, JogoDeAcerto])[] {
   const todos = js.flatMap((a, i) => js.slice(i + 1).map((b) => [a, b] as const));
   // Embaralha uma vez, com semente fixa, para os jogos não saírem sempre na mesma sequência.
   return todos
     .map((par, i) => ({ par, k: semente(`par#${i}`) }))
     .sort((x, y) => x.k - y.k)
     .map((x) => x.par);
-})();
+}
+const PARES_ANTIGOS = paresDe(JOGOS_ANTIGOS);
+const PARES = paresDe(Object.keys(JOGOS_DE_ACERTO) as JogoDeAcerto[]);
 
 /** Os 2 jogos da missão de acerto de um dia: percorre os pares em rodízio, então muda todo dia. */
 export function jogosDoDia(dia: string): readonly [JogoDeAcerto, JogoDeAcerto] {
   const n = Math.round(Date.parse(`${dia}T12:00:00Z`) / 86_400_000);
-  return PARES[((n % PARES.length) + PARES.length) % PARES.length];
+  const pares = dia < NOVOS_NO_RODIZIO ? PARES_ANTIGOS : PARES;
+  return pares[((n % pares.length) + pares.length) % pares.length];
 }
 
 function missaoDeAcerto(ms: Missao, dia: string): Missao {

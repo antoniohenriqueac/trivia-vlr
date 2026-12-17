@@ -305,6 +305,8 @@ const TABS: { slug: string; mode: LeaderboardMode; label: string; short?: string
   { slug: 'trajetoria', mode: 'trajetoria', label: 'Trajetória' },
   { slug: 'maior-ou-menor', mode: 'maior_ou_menor', label: 'Maior ou menor' },
   { slug: 'flash', mode: 'flash', label: 'Flash' },
+  { slug: 'agente', mode: 'agente_do_dia', label: 'Agente do dia', short: 'Agente' },
+  { slug: 'habilidade', mode: 'habilidade_do_dia', label: 'Habilidade do dia', short: 'Habilidade' },
   // 1x1 ao vivo: ranking à parte (vitórias e taxa de vitória), que NÃO entra no Geral.
   { slug: '1x1', mode: 'all', label: '1x1', duel: true },
 ];
@@ -323,6 +325,9 @@ const EXPLICA_NOVOS = {
   conexoes: 'Achar os 4 grupos sem errar vale 1.000; cada erro tira 200. Perdendo, vale 100 por grupo achado.',
   trajetoria: 'Acertar o jogador no 1º palpite vale 1.000; cada palpite a mais tira 150 (6º palpite = 250). Errar vale 0.',
   maior_ou_menor: 'Cada acerto vale 100: chegar ao fim das 10 rodadas sem errar vale 1.000.',
+  agente_do_dia: 'Acertar o agente no 1º palpite vale 1.000; cada palpite a mais tira 150 (6º palpite = 250). Errar vale 0.',
+  habilidade_do_dia:
+    'Acertar o agente no 1º palpite vale 850; cada palpite a mais tira 150 (6º = 100). O bônus (nome da habilidade certo) soma 150. Errar vale 0.',
   flash: 'Cada uma das 5 cartas vale até 200: acertando o mapa de primeira, 200; cada erro antes tira 40. Carta errada vale 0.',
 } as const;
 

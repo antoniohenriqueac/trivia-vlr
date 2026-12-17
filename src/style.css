@@ -4725,9 +4725,9 @@ body.px .aviso-passe .aviso-passe-ir { background: #ffc857; color: #1a1306; }
 .rk-aba details.rk-rot { margin: 0 0 16px; }
 
 /* Agente do dia: 5 atributos em vez dos 7 do Jogador do dia. */
-.ag .jd-head, .ag .jd-row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.ag .jd-head, .ag .jd-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (min-width: 721px) {
-  .ag .jd-head, .ag .jd-row { grid-template-columns: minmax(110px, 1.5fr) repeat(5, minmax(0, 1fr)); }
+  .ag .jd-head, .ag .jd-row { grid-template-columns: minmax(110px, 1.5fr) repeat(4, minmax(0, 1fr)); }
 }
 
 /* Habilidade do dia: a descrição com tarjas no lugar das palavras escondidas. */
@@ -4748,3 +4748,4 @@ body.px .aviso-passe .aviso-passe-ir { background: #ffc857; color: #1a1306; }
 .hb-opcoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .hb-bonus-res { font-weight: 700; margin: 4px 0 10px; }
 .hb-bonus-res.ok { color: var(--jd-certo); }
+.hb-pistas { flex-direction: column; gap: 6px; }

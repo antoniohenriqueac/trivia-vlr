@@ -9,7 +9,7 @@ import type { Cor, Seta } from './jogador';
 
 export const MAX_PALPITES_AG = 6;
 
-export const ATRIBUTOS_AG = ['funcao', 'genero', 'origem', 'radiante', 'ano'] as const;
+export const ATRIBUTOS_AG = ['funcao', 'genero', 'origem', 'ano'] as const;
 export type AtributoAg = (typeof ATRIBUTOS_AG)[number];
 
 export interface CelulaAg {
@@ -20,7 +20,7 @@ export interface CelulaAg {
 
 /**
  * Compara um palpite com o agente secreto.
- * - Função, gênero e Radiante: verde ou cinza.
+ * - Função e gênero: verde ou cinza.
  * - Origem: verde = mesmo país; amarelo = mesmo continente. País não revelado só bate com outro não revelado.
  * - Ano de lançamento: verde = mesmo ano; amarelo = 1 ano de diferença; a seta indica a direção.
  */
@@ -35,7 +35,6 @@ export function compararAgente(palpite: AgenteFicha, secreto: AgenteFicha): Celu
     { attr: 'funcao', cor: cor(palpite.funcao === secreto.funcao), seta: null },
     { attr: 'genero', cor: cor(palpite.genero === secreto.genero), seta: null },
     { attr: 'origem', cor: cor(mesmoPais, mesmoContinente), seta: null },
-    { attr: 'radiante', cor: cor(palpite.radiante === secreto.radiante), seta: null },
     { attr: 'ano', cor: cor(diff === 0, Math.abs(diff) === 1), seta: diff === 0 ? null : diff > 0 ? 'cima' : 'baixo' },
   ];
 }

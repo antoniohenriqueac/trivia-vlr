@@ -200,6 +200,8 @@ export function renderNumbers(s: PublicStats): string {
       ${card('🧭 Trajetória', by.trajetoria ?? 0, 'jogadores')}
       ${card('⚖️ Maior ou menor', by.maior_ou_menor ?? 0, 'jogadores')}
       ${card('⚡ Flash', by.flash ?? 0, 'jogadores')}
+      ${card('🧑‍🚀 Agente do dia', by.agente_do_dia ?? 0, 'jogadores')}
+      ${card('✨ Habilidade do dia', by.habilidade_do_dia ?? 0, 'jogadores')}
     </div>
     <h2 class="nm-h">Partidas por dia <span class="muted">· últimos ${s.matchesPerDay.length} dias</span></h2>
     <div class="nm-chart" data-ch>

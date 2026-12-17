@@ -58,6 +58,15 @@ export function top5Score(won: boolean, attempts: number, bestGreens: number): n
 /** Trajetória no ranking: acertou no 1º palpite = 1.000, cada palpite a mais tira 150 (6º = 250); errou = 0. */
 export const trajetoriaScore = (won: boolean, palpites: number) => (won ? Math.max(0, 1000 - 150 * (palpites - 1)) : 0);
 
+/** Agente do dia no ranking: mesma conta da Trajetória (1º palpite = 1.000, −150 por palpite a mais; errou = 0). */
+export const agenteScore = trajetoriaScore;
+
+/**
+ * Habilidade do dia no ranking: acertou o agente no 1º palpite = 850, −150 por palpite a mais (6º = 100), e o bônus
+ * (nome da habilidade certo) soma 150 — 1º palpite com bônus = 1.000. Errou o agente = 0.
+ */
+export const habilidadeScore = (won: boolean, palpites: number, bonus: boolean) => (won ? Math.max(0, 850 - 150 * (palpites - 1)) + (bonus ? 150 : 0) : 0);
+
 /** Conexões no ranking: ganhou = 1.000 − 200 por erro; perdeu = 100 por grupo achado. */
 export const conexoesScore = (won: boolean, erros: number, grupos: number) => (won ? Math.max(0, 1000 - 200 * erros) : 100 * grupos);
 

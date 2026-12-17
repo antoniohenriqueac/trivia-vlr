@@ -29,7 +29,7 @@ import { agenteState, habilidadeState, conexoesState, jogadorState, linhaState, 
 import { addDays, dailyNumber, LAUNCH_DATE } from '../../../src/game/daily';
 import { learnedPrompt } from '../core/trivia';
 import { insertResult, isUniqueViolation, learnedById, promptTallies, recordTally } from '../db';
-import { conexoesScore, flashScore, maiorMenorScore, top5Score, trajetoriaScore } from '../core/puzzles';
+import { agenteScore, conexoesScore, flashScore, habilidadeScore, maiorMenorScore, top5Score, trajetoriaScore } from '../core/puzzles';
 import type { GameMode } from '../core/modes';
 import { idDaRodada } from '../../../src/game/linha';
 import { anotarAcerto } from '../core/passe';
@@ -381,7 +381,8 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
   // ---------------------------------------------------------------- acerto para as missões do passe
 
   /**
-   * Fim de uma diária da Linha do tempo, do Conexões, da Trajetória, do Maior ou menor ou do Flash com conta: o servidor refaz a partida
+   * Fim de uma diária da Linha do tempo, do Conexões, da Trajetória, do Maior ou menor, do Flash, do Agente do dia ou da
+   * Habilidade do dia com conta: o servidor refaz a partida
    * com as jogadas e anota se acertou (para as missões de acerto do passe). Só a diária de hoje (ou de
    * ontem, na janela de envio); a primeira partida anotada do dia é a que vale.
    */
@@ -390,10 +391,12 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
     if (!player) return error(c, 401, 'entre na sua conta');
     const body = await readBody(c);
     const jogo = body.jogo;
-    if (jogo !== 'linha' && jogo !== 'conexoes' && jogo !== 'trajetoria' && jogo !== 'maiormenor' && jogo !== 'flash') return error(c, 400, 'jogo inválido');
+    if (jogo !== 'linha' && jogo !== 'conexoes' && jogo !== 'trajetoria' && jogo !== 'maiormenor' && jogo !== 'flash' && jogo !== 'agente' && jogo !== 'habilidade')
+      return error(c, 400, 'jogo inválido');
     if (typeof body.seed === 'string') return error(c, 400, 'só a diária conta');
     // O modo só importa para a semente (recusada acima); a regra de data é a mesma para todos estes jogos.
-    const r = await resolve(c, jogo === 'linha' ? 'lt' : jogo === 'conexoes' ? 'cx' : jogo === 'maiormenor' ? 'mm' : 'traj', body);
+    const modo = ({ linha: 'lt', conexoes: 'cx', maiormenor: 'mm', trajetoria: 'traj', flash: 'traj', agente: 'ag', habilidade: 'hab' } as const)[jogo];
+    const r = await resolve(c, modo, body);
     if (!r.ok) return error(c, r.status, r.error);
     const date = r.daily!;
     // Além do acerto (passe e foguinho), a partida entra no ranking das diárias com a pontuação de 0 a 1.000.
@@ -421,6 +424,21 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
       const palpites = (body.guesses as unknown[]).length;
       const score = trajetoriaScore(v.view.won, palpites);
       ranking = { mode: 'trajetoria', score, rawScore: score, attempts: palpites, data: { guesses: body.guesses } };
+    } else if (jogo === 'agente') {
+      const v = agenteState(agenteDoDiaServer(date, r.cal), body.guesses);
+      if (!v.ok) return error(c, 422, v.error);
+      fim = v.view;
+      const palpites = v.view.rows.length;
+      const score = agenteScore(v.view.won, palpites);
+      ranking = { mode: 'agente_do_dia', score, rawScore: score, attempts: palpites, data: { guesses: body.guesses } };
+    } else if (jogo === 'habilidade') {
+      const v = habilidadeState(habilidadeDoDiaServer(date, r.cal), body.guesses, body.bonus);
+      if (!v.ok) return error(c, 422, v.error);
+      // A partida só acaba de vez depois do bônus (ou na derrota).
+      fim = { done: v.view.fim, won: v.view.won };
+      const palpites = v.view.guesses.length;
+      const score = habilidadeScore(v.view.won, palpites, !!v.view.bonus?.certo);
+      ranking = { mode: 'habilidade_do_dia', score, rawScore: score, attempts: palpites, data: { guesses: body.guesses, bonus: body.bonus ?? null } };
     } else if (jogo === 'flash') {
       // Flash: "acertou" é acertar o mapa das 5 cartas (só o foguinho usa; não está nas missões de acerto).
       const v = flashState(flashDoDia(date, r.cal), date, body.jogadas);
