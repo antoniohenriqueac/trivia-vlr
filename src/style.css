@@ -454,7 +454,8 @@ main { flex: 1; width: 100%; max-width: var(--page); margin: 0 auto; padding: 24
   .cat-desc { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+  /* Menos o boneco do avatar pixel (o giro, as poses e o "respirar" no placar): ele mexe sempre. */
+  *:not(.av-px-giro-q > img):not(.sb-boneco), *::before, *::after { animation: none !important; transition: none !important; }
 }
 .ans-more > summary { cursor: pointer; color: var(--muted); font-size: 0.85rem; font-weight: 600; padding: 4px 0; }
 .ans-more > summary:hover { color: var(--text); }
@@ -4235,7 +4236,7 @@ body.px .ranked-ligas li { display: inline-flex; align-items: center; }
   animation: av-px-giro 2.4s steps(8) infinite;
 }
 @keyframes av-px-giro { to { transform: translateX(-100%); } }
-@media (prefers-reduced-motion: reduce) { .av-px-giro-q img { animation: none; } }
+/* O boneco mexe sempre, mesmo com "reduzir movimento" ligado no sistema: é um desenho pequeno, e parado parecia travado. */
 /* No hub: o seu avatar no lugar do mascote. */
 .px-meu { display: none; }
 body.px .px-meu { display: block; padding: 0; border: 0; background: none; cursor: pointer; position: absolute; right: 2%; top: clamp(0px, 2vw, 12px); filter: drop-shadow(3px 3px 0 var(--px-tinta)); }
@@ -4258,17 +4259,11 @@ body.px .px-meu:hover, body.px .px-meu:focus-visible { filter: drop-shadow(3px 3
   0% { transform: translateX(0); animation-timing-function: steps(6, end); }
   45%, 100% { transform: translateX(-85.7143%); }
 }
-@media (prefers-reduced-motion: reduce) { .av-px-pose-double-biceps .av-px-giro-q img { animation: none; transform: translateX(-85.7143%); } }
 /* As outras poses: a tira inteira em laço (Comemorar e Dancinha, 9 quadros; Mãos pra cima, 7). */
 .av-px-pose-comemorar .av-px-giro-q img { width: 900%; animation: av-px-giro 1.35s steps(9) infinite; }
 .av-px-pose-danca .av-px-giro-q img { width: 900%; animation: av-px-giro 1.2s steps(9) infinite; }
 .av-px-pose-edaanca .av-px-giro-q img { width: 800%; animation: av-px-giro 0.9s steps(8) infinite; }
 .av-px-pose-acenar .av-px-giro-q img { width: 700%; animation: av-px-giro 1.05s steps(7) infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .av-px-pose-comemorar .av-px-giro-q img, .av-px-pose-danca .av-px-giro-q img { animation: none; transform: translateX(-44.4444%); }
-  .av-px-pose-acenar .av-px-giro-q img { animation: none; transform: translateX(-57.1429%); }
-  .av-px-pose-edaanca .av-px-giro-q img { animation: none; transform: translateX(-12.5%); }
-}
 /* Corpo especial (mais alto, cabeça mais baixa no quadro): o rosto é recortado um pouco mais acima (y 6–54). */
 .av-px-esp:not(.av-px-corpo) .av-px-q { top: -12.5%; }
 
@@ -4287,7 +4282,7 @@ body.px .px-meu:hover, body.px .px-meu:focus-visible { filter: drop-shadow(3px 3
 @keyframes sb-respira { 50% { transform: translateY(2px); } }
 @keyframes sb-apanha { 25% { transform: translateX(-4px); filter: brightness(1.8) sepia(1) saturate(5) hue-rotate(-40deg); } 75% { transform: translateX(4px); } }
 @media (max-width: 600px) { .sb-boneco { width: 68px; height: 68px; } .sb-lutadores { margin-bottom: -10px; } }
-@media (prefers-reduced-motion: reduce) { .sb-boneco.av-px-parado, .sb-apanha .sb-boneco { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sb-apanha .sb-boneco { animation: none; } }
 
 /* ---------- Tema pixel no site todo ---------- */
 /* Títulos na fonte pixel e sem cantos redondos (os tokens de raio zeram). */
