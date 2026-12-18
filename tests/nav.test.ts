@@ -38,6 +38,8 @@ const ROTAS: [string | undefined, string | undefined][] = [
   ['arma', 'livre'],
   ['frase', undefined],
   ['frase', 'livre'],
+  ['ranking-do-dia', undefined],
+  ['ranking-do-dia', 'livre'],
   ['flash', undefined],
   ['mapas', undefined],
   ['mapas', 'fotos'],
@@ -58,7 +60,7 @@ describe('menu do topo: sempre igual', () => {
   it('só uma seção marcada por vez; dentro de qualquer jogo é "Singleplayer"', () => {
     for (const [a, b] of ROTAS) expect(atual(a, b), `${a}/${b}`).toHaveLength(1);
     expect(atual(undefined)).toEqual(['#/']);
-    for (const a of ['trivia', 'diaria', 'arquivo', 'jogador', 'top5', 'maior-ou-menor', 'linha-do-tempo', 'conexoes', 'trajetoria', 'agente', 'habilidade', 'arma', 'frase', 'flash', 'mapas', 'estatisticas'])
+    for (const a of ['trivia', 'diaria', 'arquivo', 'jogador', 'top5', 'maior-ou-menor', 'linha-do-tempo', 'conexoes', 'trajetoria', 'agente', 'habilidade', 'arma', 'frase', 'ranking-do-dia', 'flash', 'mapas', 'estatisticas'])
       expect(atual(a)).toEqual(['#/']);
     expect(atual('ranking')).toEqual(['#/ranking']);
     expect(atual('ranked')).toEqual(['#/ranked']);

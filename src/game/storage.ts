@@ -95,6 +95,8 @@ export interface Store {
   arma: JogadorState;
   /** Modo "Frase do dia": cada palpite é o id de um agente; `extra` = situação escolhida no bônus. */
   frase: JogadorState;
+  /** Modo "Ranking do dia": cada palpite é uma tentativa ("3,7,0,11,5", índices das opções do 1º ao 5º). */
+  rankingDia: JogadorState;
   /** Jogo "Flash": as jogadas de cada carta do dia. */
   flash: FlashState;
   /** Modo "Mapas" (diária de mapas e contadores do solo; só local, não vai para o ranking). */
@@ -147,7 +149,7 @@ export function emptyJogador(): JogadorState {
 const KEY = 'krillion-br:v1';
 
 export function emptyStore(): Store {
-  return { version: 1, dailies: {}, archive: {}, extras: [], recent: [], revealed: [], inProgress: null, challenges: {}, sent: [], nick: '', jogador: emptyJogador(), top5: emptyJogador(), maiorMenor: emptyMM(), linha: emptyJogador(), conexoes: emptyJogador(), trajetoria: emptyJogador(), agente: emptyJogador(), habilidade: emptyJogador(), arma: emptyJogador(), frase: emptyJogador(), flash: emptyFlash(), mapas: emptyMapas() };
+  return { version: 1, dailies: {}, archive: {}, extras: [], recent: [], revealed: [], inProgress: null, challenges: {}, sent: [], nick: '', jogador: emptyJogador(), top5: emptyJogador(), maiorMenor: emptyMM(), linha: emptyJogador(), conexoes: emptyJogador(), trajetoria: emptyJogador(), agente: emptyJogador(), habilidade: emptyJogador(), arma: emptyJogador(), frase: emptyJogador(), rankingDia: emptyJogador(), flash: emptyFlash(), mapas: emptyMapas() };
 }
 
 export function loadStore(storage: Pick<Storage, 'getItem'> | null = safeStorage()): Store {
@@ -156,7 +158,7 @@ export function loadStore(storage: Pick<Storage, 'getItem'> | null = safeStorage
     if (!raw) return emptyStore();
     const parsed = JSON.parse(raw) as Partial<Store>;
     if (parsed.version !== 1) return emptyStore();
-    return { ...emptyStore(), ...parsed, jogador: { ...emptyJogador(), ...(parsed.jogador ?? {}) }, top5: { ...emptyJogador(), ...(parsed.top5 ?? {}) }, maiorMenor: { ...emptyMM(), ...(parsed.maiorMenor ?? {}) }, linha: { ...emptyJogador(), ...(parsed.linha ?? {}) }, conexoes: { ...emptyJogador(), ...(parsed.conexoes ?? {}) }, trajetoria: { ...emptyJogador(), ...(parsed.trajetoria ?? {}) }, agente: { ...emptyJogador(), ...(parsed.agente ?? {}) }, habilidade: { ...emptyJogador(), ...(parsed.habilidade ?? {}) }, arma: { ...emptyJogador(), ...(parsed.arma ?? {}) }, frase: { ...emptyJogador(), ...(parsed.frase ?? {}) }, flash: { ...emptyFlash(), ...(parsed.flash ?? {}) }, mapas: migrarMapas(parsed.mapas) } as Store;
+    return { ...emptyStore(), ...parsed, jogador: { ...emptyJogador(), ...(parsed.jogador ?? {}) }, top5: { ...emptyJogador(), ...(parsed.top5 ?? {}) }, maiorMenor: { ...emptyMM(), ...(parsed.maiorMenor ?? {}) }, linha: { ...emptyJogador(), ...(parsed.linha ?? {}) }, conexoes: { ...emptyJogador(), ...(parsed.conexoes ?? {}) }, trajetoria: { ...emptyJogador(), ...(parsed.trajetoria ?? {}) }, agente: { ...emptyJogador(), ...(parsed.agente ?? {}) }, habilidade: { ...emptyJogador(), ...(parsed.habilidade ?? {}) }, arma: { ...emptyJogador(), ...(parsed.arma ?? {}) }, frase: { ...emptyJogador(), ...(parsed.frase ?? {}) }, rankingDia: { ...emptyJogador(), ...(parsed.rankingDia ?? {}) }, flash: { ...emptyFlash(), ...(parsed.flash ?? {}) }, mapas: migrarMapas(parsed.mapas) } as Store;
   } catch {
     return emptyStore();
   }

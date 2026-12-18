@@ -39,6 +39,7 @@ import { mountAgente } from './ui/agente';
 import { mountHabilidade } from './ui/habilidade';
 import { mountArma } from './ui/arma';
 import { mountFrase } from './ui/frase';
+import { mountRankingDia } from './ui/ranking-dia';
 import { mountFlash } from './ui/flash';
 import { sequenciaDe } from './game/streak';
 import { CARTAS_FLASH, MAX_OLHADAS, NIVEIS_FLASH, OLHADAS_FLASH, statsFlash, textoOlhada } from './game/flash';
@@ -47,6 +48,7 @@ import { MAX_PALPITES_AG } from './game/agente';
 import { ERROS_FUNCAO, ERROS_TECLA, MAX_PALPITES_HAB } from './game/habilidade';
 import { MAX_PALPITES_ARMA, PERTO_ARMA } from './game/arma';
 import { ERROS_FUNCAO_FRASE, ERROS_GENERO_FRASE, MAX_PALPITES_FRASE, SITUACOES } from './game/frase';
+import { MAX_TENTATIVAS_RK, OPCOES_RK } from './game/rankingdia';
 import { MAX_ERROS } from './game/conexoes';
 import { RODADAS_DIARIA, computeMMStats } from './game/maiormenor';
 import { MAX_TENTATIVAS } from './game/top5';
@@ -865,6 +867,12 @@ function startFrase(mode: 'diaria' | 'livre') {
   cleanup = mountFrase(main, store, { mode, today: t });
 }
 
+function startRankingDia(mode: 'diaria' | 'livre') {
+  const t = today();
+  setTitle(mode === 'diaria' ? `Ranking do dia #${dailyNumber(t)}` : 'Ranking do dia · modo livre');
+  cleanup = mountRankingDia(main, store, { mode, today: t });
+}
+
 function startArma(mode: 'diaria' | 'livre') {
   const t = today();
   setTitle(mode === 'diaria' ? `Arma do dia #${dailyNumber(t)}` : 'Arma do dia · modo livre');
@@ -1149,6 +1157,7 @@ function viewStats() {
       ['Habilidade do dia', computeJogadorStats(store.habilidade, today(), MAX_PALPITES_HAB), store.habilidade],
       ['Arma do dia', computeJogadorStats(store.arma, today(), MAX_PALPITES_ARMA), store.arma],
       ['Frase do dia', computeJogadorStats(store.frase, today(), MAX_PALPITES_FRASE), store.frase],
+      ['Ranking do dia', computeJogadorStats(store.rankingDia, today(), MAX_TENTATIVAS_RK), store.rankingDia],
     ]
       .map(
         ([nome, e, st]) => `<h2>${nome as string}</h2>
@@ -1191,7 +1200,7 @@ function viewStats() {
 
 function viewHelp(secao?: string) {
   setTitle('Como jogar');
-  const IDS = ['trivia', 'jogador', 'top5', 'maior-ou-menor', 'linha-do-tempo', 'conexoes', 'trajetoria', 'agente', 'habilidade', 'arma', 'frase', 'flash', 'mapas', '1x1', 'ranking', 'internet'];
+  const IDS = ['trivia', 'jogador', 'top5', 'maior-ou-menor', 'linha-do-tempo', 'conexoes', 'trajetoria', 'agente', 'habilidade', 'arma', 'frase', 'ranking-do-dia', 'flash', 'mapas', '1x1', 'ranking', 'internet'];
   const aberta = secao && IDS.includes(secao) ? secao : 'trivia';
   const sec = (id: string, ico: string, nome: string, resumo: string, corpo: string) =>
     `<details class="card ajuda-sec" name="ajuda" data-ajuda="${id}"${id === aberta ? ' open' : ''}>
@@ -1364,6 +1373,20 @@ function viewHelp(secao?: string) {
     </ul>
     <a class="btn" href="#/frase">Jogar a Frase do dia</a>
     `)}
+    ${sec('ranking-do-dia', '📊', 'Ranking do dia', `Ache o top 5 de uma estatística no meio de ${OPCOES_RK} nomes`, `
+    <p>Todo dia, uma <b>estatística de um evento do VCT</b> (mais abates, maior ADR, mais first kills…), a mesma para todo
+      mundo. Na mesa vêm <b>${OPCOES_RK} jogadores</b>: só 5 são o top 5 de verdade; os outros ficaram do 6º ao 12º lugar.</p>
+    <ul>
+      <li>Toque nos jogadores para montar o seu top 5, do 1º ao 5º, e envie. São <b>${MAX_TENTATIVAS_RK} tentativas</b>.</li>
+      <li>Cada posição volta <b>verde</b> (jogador certo no lugar certo), <b>amarela</b> (ele está no top 5, mas em outro
+        lugar) ou <b>cinza</b> (ele não está no top 5). Os verdes ficam travados na tentativa seguinte.</li>
+      <li>No fim aparece o ranking inteiro, do 1º ao 12º, com os números.</li>
+      <li>As estatísticas são as do VLR.gg, do evento inteiro (as médias só contam quem jogou 200 rounds ou mais), as
+        mesmas do modo <a href="#/top5">Top 5</a>, que nunca cai no mesmo dia com a mesma pergunta.</li>
+      <li>No <b>modo livre</b> a pergunta é sorteada na hora e dá para jogar quantas vezes quiser.</li>
+    </ul>
+    <a class="btn" href="#/ranking-do-dia">Jogar o Ranking do dia</a>
+    `)}
     ${sec('flash', '⚡', 'Flash', `A foto pisca e some: diga de que mapa ela é`, `
     <p>Todo dia, <b>${CARTAS_FLASH} cartas</b>. Cada carta é a foto de um canto de um mapa competitivo, e os ${CARTAS_FLASH} mapas do dia
       são diferentes. Você aperta <b>Olhar</b>, a foto aparece por <b>${textoOlhada(OLHADAS_FLASH[0])}</b> e some. Aí é só dizer
@@ -1522,6 +1545,8 @@ function route() {
   else if (a === 'arma' && b === 'livre' && !c) startArma('livre');
   else if (a === 'frase' && !b) startFrase('diaria');
   else if (a === 'frase' && b === 'livre' && !c) startFrase('livre');
+  else if (a === 'ranking-do-dia' && !b) startRankingDia('diaria');
+  else if (a === 'ranking-do-dia' && b === 'livre' && !c) startRankingDia('livre');
   else if (a === 'flash' && !b) startFlash();
   else if (a === 'top5' && !b) startTop5('diaria');
   else if (a === 'top5' && b === 'livre' && !c) startTop5('livre');

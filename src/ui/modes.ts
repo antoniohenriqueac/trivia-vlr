@@ -8,6 +8,7 @@ import { MAX_PALPITES_AG } from '../game/agente';
 import { MAX_PALPITES_HAB } from '../game/habilidade';
 import { MAX_PALPITES_ARMA } from '../game/arma';
 import { MAX_PALPITES_FRASE } from '../game/frase';
+import { MAX_TENTATIVAS_RK } from '../game/rankingdia';
 import { CARTAS_FLASH, MAX_OLHADAS } from '../game/flash';
 import { formatPoints } from '../game/scoring';
 import type { Store } from '../game/storage';
@@ -201,6 +202,21 @@ export const MODES: GameMode[] = [
       if (rec) return `Hoje: ${rec.won ? rec.guesses.length : 'X'}/${MAX_PALPITES_FRASE} ${rec.won ? '✓' : ''}`.trim();
       const n = store.frase.daily?.key === today ? store.frase.daily.guesses.length : 0;
       return n ? `Em andamento · ${n}/${MAX_PALPITES_FRASE} palpites` : 'Frase de hoje disponível';
+    },
+  },
+  {
+    id: 'ranking-do-dia',
+    href: '#/ranking-do-dia',
+    emoji: '📊',
+    name: 'Ranking do dia',
+    desc: `Top 5 de uma estatística do VCT, mas com 12 nomes na mesa: ache os 5 certos e a ordem, em ${MAX_TENTATIVAS_RK} tentativas.`,
+    badge: 'Novo',
+    hue: 105,
+    status: (store, today) => {
+      const rec = store.rankingDia.dailies[today];
+      if (rec) return `Hoje: ${rec.won ? rec.guesses.length : 'X'}/${MAX_TENTATIVAS_RK} ${rec.won ? '✓' : ''}`.trim();
+      const n = store.rankingDia.daily?.key === today ? store.rankingDia.daily.guesses.length : 0;
+      return n ? `Em andamento · ${n}/${MAX_TENTATIVAS_RK} tentativas` : 'Ranking de hoje disponível';
     },
   },
   {

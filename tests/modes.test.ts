@@ -31,12 +31,12 @@ describe('hub: card do Modo streamer', () => {
   });
 });
 
-describe('hub: os 13 jogos iguais', () => {
-  it('com a API: 13 cards do mesmo tipo, nenhum largo, na ordem', async () => {
+describe('hub: os 14 jogos iguais', () => {
+  it('com a API: 14 cards do mesmo tipo, nenhum largo, na ordem', async () => {
     const html = await menu('https://api.exemplo.dev');
     expect(html).not.toContain('mode-wide');
     const ids = [...html.matchAll(/data-mode="([^"]+)"/g)].map((m) => m[1]);
-    expect(ids).toEqual(['mapas', 'conexoes', 'flash', 'trivia', 'jogador', 'top5', 'maior-menor', 'linha-do-tempo', 'trajetoria', 'agente', 'habilidade', 'arma', 'frase', 'stream']);
+    expect(ids).toEqual(['mapas', 'conexoes', 'flash', 'trivia', 'jogador', 'top5', 'maior-menor', 'linha-do-tempo', 'trajetoria', 'agente', 'habilidade', 'arma', 'frase', 'ranking-do-dia', 'stream']);
   });
 
   it('Mapas tem 1x1 ao vivo e por link, como Trivia, Jogador e Top 5', async () => {
@@ -47,9 +47,9 @@ describe('hub: os 13 jogos iguais', () => {
     }
   });
 
-  it('sem API: só os 12 jogos diários', async () => {
+  it('sem API: só os 13 jogos diários', async () => {
     const html = await menu('');
-    expect([...html.matchAll(/data-mode="([^"]+)"/g)].map((m) => m[1])).toEqual(['conexoes', 'flash', 'trivia', 'jogador', 'top5', 'maior-menor', 'linha-do-tempo', 'trajetoria', 'agente', 'habilidade', 'arma', 'frase']);
+    expect([...html.matchAll(/data-mode="([^"]+)"/g)].map((m) => m[1])).toEqual(['conexoes', 'flash', 'trivia', 'jogador', 'top5', 'maior-menor', 'linha-do-tempo', 'trajetoria', 'agente', 'habilidade', 'arma', 'frase', 'ranking-do-dia']);
   });
 });
 
@@ -77,7 +77,7 @@ describe('botão do card do hub', () => {
     for (const won of [true, false]) {
       const store = emptyStore();
       const fim = { key: hoje, secretId: '', guesses: ['a', 'b', 'c'], won, finishedAt: 1 };
-      for (const k of ['jogador', 'top5', 'linha', 'conexoes', 'trajetoria', 'agente', 'habilidade', 'arma', 'frase'] as const) store[k].dailies[hoje] = fim;
+      for (const k of ['jogador', 'top5', 'linha', 'conexoes', 'trajetoria', 'agente', 'habilidade', 'arma', 'frase', 'rankingDia'] as const) store[k].dailies[hoje] = fim;
       store.maiorMenor.dailies[hoje] = { ...(store.maiorMenor.dailies[hoje] ?? {}), key: hoje, palpites: [], score: won ? 10 : 2, finishedAt: 1 } as never;
       store.dailies[hoje] = { score: 100 } as never; // Trivia
       store.flash.dailies[hoje] = { key: hoje, jogadas: [], acertos: won ? 5 : 0, erros: won ? 0 : 25, finishedAt: 1 };

@@ -18,6 +18,8 @@ import { habilidadeDoDia, type Habilidade } from '../../../src/game/habilidade';
 import { habilidades } from '../../data/habilidades-dia';
 import { fraseDoDia, type Frase } from '../../../src/game/frase';
 import { frases } from '../../data/frases-dia';
+import { rankingDoDia, type RankingRodada } from '../../../src/game/rankingdia';
+import { rodadasRanking } from '../../data/ranking-dia';
 import { AGENTES_DIA, type AgenteFicha } from '../../../src/data/agentes-dia';
 import { ARMAS_DIA, type ArmaFicha } from '../../../src/data/armas-dia';
 import type { LTItem } from '../../../src/data/linha';
@@ -97,6 +99,18 @@ export function fraseDoDiaServer(date: string, cal: Calendar | null | undefined)
   return salt ? fraseDoDia(date, frases, `frase-do-dia|${salt}`, cal!.since) : fraseDoDia(date, frases);
 }
 
+/**
+ * Rodada do Ranking do dia. As perguntas são as mesmas do Top 5: se cair a mesma do Top 5 do dia, vai a de um
+ * segundo sorteio (para um jogo não entregar o outro).
+ */
+export function rankingDoDiaServer(date: string, cal: Calendar | null | undefined): RankingRodada {
+  const salt = saltFor(date, cal);
+  const sorteio = (extra: string) =>
+    salt ? rankingDoDia(date, rodadasRanking, `ranking-dia${extra}|${salt}`, cal!.since) : rankingDoDia(date, rodadasRanking, `ranking-dia${extra}`);
+  const r = sorteio('');
+  return r.id === top5DoDiaServer(date, cal).id ? sorteio('|2') : r;
+}
+
 export function habilidadeDoDiaServer(date: string, cal: Calendar | null | undefined): Habilidade {
   const salt = saltFor(date, cal);
   return salt ? habilidadeDoDia(date, habilidades, `habilidade-do-dia|${salt}`, cal!.since) : habilidadeDoDia(date, habilidades);
@@ -148,6 +162,11 @@ export function armaLivre(seed: string, cal: Calendar, issued: string): ArmaFich
 export function fraseLivre(seed: string, cal: Calendar, issued: string): Frase {
   const evitar = new Set(vizinhas(issued).map((d) => fraseDoDiaServer(d, cal).id));
   return porSemente(frases, seed, cal, 'frase-livre', evitar);
+}
+
+export function rankingLivre(seed: string, cal: Calendar, issued: string): RankingRodada {
+  const evitar = new Set(vizinhas(issued).flatMap((d) => [rankingDoDiaServer(d, cal).id, top5DoDiaServer(d, cal).id]));
+  return porSemente(rodadasRanking, seed, cal, 'ranking-livre', evitar);
 }
 
 export function habilidadeLivre(seed: string, cal: Calendar, issued: string): Habilidade {

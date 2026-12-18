@@ -309,6 +309,7 @@ const TABS: { slug: string; mode: LeaderboardMode; label: string; short?: string
   { slug: 'habilidade', mode: 'habilidade_do_dia', label: 'Habilidade do dia', short: 'Habilidade' },
   { slug: 'arma', mode: 'arma_do_dia', label: 'Arma do dia', short: 'Arma' },
   { slug: 'frase', mode: 'frase_do_dia', label: 'Frase do dia', short: 'Frase' },
+  { slug: 'ranking-do-dia', mode: 'ranking_do_dia', label: 'Ranking do dia', short: 'Ranking' },
   // 1x1 ao vivo: ranking à parte (vitórias e taxa de vitória), que NÃO entra no Geral.
   { slug: '1x1', mode: 'all', label: '1x1', duel: true },
 ];
@@ -331,6 +332,8 @@ const EXPLICA_NOVOS = {
   arma_do_dia: 'Acertar a arma no 1º palpite vale 1.000; cada palpite a mais tira 150 (6º palpite = 250). Errar vale 0.',
   frase_do_dia:
     'Acertar o agente no 1º palpite vale 850; cada palpite a mais tira 150 (6º = 100). O bônus (situação da fala certa) soma 150. Errar vale 0.',
+  ranking_do_dia:
+    'Montar o top 5 certo na 1ª tentativa vale 1.000; cada tentativa a mais tira 150 (5ª = 400). Sem acertar, 50 por posição verde na melhor tentativa (até 200).',
   habilidade_do_dia:
     'Acertar o agente no 1º palpite vale 850; cada palpite a mais tira 150 (6º = 100). O bônus (nome da habilidade certo) soma 150. Errar vale 0.',
   flash: 'Cada uma das 5 cartas vale até 200: acertando o mapa de primeira, 200; cada erro antes tira 40. Carta errada vale 0.',

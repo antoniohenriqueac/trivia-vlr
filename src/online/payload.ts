@@ -20,11 +20,12 @@ export const PELO_ACERTO = {
   habilidade_do_dia: 'habilidade',
   arma_do_dia: 'arma',
   frase_do_dia: 'frase',
+  ranking_do_dia: 'rankingdia',
 } as const;
 export type ModoPeloAcerto = keyof typeof PELO_ACERTO;
 export const isPeloAcerto = (m: string): m is ModoPeloAcerto => Object.hasOwn(PELO_ACERTO, m);
 
-export const RANKED_MODES: RankedMode[] = ['trivia_daily', 'jogador_do_dia', 'top5', 'mapas_daily', 'linha_do_tempo', 'conexoes', 'trajetoria', 'maior_ou_menor', 'flash', 'agente_do_dia', 'habilidade_do_dia', 'arma_do_dia', 'frase_do_dia'];
+export const RANKED_MODES: RankedMode[] = ['trivia_daily', 'jogador_do_dia', 'top5', 'mapas_daily', 'linha_do_tempo', 'conexoes', 'trajetoria', 'maior_ou_menor', 'flash', 'agente_do_dia', 'habilidade_do_dia', 'arma_do_dia', 'frase_do_dia', 'ranking_do_dia'];
 
 export const MODE_LABEL: Record<RankedMode, string> = {
   trivia_daily: 'Trivia',
@@ -40,6 +41,7 @@ export const MODE_LABEL: Record<RankedMode, string> = {
   habilidade_do_dia: 'Habilidade do dia',
   arma_do_dia: 'Arma do dia',
   frase_do_dia: 'Frase do dia',
+  ranking_do_dia: 'Ranking do dia',
 };
 
 export interface TriviaPayload {
