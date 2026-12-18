@@ -38,6 +38,7 @@ import { mountTrajetoria } from './ui/trajetoria';
 import { mountAgente } from './ui/agente';
 import { mountHabilidade } from './ui/habilidade';
 import { mountArma } from './ui/arma';
+import { mountFrase } from './ui/frase';
 import { mountFlash } from './ui/flash';
 import { sequenciaDe } from './game/streak';
 import { CARTAS_FLASH, MAX_OLHADAS, NIVEIS_FLASH, OLHADAS_FLASH, statsFlash, textoOlhada } from './game/flash';
@@ -45,6 +46,7 @@ import { MAX_PALPITES_TRAJ } from './game/trajetoria';
 import { MAX_PALPITES_AG } from './game/agente';
 import { ERROS_FUNCAO, ERROS_TECLA, MAX_PALPITES_HAB } from './game/habilidade';
 import { MAX_PALPITES_ARMA, PERTO_ARMA } from './game/arma';
+import { ERROS_FUNCAO_FRASE, ERROS_GENERO_FRASE, MAX_PALPITES_FRASE, SITUACOES } from './game/frase';
 import { MAX_ERROS } from './game/conexoes';
 import { RODADAS_DIARIA, computeMMStats } from './game/maiormenor';
 import { MAX_TENTATIVAS } from './game/top5';
@@ -857,6 +859,12 @@ function startAgente(mode: 'diaria' | 'livre') {
   cleanup = mountAgente(main, store, { mode, today: t });
 }
 
+function startFrase(mode: 'diaria' | 'livre') {
+  const t = today();
+  setTitle(mode === 'diaria' ? `Frase do dia #${dailyNumber(t)}` : 'Frase do dia · modo livre');
+  cleanup = mountFrase(main, store, { mode, today: t });
+}
+
 function startArma(mode: 'diaria' | 'livre') {
   const t = today();
   setTitle(mode === 'diaria' ? `Arma do dia #${dailyNumber(t)}` : 'Arma do dia · modo livre');
@@ -1140,6 +1148,7 @@ function viewStats() {
       ['Agente do dia', computeJogadorStats(store.agente, today(), MAX_PALPITES_AG), store.agente],
       ['Habilidade do dia', computeJogadorStats(store.habilidade, today(), MAX_PALPITES_HAB), store.habilidade],
       ['Arma do dia', computeJogadorStats(store.arma, today(), MAX_PALPITES_ARMA), store.arma],
+      ['Frase do dia', computeJogadorStats(store.frase, today(), MAX_PALPITES_FRASE), store.frase],
     ]
       .map(
         ([nome, e, st]) => `<h2>${nome as string}</h2>
@@ -1182,7 +1191,7 @@ function viewStats() {
 
 function viewHelp(secao?: string) {
   setTitle('Como jogar');
-  const IDS = ['trivia', 'jogador', 'top5', 'maior-ou-menor', 'linha-do-tempo', 'conexoes', 'trajetoria', 'agente', 'habilidade', 'arma', 'flash', 'mapas', '1x1', 'ranking', 'internet'];
+  const IDS = ['trivia', 'jogador', 'top5', 'maior-ou-menor', 'linha-do-tempo', 'conexoes', 'trajetoria', 'agente', 'habilidade', 'arma', 'frase', 'flash', 'mapas', '1x1', 'ranking', 'internet'];
   const aberta = secao && IDS.includes(secao) ? secao : 'trivia';
   const sec = (id: string, ico: string, nome: string, resumo: string, corpo: string) =>
     `<details class="card ajuda-sec" name="ajuda" data-ajuda="${id}"${id === aberta ? ' open' : ''}>
@@ -1343,6 +1352,18 @@ function viewHelp(secao?: string) {
     </ul>
     <a class="btn" href="#/arma">Jogar a Arma do dia</a>
     `)}
+    ${sec('frase', '💬', 'Frase do dia', `Leia a fala e diga qual agente disse`, `
+    <p>Todo dia, uma <b>fala de agente</b> do jogo, a mesma para todo mundo: o original em inglês e, embaixo, uma
+      tradução livre (não é a dublagem). Você tem <b>${MAX_PALPITES_FRASE} palpites</b> para dizer quem fala.</p>
+    <ul>
+      <li>Com ${ERROS_FUNCAO_FRASE} erros aparece a <b>função</b> do agente; com ${ERROS_GENERO_FRASE}, o <b>gênero</b>.</li>
+      <li><b>Bônus:</b> acertou o agente, diga <b>em que situação</b> a fala aparece, entre 4 opções. Uma tentativa, vale a
+        ⭐ no card. As situações são: ${Object.values(SITUACOES).map((x) => x.toLowerCase()).join('; ')}.</li>
+      <li>As falas vêm da wiki de VALORANT (Fandom). Ficam de fora as que dizem o nome do agente ou de uma habilidade dele.</li>
+      <li>No <b>modo livre</b> a fala é sorteada na hora e dá para jogar quantas vezes quiser.</li>
+    </ul>
+    <a class="btn" href="#/frase">Jogar a Frase do dia</a>
+    `)}
     ${sec('flash', '⚡', 'Flash', `A foto pisca e some: diga de que mapa ela é`, `
     <p>Todo dia, <b>${CARTAS_FLASH} cartas</b>. Cada carta é a foto de um canto de um mapa competitivo, e os ${CARTAS_FLASH} mapas do dia
       são diferentes. Você aperta <b>Olhar</b>, a foto aparece por <b>${textoOlhada(OLHADAS_FLASH[0])}</b> e some. Aí é só dizer
@@ -1499,6 +1520,8 @@ function route() {
   else if (a === 'habilidade' && b === 'livre' && !c) startHabilidade('livre');
   else if (a === 'arma' && !b) startArma('diaria');
   else if (a === 'arma' && b === 'livre' && !c) startArma('livre');
+  else if (a === 'frase' && !b) startFrase('diaria');
+  else if (a === 'frase' && b === 'livre' && !c) startFrase('livre');
   else if (a === 'flash' && !b) startFlash();
   else if (a === 'top5' && !b) startTop5('diaria');
   else if (a === 'top5' && b === 'livre' && !c) startTop5('livre');

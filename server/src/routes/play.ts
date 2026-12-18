@@ -24,15 +24,17 @@ import {
   habilidadeLivre,
   armaDoDiaServer,
   armaLivre,
+  fraseDoDiaServer,
+  fraseLivre,
   triviaDailyIds,
 } from '../core/dailies';
 import { acceptsSubmissions, isDateKey, todayBRT } from '../core/dates';
-import { agenteState, armaState, habilidadeState, conexoesState, jogadorState, linhaState, mmState, trajetoriaState, publicAnswers, publicPrompt, top5State, triviaAnswer } from '../core/play';
+import { agenteState, armaState, fraseState, habilidadeState, conexoesState, jogadorState, linhaState, mmState, trajetoriaState, publicAnswers, publicPrompt, top5State, triviaAnswer } from '../core/play';
 import { addDays, dailyNumber, LAUNCH_DATE } from '../../../src/game/daily';
 import { learnedPrompt } from '../core/trivia';
 import { registrarRecusa } from '../core/recusas';
 import { insertResult, isUniqueViolation, learnedById, promptTallies, recordTally } from '../db';
-import { agenteScore, armaScore, conexoesScore, flashScore, habilidadeScore, maiorMenorScore, top5Score, trajetoriaScore } from '../core/puzzles';
+import { agenteScore, armaScore, fraseScore, conexoesScore, flashScore, habilidadeScore, maiorMenorScore, top5Score, trajetoriaScore } from '../core/puzzles';
 import type { GameMode } from '../core/modes';
 import { idDaRodada } from '../../../src/game/linha';
 import { anotarAcerto } from '../core/passe';
@@ -244,7 +246,7 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
 
   // ---------------------------------------------------------------- modos livres: semente
 
-  for (const mode of ['jogador', 'top5', 'mm', 'lt', 'cx', 'traj', 'ag', 'hab', 'arma', 'mapas', 'mchat'] as const) {
+  for (const mode of ['jogador', 'top5', 'mm', 'lt', 'cx', 'traj', 'ag', 'hab', 'arma', 'fr', 'mapas', 'mchat'] as const) {
     app.post(`/api/play/${mode}/livre`, async (c) => {
       if (!(await deps.writeLimit(c, 'livre', NEW_GAME_LIMIT, 3600))) return error(c, 429, 'muitas partidas novas deste IP, tente mais tarde');
       return c.json({ seed: await newSeed(await cal(c), mode, todayBRT(now())) }, 201);
@@ -252,7 +254,7 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
   }
 
   /** De qual partida é a jogada: diária (`date`) ou livre (`seed` assinada). */
-  async function resolve(c: Context<Env>, mode: 'jogador' | 'top5' | 'mm' | 'lt' | 'cx' | 'traj' | 'ag' | 'hab' | 'arma' | 'mapas', body: Record<string, unknown>) {
+  async function resolve(c: Context<Env>, mode: 'jogador' | 'top5' | 'mm' | 'lt' | 'cx' | 'traj' | 'ag' | 'hab' | 'arma' | 'fr' | 'mapas', body: Record<string, unknown>) {
     const k = await cal(c);
     if (typeof body.seed === 'string') {
       const issued = await checkSeed(k, body.seed, mode);
@@ -368,6 +370,19 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
     return c.json({ ...v.view, ...(r.daily ? { date: r.daily, number: dailyNumber(r.daily) } : {}) });
   });
 
+  // ---------------------------------------------------------------- Frase do dia
+
+  /** A fala do dia sai daqui (é o conteúdo do jogo); o agente e a situação, só no fim. */
+  app.post('/api/play/frase', async (c) => {
+    const body = await readBody(c);
+    const r = await resolve(c, 'fr', body);
+    if (!r.ok) return error(c, r.status, r.error);
+    const secret = r.daily ? fraseDoDiaServer(r.daily, r.cal) : fraseLivre(r.seed!, r.cal, r.issued);
+    const v = fraseState(secret, body.guesses, body.bonus);
+    if (!v.ok) return error(c, 422, v.error);
+    return c.json({ ...v.view, ...(r.daily ? { date: r.daily, number: dailyNumber(r.daily) } : {}) });
+  });
+
   app.post('/api/play/habilidade', async (c) => {
     const body = await readBody(c);
     const r = await resolve(c, 'hab', body);
@@ -402,7 +417,7 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
 
   /**
    * Fim de uma diária da Linha do tempo, do Conexões, da Trajetória, do Maior ou menor, do Flash, do Agente do dia, da
-   * Habilidade do dia ou da Arma do dia com conta: o servidor refaz a partida
+   * Habilidade do dia, da Arma do dia ou da Frase do dia com conta: o servidor refaz a partida
    * com as jogadas e anota se acertou (para as missões de acerto do passe). Só a diária de hoje (ou de
    * ontem, na janela de envio); a primeira partida anotada do dia é a que vale.
    */
@@ -411,11 +426,11 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
     if (!player) return error(c, 401, 'entre na sua conta');
     const body = await readBody(c);
     const jogo = body.jogo;
-    if (jogo !== 'linha' && jogo !== 'conexoes' && jogo !== 'trajetoria' && jogo !== 'maiormenor' && jogo !== 'flash' && jogo !== 'agente' && jogo !== 'habilidade' && jogo !== 'arma')
+    if (jogo !== 'linha' && jogo !== 'conexoes' && jogo !== 'trajetoria' && jogo !== 'maiormenor' && jogo !== 'flash' && jogo !== 'agente' && jogo !== 'habilidade' && jogo !== 'arma' && jogo !== 'frase')
       return error(c, 400, 'jogo inválido');
     if (typeof body.seed === 'string') return error(c, 400, 'só a diária conta');
     // O modo só importa para a semente (recusada acima); a regra de data é a mesma para todos estes jogos.
-    const modo = ({ linha: 'lt', conexoes: 'cx', maiormenor: 'mm', trajetoria: 'traj', flash: 'traj', agente: 'ag', habilidade: 'hab', arma: 'arma' } as const)[jogo];
+    const modo = ({ linha: 'lt', conexoes: 'cx', maiormenor: 'mm', trajetoria: 'traj', flash: 'traj', agente: 'ag', habilidade: 'hab', arma: 'arma', frase: 'fr' } as const)[jogo];
     const r = await resolve(c, modo, body);
     if (!r.ok) return error(c, r.status, r.error);
     const date = r.daily!;
@@ -458,6 +473,14 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
       const palpites = v.view.rows.length;
       const score = armaScore(v.view.won, palpites);
       ranking = { mode: 'arma_do_dia', score, rawScore: score, attempts: palpites, data: { guesses: body.guesses } };
+    } else if (jogo === 'frase') {
+      const v = fraseState(fraseDoDiaServer(date, r.cal), body.guesses, body.bonus);
+      if (!v.ok) return error(c, 422, v.error);
+      // A partida só acaba de vez depois do bônus (ou na derrota).
+      fim = { done: v.view.fim, won: v.view.won };
+      const palpites = v.view.guesses.length;
+      const score = fraseScore(v.view.won, palpites, !!v.view.bonus?.certo);
+      ranking = { mode: 'frase_do_dia', score, rawScore: score, attempts: palpites, data: { guesses: body.guesses, bonus: body.bonus ?? null } };
     } else if (jogo === 'habilidade') {
       const v = habilidadeState(habilidadeDoDiaServer(date, r.cal), body.guesses, body.bonus);
       if (!v.ok) return error(c, 422, v.error);

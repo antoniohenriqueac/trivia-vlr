@@ -7,6 +7,7 @@ import { MAX_PALPITES_TRAJ } from '../game/trajetoria';
 import { MAX_PALPITES_AG } from '../game/agente';
 import { MAX_PALPITES_HAB } from '../game/habilidade';
 import { MAX_PALPITES_ARMA } from '../game/arma';
+import { MAX_PALPITES_FRASE } from '../game/frase';
 import { CARTAS_FLASH, MAX_OLHADAS } from '../game/flash';
 import { formatPoints } from '../game/scoring';
 import type { Store } from '../game/storage';
@@ -185,6 +186,21 @@ export const MODES: GameMode[] = [
       if (rec) return `Hoje: ${rec.won ? rec.guesses.length : 'X'}/${MAX_PALPITES_ARMA} ${rec.won ? '✓' : ''}`.trim();
       const n = store.arma.daily?.key === today ? store.arma.daily.guesses.length : 0;
       return n ? `Em andamento · ${n}/${MAX_PALPITES_ARMA} palpites` : 'Arma de hoje disponível';
+    },
+  },
+  {
+    id: 'frase',
+    href: '#/frase',
+    emoji: '💬',
+    name: 'Frase do dia',
+    desc: `Uma fala de agente, do jogo: quem disse? ${MAX_PALPITES_FRASE} palpites e um bônus pela situação da fala.`,
+    badge: 'Novo',
+    hue: 160,
+    status: (store, today) => {
+      const rec = store.frase.dailies[today];
+      if (rec) return `Hoje: ${rec.won ? rec.guesses.length : 'X'}/${MAX_PALPITES_FRASE} ${rec.won ? '✓' : ''}`.trim();
+      const n = store.frase.daily?.key === today ? store.frase.daily.guesses.length : 0;
+      return n ? `Em andamento · ${n}/${MAX_PALPITES_FRASE} palpites` : 'Frase de hoje disponível';
     },
   },
   {

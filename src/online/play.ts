@@ -8,6 +8,7 @@ import type { AgenteFicha } from '../data/agentes-dia';
 import type { CelulaAg } from '../game/agente';
 import type { ArmaFicha } from '../data/armas-dia';
 import type { CelulaArma } from '../game/arma';
+import type { Situacao } from '../game/frase';
 import type { Palavra, Tecla } from '../game/habilidade';
 import type { FlashView, JogadasFlash } from '../game/flash';
 import { RESULT_EVENT, api, getAccount, onlineEnabled } from './api';
@@ -71,6 +72,20 @@ export interface ArmaState {
   done: boolean;
   won: boolean;
   secret?: ArmaFicha;
+}
+
+export interface FraseState {
+  max: number;
+  en: string;
+  pt: string;
+  funcao?: string;
+  genero?: string;
+  guesses: { id: string; nome: string }[];
+  done: boolean;
+  won: boolean;
+  bonus?: { opcoes: Situacao[]; escolha?: Situacao; certo?: boolean };
+  fim: boolean;
+  secret?: { agente: string; agenteNome: string; situacao: Situacao };
 }
 
 export interface HabState {
@@ -303,7 +318,7 @@ export async function jogadorPlayers(): Promise<PlayResult<PlayerOption[]>> {
   return { ok: true, data: playersCache };
 }
 
-export const newSeed = async (mode: 'jogador' | 'top5' | 'mm' | 'lt' | 'cx' | 'traj' | 'ag' | 'hab' | 'arma' | 'mapas' | 'mchat') => {
+export const newSeed = async (mode: 'jogador' | 'top5' | 'mm' | 'lt' | 'cx' | 'traj' | 'ag' | 'hab' | 'arma' | 'fr' | 'mapas' | 'mchat') => {
   const r = await call<{ seed: string }>(`/api/play/${mode}/livre`, {});
   return r.ok ? ({ ok: true, data: r.data.seed } as const) : r;
 };
@@ -315,12 +330,14 @@ export const conexoesState = (ref: GameRef, palpites: string[]) => call<CXState>
 export const trajetoriaState = (ref: GameRef, guesses: string[]) => call<TrajState>('/api/play/traj', { ...ref, guesses });
 export const agenteState = (ref: GameRef, guesses: string[]) => call<AgenteState>('/api/play/agente', { ...ref, guesses });
 export const armaState = (ref: GameRef, guesses: string[]) => call<ArmaState>('/api/play/arma', { ...ref, guesses });
+export const fraseState = (ref: GameRef, guesses: string[], bonus?: string) =>
+  call<FraseState>('/api/play/frase', { ...ref, guesses, ...(bonus ? { bonus } : {}) });
 export const habilidadeState = (ref: GameRef, guesses: string[], bonus?: string) =>
   call<HabState>('/api/play/habilidade', { ...ref, guesses, ...(bonus ? { bonus } : {}) });
 
 /**
  * Missões do passe e foguinho: avisa o servidor que a diária de hoje da Linha do tempo, do Conexões, da Trajetória,
- * do Maior ou menor ou do Flash
+ * do Maior ou menor, do Flash ou dos jogos "do dia" (Agente, Habilidade, Arma e Frase)
  * acabou (ele refaz a partida com as jogadas). Só com conta; cada jogo e dia vai uma vez por aparelho, e
  * o servidor guarda só a primeira. Erro de rede fica para a próxima vez que a tela abrir.
  */
@@ -330,10 +347,10 @@ const enviando = new Map<string, Promise<unknown>>();
 /** Espera o envio do fim da diária deste jogo e dia, se ainda estiver indo (para o ranking já ter a partida). */
 export const esperarAcerto = (jogo: string, date: string) => enviando.get(`${jogo}|${date}`) ?? Promise.resolve();
 export function anotarAcerto(jogo: 'linha' | 'conexoes' | 'trajetoria' | 'maiormenor' | 'agente' | 'arma', date: string, jogadas: string[]): void;
-export function anotarAcerto(jogo: 'habilidade', date: string, jogadas: string[], bonus: string | undefined): void;
+export function anotarAcerto(jogo: 'habilidade' | 'frase', date: string, jogadas: string[], bonus: string | undefined): void;
 export function anotarAcerto(jogo: 'flash', date: string, jogadas: JogadasFlash): void;
 export function anotarAcerto(
-  jogo: 'linha' | 'conexoes' | 'trajetoria' | 'maiormenor' | 'flash' | 'agente' | 'habilidade' | 'arma',
+  jogo: 'linha' | 'conexoes' | 'trajetoria' | 'maiormenor' | 'flash' | 'agente' | 'habilidade' | 'arma' | 'frase',
   date: string,
   jogadas: string[] | JogadasFlash,
   bonus?: string,

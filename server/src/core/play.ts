@@ -17,6 +17,7 @@ import { armaById, type ArmaFicha } from '../../../src/data/armas-dia';
 import { MAX_PALPITES_ARMA, compararArma, type CelulaArma } from '../../../src/game/arma';
 import { ERROS_FUNCAO, ERROS_TECLA, MAX_PALPITES_HAB, descricaoVisivel, type Habilidade, type Palavra, type Tecla } from '../../../src/game/habilidade';
 import { habilidades as todasHabilidades } from '../../data/habilidades-dia';
+import { ERROS_FUNCAO_FRASE, ERROS_GENERO_FRASE, MAX_PALPITES_FRASE, opcoesBonusFrase, type Frase, type Situacao } from '../../../src/game/frase';
 import { MAX_TENTATIVAS, avaliarOrdem, codificar, ordemCerta, type Ordem } from '../../../src/game/top5';
 import { LETRAS, lettersToOrder } from './puzzles';
 import { MAX_INPUT } from './trivia';
@@ -470,4 +471,64 @@ export function armaState(secret: ArmaFicha, rawGuesses: unknown): Checked<ArmaV
     return { arma, cells: compararArma(arma, secret) };
   });
   return { ok: true, view: { max: MAX_PALPITES_ARMA, rows, done, won, ...(done ? { secret } : {}) } };
+}
+
+// ------------------------------------------------------------------ Frase do dia
+
+export interface FraseView {
+  max: number;
+  /** A fala: original em inglês e tradução livre (à mostra desde o começo). */
+  en: string;
+  pt: string;
+  /** Pistas que aparecem com os erros. */
+  funcao?: string;
+  genero?: string;
+  guesses: { id: string; nome: string }[];
+  /** Acabaram os palpites (acertou ou gastou todos). */
+  done: boolean;
+  won: boolean;
+  /** Acertou o agente: o bônus de dizer a situação da fala (uma tentativa). */
+  bonus?: { opcoes: Situacao[]; escolha?: Situacao; certo?: boolean };
+  /** Partida inteira acabou (perdeu, ou acertou e respondeu o bônus). */
+  fim: boolean;
+  /** Só no fim. */
+  secret?: { agente: string; agenteNome: string; situacao: Situacao };
+}
+
+/** Estado da Frase do dia a partir dos palpites (ids de agentes) e da escolha do bônus (id da situação). */
+export function fraseState(secret: Frase, rawGuesses: unknown, rawBonus: unknown): Checked<FraseView> {
+  const guesses = readList(rawGuesses, MAX_PALPITES_FRASE, 'palpites');
+  if (typeof guesses === 'string') return { ok: false, error: guesses };
+  if (new Set(guesses).size !== guesses.length) return { ok: false, error: 'palpite repetido' };
+  if (guesses.some((id) => !agenteById.has(id))) return { ok: false, error: 'agente desconhecido' };
+  const hit = guesses.indexOf(secret.agente);
+  if (hit !== -1 && hit !== guesses.length - 1) return { ok: false, error: 'palpites depois do acerto' };
+  const won = hit !== -1;
+  const done = won || guesses.length >= MAX_PALPITES_FRASE;
+  const erros = won ? guesses.length - 1 : guesses.length;
+  const opcoes = won ? opcoesBonusFrase(secret) : [];
+  let escolha: Situacao | undefined;
+  if (rawBonus !== undefined && rawBonus !== null && rawBonus !== '') {
+    if (!won) return { ok: false, error: 'bônus sem acerto' };
+    if (typeof rawBonus !== 'string' || !(opcoes as string[]).includes(rawBonus)) return { ok: false, error: 'opção inválida' };
+    escolha = rawBonus as Situacao;
+  }
+  const fim = done && (!won || escolha !== undefined);
+  const agente = agenteById.get(secret.agente)!;
+  return {
+    ok: true,
+    view: {
+      max: MAX_PALPITES_FRASE,
+      en: secret.en,
+      pt: secret.pt,
+      ...(erros >= ERROS_FUNCAO_FRASE || done ? { funcao: agente.funcao } : {}),
+      ...(erros >= ERROS_GENERO_FRASE || done ? { genero: agente.genero } : {}),
+      guesses: guesses.map((id) => ({ id, nome: agenteById.get(id)!.nome })),
+      done,
+      won,
+      ...(won ? { bonus: { opcoes, ...(escolha !== undefined ? { escolha, certo: escolha === secret.situacao } : {}) } } : {}),
+      fim,
+      ...(fim ? { secret: { agente: secret.agente, agenteNome: agente.nome, situacao: secret.situacao } } : {}),
+    },
+  };
 }

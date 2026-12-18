@@ -9,6 +9,7 @@ import ltItens from '../server/data/linha-do-tempo.json' with { type: 'json' };
 import trajetorias from '../server/data/trajetoria.json' with { type: 'json' };
 import mapasGabarito from '../server/data/mapas.json' with { type: 'json' };
 import habilidadesDia from '../server/data/habilidades-dia.json' with { type: 'json' };
+import frasesDia from '../server/data/frases-dia.json' with { type: 'json' };
 
 /**
  * Trava do build: o conteúdo dos jogos (perguntas, respostas, jogador secreto, Top 5 e
@@ -71,6 +72,11 @@ export function collectNeedles(): Needle[] {
   for (const f of (mapasGabarito as { candidatas?: { foto: string }[] }).candidatas ?? []) out.push({ kind: 'foto nova de Mapas (fora do jogo)', text: f.foto });
   // Habilidade do dia: o texto inteiro de cada descrição (o site recebe só as palavras já reveladas, uma a uma).
   for (const h of habilidadesDia as { id: string; descricao: string }[]) out.push({ kind: `descrição da habilidade ${h.id}`, text: h.descricao });
+  // Frase do dia: a fala (original e tradução) é o conteúdo do jogo, só o servidor manda a do dia.
+  for (const f of frasesDia as { id: string; en: string; pt: string }[]) {
+    out.push({ kind: `fala ${f.id} (inglês)`, text: f.en });
+    out.push({ kind: `fala ${f.id} (tradução)`, text: f.pt });
+  }
   return out;
 }
 
