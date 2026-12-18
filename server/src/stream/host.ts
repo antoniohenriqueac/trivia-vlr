@@ -1,3 +1,4 @@
+import { registrarRecusa } from '../core/recusas';
 import type { D1Database } from '@cloudflare/workers-types';
 import { normalize } from '../../../src/game/match';
 import { PROMPTS_PER_GAME } from '../../../src/game/scoring';
@@ -544,7 +545,13 @@ export class StreamHost {
     }
     if (!r.ok) safeSend(ws, JSON.stringify({ t: 'error', id, error: r.error }));
     // `miss`/`suggest` (o "Você quis dizer…?") vão SÓ para o host, nunca em broadcast.
-    else if (r.reply) safeSend(ws, JSON.stringify({ t: 'reply', id, ...r.reply }));
+    else if (r.reply) {
+      // Palpite do streamer recusado: o texto fica anotado para o dono (core/recusas.ts); não vai para a tela.
+      const { promptId, ...reply } = r.reply as { promptId?: unknown; kind?: unknown; text?: unknown; name?: unknown };
+      safeSend(ws, JSON.stringify({ t: 'reply', id, ...reply }));
+      if (typeof promptId === 'string' && typeof reply.text === 'string' && (reply.kind === 'miss' || reply.kind === 'suggest'))
+        await registrarRecusa(this.p.db, promptId, reply.text, reply.kind === 'suggest' && typeof reply.name === 'string' ? reply.name : '', this.p.now());
+    }
     if (r.ok ? r.changed : r.closed) {
       await this.commit(s, audience);
       this.sendVerdicts(Number(key.split(':')[1]), r.closed, key);

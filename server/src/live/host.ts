@@ -9,6 +9,7 @@ import { RE_CODIGO_TORNEIO } from '../../../src/game/torneio';
 import { chaveItem, type DueloItem } from './modes/duelo';
 import { lerOpcoesSala } from '../../../src/game/duelo';
 import { loadCalendar } from '../core/calendar';
+import { registrarRecusa } from '../core/recusas';
 import {
   LIVE_ONLY_MODES,
   LIVE_RESULT_MODE,
@@ -379,7 +380,13 @@ export class RoomHost {
     }
     await this.rankedTick(s, now);
     if (!r.ok) ws.send(JSON.stringify({ t: 'error', id, error: r.error }));
-    else if (r.reply) ws.send(JSON.stringify({ t: 'reply', id, ...r.reply }));
+    else if (r.reply) {
+      // Palpite da Trivia recusado: o texto fica anotado para o dono (core/recusas.ts); não vai para o jogador.
+      const { promptId, ...reply } = r.reply as { promptId?: unknown; kind?: unknown; text?: unknown; name?: unknown };
+      ws.send(JSON.stringify({ t: 'reply', id, ...reply }));
+      if (typeof promptId === 'string' && typeof reply.text === 'string' && (reply.kind === 'miss' || reply.kind === 'suggest'))
+        await registrarRecusa(this.p.db, promptId, reply.text, reply.kind === 'suggest' && typeof reply.name === 'string' ? reply.name : '', now);
+    }
     await this.commit(s);
   }
 

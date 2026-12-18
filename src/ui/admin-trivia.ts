@@ -1,13 +1,29 @@
-import { getTriviaAdmin, votarTrivia, zerarVotosTrivia, type TriviaAdmin, type TriviaAdminPrompt } from '../online/admin-trivia';
+import { apagarRecusaTrivia, getTriviaAdmin, votarTrivia, zerarVotosTrivia, type TriviaAdmin, type TriviaAdminPrompt } from '../online/admin-trivia';
 import { esc } from './html';
 
 /**
  * #/admin/trivia — só o dono: cada pergunta da Trivia com as respostas à mostra. Cada clique numa resposta é um
  * voto de "a galera falaria esta"; com votos suficientes, a divisão deles vira a raridade estimada da pergunta
- * (no lugar da estimativa do catálogo). Ao lado, quantos jogadores deram cada resposta de verdade.
+ * (no lugar da estimativa do catálogo). Ao lado, quantos jogadores deram cada resposta de verdade, e, em cada
+ * pergunta, o que digitaram e o jogo recusou.
  */
 
 const pct = (n: number) => `${n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
+
+/** O que a galera digitou nesta pergunta e o jogo recusou, do mais frequente para o menos. */
+function recusasHtml(p: TriviaAdminPrompt): string {
+  const lista = p.rejected ?? [];
+  if (!lista.length) return '';
+  const total = p.rejectedTotal ?? 0;
+  return `<details class="at-recusas"><summary>🚫 Digitaram e foi recusado: <b>${total}</b> ${total === 1 ? 'vez' : 'vezes'}</summary>
+      <ul>${lista
+        .map(
+          (r) => `<li><b>${esc(r.text)}</b> <span class="muted">× ${r.n}${r.suggested ? ` · o jogo sugeriu "${esc(r.suggested)}"` : ''}</span>
+            <button type="button" class="link-btn" data-at-recusa="${esc(r.key)}" title="Tirar da lista (já vi)">já vi</button></li>`,
+        )
+        .join('')}</ul>
+      <p class="muted">Se alguma for uma resposta certa ou um jeito comum de escrever, me avise para entrar no catálogo.</p></details>`;
+}
 
 export function perguntaHtml(p: TriviaAdminPrompt, minVotes: number): string {
   const vale = p.votes >= minVotes;
@@ -36,6 +52,7 @@ export function perguntaHtml(p: TriviaAdminPrompt, minVotes: number): string {
           </li>`;
         })
         .join('')}</ul>
+      ${recusasHtml(p)}
       ${p.votes ? '<p class="at-rodape"><button type="button" class="link-btn" data-at-zerar>Zerar os votos desta pergunta</button></p>' : ''}
     </li>`;
 }
@@ -79,7 +96,10 @@ export function mountAdminTriviaPage(el: HTMLElement): () => void {
     if (antes && cat) cat.voted += Number(p.votes >= dados.minVotes) - Number(antes.votes >= dados.minVotes);
     dados.prompts = dados.prompts.map((x) => (x.id === p.id ? p : x));
     const li = el.querySelector<HTMLElement>(`[data-at-pergunta="${CSS.escape(p.id)}"]`);
+    // A lista de recusados continua aberta se estava aberta.
+    const aberta = !!li?.querySelector('.at-recusas[open]');
     if (li) li.outerHTML = perguntaHtml(p, dados.minVotes);
+    if (aberta) el.querySelector(`[data-at-pergunta="${CSS.escape(p.id)}"] .at-recusas`)?.setAttribute('open', '');
     const aba = el.querySelector(`[data-at-cat="${CSS.escape(dados.category)}"] small`);
     if (aba && cat) aba.textContent = `${cat.voted}/${cat.prompts}`;
   }
@@ -90,10 +110,10 @@ export function mountAdminTriviaPage(el: HTMLElement): () => void {
     const cat = alvo.closest<HTMLElement>('[data-at-cat]');
     if (cat) return void carregar(cat.dataset.atCat);
     const li = alvo.closest<HTMLElement>('[data-at-pergunta]');
-    const b = alvo.closest<HTMLButtonElement>('[data-at-mais], [data-at-menos], [data-at-zerar]');
+    const b = alvo.closest<HTMLButtonElement>('[data-at-mais], [data-at-menos], [data-at-zerar], [data-at-recusa]');
     if (!li || !b) return;
     const id = li.dataset.atPergunta!;
-    const pedido = () => (b.dataset.atMais ? votarTrivia(id, b.dataset.atMais, 1) : b.dataset.atMenos ? votarTrivia(id, b.dataset.atMenos, -1) : zerarVotosTrivia(id));
+    const pedido = () => (b.dataset.atRecusa ? apagarRecusaTrivia(id, b.dataset.atRecusa) : b.dataset.atMais ? votarTrivia(id, b.dataset.atMais, 1) : b.dataset.atMenos ? votarTrivia(id, b.dataset.atMenos, -1) : zerarVotosTrivia(id));
     fila = fila.then(async () => {
       const r = await pedido();
       if (!alive) return;

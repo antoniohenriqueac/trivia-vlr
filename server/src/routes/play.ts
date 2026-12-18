@@ -30,6 +30,7 @@ import { acceptsSubmissions, isDateKey, todayBRT } from '../core/dates';
 import { agenteState, armaState, habilidadeState, conexoesState, jogadorState, linhaState, mmState, trajetoriaState, publicAnswers, publicPrompt, top5State, triviaAnswer } from '../core/play';
 import { addDays, dailyNumber, LAUNCH_DATE } from '../../../src/game/daily';
 import { learnedPrompt } from '../core/trivia';
+import { registrarRecusa } from '../core/recusas';
 import { insertResult, isUniqueViolation, learnedById, promptTallies, recordTally } from '../db';
 import { agenteScore, armaScore, conexoesScore, flashScore, habilidadeScore, maiorMenorScore, top5Score, trajetoriaScore } from '../core/puzzles';
 import type { GameMode } from '../core/modes';
@@ -206,7 +207,11 @@ export function playRoutes(app: AnyApp, deps: PlayDeps) {
     if (!p) return error(c, 404, 'pergunta não encontrada');
     const first = triviaAnswer(p, body.text, body.confirm);
     if (first.kind === 'invalid') return error(c, 400, first.error);
-    if (first.kind !== 'match') return c.json(first);
+    if (first.kind !== 'match') {
+      // Recusado (ou só sugerido): anota o texto, sem a conta de ninguém, para o dono ver o que falta no catálogo.
+      if (typeof body.text === 'string') await registrarRecusa(c.env.DB as D1Database, p.id, body.text, first.kind === 'suggest' ? first.name : '', now().getTime());
+      return c.json(first);
+    }
     // Acertou: conta a resposta (uma vez por pessoa) e devolve o % aprendido com a galera.
     const db = c.env.DB as D1Database;
     await recordTally(db, p.id, first.answer.id, await deps.who(c));
