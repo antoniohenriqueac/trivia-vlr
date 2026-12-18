@@ -93,7 +93,7 @@ export function triviaEntryMove(e: TriviaEntry, prompt: PromptWithCategory, msg:
       return {
         ok: true,
         changed: true,
-        reply: m.kind === 'suggest' ? { kind: 'suggest', text, answerId: m.answer.id, name: m.answer.name } : { kind: 'miss', text },
+        reply: m.kind === 'suggest' ? { kind: 'suggest', text, answerId: m.answer.id, name: m.answer.name, promptId: prompt.id } : { kind: 'miss', text, promptId: prompt.id },
       };
     }
     e.done = true;

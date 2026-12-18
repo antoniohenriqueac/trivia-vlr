@@ -82,4 +82,26 @@ describe('votos do dono na Trivia', () => {
     expect(z.json.prompt.votes).toBe(0);
     expect(rar(b.id)).toBe(estimativaDoCatalogo(q.id, b.id));
   });
+
+  it('o que digitam e é recusado fica anotado por pergunta, sem conta, e o dono tira da lista', async () => {
+    const dono = await novo('OpalaTV');
+    const palpite = (text: string) => call('POST', '/api/play/trivia/answer', { body: { promptId: q.id, text } });
+    expect((await palpite('Zzyzx Qwfp')).json.kind).toBe('none');
+    expect((await palpite('  zzyzx   qwfp ')).json.kind).toBe('none');
+    expect((await palpite('Outra coisa nada a ver')).json.kind).toBe('none');
+    // Acerto não entra na lista.
+    expect((await palpite(a.name)).json.kind).toBe('match');
+    const ver = async () => (await call('GET', `/api/admin/trivia?cat=${cat.id}`, { token: dono.token })).json.prompts[0];
+    const p = await ver();
+    expect(p.rejectedTotal).toBe(3);
+    expect(p.rejected).toEqual([
+      { key: 'zzyzxqwfp', text: 'Zzyzx Qwfp', suggested: '', n: 2 },
+      { key: 'outracoisanadaaver', text: 'Outra coisa nada a ver', suggested: '', n: 1 },
+    ]);
+    expect(db.raw.prepare('SELECT * FROM trivia_recusas').all().every((r: any) => !('player_id' in r))).toBe(true);
+    const ana = await novo('Ana Clara');
+    expect((await call('POST', '/api/admin/trivia/recusa', { token: ana.token, body: { promptId: q.id, key: 'zzyzxqwfp' } })).status).toBe(403);
+    const t = await call('POST', '/api/admin/trivia/recusa', { token: dono.token, body: { promptId: q.id, key: 'zzyzxqwfp' } });
+    expect(t.json.prompt.rejected.map((r: any) => r.key)).toEqual(['outracoisanadaaver']);
+  });
 });

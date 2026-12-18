@@ -94,7 +94,7 @@ describe('modo streamer: estados lobby → countdown → open → reveal → fin
     const { s, start } = openStream();
     const p = promptOf(s);
     const miss = hostMove(s, { t: 'answer', text: 'zzzz resposta inventada zzzz' }, start + 2000, none);
-    expect(miss).toEqual(expect.objectContaining({ ok: true, reply: { kind: 'miss', text: 'zzzz resposta inventada zzzz' } }));
+    expect(miss).toEqual(expect.objectContaining({ ok: true, reply: { kind: 'miss', text: 'zzzz resposta inventada zzzz', promptId: p.id } }));
     expect(s.phase).toBe('open');
     expect(s.rounds[0].entry.misses).toBe(1);
     const ok = hostMove(s, { t: 'answer', text: p.answers[0].name }, start + 5000, none);

@@ -237,7 +237,7 @@ describe('Trivia 1x1', () => {
     const { s, start } = startRoom('trivia');
     const g = s.game as TriviaGame;
     const a = answerOf(g);
-    expect(move(s, 0, { t: 'answer', text: 'zzzz nada a ver' }, start + 2000, RULES)).toEqual({ ok: true, changed: true, reply: { kind: 'miss', text: 'zzzz nada a ver' } });
+    expect(move(s, 0, { t: 'answer', text: 'zzzz nada a ver' }, start + 2000, RULES)).toEqual({ ok: true, changed: true, reply: { kind: 'miss', text: 'zzzz nada a ver', promptId: g.promptIds[0] } });
     const long = serverPromptById.get(g.promptIds[0])!.answers.find((x) => x.name.length >= 9);
     if (long) {
       // Erro grande demais para valer direto, mas perto o bastante para sugerir.
