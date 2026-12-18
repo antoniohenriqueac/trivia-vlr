@@ -1,6 +1,7 @@
 import type { D1Database, DurableObjectState, WebSocket as CfWebSocket } from '@cloudflare/workers-types';
 import type { HostSocket } from '../live/host';
 import { StreamHost, type StreamAtt } from './host';
+import { aplicarVotos } from '../core/votos';
 import type { StreamRole, StreamState } from './engine';
 
 /**
@@ -23,12 +24,15 @@ const ROLES: StreamRole[] = ['host', 'viewer', 'overlay'];
 
 export class StreamRoom {
   private host: StreamHost;
+  /** Para a raridade da Trivia votada pelo dono (core/votos.ts). */
+  private db: D1Database | null;
 
   constructor(
     private ctx: DurableObjectState,
     env: Env,
   ) {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+    this.db = env.DB ?? null;
     const att = (ws: CfWebSocket) => ws.deserializeAttachment() as StreamAtt | null;
     this.host = new StreamHost({
       load: () => ctx.storage.get<StreamState>(STATE_KEY),
@@ -51,6 +55,7 @@ export class StreamRoom {
   }
 
   async fetch(request: Request): Promise<Response> {
+    await aplicarVotos(this.db, Date.now());
     const url = new URL(request.url);
     if (!url.pathname.endsWith('/ws')) return this.host.handle(request);
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
@@ -69,6 +74,7 @@ export class StreamRoom {
   async webSocketMessage(ws: CfWebSocket, message: string | ArrayBuffer) {
     const a = ws.deserializeAttachment() as StreamAtt | null;
     if (!a || !ROLES.includes(a.role)) return ws.close(4400, 'sem papel');
+    await aplicarVotos(this.db, Date.now());
     await this.host.message(ws as unknown as HostSocket, a, message);
   }
 
@@ -82,6 +88,7 @@ export class StreamRoom {
   }
 
   async alarm() {
+    await aplicarVotos(this.db, Date.now());
     await this.host.alarm();
   }
 }

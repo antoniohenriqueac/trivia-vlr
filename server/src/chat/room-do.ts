@@ -1,5 +1,6 @@
 import type { D1Database, DurableObjectState, WebSocket as CfWebSocket } from '@cloudflare/workers-types';
 import { loadCalendar, type Calendar } from '../core/calendar';
+import { aplicarVotos } from '../core/votos';
 import type { HostSocket } from '../live/host';
 
 /**
@@ -63,6 +64,8 @@ export abstract class ChatRoomObject<R extends string, A extends RoleAtt<R>> {
   constructor(
     protected ctx: DurableObjectState,
     private roles: readonly R[],
+    /** Para a raridade da Trivia votada pelo dono (core/votos.ts). */
+    private db: D1Database | null = null,
   ) {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
@@ -73,6 +76,7 @@ export abstract class ChatRoomObject<R extends string, A extends RoleAtt<R>> {
   }
 
   async fetch(request: Request): Promise<Response> {
+    await aplicarVotos(this.db, Date.now());
     const url = new URL(request.url);
     if (!url.pathname.endsWith('/ws')) return this.logic.handle(request);
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
@@ -91,6 +95,7 @@ export abstract class ChatRoomObject<R extends string, A extends RoleAtt<R>> {
   async webSocketMessage(ws: CfWebSocket, message: string | ArrayBuffer) {
     const a = this.att(ws);
     if (!a) return ws.close(4400, 'sem papel');
+    await aplicarVotos(this.db, Date.now());
     await this.logic.message(ws as unknown as HostSocket, a, message);
   }
 
@@ -104,6 +109,7 @@ export abstract class ChatRoomObject<R extends string, A extends RoleAtt<R>> {
   }
 
   async alarm() {
+    await aplicarVotos(this.db, Date.now());
     await this.logic.alarm();
   }
 }
