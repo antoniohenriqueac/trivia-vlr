@@ -20,7 +20,7 @@ export class VsRoom extends ChatRoomObject<VsRole, VsAtt> {
   protected logic: VsHost;
 
   constructor(ctx: DurableObjectState, env: ChatRoomEnv) {
-    super(ctx, ROLES);
+    super(ctx, ROLES, env.DB ?? null);
     this.logic = new VsHost(basePlatform<VsState, VsRole, VsAtt>(ctx, env, STATE_KEY, ROLES));
   }
 }

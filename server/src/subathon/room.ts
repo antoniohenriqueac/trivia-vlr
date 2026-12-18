@@ -26,7 +26,7 @@ export class SubathonRoom extends ChatRoomObject<SubathonRole, SubathonAtt> {
   protected logic: SubathonHost;
 
   constructor(ctx: DurableObjectState, env: ChatRoomEnv) {
-    super(ctx, ROLES);
+    super(ctx, ROLES, env.DB ?? null);
     this.logic = new SubathonHost({
       ...basePlatform<SubathonState, SubathonRole, SubathonAtt>(ctx, env, STATE_KEY, ROLES),
       loadBoard: () => ctx.storage.get<Board>(BOARD_KEY),

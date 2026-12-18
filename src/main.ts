@@ -1635,7 +1635,7 @@ function route() {
     // A aba das câmeras saiu (a câmera se marca nos detalhes): #/cameras e #/admin/cameras abrem os detalhes.
     const alvo = a === 'admin' ? b : a;
     const aba: AbaAdmin = alvo === 'cameras' ? 'detalhes' : isAbaAdmin(alvo) ? alvo : 'numeros';
-    setTitle(aba === 'numeros' ? 'Admin · números' : aba === 'usuarios' ? 'Admin · usuários' : aba === 'denuncias' ? 'Admin · denúncias' : aba === 'chat' ? 'Admin · chat' : 'Admin · detalhes');
+    setTitle(aba === 'numeros' ? 'Admin · números' : aba === 'usuarios' ? 'Admin · usuários' : aba === 'denuncias' ? 'Admin · denúncias' : aba === 'chat' ? 'Admin · chat' : aba === 'trivia' ? 'Admin · trivia' : 'Admin · detalhes');
     cleanup = mountAdminPage(main, aba);
   } else if (a === 'estatisticas') viewStats();
   else if (a === 'como-jogar') viewHelp(b);

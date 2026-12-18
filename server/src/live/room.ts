@@ -1,6 +1,7 @@
 import type { D1Database, DurableObjectState, WebSocket as CfWebSocket } from '@cloudflare/workers-types';
 import { RoomHost, STALE_MS, type HostSocket } from './host';
 import { prepararCameras } from '../core/mapas';
+import { aplicarVotos } from '../core/votos';
 import type { RoomState } from './engine';
 
 /**
@@ -63,6 +64,7 @@ export class LiveRoom {
 
   async fetch(request: Request): Promise<Response> {
     await prepararCameras(this.db, new Date());
+    await aplicarVotos(this.db, Date.now());
     const url = new URL(request.url);
     if (!url.pathname.endsWith('/ws')) return this.host.handle(request);
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
@@ -82,6 +84,7 @@ export class LiveRoom {
     const seat = (ws.deserializeAttachment() as Attachment | null)?.seat ?? -1;
     if (seat < 0) return ws.close(4400, 'sem assento');
     await prepararCameras(this.db, new Date());
+    await aplicarVotos(this.db, Date.now());
     await this.host.message(ws as unknown as HostSocket, seat, message);
   }
 
@@ -96,6 +99,7 @@ export class LiveRoom {
 
   async alarm() {
     await prepararCameras(this.db, new Date());
+    await aplicarVotos(this.db, Date.now());
     await this.host.alarm();
   }
 }

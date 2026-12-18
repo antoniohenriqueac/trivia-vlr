@@ -4757,3 +4757,26 @@ body.px .aviso-passe .aviso-passe-ir { background: #ffc857; color: #1a1306; }
 @media (min-width: 721px) {
   .arma .jd-head, .arma .jd-row { grid-template-columns: minmax(110px, 1.3fr) repeat(6, minmax(0, 1fr)); }
 }
+
+/* ---------- #/admin/trivia: votar nas respostas da Trivia (src/ui/admin-trivia.ts) ---------- */
+.at-cats { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.at-cats small { opacity: 0.7; font-weight: 600; }
+.at-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.at-pergunta { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.at-pergunta.at-ok { border-color: rgba(79, 220, 138, 0.55); }
+.at-topo h3 { margin: 0 0 2px; font-size: 1rem; }
+.at-topo p { margin: 0 0 10px; font-size: 0.82rem; }
+.at-vale { color: #4fdc8a; }
+.at-respostas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px 10px; }
+.at-resposta { display: grid; grid-template-columns: 1fr auto; gap: 2px 4px; min-width: 0; }
+.at-resposta small { grid-column: 1 / -1; font-size: 0.72rem; }
+.at-votar { position: relative; overflow: hidden; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: rgba(0, 0, 0, 0.25); color: var(--text); font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; user-select: none; }
+.at-votar:hover, .at-votar:focus-visible { border-color: var(--accent); }
+.at-votar:active { transform: translateY(1px); }
+.at-barra { position: absolute; inset: 0 auto 0 0; background: rgba(255, 77, 94, 0.28); pointer-events: none; }
+.at-nome, .at-num { position: relative; }
+.at-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.at-num { flex: none; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+.at-menos { width: 34px; border: 1px solid var(--line-strong); border-radius: 8px; background: none; color: var(--text); font: inherit; font-weight: 800; cursor: pointer; touch-action: manipulation; }
+.at-menos:disabled { opacity: 0.3; cursor: default; }
+.at-rodape { margin: 8px 0 0; font-size: 0.82rem; }

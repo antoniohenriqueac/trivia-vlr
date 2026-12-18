@@ -76,6 +76,8 @@ import { BAN_SEMPRE, adminUsersRoutes } from './routes/admin-users';
 import { FOTO_MAX_BYTES, FOTO_UPLOAD_PATH, fotoGetRoute, fotoRoutes } from './routes/foto';
 import { ENVIO_PATH, envioFotoRoute, enviosRoutes } from './routes/envios';
 import { passeRoutes } from './routes/passe';
+import { adminTriviaRoutes } from './routes/admin-trivia';
+import { aplicarVotos } from './core/votos';
 import { podeAssistirTorneio, torneiosRoutes } from './routes/torneios';
 import { ENVIO_MAX_BYTES } from '../../src/game/envios';
 import { sequenciaDe } from '../../src/game/streak';
@@ -276,6 +278,8 @@ export function createApp(opts: AppOptions = {}) {
   // Câmeras do modo Mapas (D1, com cache): as fotos usam a posição da câmera que vale hoje.
   app.use('/api/*', async (c, next) => {
     await prepararCameras(c.env?.DB, now());
+    // Raridade da Trivia votada pelo dono (D1, com cache): entra no catálogo antes de qualquer pergunta ser usada.
+    await aplicarVotos(c.env?.DB, now().getTime());
     return next();
   });
 
@@ -1326,6 +1330,7 @@ export function createApp(opts: AppOptions = {}) {
   fotoRoutes(app as never, { now, onAvatarChanged: avisarChatDaFoto });
   enviosRoutes(app as never, { now, isOwner: isStatsOwner, novoId: opts.novoIdEnvio });
   passeRoutes(app as never, { now, isOwner: isStatsOwner });
+  adminTriviaRoutes(app as never, { now, isOwner: isStatsOwner });
   torneiosRoutes(app as never, {
     now,
     isOwner: isStatsOwner,
