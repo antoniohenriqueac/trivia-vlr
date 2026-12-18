@@ -1,0 +1,1647 @@
+[
+ {
+  "id": "astra-443afb",
+  "agente": "astra",
+  "situacao": "escolha",
+  "en": "I am on a higher plane, chale, literally!",
+  "pt": "Eu estou em outro plano, chale, literalmente!"
+ },
+ {
+  "id": "astra-3c80f3",
+  "agente": "astra",
+  "situacao": "inicio",
+  "en": "Guys, don't think what you're fighting against. Consider what you are fighting for!",
+  "pt": "Gente, não pensem contra o que estão lutando. Pensem pelo que estão lutando!"
+ },
+ {
+  "id": "astra-d73ec7",
+  "agente": "astra",
+  "situacao": "inicio",
+  "en": "My plan may sound irrational, only because you cannot see what I can!",
+  "pt": "Meu plano pode parecer irracional, mas só porque vocês não enxergam o que eu enxergo!"
+ },
+ {
+  "id": "astra-532e74",
+  "agente": "astra",
+  "situacao": "fim_rodada",
+  "en": "Ye-e-es, my fam, this is how you prove yourselves worthy!",
+  "pt": "Issooo, minha família, é assim que se prova o próprio valor!"
+ },
+ {
+  "id": "astra-a7c57c",
+  "agente": "astra",
+  "situacao": "fim_rodada",
+  "en": "I myself know that was good! Walk majestically, my friends.",
+  "pt": "Até eu sei que isso foi bom! Andem com majestade, meus amigos."
+ },
+ {
+  "id": "astra-3c920d",
+  "agente": "astra",
+  "situacao": "fim_partida",
+  "en": "Of course we won! Chale, don't insult my personality.",
+  "pt": "Claro que a gente venceu! Chale, não ofenda a minha personalidade."
+ },
+ {
+  "id": "astra-5a93de",
+  "agente": "astra",
+  "situacao": "conversa",
+  "en": "Let's make that Killjoy's toys look as dumb as her jacket, eh?",
+  "pt": "Vamos deixar os brinquedos daquela Killjoy tão ridículos quanto a jaqueta dela, hein?"
+ },
+ {
+  "id": "astra-387d74",
+  "agente": "astra",
+  "situacao": "conversa",
+  "en": "Breach, you don't respect what you should. All shiny buttons, no juju.",
+  "pt": "Breach, você não respeita o que deveria. Só botão brilhante, nada de juju."
+ },
+ {
+  "id": "breach-f62fec",
+  "agente": "breach",
+  "situacao": "escolha",
+  "en": "Stand in my way. I dare you.",
+  "pt": "Fica no meu caminho. Eu te desafio."
+ },
+ {
+  "id": "breach-79b733",
+  "agente": "breach",
+  "situacao": "inicio",
+  "en": "Nothing fancy, uh? We go in, we crush them, we get out.",
+  "pt": "Nada de frescura, hein? A gente entra, esmaga eles e sai."
+ },
+ {
+  "id": "breach-db547f",
+  "agente": "breach",
+  "situacao": "inicio",
+  "en": "Been pulling jobs like this for years. Risky? Sure. But never boring.",
+  "pt": "Faço serviços assim há anos. Arriscado? Claro. Mas nunca chato."
+ },
+ {
+  "id": "breach-0df3c7",
+  "agente": "breach",
+  "situacao": "fim_rodada",
+  "en": "I don't have to pack heavy. These arms are heavy enough.",
+  "pt": "Não preciso de arma pesada. Esses braços já são pesados o bastante."
+ },
+ {
+  "id": "breach-60ab0f",
+  "agente": "breach",
+  "situacao": "fim_rodada",
+  "en": "Kill everyone, and our job gets a whole lot easier.",
+  "pt": "Mata todo mundo e o nosso trabalho fica bem mais fácil."
+ },
+ {
+  "id": "breach-3af2dd",
+  "agente": "breach",
+  "situacao": "fim_partida",
+  "en": "Time to go home. Scrape these bugs off my boots.",
+  "pt": "Hora de ir pra casa. Raspar esses insetos da minha bota."
+ },
+ {
+  "id": "breach-4d4ae4",
+  "agente": "breach",
+  "situacao": "conversa",
+  "en": "Haha, when that Brimstone sees me here, he's gonna be so pissed!",
+  "pt": "Haha, quando aquele Brimstone me vir aqui, vai ficar muito puto!"
+ },
+ {
+  "id": "breach-2d5226",
+  "agente": "breach",
+  "situacao": "conversa",
+  "en": "Brimstone, the corporate sellout! Here to look out for Kingdom's special interests?",
+  "pt": "Brimstone, o vendido corporativo! Veio cuidar dos interesses especiais da Kingdom?"
+ },
+ {
+  "id": "brimstone-8b6d11",
+  "agente": "brimstone",
+  "situacao": "escolha",
+  "en": "They think I'm an old dog? Heh, I'll show 'em just how many tricks I know.",
+  "pt": "Acham que eu sou um cachorro velho? Heh, vou mostrar quantos truques eu sei."
+ },
+ {
+  "id": "brimstone-5aa069",
+  "agente": "brimstone",
+  "situacao": "inicio",
+  "en": "They've got one ugly lookin' crew. No offense to any of us.",
+  "pt": "Que equipe feia a deles. Sem ofensa a nenhum de nós."
+ },
+ {
+  "id": "brimstone-4c81d3",
+  "agente": "brimstone",
+  "situacao": "inicio",
+  "en": "They can throw the whole playbook at us. I've seen it all before.",
+  "pt": "Podem jogar o manual inteiro em cima da gente. Eu já vi de tudo."
+ },
+ {
+  "id": "brimstone-5c5dca",
+  "agente": "brimstone",
+  "situacao": "fim_rodada",
+  "en": "Any cheaper, and it'd be just me and a bottle of scotch.",
+  "pt": "Mais barato que isso, só eu e uma garrafa de uísque."
+ },
+ {
+  "id": "brimstone-3fb404",
+  "agente": "brimstone",
+  "situacao": "fim_rodada",
+  "en": "Sometimes you gotta get your hands dirty.",
+  "pt": "Às vezes é preciso sujar as mãos."
+ },
+ {
+  "id": "brimstone-366321",
+  "agente": "brimstone",
+  "situacao": "fim_partida",
+  "en": "Good work! Now, let's evac this rock before it falls out of the sky!",
+  "pt": "Bom trabalho! Agora vamos evacuar essa pedra antes que ela caia do céu!"
+ },
+ {
+  "id": "brimstone-01fdf9",
+  "agente": "brimstone",
+  "situacao": "conversa",
+  "en": "Viper, watch those toxins this time. Not breathing in that crap again.",
+  "pt": "Viper, cuidado com essas toxinas dessa vez. Não vou respirar essa porcaria de novo."
+ },
+ {
+  "id": "brimstone-e4db59",
+  "agente": "brimstone",
+  "situacao": "conversa",
+  "en": "Don't let their Astra dictate our battle. Find the angle, take control.",
+  "pt": "Não deixem a Astra deles ditar a nossa batalha. Achem o ângulo e assumam o controle."
+ },
+ {
+  "id": "chamber-746c7e",
+  "agente": "chamber",
+  "situacao": "ultimate",
+  "en": "You want to play? Let's play.",
+  "pt": "Quer brincar? Vamos brincar."
+ },
+ {
+  "id": "chamber-194282",
+  "agente": "chamber",
+  "situacao": "inicio",
+  "en": "Our guests have arrived. Let's make a good first impression, shall we?",
+  "pt": "Nossos convidados chegaram. Vamos causar uma boa primeira impressão, que tal?"
+ },
+ {
+  "id": "chamber-6d8159",
+  "agente": "chamber",
+  "situacao": "inicio",
+  "en": "I must say I like what they have done with the place.",
+  "pt": "Devo dizer que gostei do que fizeram com o lugar."
+ },
+ {
+  "id": "chamber-1480c2",
+  "agente": "chamber",
+  "situacao": "fim_rodada",
+  "en": "I would apologize to them but alas, they are dead.",
+  "pt": "Eu pediria desculpas a eles, mas, infelizmente, estão mortos."
+ },
+ {
+  "id": "chamber-5c1b09",
+  "agente": "chamber",
+  "situacao": "fim_rodada",
+  "en": "I am sorry we could not work out our differences.",
+  "pt": "Lamento que não tenhamos resolvido nossas diferenças."
+ },
+ {
+  "id": "chamber-fe1d07",
+  "agente": "chamber",
+  "situacao": "fim_partida",
+  "en": "It has been a pleasure, my friends. Au revoir!",
+  "pt": "Foi um prazer, meus amigos. Au revoir!"
+ },
+ {
+  "id": "chamber-c7d4de",
+  "agente": "chamber",
+  "situacao": "conversa",
+  "en": "Did you all see Sova?! Impressionnant, this man knows what he's doing!",
+  "pt": "Vocês viram o Sova?! Impressionnant, esse homem sabe o que faz!"
+ },
+ {
+  "id": "chamber-87ef15",
+  "agente": "chamber",
+  "situacao": "conversa",
+  "en": "Astra, what can I say? Je reste sans voix, I am speechless!",
+  "pt": "Astra, o que posso dizer? Je reste sans voix, estou sem palavras!"
+ },
+ {
+  "id": "clove-c640fe",
+  "agente": "clove",
+  "situacao": "escolha",
+  "en": "I've got all the time in the world.",
+  "pt": "Eu tenho todo o tempo do mundo."
+ },
+ {
+  "id": "clove-3e9f88",
+  "agente": "clove",
+  "situacao": "ultimate",
+  "en": "Ya had your fun, my turn!",
+  "pt": "Você já se divertiu, agora é minha vez!"
+ },
+ {
+  "id": "clove-9fe645",
+  "agente": "clove",
+  "situacao": "inicio",
+  "en": "Wait, wait, wait. I have a rock in my shoe. Nice, free rock.",
+  "pt": "Pera, pera, pera. Tem uma pedra no meu sapato. Legal, pedra de graça."
+ },
+ {
+  "id": "clove-b0ea1b",
+  "agente": "clove",
+  "situacao": "inicio",
+  "en": "Take 'em dead or alive. Probably dead, well, preferably dead.",
+  "pt": "Peguem eles vivos ou mortos. Provavelmente mortos, bom, de preferência mortos."
+ },
+ {
+  "id": "clove-1d2a35",
+  "agente": "clove",
+  "situacao": "fim_rodada",
+  "en": "Ugh, can I trade my powers in for invincibility? Much prefer that.",
+  "pt": "Argh, posso trocar meus poderes por invencibilidade? Prefiro muito mais."
+ },
+ {
+  "id": "clove-3e3bc6",
+  "agente": "clove",
+  "situacao": "fim_rodada",
+  "en": "Just simple economics! I'm kidding, I'm terrible with money.",
+  "pt": "Pura economia! Brincadeira, dinheiro não é comigo."
+ },
+ {
+  "id": "clove-656642",
+  "agente": "clove",
+  "situacao": "fim_partida",
+  "en": "Don't let the portal hit you on the way out!",
+  "pt": "Cuidado pro portal não bater em você na saída!"
+ },
+ {
+  "id": "clove-2fb0cb",
+  "agente": "clove",
+  "situacao": "conversa",
+  "en": "Skye, you're looking awfully braw today, could cut myself on those biceps.",
+  "pt": "Skye, você está bonita demais hoje, dá pra se cortar nesses bíceps."
+ },
+ {
+  "id": "clove-4fdd53",
+  "agente": "clove",
+  "situacao": "conversa",
+  "en": "Cy, you wee punk! How d'you pull that off? Keep it up!",
+  "pt": "Cy, seu pestinha! Como você conseguiu isso? Continua assim!"
+ },
+ {
+  "id": "cypher-f1f811",
+  "agente": "cypher",
+  "situacao": "escolha",
+  "en": "Nothing stays hidden from me. Nothing.",
+  "pt": "Nada fica escondido de mim. Nada."
+ },
+ {
+  "id": "cypher-c4644f",
+  "agente": "cypher",
+  "situacao": "ultimate",
+  "en": "I know exactly where you are!",
+  "pt": "Eu sei exatamente onde você está!"
+ },
+ {
+  "id": "cypher-56783d",
+  "agente": "cypher",
+  "situacao": "abate",
+  "en": "My eyes are better than yours.",
+  "pt": "Meus olhos são melhores que os seus."
+ },
+ {
+  "id": "cypher-06cc50",
+  "agente": "cypher",
+  "situacao": "inicio",
+  "en": "Ah, okay, this is good! I've got new gadgets to try out.",
+  "pt": "Ah, certo, isso é ótimo! Tenho uns aparelhos novos para testar."
+ },
+ {
+  "id": "cypher-52ae41",
+  "agente": "cypher",
+  "situacao": "inicio",
+  "en": "I'm prepared to die for this mission, though I'd really rather not.",
+  "pt": "Topo morrer por esta missão, mas sinceramente preferia não."
+ },
+ {
+  "id": "cypher-561882",
+  "agente": "cypher",
+  "situacao": "fim_rodada",
+  "en": "You think I don't know how to get by without money?",
+  "pt": "Acha que eu não sei me virar sem dinheiro?"
+ },
+ {
+  "id": "cypher-9d35f7",
+  "agente": "cypher",
+  "situacao": "fim_rodada",
+  "en": "You're dead, and I didn't feel anything. Not even a thrill.",
+  "pt": "Você morreu e eu não senti nada. Nem um arrepio."
+ },
+ {
+  "id": "cypher-992dab",
+  "agente": "cypher",
+  "situacao": "fim_partida",
+  "en": "I knew your every move. It was sad watching you scamper.",
+  "pt": "Eu sabia cada passo seu. Foi triste ver vocês correndo feito ratos."
+ },
+ {
+  "id": "cypher-e2085a",
+  "agente": "cypher",
+  "situacao": "conversa",
+  "en": "Between you and me, Sova? There's nowhere they can hide! How fun!",
+  "pt": "Entre mim e você, Sova? Não tem onde eles se esconderem! Que divertido!"
+ },
+ {
+  "id": "cypher-7c47a6",
+  "agente": "cypher",
+  "situacao": "conversa",
+  "en": "With me, Chamber. Your eyes, my cameras. We make a good team.",
+  "pt": "Comigo, Chamber. Seus olhos, minhas câmeras. Formamos uma boa dupla."
+ },
+ {
+  "id": "deadlock-0e3252",
+  "agente": "deadlock",
+  "situacao": "escolha",
+  "en": "Death is not an option.",
+  "pt": "Morrer não é uma opção."
+ },
+ {
+  "id": "deadlock-b3e412",
+  "agente": "deadlock",
+  "situacao": "ultimate",
+  "en": "Pull them to their grave!",
+  "pt": "Arrastem eles para o túmulo!"
+ },
+ {
+  "id": "deadlock-fc0e40",
+  "agente": "deadlock",
+  "situacao": "inicio",
+  "en": "Here again, we face our death. And again, we will defy it.",
+  "pt": "Aqui estamos de novo, encarando a morte. E de novo vamos desafiá-la."
+ },
+ {
+  "id": "deadlock-86eeed",
+  "agente": "deadlock",
+  "situacao": "inicio",
+  "en": "The crisp air, the crunch of ice, reminds me of home.",
+  "pt": "O ar gelado, o gelo estalando... me lembra de casa."
+ },
+ {
+  "id": "deadlock-547451",
+  "agente": "deadlock",
+  "situacao": "fim_rodada",
+  "en": "A jotun couldn't kill me, what chance did they have?",
+  "pt": "Nem um jötunn conseguiu me matar, que chance eles tinham?"
+ },
+ {
+  "id": "deadlock-5f5ef4",
+  "agente": "deadlock",
+  "situacao": "fim_rodada",
+  "en": "I have seen death and I am not impressed.",
+  "pt": "Eu já vi a morte, e ela não me impressiona."
+ },
+ {
+  "id": "deadlock-eb3db0",
+  "agente": "deadlock",
+  "situacao": "fim_partida",
+  "en": "Pack your bags, tally your kills. We're heading home.",
+  "pt": "Arrumem as malas, contem os abates. Vamos para casa."
+ },
+ {
+  "id": "deadlock-940da3",
+  "agente": "deadlock",
+  "situacao": "conversa",
+  "en": "Skye, no matter where you start the fight, we finish it together.",
+  "pt": "Skye, não importa onde você comece a luta, a gente termina junto."
+ },
+ {
+  "id": "deadlock-ac3cd2",
+  "agente": "deadlock",
+  "situacao": "conversa",
+  "en": "Harbor can splash about all he wants, it won't shield them forever.",
+  "pt": "O Harbor pode espirrar água quanto quiser, isso não vai proteger eles para sempre."
+ },
+ {
+  "id": "fade-c648b1",
+  "agente": "fade",
+  "situacao": "escolha",
+  "en": "Everyone is afraid of something.",
+  "pt": "Todo mundo tem medo de alguma coisa."
+ },
+ {
+  "id": "fade-e166c8",
+  "agente": "fade",
+  "situacao": "inicio",
+  "en": "They think they can steal from us? Hadi lan, this is funny.",
+  "pt": "Eles acham que podem roubar da gente? Hadi lan, isso é engraçado."
+ },
+ {
+  "id": "fade-e9fc5f",
+  "agente": "fade",
+  "situacao": "inicio",
+  "en": "I paid a heavy price to commune with Nightmare. Don't waste it.",
+  "pt": "Paguei caro para me comunicar com o Pesadelo. Não desperdicem isso."
+ },
+ {
+  "id": "fade-c14e0e",
+  "agente": "fade",
+  "situacao": "fim_rodada",
+  "en": "Next time we'll use wooden sticks! Make it fair.",
+  "pt": "Da próxima vez a gente usa pedaços de pau! Pra ficar justo."
+ },
+ {
+  "id": "fade-8a65e0",
+  "agente": "fade",
+  "situacao": "fim_rodada",
+  "en": "Did they really think they could scare me?",
+  "pt": "Eles acharam mesmo que conseguiriam me assustar?"
+ },
+ {
+  "id": "fade-d6edae",
+  "agente": "fade",
+  "situacao": "fim_partida",
+  "en": "We won, they lost. This is the way of things.",
+  "pt": "Nós vencemos, eles perderam. É assim que as coisas são."
+ },
+ {
+  "id": "fade-513c10",
+  "agente": "fade",
+  "situacao": "conversa",
+  "en": "Their Phoenix shines on the outside, but within I feel his doubt.",
+  "pt": "O Phoenix deles brilha por fora, mas por dentro eu sinto a dúvida dele."
+ },
+ {
+  "id": "fade-321dbf",
+  "agente": "fade",
+  "situacao": "conversa",
+  "en": "Omen, I wonder, how quickly can we unravel their will to fight?",
+  "pt": "Omen, fico pensando: em quanto tempo a gente desmancha a vontade deles de lutar?"
+ },
+ {
+  "id": "gekko-28e1da",
+  "agente": "gekko",
+  "situacao": "ultimate",
+  "en": "That's as far as she goes.",
+  "pt": "Ela não vai passar daqui."
+ },
+ {
+  "id": "gekko-2c82ea",
+  "agente": "gekko",
+  "situacao": "inicio",
+  "en": "Man, my critters have the zoomies right now. Everyone watch your step!",
+  "pt": "Cara, meus bichinhos estão elétricos agora. Todo mundo olhando onde pisa!"
+ },
+ {
+  "id": "gekko-7764bc",
+  "agente": "gekko",
+  "situacao": "inicio",
+  "en": "Guess they're gunning for us, huh? Ni modo, it is what it is.",
+  "pt": "Parece que eles estão vindo pra cima da gente, né? Ni modo, é o que é."
+ },
+ {
+  "id": "gekko-3859ec",
+  "agente": "gekko",
+  "situacao": "fim_rodada",
+  "en": "Yo! Did you see me? Y'all saw that, right?",
+  "pt": "Ei! Vocês me viram? Vocês viram isso, né?"
+ },
+ {
+  "id": "gekko-e0d495",
+  "agente": "gekko",
+  "situacao": "fim_rodada",
+  "en": "Don't worry friends, it hurts but, I'm good.",
+  "pt": "Relaxa, galera, dói, mas eu tô bem."
+ },
+ {
+  "id": "gekko-e0d71f",
+  "agente": "gekko",
+  "situacao": "fim_partida",
+  "en": "This is my house, baby! My house!",
+  "pt": "Essa é a minha casa, baby! Minha casa!"
+ },
+ {
+  "id": "gekko-c6145a",
+  "agente": "gekko",
+  "situacao": "conversa",
+  "en": "You want KJ's shoes? Chale dude, you can't even wear shoes.",
+  "pt": "Você quer o tênis da KJ? Chale, cara, você nem consegue usar tênis."
+ },
+ {
+  "id": "harbor-0ff375",
+  "agente": "harbor",
+  "situacao": "inicio",
+  "en": "Who builds a neoclassical mansion in the middle of an ocean? Obnoxious.",
+  "pt": "Quem constrói uma mansão neoclássica no meio do oceano? Que exagero."
+ },
+ {
+  "id": "harbor-5e56d8",
+  "agente": "harbor",
+  "situacao": "inicio",
+  "en": "I've done a thousand missions like this before. Today is no different!",
+  "pt": "Já fiz mil missões como esta. Hoje não vai ser diferente!"
+ },
+ {
+  "id": "harbor-3a5473",
+  "agente": "harbor",
+  "situacao": "fim_rodada",
+  "en": "I'm used to world class tech. But hey, I'm flexible.",
+  "pt": "Minha praia é tecnologia de primeira. Mas tudo bem, sei me adaptar."
+ },
+ {
+  "id": "harbor-a81016",
+  "agente": "harbor",
+  "situacao": "fim_rodada",
+  "en": "After this, the first round of Chai is on me.",
+  "pt": "Depois disso, a primeira rodada de chai é por minha conta."
+ },
+ {
+  "id": "harbor-644bed",
+  "agente": "harbor",
+  "situacao": "fim_partida",
+  "en": "Haha! I told you we'd crush them!",
+  "pt": "Haha! Eu disse que a gente ia esmagar eles!"
+ },
+ {
+  "id": "harbor-0dd950",
+  "agente": "harbor",
+  "situacao": "conversa",
+  "en": "So, Yoru, you painted over the priceless samurai mask? Huh, interesting choice.",
+  "pt": "Então, Yoru, você pintou por cima da máscara samurai que não tem preço? Hum, escolha interessante."
+ },
+ {
+  "id": "harbor-ffdcbe",
+  "agente": "harbor",
+  "situacao": "conversa",
+  "en": "Deadlock! Save some for us, huh? Or don't? Whatever makes you happy.",
+  "pt": "Deadlock! Deixa alguns pra gente, hein? Ou não? O que te deixar feliz."
+ },
+ {
+  "id": "iso-9a18c5",
+  "agente": "iso",
+  "situacao": "inicio",
+  "en": "Time to gear up, right? I've got a song for that actually.",
+  "pt": "Hora de se equipar, né? Na verdade, eu tenho uma música pra isso."
+ },
+ {
+  "id": "iso-4ebcb2",
+  "agente": "iso",
+  "situacao": "inicio",
+  "en": "Relax. With a team like ours, very little risk.",
+  "pt": "Relaxa. Com um time como o nosso, o risco é bem pequeno."
+ },
+ {
+  "id": "iso-34795d",
+  "agente": "iso",
+  "situacao": "fim_rodada",
+  "en": "Oh man, no one at base is going to believe us!",
+  "pt": "Caramba, ninguém na base vai acreditar na gente!"
+ },
+ {
+  "id": "iso-a20a4c",
+  "agente": "iso",
+  "situacao": "fim_rodada",
+  "en": "When you have good aim, you don't need a good gun.",
+  "pt": "Quando você tem boa mira, não precisa de uma arma boa."
+ },
+ {
+  "id": "iso-e18ab5",
+  "agente": "iso",
+  "situacao": "fim_partida",
+  "en": "I have time for a selfie before we leave, right? I'll be fast.",
+  "pt": "Dá tempo de uma selfie antes de irmos, né? É rapidinho."
+ },
+ {
+  "id": "iso-41a814",
+  "agente": "iso",
+  "situacao": "conversa",
+  "en": "I know what that Omen is capable of, and it's not pretty.",
+  "pt": "Eu sei do que aquele Omen é capaz, e não é bonito."
+ },
+ {
+  "id": "iso-67b0ac",
+  "agente": "iso",
+  "situacao": "conversa",
+  "en": "Deadlock, remind me later to return the book I borrowed. It's terrifying!",
+  "pt": "Deadlock, me lembra depois de devolver o livro que peguei emprestado. É assustador!"
+ },
+ {
+  "id": "jett-21dd7a",
+  "agente": "jett",
+  "situacao": "inicio",
+  "en": "Maybe if we kick their asses hard enough, they'll stop bothering us.",
+  "pt": "Quem sabe se a gente der uma surra bem dada neles, eles param de encher o saco."
+ },
+ {
+  "id": "jett-37df65",
+  "agente": "jett",
+  "situacao": "inicio",
+  "en": "Alright, get on site, plant spike, protect spike, go home. Easy peasy.",
+  "pt": "Beleza: entra no bomb, planta a spike, protege a spike, vai pra casa. Moleza."
+ },
+ {
+  "id": "jett-cc1324",
+  "agente": "jett",
+  "situacao": "fim_rodada",
+  "en": "Looks like I was the stronger one.",
+  "pt": "Parece que eu tinha mais força."
+ },
+ {
+  "id": "jett-6dad5e",
+  "agente": "jett",
+  "situacao": "fim_rodada",
+  "en": "What would you all do without me?",
+  "pt": "O que vocês fariam sem mim?"
+ },
+ {
+  "id": "jett-0b49ed",
+  "agente": "jett",
+  "situacao": "fim_partida",
+  "en": "Was that supposed to be a fight?",
+  "pt": "Era pra isso ser uma luta?"
+ },
+ {
+  "id": "jett-08e911",
+  "agente": "jett",
+  "situacao": "conversa",
+  "en": "KAY/O, alright! Go hit 'em with some zeros and ones big guy!",
+  "pt": "KAY/O, boa! Vai lá e acerta eles com uns zeros e uns, grandão!"
+ },
+ {
+  "id": "jett-93348c",
+  "agente": "jett",
+  "situacao": "conversa",
+  "en": "Yo, Brimstone! You know the drill. Just show me where to go.",
+  "pt": "E aí, Brimstone! Você sabe como funciona. Só me mostra pra onde ir."
+ },
+ {
+  "id": "kayo-edb05c",
+  "agente": "kayo",
+  "situacao": "abate",
+  "en": "I can do this all day.",
+  "pt": "Eu consigo fazer isso o dia todo."
+ },
+ {
+  "id": "kayo-d29b95",
+  "agente": "kayo",
+  "situacao": "inicio",
+  "en": "Deploy the killer robot to an urban population center. Great idea.",
+  "pt": "Mandar o robô assassino para um centro urbano populoso. Ótima ideia."
+ },
+ {
+  "id": "kayo-c763a5",
+  "agente": "kayo",
+  "situacao": "inicio",
+  "en": "If no one objects, I'll go nix these targets. Company's welcome.",
+  "pt": "Se ninguém se opuser, vou eliminar esses alvos. Companhia é bem-vinda."
+ },
+ {
+  "id": "kayo-27af13",
+  "agente": "kayo",
+  "situacao": "fim_rodada",
+  "en": "I bet you've never seen a can opener do that.",
+  "pt": "Aposto que você nunca viu um abridor de latas fazer isso."
+ },
+ {
+  "id": "kayo-acd084",
+  "agente": "kayo",
+  "situacao": "fim_rodada",
+  "en": "I would let you live, but that does not compute.",
+  "pt": "Eu deixaria você viver, mas isso não computa."
+ },
+ {
+  "id": "kayo-16493f",
+  "agente": "kayo",
+  "situacao": "fim_partida",
+  "en": "Okay humans, now you can swim.",
+  "pt": "Certo, humanos, agora vocês podem nadar."
+ },
+ {
+  "id": "kayo-e5020e",
+  "agente": "kayo",
+  "situacao": "conversa",
+  "en": "I'll destroy every Reyna for what she did to you- correction, them.",
+  "pt": "Vou destruir toda Reyna pelo que ela fez com você... correção: com eles."
+ },
+ {
+  "id": "kayo-af56d2",
+  "agente": "kayo",
+  "situacao": "conversa",
+  "en": "Another Reyna. I killed her in the war, I'll kill her again.",
+  "pt": "Outra Reyna. Eu matei ela na guerra, vou matar de novo."
+ },
+ {
+  "id": "killjoy-62c7c3",
+  "agente": "killjoy",
+  "situacao": "escolha",
+  "en": "Relax. I've already thought of everything.",
+  "pt": "Relaxa. Eu já pensei em tudo."
+ },
+ {
+  "id": "killjoy-b9b398",
+  "agente": "killjoy",
+  "situacao": "inicio",
+  "en": "These imposters actually think they can beat my tech? Ah, let's test that theory.",
+  "pt": "Esses impostores acham mesmo que podem vencer a minha tecnologia? Ah, vamos testar essa teoria."
+ },
+ {
+  "id": "killjoy-37f70d",
+  "agente": "killjoy",
+  "situacao": "inicio",
+  "en": "Swarm grenades? Check. Killer robots? Check- oh, hah, don't worry, they're only killer when I say so.",
+  "pt": "Granadas de enxame? Ok. Robôs assassinos? Ok... ah, haha, relaxa, eles só matam quando eu mando."
+ },
+ {
+  "id": "killjoy-7dea07",
+  "agente": "killjoy",
+  "situacao": "fim_rodada",
+  "en": "They're all dead? I have more tests to run!",
+  "pt": "Morreram todos? Eu ainda tinha mais testes pra fazer!"
+ },
+ {
+  "id": "killjoy-83d897",
+  "agente": "killjoy",
+  "situacao": "fim_rodada",
+  "en": "How about I only bring a ruler next time?",
+  "pt": "Que tal eu trazer só uma régua da próxima vez?"
+ },
+ {
+  "id": "killjoy-61f0ef",
+  "agente": "killjoy",
+  "situacao": "fim_partida",
+  "en": "I knew it would all work out. It always does.",
+  "pt": "Eu sabia que ia dar tudo certo. Sempre dá."
+ },
+ {
+  "id": "killjoy-2e3f49",
+  "agente": "killjoy",
+  "situacao": "conversa",
+  "en": "Okay Raze, fine, your tinkering may... have made my tech better. Nice work.",
+  "pt": "Tá bom, Raze, tá bom, suas gambiarras talvez... tenham melhorado a minha tecnologia. Bom trabalho."
+ },
+ {
+  "id": "killjoy-ee051b",
+  "agente": "killjoy",
+  "situacao": "conversa",
+  "en": "They brought along Chamber?! I've seen his type before, overdresses, underdelivers!",
+  "pt": "Eles trouxeram o Chamber?! Conheço o tipo: muito bem vestido, pouco resultado!"
+ },
+ {
+  "id": "miks-a46265",
+  "agente": "miks",
+  "situacao": "abate",
+  "en": "I can work with that.",
+  "pt": "Com isso eu consigo trabalhar."
+ },
+ {
+  "id": "miks-e3d58d",
+  "agente": "miks",
+  "situacao": "inicio",
+  "en": "Don't worry, everything you need is already inside you. Plus, we have guns.",
+  "pt": "Relaxa, tudo de que você precisa já está dentro de você. E também a gente tem armas."
+ },
+ {
+  "id": "miks-f1c83f",
+  "agente": "miks",
+  "situacao": "inicio",
+  "en": "Tell us we can't defend our own Radianite, see what happens.",
+  "pt": "Diz que a gente não consegue defender a nossa própria radianita, pra ver o que acontece."
+ },
+ {
+  "id": "miks-09918b",
+  "agente": "miks",
+  "situacao": "fim_rodada",
+  "en": "A little bit of luck and a whole lot of skill.",
+  "pt": "Um pouquinho de sorte e muita habilidade."
+ },
+ {
+  "id": "miks-16da7d",
+  "agente": "miks",
+  "situacao": "fim_rodada",
+  "en": "Ee, to je to. Now they know who we are.",
+  "pt": "Ee, to je to. Agora eles sabem quem a gente é."
+ },
+ {
+  "id": "miks-c53a42",
+  "agente": "miks",
+  "situacao": "fim_partida",
+  "en": "Buraz, ovo je top! Tears of joy.",
+  "pt": "Buraz, ovo je top! Lágrimas de alegria."
+ },
+ {
+  "id": "miks-cba2f7",
+  "agente": "miks",
+  "situacao": "conversa",
+  "en": "Oh I'm so done with their Jett. All that, is giving me whiplash.",
+  "pt": "Ah, cansei da Jett deles. Tanto vai e vem tá me dando torcicolo."
+ },
+ {
+  "id": "miks-3adb44",
+  "agente": "miks",
+  "situacao": "conversa",
+  "en": "Other Wingman, come here! It's okay, I'll be your new papa.",
+  "pt": "Outro Wingman, vem cá! Tudo bem, eu vou ser seu novo papai."
+ },
+ {
+  "id": "neon-192d50",
+  "agente": "neon",
+  "situacao": "inicio",
+  "en": "Big surprise, someone blew the fuse. No wonder you brought me.",
+  "pt": "Que surpresa, alguém queimou o fusível. Não é à toa que me trouxeram."
+ },
+ {
+  "id": "neon-29393d",
+  "agente": "neon",
+  "situacao": "inicio",
+  "en": "Enemies in our way? Hope they like getting hit by lightning.",
+  "pt": "Inimigos no caminho? Espero que gostem de levar raio."
+ },
+ {
+  "id": "neon-4324af",
+  "agente": "neon",
+  "situacao": "fim_rodada",
+  "en": "We did that. Lola, I know you'd be proud.",
+  "pt": "A gente conseguiu. Lola, eu sei que você ia ficar orgulhosa."
+ },
+ {
+  "id": "neon-ab896d",
+  "agente": "neon",
+  "situacao": "fim_rodada",
+  "en": "That was their best, 'di ba? Not impressed.",
+  "pt": "Esse era o melhor deles, 'di ba? Não me impressionou."
+ },
+ {
+  "id": "neon-5d330c",
+  "agente": "neon",
+  "situacao": "fim_partida",
+  "en": "What did I say? Don't mess with me.",
+  "pt": "O que foi que eu disse? Não mexe comigo."
+ },
+ {
+  "id": "neon-73f889",
+  "agente": "neon",
+  "situacao": "conversa",
+  "en": "Oy Astra. How would I, hypothetically, go to other worlds, or whatever?",
+  "pt": "Ô Astra. Como eu faria, hipoteticamente, pra ir pra outros mundos, ou sei lá?"
+ },
+ {
+  "id": "neon-ba1345",
+  "agente": "neon",
+  "situacao": "conversa",
+  "en": "Raze, the plan is-... never mind, just keep blowing them up.",
+  "pt": "Raze, o plano é... deixa pra lá, só continua explodindo eles."
+ },
+ {
+  "id": "omen-639b1f",
+  "agente": "omen",
+  "situacao": "escolha",
+  "en": "I am the beginning. I am the end.",
+  "pt": "Eu sou o começo. Eu sou o fim."
+ },
+ {
+  "id": "omen-ef6433",
+  "agente": "omen",
+  "situacao": "ultimate",
+  "en": "You thought you were safe!",
+  "pt": "Você achou que estava seguro!"
+ },
+ {
+  "id": "omen-a78f21",
+  "agente": "omen",
+  "situacao": "inicio",
+  "en": "Who will they cry for, once they know they're going to die?",
+  "pt": "Por quem eles vão chorar quando souberem que vão morrer?"
+ },
+ {
+  "id": "omen-15e088",
+  "agente": "omen",
+  "situacao": "inicio",
+  "en": "They fear death, they should fear so much more than that.",
+  "pt": "Eles temem a morte. Deveriam temer muito mais do que isso."
+ },
+ {
+  "id": "omen-e92b23",
+  "agente": "omen",
+  "situacao": "fim_rodada",
+  "en": "You thought you could escape my nightmare?!",
+  "pt": "Achou que podia escapar do meu pesadelo?!"
+ },
+ {
+  "id": "omen-e9ab0a",
+  "agente": "omen",
+  "situacao": "fim_rodada",
+  "en": "Pity the man who dies meaningless.",
+  "pt": "Tenha pena de quem morre sem sentido."
+ },
+ {
+  "id": "omen-29662e",
+  "agente": "omen",
+  "situacao": "fim_partida",
+  "en": "Hold on to this moment. We can't stop here.",
+  "pt": "Guardem este momento. Não podemos parar aqui."
+ },
+ {
+  "id": "omen-95c78e",
+  "agente": "omen",
+  "situacao": "conversa",
+  "en": "Where should we go, rift walker? They cannot watch everywhere at once.",
+  "pt": "Para onde vamos, andarilha das fendas? Eles não conseguem vigiar tudo ao mesmo tempo."
+ },
+ {
+  "id": "omen-b5977b",
+  "agente": "omen",
+  "situacao": "conversa",
+  "en": "There is a Raze. I sense her laughter. Hmm, to laugh again.",
+  "pt": "Tem uma Raze. Sinto a risada dela. Hum... rir de novo."
+ },
+ {
+  "id": "phoenix-476200",
+  "agente": "phoenix",
+  "situacao": "escolha",
+  "en": "Just take a seat, I got this.",
+  "pt": "Pode sentar, deixa comigo."
+ },
+ {
+  "id": "phoenix-208473",
+  "agente": "phoenix",
+  "situacao": "abate",
+  "en": "Oh, you ain't comin' back!",
+  "pt": "Ah, desse você não volta!"
+ },
+ {
+  "id": "phoenix-41e66b",
+  "agente": "phoenix",
+  "situacao": "inicio",
+  "en": "Yo, let's stop these guys, for real. No one gets past me again.",
+  "pt": "Ei, vamos parar esses caras, sério. Ninguém passa por mim de novo."
+ },
+ {
+  "id": "phoenix-eace46",
+  "agente": "phoenix",
+  "situacao": "inicio",
+  "en": "All this for some radianite? It's mad. Let's get it and be done!",
+  "pt": "Tudo isso por um pouco de radianita? Que loucura. Vamos pegar e acabar logo!"
+ },
+ {
+  "id": "phoenix-cd2089",
+  "agente": "phoenix",
+  "situacao": "fim_rodada",
+  "en": "Ooh, that's going on a highlight reel for sure!",
+  "pt": "Uh, isso vai pros melhores momentos com certeza!"
+ },
+ {
+  "id": "phoenix-61c8a7",
+  "agente": "phoenix",
+  "situacao": "fim_rodada",
+  "en": "The best! I said it, yeah! Everybody go home!",
+  "pt": "O melhor! Falei mesmo! Todo mundo pra casa!"
+ },
+ {
+  "id": "phoenix-714ce7",
+  "agente": "phoenix",
+  "situacao": "fim_partida",
+  "en": "Ah, come on bruv! Like it was gonna happen any other way!",
+  "pt": "Ah, qual é, mano! Como se fosse acontecer de outro jeito!"
+ },
+ {
+  "id": "phoenix-9f5ffa",
+  "agente": "phoenix",
+  "situacao": "conversa",
+  "en": "Ah don't be like that, you know you'd also want my shoes.",
+  "pt": "Ah, não fica assim, você sabe que também ia querer o meu tênis."
+ },
+ {
+  "id": "phoenix-e06286",
+  "agente": "phoenix",
+  "situacao": "conversa",
+  "en": "Come on, Jett, me and you we never lose. Let's do this!",
+  "pt": "Vamos, Jett, eu e você nunca perdemos. Bora!"
+ },
+ {
+  "id": "raze-3a0158",
+  "agente": "raze",
+  "situacao": "inicio",
+  "en": "Just me, my squad-zinho, and a few tons of dynamite. There's nothing we can't do!",
+  "pt": "Só eu, meu squad-zinho e umas toneladas de dinamite. Não tem nada que a gente não consiga!"
+ },
+ {
+  "id": "raze-795e2a",
+  "agente": "raze",
+  "situacao": "inicio",
+  "en": "They think they can walk all over my turf?! I've got a grenade that says otherwise.",
+  "pt": "Eles acham que podem pisar no meu território?! Tenho uma granada que diz o contrário."
+ },
+ {
+  "id": "raze-d705d3",
+  "agente": "raze",
+  "situacao": "fim_rodada",
+  "en": "Ah, that was fun! Do you think they had fun?",
+  "pt": "Ah, isso foi divertido! Será que eles se divertiram?"
+ },
+ {
+  "id": "raze-9363c7",
+  "agente": "raze",
+  "situacao": "fim_rodada",
+  "en": "The bigger they are, the harder they fall.",
+  "pt": "Quanto maior, maior o tombo."
+ },
+ {
+  "id": "raze-8f5415",
+  "agente": "raze",
+  "situacao": "fim_partida",
+  "en": "Aí sim, we rock! But seriously, when can we hit up the club here?",
+  "pt": "Aí sim, a gente arrasa! Mas sério, quando a gente vai pra balada daqui?"
+ },
+ {
+  "id": "raze-5c88cd",
+  "agente": "raze",
+  "situacao": "conversa",
+  "en": "KAY/O, level with me. Is there anything you can't do out here?",
+  "pt": "KAY/O, fala sério comigo. Tem alguma coisa que você não consiga fazer aqui?"
+ },
+ {
+  "id": "raze-64ef34",
+  "agente": "raze",
+  "situacao": "conversa",
+  "en": "Olha, Jett, I can't wait for you to run circles around them!",
+  "pt": "Olha, Jett, mal posso esperar pra ver você dando voltas em volta deles!"
+ },
+ {
+  "id": "reyna-7f65b3",
+  "agente": "reyna",
+  "situacao": "escolha",
+  "en": "They have no idea how heartless I am.",
+  "pt": "Eles não fazem ideia de como eu sou cruel."
+ },
+ {
+  "id": "reyna-cd96d7",
+  "agente": "reyna",
+  "situacao": "inicio",
+  "en": "I've stood over so many corpses. A few more, does not matter.",
+  "pt": "Já pisei em tantos cadáveres. Uns a mais não fazem diferença."
+ },
+ {
+  "id": "reyna-6dc7c7",
+  "agente": "reyna",
+  "situacao": "inicio",
+  "en": "Kingdom bleeds our planet once again! Too many scars to count.",
+  "pt": "A Kingdom sangra o nosso planeta mais uma vez! Cicatrizes demais para contar."
+ },
+ {
+  "id": "reyna-f1cf51",
+  "agente": "reyna",
+  "situacao": "fim_rodada",
+  "en": "What can I say. When I want something, I take it.",
+  "pt": "O que posso dizer? Quando eu quero alguma coisa, eu pego."
+ },
+ {
+  "id": "reyna-9c3dd9",
+  "agente": "reyna",
+  "situacao": "fim_rodada",
+  "en": "Keep your weapons. This heart is all I need.",
+  "pt": "Fiquem com suas armas. Este coração é tudo de que eu preciso."
+ },
+ {
+  "id": "reyna-bc5ba7",
+  "agente": "reyna",
+  "situacao": "fim_partida",
+  "en": "I'd thought they'd have more to offer. How foolish of me.",
+  "pt": "Achei que eles teriam mais a oferecer. Que tolice a minha."
+ },
+ {
+  "id": "reyna-9512e6",
+  "agente": "reyna",
+  "situacao": "conversa",
+  "en": "Remember Neon, you are so much more than your powers. Show them.",
+  "pt": "Lembre-se, Neon, você é muito mais do que os seus poderes. Mostre a eles."
+ },
+ {
+  "id": "reyna-378e3f",
+  "agente": "reyna",
+  "situacao": "conversa",
+  "en": "Focus your hate at the enemy, KAY/O, it is wasted on me.",
+  "pt": "Mire o seu ódio no inimigo, KAY/O. Em mim ele é desperdiçado."
+ },
+ {
+  "id": "sage-632d71",
+  "agente": "sage",
+  "situacao": "escolha",
+  "en": "I am both shield and sword.",
+  "pt": "Eu sou escudo e espada."
+ },
+ {
+  "id": "sage-52eec1",
+  "agente": "sage",
+  "situacao": "ultimate",
+  "en": "You will not kill my allies!",
+  "pt": "Você não vai matar os meus aliados!"
+ },
+ {
+  "id": "sage-3d6921",
+  "agente": "sage",
+  "situacao": "inicio",
+  "en": "Our enemies want to tear our home apart. We cannot let them.",
+  "pt": "Nossos inimigos querem destruir o nosso lar. Não podemos deixar."
+ },
+ {
+  "id": "sage-44c781",
+  "agente": "sage",
+  "situacao": "inicio",
+  "en": "I will defend you all with my power and with my life.",
+  "pt": "Vou defender todos vocês com o meu poder e com a minha vida."
+ },
+ {
+  "id": "sage-431a16",
+  "agente": "sage",
+  "situacao": "fim_rodada",
+  "en": "You were a boulder. I am a mountain!",
+  "pt": "Você era uma rocha. Eu sou uma montanha!"
+ },
+ {
+  "id": "sage-452984",
+  "agente": "sage",
+  "situacao": "fim_rodada",
+  "en": "We need nothing but our gifts.",
+  "pt": "Não precisamos de nada além dos nossos dons."
+ },
+ {
+  "id": "sage-15f13e",
+  "agente": "sage",
+  "situacao": "fim_partida",
+  "en": "Now to mend what we have broken.",
+  "pt": "Agora é consertar o que quebramos."
+ },
+ {
+  "id": "sage-7525cb",
+  "agente": "sage",
+  "situacao": "conversa",
+  "en": "Breach, clear a path. I will keep us safe along the way.",
+  "pt": "Breach, abra caminho. Eu mantenho a gente em segurança no trajeto."
+ },
+ {
+  "id": "sage-394096",
+  "agente": "sage",
+  "situacao": "conversa",
+  "en": "Between your walls and my healing Harbor, this almost seems unfair, no?",
+  "pt": "Entre as suas barreiras e a minha cura, Harbor, isso quase parece injusto, não?"
+ },
+ {
+  "id": "skye-2da7b7",
+  "agente": "skye",
+  "situacao": "abate",
+  "en": "Didn't think I was that quiet!",
+  "pt": "Não sabia que eu fazia tão pouco barulho!"
+ },
+ {
+  "id": "skye-7681b1",
+  "agente": "skye",
+  "situacao": "inicio",
+  "en": "They crossed the line coming here. This ain't their world, it's ours.",
+  "pt": "Eles passaram dos limites vindo aqui. Esse mundo não é deles, é nosso."
+ },
+ {
+  "id": "skye-8ec6c3",
+  "agente": "skye",
+  "situacao": "inicio",
+  "en": "Game faces team, those defenders will make us work for it.",
+  "pt": "Cara de jogo, time, esses defensores vão dar trabalho."
+ },
+ {
+  "id": "skye-911dc7",
+  "agente": "skye",
+  "situacao": "fim_rodada",
+  "en": "I can feel it. I can be so much more!",
+  "pt": "Eu sinto isso. Eu posso ser muito mais!"
+ },
+ {
+  "id": "skye-18b458",
+  "agente": "skye",
+  "situacao": "fim_rodada",
+  "en": "I'll crab walk next time. Make it easier for ya.",
+  "pt": "Da próxima vez eu ando de lado feito caranguejo. Pra facilitar pra vocês."
+ },
+ {
+  "id": "skye-d97e9d",
+  "agente": "skye",
+  "situacao": "fim_partida",
+  "en": "Anyone up for a cuppa at Cypher's place? Wherever that is.",
+  "pt": "Alguém topa um chazinho na casa do Cypher? Seja lá onde ela fica."
+ },
+ {
+  "id": "skye-7e6fba",
+  "agente": "skye",
+  "situacao": "conversa",
+  "en": "Shame their Breach is against us! I really need a gym buddy.",
+  "pt": "Pena que o Breach deles está contra a gente! Eu tô precisando de um parceiro de academia."
+ },
+ {
+  "id": "skye-938867",
+  "agente": "skye",
+  "situacao": "conversa",
+  "en": "Raze, I love the destruction! Just keep it on their side, yeah?",
+  "pt": "Raze, eu amo a destruição! Só deixa ela do lado deles, beleza?"
+ },
+ {
+  "id": "sova-5adfcb",
+  "agente": "sova",
+  "situacao": "escolha",
+  "en": "Wherever they run, I will find them.",
+  "pt": "Para onde quer que corram, eu vou encontrá-los."
+ },
+ {
+  "id": "sova-d7c11e",
+  "agente": "sova",
+  "situacao": "inicio",
+  "en": "I believe in all of you, like I believe in myself.",
+  "pt": "Eu acredito em todos vocês, assim como acredito em mim."
+ },
+ {
+  "id": "sova-7d5bf3",
+  "agente": "sova",
+  "situacao": "inicio",
+  "en": "I was told you are all the best. That is why I'm here.",
+  "pt": "Me disseram que vocês são os melhores. É por isso que estou aqui."
+ },
+ {
+  "id": "sova-aa4056",
+  "agente": "sova",
+  "situacao": "fim_rodada",
+  "en": "A little recognition is nice, now and then. Thank you.",
+  "pt": "Um pouco de reconhecimento é bom, de vez em quando. Valeu."
+ },
+ {
+  "id": "sova-bc4384",
+  "agente": "sova",
+  "situacao": "fim_rodada",
+  "en": "No one escapes my sight. No one.",
+  "pt": "Ninguém escapa da minha vista. Ninguém."
+ },
+ {
+  "id": "sova-d92fa8",
+  "agente": "sova",
+  "situacao": "fim_partida",
+  "en": "The snow should hide our tracks. We were never here.",
+  "pt": "A neve deve esconder as nossas pegadas. Nunca estivemos aqui."
+ },
+ {
+  "id": "sova-729e0f",
+  "agente": "sova",
+  "situacao": "conversa",
+  "en": "Killjoy is no threat without her toys. Break them and remove her.",
+  "pt": "A Killjoy não é ameaça sem os brinquedos dela. Quebrem eles e tirem ela do caminho."
+ },
+ {
+  "id": "sova-548d77",
+  "agente": "sova",
+  "situacao": "conversa",
+  "en": "Their Jett is fast! So are rabbits and squirrels. I hunt both.",
+  "pt": "A Jett deles é rápida! Coelhos e esquilos também. Eu caço os dois."
+ },
+ {
+  "id": "tejo-737a2c",
+  "agente": "tejo",
+  "situacao": "ultimate",
+  "en": "Go ahead, stand your ground!",
+  "pt": "Vai em frente, segura a posição!"
+ },
+ {
+  "id": "tejo-d4590f",
+  "agente": "tejo",
+  "situacao": "inicio",
+  "en": "You think they came here peacefully? No. Let that clear your conscience.",
+  "pt": "Acha que eles vieram em paz? Não. Que isso deixe a sua consciência tranquila."
+ },
+ {
+  "id": "tejo-335e8c",
+  "agente": "tejo",
+  "situacao": "inicio",
+  "en": "We take their radianite one way or another.",
+  "pt": "A gente pega a radianita deles de um jeito ou de outro."
+ },
+ {
+  "id": "tejo-189810",
+  "agente": "tejo",
+  "situacao": "fim_rodada",
+  "en": "I do prefer when they put up a fight.",
+  "pt": "Eu prefiro quando eles resistem."
+ },
+ {
+  "id": "tejo-8abfd9",
+  "agente": "tejo",
+  "situacao": "fim_rodada",
+  "en": "Where I come from, we call that being resourceful.",
+  "pt": "De onde eu venho, isso se chama ser criativo."
+ },
+ {
+  "id": "tejo-b27176",
+  "agente": "tejo",
+  "situacao": "fim_partida",
+  "en": "You want a fairy tale ending? They lost, end of story.",
+  "pt": "Quer um final de conto de fadas? Eles perderam, fim da história."
+ },
+ {
+  "id": "tejo-c50f45",
+  "agente": "tejo",
+  "situacao": "conversa",
+  "en": "Let me take care of their Brimstone, it's therapy for me. Don't ask why.",
+  "pt": "Deixa eu cuidar do Brimstone deles, é terapia pra mim. Não pergunta por quê."
+ },
+ {
+  "id": "tejo-c991f7",
+  "agente": "tejo",
+  "situacao": "conversa",
+  "en": "Vyse, you are just as scary as you look.",
+  "pt": "Vyse, você é tão assustadora quanto parece."
+ },
+ {
+  "id": "veto-2b2979",
+  "agente": "veto",
+  "situacao": "inicio",
+  "en": "They don't want this fight, they just don't know it yet.",
+  "pt": "Eles não querem essa briga, só ainda não sabem disso."
+ },
+ {
+  "id": "veto-ff9aaa",
+  "agente": "veto",
+  "situacao": "inicio",
+  "en": "Alors mes amis, on dit quoi? What madness are we getting into today?",
+  "pt": "Alors mes amis, on dit quoi? Em que loucura a gente vai se meter hoje?"
+ },
+ {
+  "id": "veto-e0c8bd",
+  "agente": "veto",
+  "situacao": "fim_rodada",
+  "en": "I know my limits, and now I know yours.",
+  "pt": "Eu conheço os meus limites, e agora conheço os seus."
+ },
+ {
+  "id": "veto-f73322",
+  "agente": "veto",
+  "situacao": "fim_rodada",
+  "en": "Don't worry, I'll tell them you died like heroes.",
+  "pt": "Relaxa, vou contar pra eles que vocês morreram como heróis."
+ },
+ {
+  "id": "veto-a6d065",
+  "agente": "veto",
+  "situacao": "fim_partida",
+  "en": "Now to find a meal, what's the local speciality?",
+  "pt": "Agora é achar uma refeição. Qual é a especialidade daqui?"
+ },
+ {
+  "id": "veto-fe722a",
+  "agente": "veto",
+  "situacao": "conversa",
+  "en": "Can't say I'm surprised Tejo, you've never been one to hold back.",
+  "pt": "Isso não me surpreende, Tejo. Você nunca foi de se segurar."
+ },
+ {
+  "id": "viper-95cdf2",
+  "agente": "viper",
+  "situacao": "escolha",
+  "en": "No one can hold their breath forever.",
+  "pt": "Ninguém consegue prender a respiração para sempre."
+ },
+ {
+  "id": "viper-75a7d8",
+  "agente": "viper",
+  "situacao": "ultimate",
+  "en": "Don't get in my way!",
+  "pt": "Não entra no meu caminho!"
+ },
+ {
+  "id": "viper-e38acb",
+  "agente": "viper",
+  "situacao": "abate",
+  "en": "What a way to die.",
+  "pt": "Que jeito de morrer."
+ },
+ {
+  "id": "viper-b300c1",
+  "agente": "viper",
+  "situacao": "inicio",
+  "en": "They are not important. Let's move through them, like smoke through lungs.",
+  "pt": "Eles não são importantes. Vamos passar por eles como fumaça pelos pulmões."
+ },
+ {
+  "id": "viper-5dc75f",
+  "agente": "viper",
+  "situacao": "inicio",
+  "en": "This dome won't protect the city forever. They wanna survive? Stop hiding!",
+  "pt": "Essa cúpula não vai proteger a cidade para sempre. Querem sobreviver? Parem de se esconder!"
+ },
+ {
+  "id": "viper-e14461",
+  "agente": "viper",
+  "situacao": "fim_rodada",
+  "en": "You wanted a villain? I gave you a villain!",
+  "pt": "Queriam um vilão? Aí está o vilão!"
+ },
+ {
+  "id": "viper-fcfc1f",
+  "agente": "viper",
+  "situacao": "fim_rodada",
+  "en": "If you want something done right, do it yourself.",
+  "pt": "Se quer algo bem feito, faça você mesmo."
+ },
+ {
+  "id": "viper-1954b4",
+  "agente": "viper",
+  "situacao": "fim_partida",
+  "en": "I am your monster. You made me this way! Never forget that.",
+  "pt": "Eu sou o seu monstro. Vocês me fizeram assim! Nunca se esqueçam disso."
+ },
+ {
+  "id": "viper-4b7668",
+  "agente": "viper",
+  "situacao": "conversa",
+  "en": "Tell me where they are, Cypher. I'll take care of the rest.",
+  "pt": "Me diz onde eles estão, Cypher. Eu cuido do resto."
+ },
+ {
+  "id": "viper-9e76f7",
+  "agente": "viper",
+  "situacao": "conversa",
+  "en": "Reyna, a woman after my own heart. You can't have it though.",
+  "pt": "Reyna, uma mulher do jeito que eu gosto. Mas o meu coração você não leva."
+ },
+ {
+  "id": "vyse-d0e821",
+  "agente": "vyse",
+  "situacao": "escolha",
+  "en": "All paths end with me.",
+  "pt": "Todos os caminhos terminam em mim."
+ },
+ {
+  "id": "vyse-bf9b87",
+  "agente": "vyse",
+  "situacao": "abate",
+  "en": "This is it, one left!",
+  "pt": "É agora, falta um!"
+ },
+ {
+  "id": "vyse-b71e6c",
+  "agente": "vyse",
+  "situacao": "inicio",
+  "en": "Practice is easy, safe, sterile. This is where you are truly measured.",
+  "pt": "Treino é fácil, seguro, estéril. É aqui que você é medido de verdade."
+ },
+ {
+  "id": "vyse-bd55fd",
+  "agente": "vyse",
+  "situacao": "inicio",
+  "en": "The self-righteous thieves are back. Good, I have plans for them.",
+  "pt": "Os ladrões hipócritas voltaram. Ótimo, tenho planos para eles."
+ },
+ {
+  "id": "vyse-ca7de4",
+  "agente": "vyse",
+  "situacao": "fim_rodada",
+  "en": "You can't see my face right now, but just know, I'm smiling.",
+  "pt": "Você não consegue ver o meu rosto agora, mas saiba que estou sorrindo."
+ },
+ {
+  "id": "vyse-9c5ad5",
+  "agente": "vyse",
+  "situacao": "fim_rodada",
+  "en": "If you can't do something right, don't do it at all.",
+  "pt": "Se não consegue fazer direito, nem faça."
+ },
+ {
+  "id": "vyse-0fa814",
+  "agente": "vyse",
+  "situacao": "fim_partida",
+  "en": "I never thought I'd make pleasant memories here. Heh, well done.",
+  "pt": "Nunca pensei que teria boas lembranças daqui. Heh, muito bem."
+ },
+ {
+  "id": "vyse-93e084",
+  "agente": "vyse",
+  "situacao": "conversa",
+  "en": "Omen, surely VALORANT has the budget to replace those rags hanging off you.",
+  "pt": "Omen, com certeza o VALORANT tem verba para trocar esses trapos pendurados em você."
+ },
+ {
+  "id": "vyse-d1f0d7",
+  "agente": "vyse",
+  "situacao": "conversa",
+  "en": "I hear Fade has trouble sleeping. Hmph, I'll be her remedy.",
+  "pt": "Ouvi dizer que a Fade tem dificuldade para dormir. Hum, eu vou ser o remédio dela."
+ },
+ {
+  "id": "waylay-8648d2",
+  "agente": "waylay",
+  "situacao": "escolha",
+  "en": "I don't try, I do.",
+  "pt": "Eu não tento, eu faço."
+ },
+ {
+  "id": "waylay-f72df1",
+  "agente": "waylay",
+  "situacao": "ultimate",
+  "en": "Line 'em up, I'm going in!",
+  "pt": "Enfileira eles, eu vou entrar!"
+ },
+ {
+  "id": "waylay-b078f4",
+  "agente": "waylay",
+  "situacao": "inicio",
+  "en": "Looks like a smash and grab gig. Hmph, just like old times.",
+  "pt": "Parece um serviço de quebrar e pegar. Hum, como nos velhos tempos."
+ },
+ {
+  "id": "waylay-9d5863",
+  "agente": "waylay",
+  "situacao": "inicio",
+  "en": "Momentum and pressure, yeah? That's all we need to crack this place open.",
+  "pt": "Embalo e pressão, né? É tudo de que a gente precisa pra abrir esse lugar."
+ },
+ {
+  "id": "waylay-e56a1b",
+  "agente": "waylay",
+  "situacao": "fim_rodada",
+  "en": "Rest of you get that down? Need me to do it again?",
+  "pt": "O resto de vocês anotou? Querem que eu faça de novo?"
+ },
+ {
+  "id": "waylay-996676",
+  "agente": "waylay",
+  "situacao": "fim_rodada",
+  "en": "Heh, I guess their fancy guns didn't come with instructions.",
+  "pt": "Heh, acho que as armas chiques deles não vieram com manual."
+ },
+ {
+  "id": "waylay-0e5a2d",
+  "agente": "waylay",
+  "situacao": "fim_partida",
+  "en": "This team is shaping up into something special, you know that?",
+  "pt": "Esse time está virando algo especial, sabia?"
+ },
+ {
+  "id": "waylay-0bf06c",
+  "agente": "waylay",
+  "situacao": "conversa",
+  "en": "Huh, they brought me. Well, you gotta be the best some time.",
+  "pt": "Hum, eles me trouxeram. Bom, uma hora é preciso ser o melhor."
+ },
+ {
+  "id": "waylay-0a64e1",
+  "agente": "waylay",
+  "situacao": "conversa",
+  "en": "Oh-ho, Raze! Ten out of ten for results, lady, and zero for subtlety!",
+  "pt": "Oh-ho, Raze! Nota dez pelo resultado, moça, e zero pela sutileza!"
+ },
+ {
+  "id": "yoru-008d39",
+  "agente": "yoru",
+  "situacao": "escolha",
+  "en": "I'll fight anybody. I'll fight everybody.",
+  "pt": "Eu luto com qualquer um. Eu luto com todo mundo."
+ },
+ {
+  "id": "yoru-86e8d8",
+  "agente": "yoru",
+  "situacao": "inicio",
+  "en": "This neighborhood used to be so much better without this Kingdom shit.",
+  "pt": "Esse bairro era bem melhor sem essa merda da Kingdom."
+ },
+ {
+  "id": "yoru-fd4ab5",
+  "agente": "yoru",
+  "situacao": "inicio",
+  "en": "If they keep stealing our radianite, I'll have to take it personally.",
+  "pt": "Se continuarem roubando a nossa radianita, vou ter que levar para o lado pessoal."
+ },
+ {
+  "id": "yoru-872d85",
+  "agente": "yoru",
+  "situacao": "fim_rodada",
+  "en": "So I saved the day. Don't make a big deal about it.",
+  "pt": "Tá, eu salvei o dia. Não precisa fazer escândalo."
+ },
+ {
+  "id": "yoru-27583d",
+  "agente": "yoru",
+  "situacao": "fim_rodada",
+  "en": "If you're gonna buy a gun, then shoot me.",
+  "pt": "Se for pra comprar uma arma, então atira em mim."
+ },
+ {
+  "id": "yoru-bab434",
+  "agente": "yoru",
+  "situacao": "fim_partida",
+  "en": "Call me when the world ends again. I'd hate to miss it.",
+  "pt": "Me liga quando o mundo acabar de novo. Eu odiaria perder."
+ },
+ {
+  "id": "yoru-28c173",
+  "agente": "yoru",
+  "situacao": "conversa",
+  "en": "Why did they bring Sage? Now they have to die twice. Idiots.",
+  "pt": "Por que trouxeram a Sage? Agora eles vão ter que morrer duas vezes. Idiotas."
+ },
+ {
+  "id": "yoru-55cc5a",
+  "agente": "yoru",
+  "situacao": "conversa",
+  "en": "You're here to take my kills, Reyna? Let's make it a competition.",
+  "pt": "Veio roubar os meus abates, Reyna? Vamos transformar isso numa competição."
+ }
+]

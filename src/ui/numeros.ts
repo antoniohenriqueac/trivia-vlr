@@ -203,6 +203,7 @@ export function renderNumbers(s: PublicStats): string {
       ${card('🧑‍🚀 Agente do dia', by.agente_do_dia ?? 0, 'jogadores')}
       ${card('✨ Habilidade do dia', by.habilidade_do_dia ?? 0, 'jogadores')}
       ${card('🔫 Arma do dia', by.arma_do_dia ?? 0, 'jogadores')}
+      ${card('💬 Frase do dia', by.frase_do_dia ?? 0, 'jogadores')}
     </div>
     <h2 class="nm-h">Partidas por dia <span class="muted">· últimos ${s.matchesPerDay.length} dias</span></h2>
     <div class="nm-chart" data-ch>

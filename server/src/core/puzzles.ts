@@ -70,6 +70,9 @@ export const armaScore = trajetoriaScore;
  */
 export const habilidadeScore = (won: boolean, palpites: number, bonus: boolean) => (won ? Math.max(0, 850 - 150 * (palpites - 1)) + (bonus ? 150 : 0) : 0);
 
+/** Frase do dia no ranking: a mesma conta da Habilidade do dia (o bônus é a situação da fala). */
+export const fraseScore = habilidadeScore;
+
 /** Conexões no ranking: ganhou = 1.000 − 200 por erro; perdeu = 100 por grupo achado. */
 export const conexoesScore = (won: boolean, erros: number, grupos: number) => (won ? Math.max(0, 1000 - 200 * erros) : 100 * grupos);
 

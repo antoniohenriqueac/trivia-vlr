@@ -28,6 +28,7 @@ import {
   PREMIO_FINAL,
   premiosAteNivel,
   proximoPremio,
+  FRASE_NO_RODIZIO,
 } from '../src/game/passe';
 import { addDays } from '../src/game/daily';
 import type { Passe } from '../src/online/passe';
@@ -114,7 +115,7 @@ describe('missão de acerto do dia', () => {
 
   it('2 jogos diferentes, que mudam todo dia (também na virada do rodízio)', () => {
     const jogos = Object.keys(JOGOS_DE_ACERTO);
-    expect(jogos).toEqual(['jogador', 'top5', 'linha', 'conexoes', 'trajetoria', 'agente', 'habilidade', 'arma']);
+    expect(jogos).toEqual(['jogador', 'top5', 'linha', 'conexoes', 'trajetoria', 'agente', 'habilidade', 'arma', 'frase']);
     for (let i = 0; i < dias.length; i++) {
       const [a, b] = jogosDoDia(dias[i]);
       expect(a).not.toBe(b);
@@ -134,12 +135,16 @@ describe('missão de acerto do dia', () => {
     for (const j of jogosDoDia('2026-12-18')) expect(j).not.toBe('arma');
   });
 
-  it('a partir de 19/12/2026 a Arma do dia entra: os 8 jogos, todo par em 28 dias, e a virada não repete o par', () => {
+  it('em 19/12/2026 entra a Arma do dia (8 jogos) e, a partir de 20/12, a Frase do dia: os 9 jogos, todo par em 36 dias', () => {
     expect(ARMA_NO_RODIZIO).toBe('2026-12-19');
+    expect(FRASE_NO_RODIZIO).toBe('2026-12-20');
+    for (const j of jogosDoDia(ARMA_NO_RODIZIO)) expect(j).not.toBe('frase');
+    // A virada de fase não repete o par do dia anterior.
     expect(jogosDoDia(ARMA_NO_RODIZIO)).not.toEqual(jogosDoDia(NOVOS_NO_RODIZIO));
-    const depois = Array.from({ length: 28 }, (_, i) => addDays(ARMA_NO_RODIZIO, i + 3));
-    expect(new Set(depois.map((d) => jogosDoDia(d).join('+'))).size).toBe(28);
-    expect(depois.some((d) => jogosDoDia(d).includes('arma'))).toBe(true);
+    expect(jogosDoDia(FRASE_NO_RODIZIO)).not.toEqual(jogosDoDia(ARMA_NO_RODIZIO));
+    const depois = Array.from({ length: 36 }, (_, i) => addDays(FRASE_NO_RODIZIO, i + 3));
+    expect(new Set(depois.map((d) => jogosDoDia(d).join('+'))).size).toBe(36);
+    for (const j of ['arma', 'frase']) expect(depois.some((d) => jogosDoDia(d).includes(j as never)), j).toBe(true);
   });
 
   it('o texto diz os 2 jogos do dia, com "ou" para 1 acerto e "e" para 2', () => {
