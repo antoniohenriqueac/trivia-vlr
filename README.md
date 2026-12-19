@@ -127,6 +127,12 @@ com **30 segundos** cada. Qualquer resposta válida pontua, mas **quanto mais ra
   partida, ultimate, abate, fim de rodada, vitória ou falando de outro agente). As 235 falas ficam só no servidor
   (`server/data/frases-dia.json`) e entram na trava do build. Entra no ranking global (aba própria) e nas missões do passe
   a partir de 20/12/2026.
+- **Ranking do dia** (`#/ranking-do-dia`, diário e modo livre): uma estatística de um evento do VCT (as mesmas perguntas
+  do Top 5) e 12 jogadores na mesa: o top 5 de verdade e os que ficaram do 6º ao 12º. O jogador monta o top 5 na ordem,
+  em até 5 tentativas; cada posição volta verde (lugar certo), amarela (está no top 5, em outro lugar) ou cinza (fora do
+  top 5), e os verdes ficam travados. No fim aparece o ranking do 1º ao 12º. Nunca cai na mesma pergunta do Top 5 do
+  dia. Os 7 de fora estão em `server/data/ranking-iscas.json`. Regras em `src/game/rankingdia.ts`, tela em
+  `src/ui/ranking-dia.ts`. Entra no ranking global (aba própria) e nas missões do passe a partir de 21/12/2026.
 - **Flash** (`#/flash`, só diário): a foto de um canto de um mapa competitivo **pisca por 0,1 s** e o jogador diz
   **qual é o mapa**. São 5 cartas por dia, de 5 mapas diferentes; cada carta tem até 5 olhadas (0,1 s, 0,5 s, 2 s, 5 s e
   10 s) e errar o mapa ou pular gasta a olhada. Da 1ª para a 5ª carta a foto vira um pedaço cada vez mais ampliado
@@ -528,6 +534,11 @@ seção da página), conferidas em dez/2026. Quem fala foi conferido pelo nome d
 da wiki misturam falas dos dois agentes). Ficam de fora as falas que dizem o nome do próprio agente ou de uma habilidade
 dele, as repetidas entre agentes e as em outra língua. A tradução é nossa, com cuidado para não entregar o gênero de quem
 fala quando o inglês não entrega. A Hush ainda não tem falas na wiki.
+
+**Ranking do dia:** as estatísticas de evento do VLR.gg (evento inteiro, mesmas regras do Top 5: as médias só contam quem
+jogou 200 rounds ou mais), baixadas de novo em dez/2026. O top 5 baixado bateu com o do Top 5 nas 114 rodadas; os 7 de
+fora de cada rodada são os do 6º ao 12º lugar. Os nicks e as siglas são os do VLR.gg, menos spikeziN (hoje "spike" lá) e
+a sigla de cNed e SUYGETSU no LOCK//IN 2023 (NAVI; o VLR.gg mostra o time atual).
 
 **Habilidade do dia:** nome e descrição de cada habilidade (Q, E, C e X; sem as passivas) vêm do cliente do jogo pela
 valorant-api.com (pt-BR), sem as marcações de cor; dados até 17/12/2026 (até a Hush). Para atualizar:

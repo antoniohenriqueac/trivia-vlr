@@ -27,6 +27,7 @@ describe('jogos do ranking: site e servidor iguais', () => {
       ['habilidade', 'habilidade_do_dia'],
       ['arma', 'arma_do_dia'],
       ['frase', 'frase_do_dia'],
+      ['ranking-do-dia', 'ranking_do_dia'],
     ])
       expect(rankingTabs(slug).tab.mode, slug).toBe(mode);
   });

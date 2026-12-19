@@ -127,6 +127,10 @@ export function shareArmaText(o: { mode: 'diaria' | 'livre'; key: string; won: b
   return shareSimples('Arma do dia', 'arma', '🔫', { mode: o.mode, key: o.key, placar: `${o.won ? o.guesses : 'X'}/${o.max}`, grid: o.grid });
 }
 
+export function shareRankingDiaText(o: { mode: 'diaria' | 'livre'; key: string; won: boolean; tentativas: number; max: number; grid: string }): string {
+  return shareSimples('Ranking do dia', 'ranking-do-dia', '📊', { mode: o.mode, key: o.key, placar: `${o.won ? o.tentativas : 'X'}/${o.max}`, grid: o.grid });
+}
+
 export function shareFraseText(o: { mode: 'diaria' | 'livre'; key: string; won: boolean; guesses: number; max: number; bonus: boolean; grid: string }): string {
   const placar = `${o.won ? o.guesses : 'X'}/${o.max}${o.won ? (o.bonus ? ' · acertou a situação' : ' · errou a situação') : ''}`;
   return shareSimples('Frase do dia', 'frase', '💬', { mode: o.mode, key: o.key, placar, grid: o.grid });

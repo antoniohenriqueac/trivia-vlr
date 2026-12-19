@@ -19,6 +19,8 @@ import { ERROS_FUNCAO, ERROS_TECLA, MAX_PALPITES_HAB, descricaoVisivel, type Hab
 import { habilidades as todasHabilidades } from '../../data/habilidades-dia';
 import { ERROS_FUNCAO_FRASE, ERROS_GENERO_FRASE, MAX_PALPITES_FRASE, opcoesBonusFrase, type Frase, type Situacao } from '../../../src/game/frase';
 import { MAX_TENTATIVAS, avaliarOrdem, codificar, ordemCerta, type Ordem } from '../../../src/game/top5';
+import { MAX_TENTATIVAS_RK, acertouRk, avaliarRk, decodificarRk, gabaritoRk, opcoesRk, type OpcaoRk, type RankingRodada } from '../../../src/game/rankingdia';
+import type { Cor } from '../../../src/game/jogador';
 import { LETRAS, lettersToOrder } from './puzzles';
 import { MAX_INPUT } from './trivia';
 
@@ -529,6 +531,61 @@ export function fraseState(secret: Frase, rawGuesses: unknown, rawBonus: unknown
       ...(won ? { bonus: { opcoes, ...(escolha !== undefined ? { escolha, certo: escolha === secret.situacao } : {}) } } : {}),
       fim,
       ...(fim ? { secret: { agente: secret.agente, agenteNome: agente.nome, situacao: secret.situacao } } : {}),
+    },
+  };
+}
+
+// ------------------------------------------------------------------ Ranking do dia
+
+export interface RankingView {
+  evento: string;
+  metrica: RankingRodada['metrica'];
+  titulo: string;
+  explica: string;
+  /** As médias só contam quem jogou 200 rounds ou mais. */
+  media: boolean;
+  max: number;
+  /** As 12 opções, sempre na mesma ordem (sem dizer quais são do top 5). */
+  opcoes: OpcaoRk[];
+  /** Cada tentativa: os índices das 5 opções escolhidas (1º ao 5º) e a cor de cada posição. */
+  tentativas: { palpite: number[]; cores: Cor[] }[];
+  done: boolean;
+  won: boolean;
+  /** Só no fim: os 12 na ordem real (1º ao 12º), com o valor formatado e o índice da opção. */
+  secret?: { opcao: number; nome: string; time: string; valor: string }[];
+}
+
+/** Estado do Ranking do dia a partir das tentativas ("3,7,0,11,5"). O gabarito só sai no fim. */
+export function rankingState(r: RankingRodada, rawTentativas: unknown): Checked<RankingView> {
+  const lidas = readList(rawTentativas, MAX_TENTATIVAS_RK, 'tentativas');
+  if (typeof lidas === 'string') return { ok: false, error: lidas };
+  const palpites = lidas.map(decodificarRk);
+  if (palpites.some((p) => !p)) return { ok: false, error: 'tentativa inválida: escolha 5 jogadores diferentes' };
+  const gab = gabaritoRk(r);
+  const tentativas = (palpites as number[][]).map((palpite) => ({ palpite, cores: avaliarRk(palpite, gab) }));
+  const hit = tentativas.findIndex((t) => acertouRk(t.cores));
+  if (hit !== -1 && hit !== tentativas.length - 1) return { ok: false, error: 'tentativas depois do acerto' };
+  const won = hit !== -1;
+  const done = won || tentativas.length >= MAX_TENTATIVAS_RK;
+  const m = METRICAS[r.metrica];
+  const ops = opcoesRk(r);
+  const todos = [...r.itens, ...r.iscas];
+  return {
+    ok: true,
+    view: {
+      evento: r.evento,
+      metrica: r.metrica,
+      titulo: m.titulo,
+      explica: m.explica,
+      media: m.media,
+      max: MAX_TENTATIVAS_RK,
+      opcoes: ops.map(({ nome, time }) => ({ nome, time })),
+      tentativas,
+      done,
+      won,
+      ...(done
+        ? { secret: todos.map(([nome, time, valor], lugar) => ({ opcao: ops.findIndex((o) => o.lugar === lugar), nome, time, valor: m.formata(valor) })) }
+        : {}),
     },
   };
 }

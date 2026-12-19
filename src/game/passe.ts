@@ -203,6 +203,7 @@ export const JOGOS_DE_ACERTO = {
   habilidade: 'a Habilidade do dia',
   arma: 'a Arma do dia',
   frase: 'a Frase do dia',
+  rankingdia: 'o Ranking do dia',
 } as const;
 export type JogoDeAcerto = keyof typeof JOGOS_DE_ACERTO;
 
@@ -212,6 +213,8 @@ export const NOVOS_NO_RODIZIO = '2026-12-18';
 export const ARMA_NO_RODIZIO = '2026-12-19';
 /** A Frase do dia entra no rodízio a partir deste dia. */
 export const FRASE_NO_RODIZIO = '2026-12-20';
+/** O Ranking do dia entra no rodízio a partir deste dia. */
+export const RANKING_NO_RODIZIO = '2026-12-21';
 
 /** Todos os pares dos jogos, numa ordem fixa em que dois pares seguidos nunca são iguais. */
 function paresDe(js: readonly JogoDeAcerto[]): readonly (readonly [JogoDeAcerto, JogoDeAcerto])[] {
@@ -228,7 +231,8 @@ function paresDe(js: readonly JogoDeAcerto[]): readonly (readonly [JogoDeAcerto,
  * anteriores continuam as mesmas.
  */
 const FASES: readonly { desde: string; pares: ReturnType<typeof paresDe> }[] = [
-  { desde: FRASE_NO_RODIZIO, pares: paresDe(Object.keys(JOGOS_DE_ACERTO) as JogoDeAcerto[]) },
+  { desde: RANKING_NO_RODIZIO, pares: paresDe(Object.keys(JOGOS_DE_ACERTO) as JogoDeAcerto[]) },
+  { desde: FRASE_NO_RODIZIO, pares: paresDe(['jogador', 'top5', 'linha', 'conexoes', 'trajetoria', 'agente', 'habilidade', 'arma', 'frase']) },
   { desde: ARMA_NO_RODIZIO, pares: paresDe(['jogador', 'top5', 'linha', 'conexoes', 'trajetoria', 'agente', 'habilidade', 'arma']) },
   { desde: NOVOS_NO_RODIZIO, pares: paresDe(['jogador', 'top5', 'linha', 'conexoes', 'trajetoria', 'agente', 'habilidade']) },
   { desde: '', pares: paresDe(['jogador', 'top5', 'linha', 'conexoes', 'trajetoria']) },

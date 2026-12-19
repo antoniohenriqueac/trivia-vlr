@@ -70,6 +70,13 @@ export const armaScore = trajetoriaScore;
  */
 export const habilidadeScore = (won: boolean, palpites: number, bonus: boolean) => (won ? Math.max(0, 850 - 150 * (palpites - 1)) + (bonus ? 150 : 0) : 0);
 
+/**
+ * Ranking do dia no ranking global: montou o top 5 certo na 1ª tentativa = 1.000, −150 por tentativa a mais (5ª = 400);
+ * não montou = 50 por posição verde na melhor tentativa (no máximo 200).
+ */
+export const rankingDiaScore = (won: boolean, tentativas: number, melhoresVerdes: number) =>
+  won ? Math.max(0, 1000 - 150 * (tentativas - 1)) : 50 * Math.min(4, melhoresVerdes);
+
 /** Frase do dia no ranking: a mesma conta da Habilidade do dia (o bônus é a situação da fala). */
 export const fraseScore = habilidadeScore;
 

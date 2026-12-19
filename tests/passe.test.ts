@@ -29,6 +29,7 @@ import {
   premiosAteNivel,
   proximoPremio,
   FRASE_NO_RODIZIO,
+  RANKING_NO_RODIZIO,
 } from '../src/game/passe';
 import { addDays } from '../src/game/daily';
 import type { Passe } from '../src/online/passe';
@@ -115,7 +116,7 @@ describe('missão de acerto do dia', () => {
 
   it('2 jogos diferentes, que mudam todo dia (também na virada do rodízio)', () => {
     const jogos = Object.keys(JOGOS_DE_ACERTO);
-    expect(jogos).toEqual(['jogador', 'top5', 'linha', 'conexoes', 'trajetoria', 'agente', 'habilidade', 'arma', 'frase']);
+    expect(jogos).toEqual(['jogador', 'top5', 'linha', 'conexoes', 'trajetoria', 'agente', 'habilidade', 'arma', 'frase', 'rankingdia']);
     for (let i = 0; i < dias.length; i++) {
       const [a, b] = jogosDoDia(dias[i]);
       expect(a).not.toBe(b);
@@ -142,9 +143,15 @@ describe('missão de acerto do dia', () => {
     // A virada de fase não repete o par do dia anterior.
     expect(jogosDoDia(ARMA_NO_RODIZIO)).not.toEqual(jogosDoDia(NOVOS_NO_RODIZIO));
     expect(jogosDoDia(FRASE_NO_RODIZIO)).not.toEqual(jogosDoDia(ARMA_NO_RODIZIO));
-    const depois = Array.from({ length: 36 }, (_, i) => addDays(FRASE_NO_RODIZIO, i + 3));
-    expect(new Set(depois.map((d) => jogosDoDia(d).join('+'))).size).toBe(36);
-    for (const j of ['arma', 'frase']) expect(depois.some((d) => jogosDoDia(d).includes(j as never)), j).toBe(true);
+    for (const j of jogosDoDia(FRASE_NO_RODIZIO)) expect(j).not.toBe('rankingdia');
+  });
+
+  it('a partir de 21/12/2026 entra o Ranking do dia: os 10 jogos, todo par em 45 dias, e a virada não repete o par', () => {
+    expect(RANKING_NO_RODIZIO).toBe('2026-12-21');
+    expect(jogosDoDia(RANKING_NO_RODIZIO)).not.toEqual(jogosDoDia(FRASE_NO_RODIZIO));
+    const depois = Array.from({ length: 45 }, (_, i) => addDays(RANKING_NO_RODIZIO, i + 3));
+    expect(new Set(depois.map((d) => jogosDoDia(d).join('+'))).size).toBe(45);
+    for (const j of ['arma', 'frase', 'rankingdia']) expect(depois.some((d) => jogosDoDia(d).includes(j as never)), j).toBe(true);
   });
 
   it('o texto diz os 2 jogos do dia, com "ou" para 1 acerto e "e" para 2', () => {

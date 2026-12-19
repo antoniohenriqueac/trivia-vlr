@@ -9,6 +9,7 @@ import type { CelulaAg } from '../game/agente';
 import type { ArmaFicha } from '../data/armas-dia';
 import type { CelulaArma } from '../game/arma';
 import type { Situacao } from '../game/frase';
+import type { OpcaoRk } from '../game/rankingdia';
 import type { Palavra, Tecla } from '../game/habilidade';
 import type { FlashView, JogadasFlash } from '../game/flash';
 import { RESULT_EVENT, api, getAccount, onlineEnabled } from './api';
@@ -86,6 +87,20 @@ export interface FraseState {
   bonus?: { opcoes: Situacao[]; escolha?: Situacao; certo?: boolean };
   fim: boolean;
   secret?: { agente: string; agenteNome: string; situacao: Situacao };
+}
+
+export interface RankingDiaState {
+  evento: string;
+  metrica: MetricaId;
+  titulo: string;
+  explica: string;
+  media: boolean;
+  max: number;
+  opcoes: OpcaoRk[];
+  tentativas: { palpite: number[]; cores: Cor[] }[];
+  done: boolean;
+  won: boolean;
+  secret?: { opcao: number; nome: string; time: string; valor: string }[];
 }
 
 export interface HabState {
@@ -318,7 +333,7 @@ export async function jogadorPlayers(): Promise<PlayResult<PlayerOption[]>> {
   return { ok: true, data: playersCache };
 }
 
-export const newSeed = async (mode: 'jogador' | 'top5' | 'mm' | 'lt' | 'cx' | 'traj' | 'ag' | 'hab' | 'arma' | 'fr' | 'mapas' | 'mchat') => {
+export const newSeed = async (mode: 'jogador' | 'top5' | 'mm' | 'lt' | 'cx' | 'traj' | 'ag' | 'hab' | 'arma' | 'fr' | 'rk' | 'mapas' | 'mchat') => {
   const r = await call<{ seed: string }>(`/api/play/${mode}/livre`, {});
   return r.ok ? ({ ok: true, data: r.data.seed } as const) : r;
 };
@@ -332,12 +347,13 @@ export const agenteState = (ref: GameRef, guesses: string[]) => call<AgenteState
 export const armaState = (ref: GameRef, guesses: string[]) => call<ArmaState>('/api/play/arma', { ...ref, guesses });
 export const fraseState = (ref: GameRef, guesses: string[], bonus?: string) =>
   call<FraseState>('/api/play/frase', { ...ref, guesses, ...(bonus ? { bonus } : {}) });
+export const rankingDiaState = (ref: GameRef, tentativas: string[]) => call<RankingDiaState>('/api/play/rk', { ...ref, tentativas });
 export const habilidadeState = (ref: GameRef, guesses: string[], bonus?: string) =>
   call<HabState>('/api/play/habilidade', { ...ref, guesses, ...(bonus ? { bonus } : {}) });
 
 /**
  * Missões do passe e foguinho: avisa o servidor que a diária de hoje da Linha do tempo, do Conexões, da Trajetória,
- * do Maior ou menor, do Flash ou dos jogos "do dia" (Agente, Habilidade, Arma e Frase)
+ * do Maior ou menor, do Flash ou dos jogos "do dia" (Agente, Habilidade, Arma, Frase e Ranking)
  * acabou (ele refaz a partida com as jogadas). Só com conta; cada jogo e dia vai uma vez por aparelho, e
  * o servidor guarda só a primeira. Erro de rede fica para a próxima vez que a tela abrir.
  */
@@ -346,11 +362,11 @@ const ACERTOS_KEY = 'triviavlr:acertos-enviados';
 const enviando = new Map<string, Promise<unknown>>();
 /** Espera o envio do fim da diária deste jogo e dia, se ainda estiver indo (para o ranking já ter a partida). */
 export const esperarAcerto = (jogo: string, date: string) => enviando.get(`${jogo}|${date}`) ?? Promise.resolve();
-export function anotarAcerto(jogo: 'linha' | 'conexoes' | 'trajetoria' | 'maiormenor' | 'agente' | 'arma', date: string, jogadas: string[]): void;
+export function anotarAcerto(jogo: 'linha' | 'conexoes' | 'trajetoria' | 'maiormenor' | 'agente' | 'arma' | 'rankingdia', date: string, jogadas: string[]): void;
 export function anotarAcerto(jogo: 'habilidade' | 'frase', date: string, jogadas: string[], bonus: string | undefined): void;
 export function anotarAcerto(jogo: 'flash', date: string, jogadas: JogadasFlash): void;
 export function anotarAcerto(
-  jogo: 'linha' | 'conexoes' | 'trajetoria' | 'maiormenor' | 'flash' | 'agente' | 'habilidade' | 'arma' | 'frase',
+  jogo: 'linha' | 'conexoes' | 'trajetoria' | 'maiormenor' | 'flash' | 'agente' | 'habilidade' | 'arma' | 'frase' | 'rankingdia',
   date: string,
   jogadas: string[] | JogadasFlash,
   bonus?: string,
@@ -365,7 +381,7 @@ export function anotarAcerto(
   }
   if (!Array.isArray(feitos)) feitos = [];
   if (feitos.includes(k)) return;
-  const campo = jogo === 'flash' ? 'jogadas' : jogo === 'linha' ? 'attempts' : jogo === 'conexoes' || jogo === 'maiormenor' ? 'palpites' : 'guesses';
+  const campo = jogo === 'flash' ? 'jogadas' : jogo === 'linha' ? 'attempts' : jogo === 'conexoes' || jogo === 'maiormenor' ? 'palpites' : jogo === 'rankingdia' ? 'tentativas' : 'guesses';
   const envio = api('/api/play/acerto', { method: 'POST', body: { jogo, date, [campo]: jogadas, ...(bonus ? { bonus } : {}) } }).then((r) => {
     // Aceito ou recusado de vez (fora do prazo, jogadas inválidas): não tenta de novo. Rede/servidor fora: tenta depois.
     // Partida anotada: o foguinho (e as skins) conferem de novo.
