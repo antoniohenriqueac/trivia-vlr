@@ -715,10 +715,10 @@ main { flex: 1; width: 100%; max-width: var(--page); margin: 0 auto; padding: 24
 .cx-quadro { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0 10px; }
 .cx-peca {
   min-height: 68px; padding: 6px 4px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface-2);
-  color: var(--text); font: 700 0.92rem var(--display); line-height: 1.15; text-align: center; cursor: pointer;
+  color: var(--text); font: 700 1rem var(--font); line-height: 1.2; text-align: center; cursor: pointer;
   overflow-wrap: anywhere; hyphens: auto; transition: background-color 0.12s, border-color 0.12s, transform 0.12s;
 }
-.cx-peca.cx-longa { font-size: 0.76rem; }
+.cx-peca.cx-longa { font-size: 0.86rem; }
 .cx-peca:hover:not(:disabled) { background: var(--surface-3); }
 .cx-peca.cx-on { background: color-mix(in srgb, var(--warn) 26%, transparent); border-color: var(--warn); box-shadow: 0 0 0 3px rgba(255, 200, 87, 0.2); transform: scale(0.97); }
 .cx-peca:disabled { opacity: 0.6; cursor: default; }
@@ -737,8 +737,12 @@ main { flex: 1; width: 100%; max-width: var(--page); margin: 0 auto; padding: 24
 .jd-end .cx-grupos { margin: 10px 0 14px; }
 @media (max-width: 480px) {
   .cx-quadro { gap: 5px; }
-  .cx-peca { min-height: 62px; font-size: 0.78rem; border-radius: 10px; }
-  .cx-peca.cx-longa { font-size: 0.66rem; }
+  .cx-peca { min-height: 62px; padding: 6px 2px; font-size: 0.8rem; letter-spacing: -0.01em; border-radius: 10px; }
+  .cx-peca.cx-longa { font-size: 0.7rem; }
+}
+@media (max-width: 360px) {
+  .cx-peca { font-size: 0.72rem; }
+  .cx-peca.cx-longa { font-size: 0.64rem; }
 }
 
 /* ---------- trajetória ---------- */
