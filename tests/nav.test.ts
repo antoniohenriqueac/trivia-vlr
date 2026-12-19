@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAPAS_MODE, MODES } from '../src/ui/modes';
+import { MAPAS_MODE, MODES, ordemDoHub } from '../src/ui/modes';
 import { gameOfRoute, menuTopoHtml, navHtml, navItems } from '../src/ui/nav';
 
 const TOPO = ['#/', '#/ranked', '#/1x1', '#/torneio', '#/ranking', '#/passe', '#/como-jogar'];
@@ -88,6 +88,11 @@ describe('listas do menu do topo', () => {
     const hrefsSingle = lista('single').map((i) => i.href);
     for (const m of [...MODES, MAPAS_MODE]) expect(hrefsSingle, m.id).toContain(('direto' in m && m.direto) || m.href);
     expect(new Set(hrefsSingle).size).toBe(hrefsSingle.length);
+  });
+
+  it('as diárias do menu vêm na mesma ordem dos cards da página inicial', () => {
+    const diarias = navItems(undefined, undefined, {}).find((i) => i.menu === 'single')!.secoes![0].itens.map((i) => i.href);
+    expect(diarias).toEqual(ordemDoHub().map((m) => m.direto ?? m.href));
   });
 
   it('nenhum destino aparece em duas listas', () => {
