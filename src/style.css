@@ -4848,3 +4848,45 @@ body.px .aviso-passe .aviso-passe-ir { background: #ffc857; color: #1a1306; }
   .rd-ops { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .rd-cell { font-size: 0.8rem; min-height: 44px; }
 }
+
+/* ---------- desafio do dia na live (prévia do admin) ---------- */
+.dl-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; margin-bottom: 8px; }
+.dl-topo .eyebrow { margin: 0; }
+.dl-canal { margin: 0; color: var(--muted); font-size: 0.85rem; display: flex; align-items: center; gap: 8px; }
+.dl-placar { display: flex; justify-content: center; align-items: center; gap: 14px; margin: 6px 0 12px; font: 700 1.1rem var(--font); }
+.dl-placar b { font: 800 2rem var(--display); margin: 0 4px; }
+.dl-rodadas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.dl-rod { padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--muted); font: 700 0.8rem var(--font); cursor: pointer; }
+.dl-rod.on { color: var(--text); border-color: var(--accent-2); background: var(--surface-3); }
+.dl-rod-streamer { box-shadow: inset 0 -3px 0 var(--accent); }
+.dl-rod-chat { box-shadow: inset 0 -3px 0 var(--jd-certo); }
+.dl-rod-ninguem { opacity: 0.6; }
+.dl-pede { font: 700 1.05rem var(--font); margin: 0 0 10px; }
+.dl-fim { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: color-mix(in srgb, var(--jd-certo) 18%, transparent); border: 1px solid color-mix(in srgb, var(--jd-certo) 55%, transparent); font-weight: 600; }
+.dl .jd-name { font-size: 0.95rem; }
+.dl-quem { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--surface-3); color: var(--muted); font: 600 0.72rem var(--font); }
+.dl-quem-st { color: #fff; background: color-mix(in srgb, var(--accent) 55%, transparent); }
+.dl-certa .jd-name { color: var(--jd-certo); }
+.dl-errados { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.dl-errados span { padding: 4px 10px; border-radius: 8px; background: var(--jd-errado); color: #c9d0de; font-weight: 700; font-size: 0.85rem; text-decoration: line-through; }
+.dl-top { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+.dl-top li { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 12px; border-radius: 10px; border: 1px dashed var(--line-strong); }
+.dl-top li.jd-certo { border: 1px solid rgba(255, 255, 255, 0.12); color: #fff; }
+.dl-top li.dl-perdido { border-style: solid; opacity: 0.75; }
+.dl-top-nome { flex: 1; font-weight: 700; }
+.dl-top-nome b { margin-left: 6px; font-variant-numeric: tabular-nums; }
+.dl-ops .rd-op { cursor: default; }
+.dl-ops .dl-achado { border-color: var(--jd-certo); box-shadow: inset 0 0 0 1px var(--jd-certo); }
+.dl-voce { display: flex; gap: 8px; margin: 12px 0 4px; }
+.dl-voce input { flex: 1; min-width: 0; }
+.dl-acoes { margin: 6px 0 10px; }
+.dl-sim { margin: 6px 0 12px; color: var(--muted); font-size: 0.88rem; }
+.dl-sim summary { cursor: pointer; }
+.dl-sim-form { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.dl-sim-form input { flex: 1; min-width: 120px; }
+.dl-ranks { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 10px 0 14px; }
+.dl-ranks h3 { margin: 0 0 6px; font-size: 0.95rem; }
+.dl-rank { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
+.dl-rank li span { font-weight: 600; }
+.dl-rank li b { float: right; font-variant-numeric: tabular-nums; }
+.dl-form { margin-top: 12px; }

@@ -77,6 +77,7 @@ import { FOTO_MAX_BYTES, FOTO_UPLOAD_PATH, fotoGetRoute, fotoRoutes } from './ro
 import { ENVIO_PATH, envioFotoRoute, enviosRoutes } from './routes/envios';
 import { passeRoutes } from './routes/passe';
 import { adminTriviaRoutes } from './routes/admin-trivia';
+import { desafioLiveRoutes } from './routes/desafio-live';
 import { aplicarVotos } from './core/votos';
 import { podeAssistirTorneio, torneiosRoutes } from './routes/torneios';
 import { ENVIO_MAX_BYTES } from '../../src/game/envios';
@@ -1331,6 +1332,7 @@ export function createApp(opts: AppOptions = {}) {
   enviosRoutes(app as never, { now, isOwner: isStatsOwner, novoId: opts.novoIdEnvio });
   passeRoutes(app as never, { now, isOwner: isStatsOwner });
   adminTriviaRoutes(app as never, { now, isOwner: isStatsOwner });
+  desafioLiveRoutes(app as never, { now, isOwner: isStatsOwner });
   torneiosRoutes(app as never, {
     now,
     isOwner: isStatsOwner,
