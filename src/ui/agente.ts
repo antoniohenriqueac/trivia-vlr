@@ -17,7 +17,7 @@ export interface AgenteOptions {
   today: string;
 }
 
-const ROTULOS: Record<AtributoAg, { nome: string; curto: string }> = {
+export const ROTULOS: Record<AtributoAg, { nome: string; curto: string }> = {
   funcao: { nome: 'Função', curto: 'Função' },
   genero: { nome: 'Gênero', curto: 'Gênero' },
   origem: { nome: 'Origem', curto: 'Origem' },
@@ -25,7 +25,7 @@ const ROTULOS: Record<AtributoAg, { nome: string; curto: string }> = {
 };
 const COR_TEXTO = { certo: 'certo', parcial: 'quase', errado: 'errado' } as const;
 
-function valorCelula(a: AgenteFicha, attr: AtributoAg): { html: string; texto: string } {
+export function valorCelula(a: AgenteFicha, attr: AtributoAg): { html: string; texto: string } {
   switch (attr) {
     case 'funcao': {
       const f = FUNCOES[a.funcao];

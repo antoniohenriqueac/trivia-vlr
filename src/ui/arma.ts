@@ -15,7 +15,7 @@ export interface ArmaOptions {
   today: string;
 }
 
-const ROTULOS: Record<AtributoArma, { nome: string; curto: string }> = {
+export const ROTULOS: Record<AtributoArma, { nome: string; curto: string }> = {
   tipo: { nome: 'Tipo', curto: 'Tipo' },
   preco: { nome: 'Preço', curto: 'Preço' },
   danoCabeca: { nome: 'Dano na cabeça', curto: 'Cabeça' },
@@ -28,7 +28,7 @@ const COR_TEXTO = { certo: 'certo', parcial: 'quase', errado: 'errado' } as cons
 /** Número em pt-BR, com até 1 casa (13,3; 159,5). */
 const num = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 
-function valorCelula(a: ArmaFicha, attr: AtributoArma): { html: string; texto: string } {
+export function valorCelula(a: ArmaFicha, attr: AtributoArma): { html: string; texto: string } {
   switch (attr) {
     case 'tipo': {
       const t = TIPOS_ARMA[a.tipo];

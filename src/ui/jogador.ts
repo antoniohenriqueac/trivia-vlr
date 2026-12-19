@@ -25,7 +25,7 @@ export interface JogadorOptions {
   today: string;
 }
 
-const ROTULOS: Record<Atributo, { nome: string; curto: string }> = {
+export const ROTULOS: Record<Atributo, { nome: string; curto: string }> = {
   time: { nome: 'Time', curto: 'Time' },
   regiao: { nome: 'Região', curto: 'Região' },
   pais: { nome: 'País', curto: 'País' },
@@ -41,7 +41,7 @@ export function bandeira(iso: string): string {
   return [...iso.toUpperCase()].map((c) => String.fromCodePoint(0x1f1e6 + c.charCodeAt(0) - 65)).join('');
 }
 
-function valorCelula(p: PlayerCard, attr: Atributo): { html: string; texto: string } {
+export function valorCelula(p: PlayerCard, attr: Atributo): { html: string; texto: string } {
   switch (attr) {
     case 'time':
       return { html: esc(TIMES[p.time].tag), texto: TIMES[p.time].nome };
