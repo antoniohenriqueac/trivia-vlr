@@ -89,20 +89,21 @@ const SINGLE: NavSecao[] = [
   {
     titulo: 'Diárias · um de cada por dia',
     tipo: 'grade',
+    // Mesma ordem dos cards da página inicial (ordemDoHub em modes.ts).
     itens: [
+      { href: '#/conexoes', icon: '🧩', titulo: 'Conexões', px: 'conexoes' },
+      { href: '#/flash', icon: '⚡', titulo: 'Flash', px: 'flash' },
       { href: '#/diaria', icon: '🎯', titulo: 'Trivia', px: 'trivia' },
       { href: '#/jogador', icon: '🕵️', titulo: 'Jogador do dia', px: 'jogador' },
       { href: '#/top5', icon: '🏆', titulo: 'Top 5', px: 'top5' },
       { href: '#/maior-ou-menor', icon: '⚖️', titulo: 'Maior ou menor', px: 'maior-menor' },
       { href: '#/linha-do-tempo', icon: '📅', titulo: 'Linha do tempo', px: 'linha-do-tempo' },
-      { href: '#/conexoes', icon: '🧩', titulo: 'Conexões', px: 'conexoes' },
       { href: '#/trajetoria', icon: '🧭', titulo: 'Trajetória', px: 'trajetoria' },
       { href: '#/agente', icon: '🧑‍🚀', titulo: 'Agente do dia', px: 'agente' },
       { href: '#/habilidade', icon: '✨', titulo: 'Habilidade do dia', px: 'habilidade' },
       { href: '#/arma', icon: '🔫', titulo: 'Arma do dia', px: 'arma' },
       { href: '#/frase', icon: '💬', titulo: 'Frase do dia', px: 'frase' },
       { href: '#/ranking-do-dia', icon: '📊', titulo: 'Ranking do dia', px: 'ranking-do-dia' },
-      { href: '#/flash', icon: '⚡', titulo: 'Flash', px: 'flash' },
     ],
   },
   {

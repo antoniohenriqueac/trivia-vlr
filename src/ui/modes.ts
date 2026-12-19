@@ -40,6 +40,10 @@ export interface GameMode {
   status: (store: Store, today: string) => string;
 }
 
+/** Ordem dos cards na página inicial: Conexões e Flash em destaque, depois a ordem de MODES. O menu do topo segue a mesma. */
+const DESTAQUE = ['conexoes', 'flash'];
+export const ordemDoHub = (): GameMode[] => [...MODES].sort((a, b) => (DESTAQUE.indexOf(a.id) + 1 || 99) - (DESTAQUE.indexOf(b.id) + 1 || 99));
+
 export const MODES: GameMode[] = [
   {
     id: 'trivia',
@@ -325,8 +329,7 @@ function cardHtml(m: Card, live: boolean): string {
 export function modesMenu(store: Store, today: string): string {
   const live = onlineEnabled();
   // Conexões e Flash vêm logo depois do Mapas, na frente dos outros.
-  const DESTAQUE = ['conexoes', 'flash'];
-  const ordem = [...MODES].sort((a, b) => (DESTAQUE.indexOf(a.id) + 1 || 99) - (DESTAQUE.indexOf(b.id) + 1 || 99));
+  const ordem = ordemDoHub();
   const cards: Card[] = ordem.map((m) => ({ ...m, status: m.status(store, today) }));
   // Com a API: o Mapas abre a lista e o Modo streamer fecha.
   if (live) {
