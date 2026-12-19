@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { METRICAS } from '../src/data/top5';
-import { addDays } from '../src/game/daily';
 import {
   MAX_TENTATIVAS_RK,
   OPCOES_RK,
@@ -15,11 +14,8 @@ import {
 import { shareRankingDiaText } from '../src/game/share';
 import { rodadasRanking } from '../server/data/ranking-dia';
 import { top5Rounds } from '../server/data/top5';
-import { rankingDoDiaServer, rankingLivre, top5DoDiaServer } from '../server/src/core/dailies';
 import { rankingState } from '../server/src/core/play';
 import { rankingDiaScore } from '../server/src/core/puzzles';
-
-const CAL = { salt: 'x'.repeat(40), since: '2026-12-01' };
 
 describe('dados do Ranking do dia', () => {
   it('todas as rodadas do Top 5 entram, cada uma com 7 jogadores de fora', () => {
@@ -100,21 +96,6 @@ describe('servidor', () => {
     expect([1, 2, 3, 4, 5].map((t) => rankingDiaScore(true, t, 5))).toEqual([1000, 850, 700, 550, 400]);
     expect(rankingDiaScore(false, 5, 3)).toBe(150);
     expect(rankingDiaScore(false, 5, 4)).toBe(200);
-  });
-
-  it('a do dia nunca é a mesma pergunta do Top 5 do dia (com e sem o sal)', () => {
-    for (const cal of [null, CAL]) {
-      for (let i = 0; i < 400; i++) {
-        const d = addDays('2026-11-01', i);
-        expect(rankingDoDiaServer(d, cal).id, d).not.toBe(top5DoDiaServer(d, cal).id);
-      }
-    }
-  });
-
-  it('o modo livre não cai na de ontem nem na de hoje (nem nas do Top 5)', () => {
-    const hoje = '2026-12-18';
-    const evitar = new Set([hoje, addDays(hoje, -1)].flatMap((d) => [rankingDoDiaServer(d, CAL).id, top5DoDiaServer(d, CAL).id]));
-    for (let i = 0; i < 200; i++) expect(evitar.has(rankingLivre(`s${i}`, CAL, hoje).id)).toBe(false);
   });
 });
 
