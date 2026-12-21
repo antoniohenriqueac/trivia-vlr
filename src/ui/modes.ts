@@ -277,14 +277,14 @@ export const MAPAS_MODE = {
 } as const;
 
 /**
- * Dustline Rally: jogo de rally à parte (não é diário nem de Valorant). É uma página estática em public/rally/,
+ * Valorun Rally: jogo de rally à parte (não é diário nem de Valorant). É uma página estática em public/rally/,
  * fora do app: roda sem a API e guarda o progresso no navegador. O card fica sempre no fim da lista.
  */
 export const RALLY_MODE = {
   id: 'rally',
   href: `${import.meta.env.BASE_URL}rally/`,
   emoji: '🏁',
-  name: 'Dustline Rally',
+  name: 'Valorun Rally',
   desc: 'Jogo de rally para relaxar: 7 países, 21 especiais e 6 carros para comprar na garagem.',
   badge: 'Novo',
   status: 'Sem limite · progresso salvo no navegador',
@@ -341,7 +341,7 @@ function cardHtml(m: Card, live: boolean): string {
     }</div>`;
 }
 
-/** Os jogos do hub, todos do mesmo tamanho: com a API ativa, o Mapas primeiro, os diários, o Modo streamer e, no fim, o Dustline Rally. */
+/** Os jogos do hub, todos do mesmo tamanho: com a API ativa, o Mapas primeiro, os diários, o Modo streamer e, no fim, o Valorun Rally. */
 export function modesMenu(store: Store, today: string): string {
   const live = onlineEnabled();
   // Conexões e Flash vêm logo depois do Mapas, na frente dos outros.

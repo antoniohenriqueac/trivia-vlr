@@ -4890,3 +4890,13 @@ body.px .aviso-passe .aviso-passe-ir { background: #ffc857; color: #1a1306; }
 .dl-rank li span { font-weight: 600; }
 .dl-rank li b { float: right; font-variant-numeric: tabular-nums; }
 .dl-form { margin-top: 12px; }
+
+/* #/admin/rally — o 1x1 do Valorun Rally */
+.adm-rally h2 { margin: 22px 0 12px; font-size: 1.1rem; }
+.adm-rally h3 { margin: 22px 0 8px; font-size: 1rem; }
+.ar-tabela { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.ar-tabela th, .ar-tabela td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.ar-tabela th { color: var(--muted); font-size: 12px; font-weight: 600; }
+.ar-tabela .muted { font-size: 12px; }
+.ar-venceu { font-weight: 700; }
+@media (max-width: 620px) { .ar-tabela { font-size: 13px; } .ar-tabela th, .ar-tabela td { padding: 6px 4px; } }

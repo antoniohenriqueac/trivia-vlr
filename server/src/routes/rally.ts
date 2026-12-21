@@ -4,12 +4,13 @@ import { RALLY_PINTURAS, RALLY_PRAZO_MS, amostrasDoFantasma, fantasmaCombina, is
 import type { PlayerRow } from '../db';
 
 /**
- * Dustline Rally · 1x1 por link. Ver core/rally.ts.
+ * Valorun Rally · 1x1 por link. Ver core/rally.ts.
  *
  *   POST /api/rally/desafios                  {etapa, carro, pintura, tempo (ms), parciais?, fantasma} → {code}
  *                                             (precisa de conta)
  *   GET  /api/rally/desafios/:code            o desafio (com a gravação) e os resultados de quem já correu
  *   POST /api/rally/desafios/:code/resultado  {tempo} → os resultados. Guarda o melhor tempo de cada conta.
+ *   GET  /api/admin/rally                     só o dono: os números do 1x1 (por link e ao vivo) e os mais recentes
  */
 type Env = { Bindings: { DB: D1Database }; Variables: { player: PlayerRow | null } };
 type C = Context<Env>;
@@ -38,7 +39,7 @@ interface DesafioRow {
 
 export function rallyRoutes(
   app: Hono<Env>,
-  deps: { now: () => Date; limite: (c: C, rota: string, limite: number, janelaS: number) => Promise<boolean> },
+  deps: { now: () => Date; limite: (c: C, rota: string, limite: number, janelaS: number) => Promise<boolean>; isOwner?: (nickname: string) => boolean },
 ) {
   const err = (c: C, status: 400 | 401 | 403 | 404 | 409 | 410 | 429, error: string) => c.json({ error }, status);
 
@@ -127,5 +128,84 @@ export function rallyRoutes(
       .bind(d.code, player.id, player.nickname, b.tempo, deps.now().getTime())
       .run();
     return c.json({ resultados: await resultados(c, d.code, player.id) });
+  });
+
+  /** Painel do dono (#/admin/rally). Os desafios por link somem do D1 quando vencem (30 dias). */
+  app.get('/api/admin/rally', async (c) => {
+    const p = c.get('player');
+    if (!p) return err(c, 401, 'token ausente ou inválido');
+    if (!deps.isOwner?.(p.nickname)) return err(c, 403, 'só o dono do site vê estes números');
+    const t = deps.now().getTime();
+    const semana = t - 7 * 24 * 3600 * 1000;
+    const db = c.env.DB;
+    const [des, res, viv, pilotos, etapasD, etapasV, recentesD, recentesV] = await Promise.all([
+      db.prepare('SELECT COUNT(*) AS n, SUM(criado_em >= ?) AS semana FROM rally_desafios').bind(semana).first<{ n: number; semana: number | null }>(),
+      db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(tentativas), 0) AS tentativas FROM rally_resultados').first<{ n: number; tentativas: number }>(),
+      db
+        .prepare('SELECT COUNT(*) AS n, SUM(terminou_em >= ?) AS semana, SUM((p1_tempo_ms IS NULL) + (p2_tempo_ms IS NULL)) AS abandonos FROM rally_ao_vivo')
+        .bind(semana)
+        .first<{ n: number; semana: number | null; abandonos: number | null }>(),
+      db
+        .prepare(
+          `SELECT COUNT(*) AS n FROM (SELECT player_id AS id FROM rally_desafios UNION SELECT player_id FROM rally_resultados
+             UNION SELECT p1_id FROM rally_ao_vivo UNION SELECT p2_id FROM rally_ao_vivo)`,
+        )
+        .first<{ n: number }>(),
+      db.prepare('SELECT etapa, COUNT(*) AS n FROM rally_desafios GROUP BY etapa').all<{ etapa: string; n: number }>(),
+      db.prepare('SELECT etapa, COUNT(*) AS n FROM rally_ao_vivo GROUP BY etapa').all<{ etapa: string; n: number }>(),
+      db
+        .prepare(
+          `SELECT d.code, d.nickname, d.etapa, d.carro, d.tempo_ms, d.criado_em, d.expira_em,
+                  COUNT(r.player_id) AS aceites, COALESCE(SUM(r.tentativas), 0) AS tentativas,
+                  (SELECT nickname FROM rally_resultados WHERE code = d.code ORDER BY tempo_ms, criado_em LIMIT 1) AS melhor_nick,
+                  MIN(r.tempo_ms) AS melhor_tempo
+             FROM rally_desafios d LEFT JOIN rally_resultados r ON r.code = d.code
+            GROUP BY d.code ORDER BY d.criado_em DESC LIMIT 30`,
+        )
+        .all<{ code: string; nickname: string; etapa: string; carro: string; tempo_ms: number; criado_em: number; expira_em: number; aceites: number; tentativas: number; melhor_nick: string | null; melhor_tempo: number | null }>(),
+      db
+        .prepare('SELECT * FROM rally_ao_vivo ORDER BY terminou_em DESC, id DESC LIMIT 30')
+        .all<{ code: string; rodada: number; etapa: string; carro: string; p1_id: string; p1_nick: string; p1_tempo_ms: number | null; p2_id: string; p2_nick: string; p2_tempo_ms: number | null; vencedor_id: string | null; terminou_em: number }>(),
+    ]);
+    const porEtapa = new Map<string, { etapa: string; desafios: number; corridas: number }>();
+    const da = (e: string) => porEtapa.get(e) ?? porEtapa.set(e, { etapa: e, desafios: 0, corridas: 0 }).get(e)!;
+    for (const r of etapasD.results) da(r.etapa).desafios = r.n;
+    for (const r of etapasV.results) da(r.etapa).corridas = r.n;
+    return c.json({
+      resumo: {
+        desafios: des?.n ?? 0,
+        desafiosSemana: des?.semana ?? 0,
+        aceites: res?.n ?? 0,
+        tentativas: res?.tentativas ?? 0,
+        corridas: viv?.n ?? 0,
+        corridasSemana: viv?.semana ?? 0,
+        abandonos: viv?.abandonos ?? 0,
+        pilotos: pilotos?.n ?? 0,
+      },
+      porEtapa: [...porEtapa.values()].sort((a, b) => b.desafios + b.corridas - (a.desafios + a.corridas) || a.etapa.localeCompare(b.etapa)),
+      desafios: recentesD.results.map((d) => ({
+        code: d.code,
+        nick: d.nickname,
+        etapa: d.etapa,
+        carro: d.carro,
+        tempo: d.tempo_ms,
+        criadoEm: d.criado_em,
+        expiraEm: d.expira_em,
+        aceites: d.aceites,
+        tentativas: d.tentativas,
+        melhor: d.melhor_nick && d.melhor_tempo != null ? { nick: d.melhor_nick, tempo: d.melhor_tempo } : null,
+      })),
+      corridas: recentesV.results.map((r) => ({
+        code: r.code,
+        rodada: r.rodada,
+        etapa: r.etapa,
+        carro: r.carro,
+        pilotos: [
+          { nick: r.p1_nick, tempo: r.p1_tempo_ms, venceu: r.vencedor_id === r.p1_id },
+          { nick: r.p2_nick, tempo: r.p2_tempo_ms, venceu: r.vencedor_id === r.p2_id },
+        ],
+        quando: r.terminou_em,
+      })),
+    });
   });
 }

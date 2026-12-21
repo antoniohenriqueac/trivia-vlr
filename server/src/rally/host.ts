@@ -4,14 +4,15 @@ import { Signer, b64url, fromB64url, randomId } from '../core/tickets';
 import { RALLY_TETO_MS, isCarro, isEtapa, tempoValido } from '../core/rally';
 
 /**
- * Dustline Rally · 1x1 AO VIVO. Uma sala por código, para dois jogadores com conta.
+ * Valorun Rally · 1x1 AO VIVO. Uma sala por código, para dois jogadores com conta.
  *
  * O jogo roda no navegador de cada um. A sala só:
  * - guarda o especial e o carro (quem criou escolhe; muda enquanto ninguém largou);
  * - marca a largada no relógio do servidor quando os dois estão prontos, para os dois
  *   largarem juntos (cada mensagem leva `agora`, o relógio do servidor, para o acerto);
  * - repassa a posição de cada carro ao outro (10 por segundo, nada é guardado);
- * - junta os tempos de chegada e anuncia o resultado. Quem sai no meio da corrida abandona.
+ * - junta os tempos de chegada e anuncia o resultado. Quem sai no meio da corrida abandona;
+ * - registra cada rodada que termina (D1, tabela rally_ao_vivo), para o painel do dono.
  *
  * O Worker confere a conta e pede um ingresso de 60 s, que é o que vai na URL do WebSocket.
  * Sem movimento por 2 h, a sala some.
@@ -56,6 +57,19 @@ export interface RsPlatform {
   setAlarm(at: number): Promise<void>;
   sockets(role?: RsRole): { ws: HostSocket; att: RsAtt }[];
   now(): number;
+  /** Grava a rodada que terminou (falhar não atrapalha a sala). */
+  registrar?(c: RsCorrida): Promise<void>;
+}
+
+/** Uma rodada terminada, como vai para o D1. */
+export interface RsCorrida {
+  code: string;
+  rodada: number;
+  etapa: string;
+  carro: string;
+  jogadores: { id: string; nick: string; tempo: number | null }[];
+  vencedor: string | null;
+  terminouEm: number;
 }
 
 export const RS_TTL_MS = 2 * 3_600_000;
@@ -83,6 +97,8 @@ const nickLimpo = (s: unknown) => (typeof s === 'string' ? s.trim().slice(0, 24)
 export class RallySalaHost {
   private state: RsState | undefined;
   private signer = new Signer();
+  /** Rodada que acabou de fechar e ainda não foi gravada. */
+  private aGravar: RsCorrida | null = null;
   constructor(private p: RsPlatform) {}
 
   private async room(): Promise<RsState | undefined> {
@@ -136,12 +152,31 @@ export class RallySalaHost {
     s.fase = 'fim';
     s.prontos = [];
     const tempos = s.jogadores.map((j) => ({ id: j.id, t: s.resultados[j.id] })).filter((x): x is { id: string; t: number } => x.t !== null);
+    let vencedor: string | null = null;
     if (tempos.length) {
       const melhor = Math.min(...tempos.map((x) => x.t));
       const venc = tempos.filter((x) => x.t === melhor);
-      if (venc.length === 1) s.vitorias[venc[0].id] = (s.vitorias[venc[0].id] ?? 0) + 1;
+      if (venc.length === 1) {
+        vencedor = venc[0].id;
+        s.vitorias[vencedor] = (s.vitorias[vencedor] ?? 0) + 1;
+      }
     }
+    this.aGravar = {
+      code: s.code,
+      rodada: s.rodada,
+      etapa: s.etapa,
+      carro: s.carro,
+      jogadores: s.jogadores.map((j) => ({ id: j.id, nick: j.nick, tempo: s.resultados[j.id] ?? null })),
+      vencedor,
+      terminouEm: this.p.now(),
+    };
     return true;
+  }
+
+  private async gravar() {
+    const c = this.aGravar;
+    this.aGravar = null;
+    if (c && this.p.registrar) await this.p.registrar(c).catch(() => {});
   }
 
   async handle(req: Request): Promise<Response> {
@@ -307,6 +342,7 @@ export class RallySalaHost {
     await this.p.save(s);
     await this.proximoAlarme(s);
     this.enviarSala(s);
+    await this.gravar();
   }
 
   /** Quem sai: na corrida, abandona; esperando, libera a vaga (quem criou fica com a sala). */
@@ -335,6 +371,7 @@ export class RallySalaHost {
       await this.proximoAlarme(s);
     }
     this.enviarSala(s);
+    await this.gravar();
   }
 
   async alarm() {
@@ -346,6 +383,7 @@ export class RallySalaHost {
       this.fecharSeAcabou(s);
       await this.p.save(s);
       this.enviarSala(s);
+      await this.gravar();
     }
     if (!this.expirada(s, now)) return this.proximoAlarme(s);
     for (const x of this.p.sockets()) x.ws.close(4410, 'sala expirada');

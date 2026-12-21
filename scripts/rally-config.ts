@@ -1,7 +1,7 @@
 import { loadEnv, type Plugin } from 'vite';
 
 /**
- * O Dustline Rally (public/rally/index.html) é uma página estática, fora do bundle: não lê o
+ * O Valorun Rally (public/rally/index.html) é uma página estática, fora do bundle: não lê o
  * `import.meta.env`. Este plugin serve e publica `rally/config.js` com o endereço da API
  * (VITE_API_URL), que a página carrega antes do jogo para o 1x1 por link.
  */
