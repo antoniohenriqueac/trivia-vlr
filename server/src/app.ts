@@ -78,6 +78,7 @@ import { ENVIO_PATH, envioFotoRoute, enviosRoutes } from './routes/envios';
 import { passeRoutes } from './routes/passe';
 import { adminTriviaRoutes } from './routes/admin-trivia';
 import { desafioLiveRoutes } from './routes/desafio-live';
+import { RALLY_CORPO_MAX, RALLY_CRIAR_PATH, rallyRoutes } from './routes/rally';
 import { aplicarVotos } from './core/votos';
 import { podeAssistirTorneio, torneiosRoutes } from './routes/torneios';
 import { ENVIO_MAX_BYTES } from '../../src/game/envios';
@@ -259,12 +260,22 @@ export function createApp(opts: AppOptions = {}) {
   // A foto de perfil é servida antes dos outros middlewares: só lê o R2 (nada de D1 nem limite de leituras por imagem).
   fotoGetRoute(app as never);
   envioFotoRoute(app as never);
-  // Corpo: até 16 KB; só o envio da foto de perfil (até 300 KB) e o de foto de mapa (até 700 KB) aceitam mais.
+  // Corpo: até 16 KB; só o envio da foto de perfil (até 300 KB), o de foto de mapa (até 700 KB) e o desafio do rally (até 64 KB) aceitam mais.
   const corpoPadrao = bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ error: 'corpo grande demais' }, 413) });
   const corpoFoto = bodyLimit({ maxSize: FOTO_MAX_BYTES, onError: (c) => c.json({ error: 'foto grande demais (máximo 300 KB)' }, 413) });
   const corpoEnvio = bodyLimit({ maxSize: ENVIO_MAX_BYTES, onError: (c) => c.json({ error: `foto grande demais (máximo ${Math.round(ENVIO_MAX_BYTES / 1024)} KB)` }, 413) });
+  // O desafio do Dustline Rally leva a gravação da volta (até 64 KB).
+  const corpoRally = bodyLimit({ maxSize: RALLY_CORPO_MAX, onError: (c) => c.json({ error: 'gravação da volta grande demais' }, 413) });
   app.use('/api/*', (c, next) =>
-    c.req.method !== 'POST' ? corpoPadrao(c, next) : c.req.path === FOTO_UPLOAD_PATH ? corpoFoto(c, next) : c.req.path === ENVIO_PATH ? corpoEnvio(c, next) : corpoPadrao(c, next),
+    c.req.method !== 'POST'
+      ? corpoPadrao(c, next)
+      : c.req.path === FOTO_UPLOAD_PATH
+        ? corpoFoto(c, next)
+        : c.req.path === ENVIO_PATH
+          ? corpoEnvio(c, next)
+          : c.req.path === RALLY_CRIAR_PATH
+            ? corpoRally(c, next)
+            : corpoPadrao(c, next),
   );
 
   const ipKey = async (c: C) => sha256(`ip|${c.req.header('CF-Connecting-IP') ?? 'local'}`);
@@ -1333,6 +1344,7 @@ export function createApp(opts: AppOptions = {}) {
   passeRoutes(app as never, { now, isOwner: isStatsOwner });
   adminTriviaRoutes(app as never, { now, isOwner: isStatsOwner });
   desafioLiveRoutes(app as never, { now, isOwner: isStatsOwner });
+  rallyRoutes(app as never, { now, limite: (c, rota, limite, janelaS) => writeLimit(c as never, rota, limite, janelaS) });
   torneiosRoutes(app as never, {
     now,
     isOwner: isStatsOwner,

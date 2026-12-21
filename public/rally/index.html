@@ -35,6 +35,7 @@ button:focus-visible,.swatch:focus-visible{outline:3px solid var(--sun);outline-
 .scroll{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:6px var(--gr) calc(20px + var(--sb)) var(--gl)}
 .wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 .btn{font-family:var(--disp);font-weight:800;font-size:26px;line-height:1;text-transform:uppercase;letter-spacing:.02em;padding:13px 22px;border-radius:4px;border:2px solid var(--line);background:rgba(27,30,40,.86);color:var(--paper);min-height:52px;display:inline-flex;align-items:center;justify-content:center;gap:10px}
+a.btn{text-decoration:none}
 .btn.go{background:var(--hot);border-color:var(--hot);color:#16110c}
 .btn.sm{font-size:20px;padding:8px 14px;min-height:42px}
 .btn:active{transform:translateY(1px);filter:brightness(1.15)}
@@ -148,6 +149,12 @@ input[type=range]{width:150px;accent-color:var(--hot);height:32px}
 .news{padding:12px 14px;font-weight:700;font-size:17px;border-left:0;background:var(--sun);color:#221a00;border-radius:3px}
 .acts{display:flex;gap:10px;flex-wrap:wrap}.acts .btn{flex:1 1 140px}
 
+/* 1x1 por link */
+.dlink{display:flex;flex-direction:column;gap:8px}
+.dlink input{font:inherit;font-weight:600;font-size:15px;padding:10px 12px;border-radius:4px;border:2px solid var(--line);background:rgba(0,0,0,.35);color:var(--paper);width:100%;box-sizing:border-box;-webkit-user-select:all;user-select:all}
+table.board td small{font-family:var(--pix);font-size:9px;color:var(--mute);margin-left:6px;text-transform:uppercase}
+table.board tr.you td small{color:#16110c}
+
 /* pause / dialogs */
 .dlg{margin:auto;width:min(92vw,420px);padding:18px;display:flex;flex-direction:column;gap:10px;max-height:90%;overflow-y:auto;touch-action:pan-y}
 .dlg h2{font-family:var(--disp);font-weight:900;font-size:46px;line-height:.9;margin:0 0 4px;text-transform:uppercase}
@@ -239,6 +246,7 @@ input[type=range]{width:150px;accent-color:var(--hot);height:32px}
   <div id="loading" hidden><div class="pix ss" id="l-ss"></div><h2 id="l-name"></h2><p id="l-blurb"></p><div class="lbar"><i id="l-bar"></i></div><div class="pix lt" id="l-text"></div></div>
   <div id="toast"></div>
 </div>
+<script src="config.js"></script>
 <script>
 // ==== 00_util.js ====
 'use strict';
@@ -2169,7 +2177,7 @@ const _S = { fi: 0, d: 0, ad: 0, i: 0, half: 0, on: false, edge: 0, water: 0, su
 function makeCar(carId, paint) {
   const spec = CAR_BY_ID[carId];
   return {
-    spec, model: carModel(carId, paint || 0), x: 0, y: 0, a: 0, vx: 0, vy: 0, w: 0, z: 0, vz: 0,
+    spec, paint: paint || 0, model: carModel(carId, paint || 0), x: 0, y: 0, a: 0, vx: 0, vy: 0, w: 0, z: 0, vz: 0,
     steer: 0, thr: 0, brk: 0, hb: false, fi: 0, slip: 0, speed: 0, vf: 0, vl: 0, surf: 1, on: true, water: 0, edge: 0,
     air: false, roll: 0, pitch: 0, squash: 0, rpm: 0, gear: 1, shiftT: 0, sink: 0, hitT: 0, bump: 0, d: 0,
   };
@@ -3275,6 +3283,33 @@ const UI = (() => {
   let screen = '', touchMode = false, results = null, curCountry = 0, garageIdx = 0, garageFrom = 'title', settingsFrom = 'title', ang = 0;
   let noteIdx = 0, saidTo = -1, voiced = -1, noteKey = '', countT = 0, toastT = 0, deltaT = 0, surfT = 0, lastSurf = -1, mapBase = null, mapT = 0, lastStage = null, confirmReset = false;
   const keys = {}, tb = { left: 0, right: 0, brake: 0, gas: 0, hb: 0 };
+  // ----- 1x1 por link (API do Trivia VLR; a página recebe o endereço em config.js) -----
+  const API = ((window.TRIVIA_VLR && window.TRIVIA_VLR.api) || '').replace(/\/+$/, '');
+  const SITE = new URL('../', location.href).href;
+  let duelo = null, dueloCorrendo = false, ultimoCodigo = '', voltarPara = ['title'], screenArg, criando = false;
+  const esc = (t) => String(t).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+  function conta() { try { const c = JSON.parse(localStorage.getItem('triviavlr:conta') || 'null'); return c && c.token ? c : null; } catch (e) { return null; } }
+  async function api(method, path, body) {
+    const c = conta(), h = {};
+    if (c) h.Authorization = 'Bearer ' + c.token;
+    if (body) h['Content-Type'] = 'application/json';
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, tm = setTimeout(() => ctl && ctl.abort(), 10000);
+    try {
+      const r = await fetch(API + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined, signal: ctl ? ctl.signal : undefined });
+      return { ok: r.ok, status: r.status, j: await r.json().catch(() => ({})) };
+    } catch (e) { return { ok: false, status: 0, j: { error: 'sem conexão com o servidor' } }; } finally { clearTimeout(tm); }
+  }
+  const linkDe = (code) => location.origin + location.pathname + '#d=' + code;
+  const linkBox = (code) => '<div class="dlink"><input readonly value="' + esc(linkDe(code)) + '" aria-label="Link do desafio"><div class="acts"><button class="btn sm go" data-a="dcopiar">Copiar link</button>' + (navigator.share ? '<button class="btn sm" data-a="dshare">Compartilhar</button>' : '') + '</div></div>';
+  // tabela do desafio: quem criou, quem aceitou e (opcional) a volta que acabou de terminar
+  function dueloRows(d, minha) {
+    const rows = [{ name: esc(d.criador) + '<small>criou</small>', t: d.tempo / 1000, you: d.souCriador }];
+    for (const r of d.resultados || []) if (!(minha != null && r.voce)) rows.push({ name: esc(r.nick), t: r.tempo / 1000, you: !!r.voce });
+    if (minha != null) rows.push({ name: 'Você<small>agora</small>', t: minha, you: true });
+    rows.sort((a, b) => a.t - b.t);
+    rows.forEach((r, i) => { r.pos = i + 1; r.gap = r.t - rows[0].t; });
+    return rows;
+  }
   const set = () => Save.d.set;
   const fmtCr = (n) => Math.round(n).toLocaleString('pt-BR');
   const ICON_BACK = '<svg viewBox="0 0 24 24"><path d="M15 4 6 12l9 8" fill="none" stroke="currentColor" stroke-width="3"/></svg>';
@@ -3319,11 +3354,11 @@ const UI = (() => {
 
   // ----- screens -----
   function show(name, arg) {
-    screen = name;
+    screen = name; screenArg = arg;
     const ui = $('ui');
     $('hud').hidden = !(name === '' || name === 'pause');
     if (name === '') { ui.innerHTML = ''; return; }
-    if (G.W && !G.attract && G.state !== 'loading' && name !== 'pause' && name !== 'results' && !(name === 'settings' && (arg === 'pause' || (!arg && settingsFrom === 'pause')))) toAttract();
+    if (G.W && !G.attract && G.state !== 'loading' && name !== 'pause' && name !== 'results' && name !== 'dueloFim' && name !== 'desafioCriado' && name !== 'conta' && !(name === 'settings' && (arg === 'pause' || (!arg && settingsFrom === 'pause')))) toAttract();
     if (toastT > 0.05 && name !== 'pause') toastT = 0.05;
     ui.innerHTML = SCREENS[name](arg);
     if (AFTER[name]) AFTER[name](arg);
@@ -3341,7 +3376,7 @@ const UI = (() => {
       return '<section class="screen clear" id="s-title"><div class="logo"><h1>Dustline</h1><div class="dust"><i></i><i></i><i></i><i></i><span class="plate">RALLY</span></div>' +
         '<p>Sete países, vinte e um especiais, seis carros. Cada árvore, casa e carro é uma pilha de fatias de pixel.</p></div>' +
         '<div class="tmenu"><button class="btn go" data-a="drive" data-v="' + ns.id + '">' + (drove ? 'Continuar' : 'Começar o rally') + '<small>SS' + (ns.si + 1) + ' ' + ns.name + ' · ' + ns.country.name + '</small></button>' +
-        '<div class="row"><button class="btn sm" data-a="rallies">Rallies</button><button class="btn sm" data-a="garage">Garagem</button><button class="btn sm" data-a="settings">Ajustes</button></div>' + '<a class="btn sm" href="../">← Voltar ao Trivia VLR</a>' +
+        '<div class="row"><button class="btn sm" data-a="rallies">Rallies</button><button class="btn sm" data-a="garage">Garagem</button><button class="btn sm" data-a="settings">Ajustes</button></div>' + '<div class="row">' + (API ? '<button class="btn sm" data-a="info1x1">Desafio 1x1</button>' : '') + '<a class="btn sm" href="../">← Trivia VLR</a></div>' +
         '<div class="tstat"><span><b>' + drove + '</b>/21 especiais</span><span><b>' + mc.n + '</b> medalhas</span><span><b>' + fmtCr(Save.d.credits) + '</b> créditos</span>' + (Save.ok ? '' : '<span style="color:var(--bad)">Este navegador está bloqueando o salvamento</span>') + '</div></div></section>';
     },
     rallies() {
@@ -3424,13 +3459,99 @@ const UI = (() => {
       const nxt = nextAfter(st);
       return '<section class="screen">' + bar('Especial concluído', 'rally') + '<div class="scroll"><div class="wrap"><div class="plate rtime"><span class="pix">SS' + (st.si + 1) + ' · ' + st.name + ' · ' + c.name + '</span><div class="big">' + fmtTime(o.t) + '</div><div class="sub">' + medalChip + delta + '<span class="chip">P' + o.stagePos + ' de 8</span></div></div>' + news +
         '<div class="res"><div class="panel side"><h3>Tempos do especial</h3>' + boardRows(o.board, timeCells) + '</div><div style="display:flex;flex-direction:column;gap:10px"><div class="panel pay"><h3 class="pix" style="color:var(--mute);margin:0 0 4px;font-weight:400">Premiação</h3>' + o.pay.map(p => '<div><span>' + p[0] + '</span><span class="num">+' + fmtCr(p[1]) + '</span></div>').join('') + '<div><span>Total</span><span class="num">+' + fmtCr(o.credits) + ' CR</span></div></div><p class="note" style="margin:0">' + nextM + (G.run.penalty ? ' · inclui ' + G.run.penalty + 's de punição' : '') + '</p>' +
-        '<div class="acts">' + (o.champion || o.seasonDone ? '<button class="btn go" data-a="champ">Final da temporada</button>' : nxt ? '<button class="btn go" data-a="drive" data-v="' + nxt.id + '">Próximo especial<small>' + nxt.name + '</small></button>' : '<button class="btn go" data-a="rally" data-v="' + st.ci + '">Tabela do rally</button>') + '<button class="btn" data-a="drive" data-v="' + st.id + '">Tentar de novo</button></div></div></div></div></div></section>';
+        '<div class="acts">' + (o.champion || o.seasonDone ? '<button class="btn go" data-a="champ">Final da temporada</button>' : nxt ? '<button class="btn go" data-a="drive" data-v="' + nxt.id + '">Próximo especial<small>' + nxt.name + '</small></button>' : '<button class="btn go" data-a="rally" data-v="' + st.ci + '">Tabela do rally</button>') + '<button class="btn" data-a="drive" data-v="' + st.id + '">Tentar de novo</button>' + (API ? '<button class="btn" data-a="desafiar">Desafiar 1x1</button>' : '') + '</div></div></div></div></div></section>';
     },
     champ() {
       const sb = seasonBoard(), win = sb.pos === 1;
       return '<section class="screen">' + bar(win ? 'Campeão' : 'Temporada encerrada', 'rallies', '<span></span>') + '<div class="scroll"><div class="wrap"><div class="gar"><div class="turn"><canvas id="turn" width="96" height="72"></canvas></div><div class="ginfo"><span class="pix" style="color:var(--hot)">Sete rallies · vinte e um especiais</span><h3>' + (win ? 'Você é o campeão' : 'P' + sb.pos + ' no campeonato') + '</h3><p>' + (win ? 'Todos os países, todos os pisos, mais rápido que os sete rivais. As medalhas de ouro ainda estão por aí se você quiser.' : 'A temporada acabou. Melhore o resultado de qualquer rally para subir na tabela e levar o título.') + '</p><div class="acts"><button class="btn go" data-a="rallies">Campeonato</button></div></div></div><div class="panel side"><h3>Classificação final</h3>' + boardRows(sb.rows, r => '<td class="t">' + r.pts + ' pts</td>') + '</div></div></div></section>';
     },
   };
+  Object.assign(SCREENS, {
+    info1x1() {
+      return '<section class="screen"><div class="panel dlg"><span class="pix" style="color:var(--hot)">Contra um amigo, cada um na sua hora</span><h2>Desafio 1x1</h2>' +
+        '<p>Corra qualquer especial. No fim, toque em <b>Desafiar 1x1</b> e mande o link.</p><p>Quem abrir corre o mesmo especial, com o mesmo carro, vendo o seu fantasma na pista. Vence quem fizer o menor tempo.</p>' +
+        (conta() ? '' : '<p>Para criar um desafio, entre na sua conta do Trivia VLR.</p>') +
+        '<button class="btn go" data-a="rallies">Escolher especial</button><button class="btn" data-a="title">Voltar</button></div></section>';
+    },
+    conta() {
+      return '<section class="screen"><div class="panel dlg"><h2>Entre na conta</h2><p>Para desafiar alguém, entre na sua conta do Trivia VLR (ou crie um apelido). Ela abre em outra aba: depois é só voltar aqui e tocar em Desafiar 1x1 de novo.</p>' +
+        '<a class="btn go" href="' + SITE + '#/conta" target="_blank" rel="noopener">Entrar no Trivia VLR</a><button class="btn" data-a="voltar">Voltar</button></div></section>';
+    },
+    desafioCriado(o) {
+      const st = G.W.stage;
+      return '<section class="screen"><div class="panel dlg"><span class="pix" style="color:var(--hot)">SS' + (st.si + 1) + ' ' + st.name + ' · ' + fmtTime(o.t) + '</span><h2>Desafio criado</h2>' +
+        '<p>Mande o link para um amigo. Quem abrir corre o mesmo especial, com o mesmo carro, contra o seu fantasma. O link vale por 30 dias.</p>' + linkBox(o.code) +
+        '<button class="btn" data-a="dver" data-v="' + o.code + '">Ver quem já correu</button><button class="btn" data-a="voltar">Voltar</button></div></section>';
+    },
+    desafio() {
+      const d = duelo, st = STAGE_BY_ID[d.etapa], car = CAR_BY_ID[d.carro], logado = !!conta();
+      const alvo = fmtTime(d.tempo / 1000), outros = (d.resultados || []).length;
+      return '<section class="screen">' + bar('Desafio 1x1', 'title', '<span></span>') + '<div class="scroll"><div class="wrap">' +
+        '<div class="plate rhead"><div class="band">' + flagBand(st.country.id) + '</div><div class="in"><div><span class="pix" style="color:#55585f">' + (d.souCriador ? 'Seu desafio' : esc(d.criador) + ' te desafiou') + '</span><b>SS' + (st.si + 1) + ' ' + st.name + '</b>' +
+        '<p>' + st.country.name + ' · ' + SURFS[SURF[st.country.surf]].name + ' · ' + kmOf(miniOf(st).len).toFixed(1) + ' km · ' + TOD_NAME[st.tod] + ' · ' + WX_NAME[st.weather] + ' · ' + car.name + '</p></div><span class="tag">' + alvo + '</span></div></div>' +
+        '<div class="cols"><div style="display:flex;flex-direction:column;gap:10px">' +
+        (d.souCriador
+          ? '<div class="panel side"><h3>Mande o link</h3><p class="note" style="margin:0 0 10px">Quem abrir corre este especial com o ' + car.name + ', contra o seu fantasma.</p>' + linkBox(d.code) + '</div>'
+          : '<div class="panel side"><h3>Como funciona</h3><p class="note" style="margin:0">Você corre o mesmo especial, com o mesmo carro (' + car.name + '), e o fantasma de ' + esc(d.criador) + ' corre junto. Termine abaixo de ' + alvo + ' para vencer.' + (logado ? '' : ' Entre na sua conta do Trivia VLR para o seu tempo ficar registrado no desafio.') + '</p></div>' +
+            '<button class="btn go" data-a="daceitar">Aceitar e correr</button>' + (logado ? '' : '<a class="btn sm" href="' + SITE + '#/conta" target="_blank" rel="noopener">Entrar na conta</a>')) +
+        '<button class="btn sm" data-a="dsair">Ir para o rally</button></div>' +
+        '<div class="panel side"><h3>Quem já correu</h3>' + boardRows(dueloRows(d), timeCells) + (outros ? '' : '<p class="note">Ninguém aceitou ainda.</p>') + '</div></div></div></div></section>';
+    },
+    dueloFim(o) {
+      const d = duelo, st = STAGE_BY_ID[d.etapa], diff = (Math.round(o.t * 1000) - d.tempo) / 1000; // em ms, como o servidor guarda: dá empate
+      const chip = diff < 0 ? '<span class="chip good">Venceu por ' + Math.abs(diff).toFixed(2) + ' s</span>' : diff > 0 ? '<span class="chip bad">Faltaram ' + diff.toFixed(2) + ' s</span>' : '<span class="chip">Empate</span>';
+      const nota = d.souCriador ? 'O desafio é seu: este tempo não entra na lista.' : o.enviando ? 'Registrando o seu tempo…' : o.enviado ? 'Tempo registrado: ' + esc(d.criador) + ' vê no link do desafio (fica o seu melhor).' : o.logado ? 'Não deu para registrar o tempo: ' + esc(o.erro) + '.' : 'Entre na sua conta do Trivia VLR para o seu tempo ficar registrado no desafio.';
+      return '<section class="screen">' + bar(diff < 0 ? 'Você venceu!' : diff === 0 ? 'Empate!' : 'Não foi dessa vez', 'title', '<span></span>') + '<div class="scroll"><div class="wrap"><div class="plate rtime"><span class="pix">Desafio de ' + esc(d.criador) + ' · SS' + (st.si + 1) + ' ' + st.name + '</span><div class="big">' + fmtTime(o.t) + '</div><div class="sub">' + chip + '<span class="chip">Alvo ' + fmtTime(d.tempo / 1000) + '</span></div></div>' +
+        '<div class="res"><div class="panel side"><h3>Quem já correu</h3>' + boardRows(dueloRows(d, Math.round(o.t * 1000) / 1000), timeCells) + '</div><div style="display:flex;flex-direction:column;gap:10px"><p class="note" style="margin:0">' + nota + (G.run.penalty ? ' Inclui ' + G.run.penalty + ' s de punição.' : '') + '</p>' +
+        (!o.logado && !d.souCriador ? '<a class="btn sm" href="' + SITE + '#/conta" target="_blank" rel="noopener">Entrar na conta</a>' : '') +
+        '<div class="acts"><button class="btn go" data-a="daceitar">Tentar de novo</button><button class="btn" data-a="desafiar">Desafiar de volta</button><button class="btn" data-a="dsair">Ir para o rally</button></div></div></div></div></div></section>';
+    },
+  });
+  async function criarDesafio() {
+    if (!API || criando) return;
+    if (!conta()) { voltarPara = [screen, screenArg]; show('conta'); return; }
+    const run = G.run;
+    if (!run || run.state !== 'done' || !run.finishT) { toast('Termine um especial primeiro'); return; }
+    criando = true; toast('Criando o desafio…');
+    const r = await api('POST', '/api/rally/desafios', { etapa: run.W.stage.id, carro: run.car.spec.id, pintura: run.car.paint || 0, tempo: Math.round(run.finishT * 1000), parciais: run.splitT.map((x) => Math.round(x * 1000)), fantasma: packGhost(run.rec) });
+    criando = false;
+    if (!r.ok) { toast(r.status === 401 ? 'Entre na sua conta de novo' : 'Não deu para criar o desafio'); return; }
+    voltarPara = [screen, screenArg]; ultimoCodigo = r.j.code;
+    show('desafioCriado', { code: r.j.code, t: run.finishT });
+  }
+  function startDuelo() {
+    const d = duelo; if (!d) return;
+    G.duelo = d;
+    // mesmo carro, outra pintura (para não confundir com o fantasma)
+    startStage(d.etapa, { car: d.carro, paint: (d.pintura + 1) % CAR_BY_ID[d.carro].paints.length, ghost: { data: d.fantasma, car: d.carro, paint: d.pintura } });
+  }
+  function fimDuelo(run) {
+    const d = G.duelo, t = run.finishT;
+    Audio2.call([Math.round(t * 1000) < d.tempo ? 'done_gold' : 'done_ok']);
+    const o = results = { duelo: true, t, logado: !!conta(), enviando: false, enviado: false, erro: '' };
+    if (o.logado && !d.souCriador) {
+      o.enviando = true;
+      api('POST', '/api/rally/desafios/' + d.code + '/resultado', { tempo: Math.round(t * 1000) }).then((r) => {
+        o.enviando = false;
+        if (r.ok) { o.enviado = true; d.resultados = r.j.resultados || d.resultados; } else o.erro = (r.j && r.j.error) || 'erro ' + r.status;
+        if (screen === 'dueloFim' && results === o) show('dueloFim', o);
+      });
+    }
+  }
+  async function checarHash() {
+    const h = location.hash;
+    if (/^#1x1$/.test(h)) { if (API) show('info1x1'); return; }
+    const m = /^#d=([A-Za-z0-9]{6})$/.exec(h);
+    if (!m) return;
+    if (!API) { toast('O desafio precisa do site online'); return; }
+    toast('Abrindo o desafio…');
+    const r = await api('GET', '/api/rally/desafios/' + m[1].toUpperCase());
+    if (!r.ok) { toast(r.status === 410 ? 'Este desafio expirou' : r.status === 404 ? 'Desafio não encontrado' : 'Sem conexão com o servidor'); return; }
+    if (!STAGE_BY_ID[r.j.etapa] || !CAR_BY_ID[r.j.carro]) return;
+    duelo = r.j; ultimoCodigo = duelo.code;
+    if (G.state === 'race' || G.state === 'paused') return; // não interrompe uma corrida
+    show('desafio');
+  }
   const AFTER = {
     rally(ci) { document.querySelectorAll('[data-mini]').forEach(cv => drawMini(cv, STAGE_BY_ID[cv.dataset.mini], 14, 4)); drawCar($('pickcar'), Save.d.car, Save.d.paint[Save.d.car] || 0, 0.5); },
     settings() { const v = $('vol'); v.addEventListener('input', () => { set().vol = +v.value; Audio2.setVol(+v.value); Save.store(); }); },
@@ -3464,13 +3585,25 @@ const UI = (() => {
       case 'noerase': confirmReset = false; show('settings'); break;
       case 'erase': Save.reset(); confirmReset = false; applySettings(); show('title'); toast('Progresso apagado'); break;
       case 'full': try { if (document.fullscreenElement) document.exitFullscreen(); else $('stage').requestFullscreen().catch(() => toast('Tela cheia não disponível aqui')); } catch (e) { toast('Tela cheia não disponível aqui'); } break;
-      case 'drive': Audio2.click(); if (!Save.d.seen.help) show('help', v); else startStage(v); break;
-      case 'go': Save.d.seen.help = 1; Save.store(); startStage(v); break;
+      case 'drive': Audio2.click(); dueloCorrendo = false; if (!Save.d.seen.help) show('help', v); else startStage(v); break;
+      case 'go': Save.d.seen.help = 1; Save.store(); if (dueloCorrendo) { dueloCorrendo = false; startDuelo(); } else startStage(v); break;
       case 'resume': resume(); break;
       case 'pause': if (settingsFrom === 'pause') { show('pause'); } break;
-      case 'restart': startStage(G.W.stage.id); break;
-      case 'quit': show('rally', G.W.stage.ci); break;
+      case 'restart': if (G.duelo) startDuelo(); else startStage(G.W.stage.id); break;
+      case 'quit': if (G.duelo && duelo) { G.duelo = null; show('desafio'); } else show('rally', G.W.stage.ci); break;
       case 'champ': Audio2.medal(3); show('champ'); break;
+      case 'info1x1': Audio2.click(); show('info1x1'); break;
+      case 'desafiar': Audio2.click(); criarDesafio(); break;
+      case 'voltar': Audio2.back(); show(voltarPara[0], voltarPara[1]); break;
+      case 'daceitar': Audio2.click(); if (!Save.d.seen.help) { dueloCorrendo = true; show('help', duelo.etapa); } else startDuelo(); break;
+      case 'dsair': Audio2.back(); G.duelo = null; if (location.hash) history.replaceState(null, '', location.pathname + location.search); show('title'); break;
+      case 'dver': Audio2.click(); location.hash = 'd=' + v; break;
+      case 'dcopiar': {
+        const url = linkDe(ultimoCodigo), inp = document.querySelector('.dlink input');
+        const manual = () => { if (inp) { inp.focus(); inp.select(); } toast('Copie o link acima'); };
+        try { navigator.clipboard.writeText(url).then(() => toast('Link copiado'), manual); } catch (e) { manual(); }
+      } break;
+      case 'dshare': try { navigator.share({ title: 'Desafio no Dustline Rally', text: 'Me vence no Dustline Rally?', url: linkDe(ultimoCodigo) }).catch(() => {}); } catch (e) { /* sem compartilhar */ } break;
     }
   }
   function applySettings() {
@@ -3487,14 +3620,15 @@ const UI = (() => {
     G.attract = true; G.run = makeRun(G.W, 'kestrel', 0); G.ghost = null; G.ghostRec = null; G.state = 'attract'; debris.length = 0; results = null;
     $('hud').hidden = true;
   }
-  function startStage(id) {
+  function startStage(id, o) {
     const st = STAGE_BY_ID[id];
+    if (!o) G.duelo = null;
     lastStage = st; results = null;
     show(''); $('hud').hidden = true;
     $('l-ss').textContent = st.country.rally + ' · SS' + (st.si + 1) + ' · ' + kmOf(miniOf(st).len).toFixed(1) + ' km · ' + TOD_NAME[st.tod] + ' · ' + WX_NAME[st.weather];
     $('l-name').textContent = st.name; $('l-blurb').textContent = st.blurb; $('l-bar').style.width = '0'; $('loading').hidden = false;
     Audio2.music(false); Audio2.silence();
-    const g = set().ghost ? Save.ghost(id) : null;
+    const g = o ? o.ghost : set().ghost ? Save.ghost(id) : null;
     const same = G.W && G.W.stage.id === id && G.W.bakedAll;
     const done = () => {
       $('loading').hidden = true; $('hud').hidden = false;
@@ -3508,7 +3642,7 @@ const UI = (() => {
       applySettings();
       G.W.bakedAll = true;
     };
-    loadStage(id, Save.d.car, Save.d.paint[Save.d.car] || 0, { ghost: g }).then(done);
+    loadStage(id, o ? o.car : Save.d.car, o ? o.paint : Save.d.paint[Save.d.car] || 0, { ghost: g }).then(done);
   }
   function pause() { if (G.state !== 'race' || G.run.state === 'done') return; G.state = 'paused'; Audio2.silence(); show('pause'); }
   function resume() { if (G.state !== 'paused') return; show(''); G.state = 'race'; G.last = performance.now(); }
@@ -3586,16 +3720,16 @@ const UI = (() => {
       c.fillStyle = '#ff5a1f'; c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.arc(inf.ox + (car.x - inf.m.x0) * inf.sc, inf.oy + (car.y - inf.m.y0) * inf.sc, 3.5, 0, TAU); c.fill(); c.stroke();
     }
     // results after a breath
-    if (run.state === 'done' && results && run.doneT > 1.7 && screen === '') { show('results', results); if (results.medal) Audio2.medal(results.medal); }
+    if (run.state === 'done' && results && run.doneT > 1.7 && screen === '') { show(results.duelo ? 'dueloFim' : 'results', results); if (results.medal) Audio2.medal(results.medal); }
   };
   U.count = (n) => { const e = $('h-count'); e.hidden = false; e.textContent = n === 0 ? 'VAI' : n; e.className = n === 0 ? 'go pop' : 'pop'; void e.offsetWidth; countT = n === 0 ? 0.9 : 1.2; };
   U.split = (run, i) => {
-    const best = Save.d.best[run.W.stage.id], e = $('h-delta'), t = run.splitT[i];
+    const best = G.duelo ? { splits: (G.duelo.parciais || []).map((x) => x / 1000) } : Save.d.best[run.W.stage.id], e = $('h-delta'), t = run.splitT[i];
     if (best && best.splits && best.splits[i] != null) { const d = t - best.splits[i]; e.textContent = fmtDelta(d); e.className = d <= 0 ? 'good' : 'bad'; }
     else { e.textContent = 'Parcial ' + (i + 1); e.className = 'neu'; }
     e.hidden = false; deltaT = 3.2;
   };
-  U.finish = (run) => { if (G.attract) return; results = bankRun(run); $('h-notes').innerHTML = ''; noteKey = ''; toast('Chegada'); Audio2.call([results.medal === 3 ? 'done_gold' : results.newBest && results.prev != null ? 'done_best' : results.medal === 2 ? 'done_silver' : results.medal === 1 ? 'done_bronze' : 'done_ok']); };
+  U.finish = (run) => { if (G.attract) return; if (G.duelo) { $('h-notes').innerHTML = ''; noteKey = ''; toast('Chegada'); fimDuelo(run); return; } results = bankRun(run); $('h-notes').innerHTML = ''; noteKey = ''; toast('Chegada'); Audio2.call([results.medal === 3 ? 'done_gold' : results.newBest && results.prev != null ? 'done_best' : results.medal === 2 ? 'done_silver' : results.medal === 1 ? 'done_bronze' : 'done_ok']); };
   function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); toastT = 1.8; }
   U.toast = toast;
   U.haptic = (ms) => { if (set().vib && touchMode && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) { /* no haptics */ } } };
@@ -3670,6 +3804,7 @@ const UI = (() => {
     bindInput();
     applySettings();
     show('title');
+    checarHash(); window.addEventListener('hashchange', checarHash);
     Save.initCloud(() => { applySettings(); if (screen === 'title') show('title'); else toast('Progresso carregado da sua conta'); });
     const ns = nextStage();
     loadStage(ns.id, 'kestrel', 0, { attract: true, quiet: true }).then(() => { G.W.bakedAll = true; });
