@@ -6,7 +6,7 @@ import { esc } from './html';
  * (Ranking, Passe de Batalha e ajuda). Só um fica marcado: a seção em que a pessoa está (dentro de qualquer
  * jogo, "Singleplayer"). Quem abre e fecha as listas é `iniciarMenuTopo`.
  */
-export type GameId = 'trivia' | 'jogador' | 'top5' | 'maior-menor' | 'linha-do-tempo' | 'conexoes' | 'trajetoria' | 'agente' | 'habilidade' | 'arma' | 'frase' | 'ranking-do-dia' | 'flash' | 'mapas';
+export type GameId = 'trivia' | 'jogador' | 'top5' | 'maior-menor' | 'linha-do-tempo' | 'conexoes' | 'trajetoria' | 'agente' | 'habilidade' | 'arma' | 'frase' | 'ranking-do-dia' | 'flash' | 'mapas' | 'rally';
 
 export interface NavItem {
   href: string;
@@ -111,6 +111,7 @@ const SINGLE: NavSecao[] = [
     itens: [
       { href: '#/mapas', icon: '🗺️', titulo: 'Mapas', desc: 'Ache no minimapa onde a foto foi tirada', px: 'mapas' },
       { href: '#/trivia', icon: '♾️', titulo: 'Trivia livre', desc: 'Categorias e modo ilimitado' },
+      { href: `${import.meta.env.BASE_URL}rally/`, icon: '🏁', titulo: 'Dustline Rally', desc: 'Jogo de rally: 7 países e 21 especiais', px: 'rally' },
     ],
   },
   {
