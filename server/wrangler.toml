@@ -79,6 +79,11 @@ class_name = "Avisos"
 name = "ROYALE"
 class_name = "RoyaleRoom"
 
+# Dustline Rally 1x1 ao vivo: uma sala por código (classe RallyRoom).
+[[durable_objects.bindings]]
+name = "RALLYSALAS"
+class_name = "RallyRoom"
+
 [[migrations]]
 tag = "v1-salas-1x1"
 new_sqlite_classes = ["LiveRoom"]
@@ -133,6 +138,11 @@ new_sqlite_classes = ["Avisos"]
 [[migrations]]
 tag = "v11-royale"
 new_sqlite_classes = ["RoyaleRoom"]
+
+# Dustline Rally 1x1 ao vivo.
+[[migrations]]
+tag = "v12-rally-ao-vivo"
+new_sqlite_classes = ["RallyRoom"]
 
 [vars]
 # Origens extras no CORS (separadas por vírgula). As de produção e localhost já são liberadas no código.

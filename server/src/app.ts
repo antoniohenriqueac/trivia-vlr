@@ -110,6 +110,8 @@ export interface Env {
   /** Mapas no chat com sobreposição no OBS (só repasse de estado). */
   MAPASLIVE?: DurableObjectNamespace;
   ROYALE?: DurableObjectNamespace;
+  /** Dustline Rally 1x1 ao vivo (classe RallyRoom, uma sala por código). */
+  RALLYSALAS?: DurableObjectNamespace;
   /** Durable Object único do chat global (classe GlobalChat). */
   PAPO?: DurableObjectNamespace;
   /** Durable Objects do chat de amigos (classe FriendChat, um por par de amigos). */
@@ -1246,6 +1248,57 @@ export function createApp(opts: AppOptions = {}) {
     const code = c.req.param('code').toUpperCase();
     if (!isRoomCode(code)) return err(c, 404, 'sala não encontrada');
     return streamRelay(c, await mlCall(c, code, 'info'));
+  });
+
+  // ---------------------------------------------------------------- Dustline Rally 1x1 ao vivo
+  // Uma sala por código (Durable Object): marca a largada e repassa a posição dos dois carros.
+
+  const rallyCall = async (c: C, code: string, path: string, body?: unknown) => {
+    const stub = c.env.RALLYSALAS!.get(c.env.RALLYSALAS!.idFromName(code));
+    const res = await stub.fetch(`https://rally/${path}`, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return { status: res.status, data: (await res.json().catch(() => ({}))) as Record<string, unknown> };
+  };
+
+  app.use('/api/rally/rooms/*', async (c, next) => {
+    if (!c.env.RALLYSALAS) return err(c, 503, 'rally ao vivo indisponível agora');
+    return next();
+  });
+  app.use('/api/rally/rooms', async (c, next) => {
+    if (!c.env.RALLYSALAS) return err(c, 503, 'rally ao vivo indisponível agora');
+    return next();
+  });
+
+  /** Cria a sala com o especial e o carro. Precisa de conta. */
+  app.post('/api/rally/rooms', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'entre na sua conta para correr ao vivo');
+    if (!(await writeLimit(c, 'rally-sala', 30, 3600))) return err(c, 429, 'muitas salas criadas, tente mais tarde');
+    const body = (await c.req.json().catch(() => null)) as { etapa?: unknown; carro?: unknown } | null;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const code = newRoomCode();
+      const r = await rallyCall(c, code, 'init', { code, id: player.id, nick: player.nickname, etapa: body?.etapa, carro: body?.carro });
+      if (r.status !== 409) return streamRelay(c, r);
+    }
+    return err(c, 409, 'não deu para criar a sala, tente de novo');
+  });
+
+  /** Entra na sala (se tiver vaga) e recebe um ingresso de 60 s para o WebSocket. */
+  app.post('/api/rally/rooms/:code/ticket', async (c) => {
+    const player = c.get('player');
+    if (!player) return err(c, 401, 'entre na sua conta para correr ao vivo');
+    const code = c.req.param('code').toUpperCase();
+    if (!isRoomCode(code)) return err(c, 404, 'sala não encontrada');
+    return streamRelay(c, await rallyCall(c, code, 'ticket', { id: player.id, nick: player.nickname }));
+  });
+
+  app.get('/api/rally/rooms/:code', async (c) => {
+    const code = c.req.param('code').toUpperCase();
+    if (!isRoomCode(code)) return err(c, 404, 'sala não encontrada');
+    return streamRelay(c, await rallyCall(c, code, 'info'));
   });
 
   // ---------------------------------------------------------------- Battle royale de Mapas (modo streamer)
