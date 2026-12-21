@@ -2789,6 +2789,7 @@ function renderFrame(G, dt) {
     for (let i = 0; i < nObj; i++) { const o = _item[i]; drawBakedShadow(sx2, models[om[o]], _dx[i], _dy[i], world.orot[o] + cam.phi); }
     for (let i = 0; i < debris.length; i++) { const d = debris[i]; drawBakedShadow(sx2, d.m, scrX(d.x, d.y) + d.z * SH_DX, scrY(d.x, d.y) + d.z * SH_DY, d.rot + cam.phi); }
     if (car.sink < 0.2) drawStackShadowLive(sx2, car.model, csx, csy, car.a + cam.phi, car.z);
+    if (G.ghost && G.ghost.rival) drawStackShadowLive(sx2, G.ghost.model, scrX(G.ghost.x, G.ghost.y), scrY(G.ghost.x, G.ghost.y), G.ghost.a + cam.phi, 0);
     ctx.globalAlpha = dark ? 0.16 : (world.stage.weather === 'fog' || world.stage.weather === 'rain' ? 0.2 : 0.3);
     ctx.drawImage(V.sh, 0, 0);
     ctx.globalAlpha = 1;
@@ -2811,8 +2812,9 @@ function renderFrame(G, dt) {
       drawStackLive(ctx, car.model, csx, csy - car.z - jig, car.a + cam.phi, { roll: car.roll, pitch: car.pitch + (car.air ? clamp(car.vz / 900, -0.12, 0.12) : 0), spread: 1 - car.squash * 0.25 });
     } else if (o === -2) {
       const g = G.ghost;
-      ctx.globalAlpha = 0.42;
-      drawStackLive(ctx, g.model, _dx[i], _dy[i], g.a + cam.phi, { outline: false });
+      // o carro de um adversário aparece cheio e com contorno; o seu próprio fantasma, apagado
+      ctx.globalAlpha = g.rival ? (g.vivo ? 1 : 0.85) : 0.42;
+      drawStackLive(ctx, g.model, _dx[i], _dy[i], g.a + cam.phi, { outline: !!g.rival });
       ctx.globalAlpha = 1;
     } else {
       const d = debris[-3 - o];
@@ -2821,6 +2823,18 @@ function renderFrame(G, dt) {
     }
   }
   drawParticles(ctx);
+  // o nome do adversário em cima do carro dele
+  if (G.ghost && G.ghost.rival && G.ghost.nick && !G.attract) {
+    const g = G.ghost, gx = Math.round(scrX(g.x, g.y)), gy = Math.round(scrY(g.x, g.y)) - 22;
+    if (gx > -40 && gx < W + 40 && gy > -10 && gy < H + 10) {
+      ctx.font = 'bold 8px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const tw = Math.ceil(ctx.measureText(g.nick).width) + 6;
+      ctx.globalAlpha = 0.85; ctx.fillStyle = '#16110c'; ctx.fillRect(gx - (tw >> 1), gy - 6, tw, 11);
+      ctx.fillStyle = '#ff5a1f'; ctx.fillRect(gx - 2, gy + 5, 4, 2);
+      ctx.globalAlpha = 1; ctx.fillStyle = '#f3efe4'; ctx.fillText(g.nick, gx, gy);
+      ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+    }
+  }
   // the car shows faintly through whatever stands in front of it
   if (car.sink < 0.2) { ctx.globalAlpha = 0.3; drawStackLive(ctx, car.model, csx, csy - car.z, car.a + cam.phi, { roll: car.roll, pitch: car.pitch, outline: false }); ctx.globalAlpha = 1; }
   // --- light ---
@@ -3631,7 +3645,8 @@ const UI = (() => {
     startStage(s.etapa, { car: s.carro, paint: idx % n, ghost: null, aoVivo: true, pronto: () => {
       if (G.aoVivo !== v) return;
       const car = G.run.car;
-      G.ghostRec = []; G.ghost = { x: car.x, y: car.y, a: car.a, model: carModel(s.carro, (idx + 1) % n) };
+      const outro = s.jogadores.find((j) => j.id !== v.voce);
+      G.ghostRec = []; G.ghost = { x: car.x, y: car.y, a: car.a, model: carModel(s.carro, (idx + 1) % n), rival: true, vivo: true, nick: outro ? String(outro.nick).slice(0, 16) : '' };
       // a contagem termina na hora marcada pela sala (quem carregou devagar larga atrasado, mas o tempo de cada um só conta da sua luz verde)
       G.run.count = Math.max(0.3, (alvo - Date.now()) / 1000);
     } });
@@ -3666,7 +3681,7 @@ const UI = (() => {
     const d = duelo; if (!d) return;
     G.duelo = d;
     // mesmo carro, outra pintura (para não confundir com o fantasma)
-    startStage(d.etapa, { car: d.carro, paint: (d.pintura + 1) % CAR_BY_ID[d.carro].paints.length, ghost: { data: d.fantasma, car: d.carro, paint: d.pintura } });
+    startStage(d.etapa, { car: d.carro, paint: (d.pintura + 1) % CAR_BY_ID[d.carro].paints.length, ghost: { data: d.fantasma, car: d.carro, paint: d.pintura, nick: String(d.criador || '').slice(0, 16) } });
   }
   function fimDuelo(run) {
     const d = G.duelo, t = run.finishT;
@@ -4046,7 +4061,7 @@ function loadStage(stageId, carId, paint, opts) {
           prog(0.75 + 0.25 * k / list.length, 'Pintando o chão');
           if (k < list.length) return setTimeout(gen, 0);
           G.ghost = null; G.ghostRec = null;
-          if (opts.ghost) { const rec = unpackGhost(opts.ghost.data); if (rec) { G.ghostRec = rec; G.ghost = { x: rec[0] / 2, y: rec[1] / 2, a: rec[2] / 100, model: carModel(opts.ghost.car || carId, opts.ghost.paint || 0) }; } }
+          if (opts.ghost) { const rec = unpackGhost(opts.ghost.data); if (rec) { G.ghostRec = rec; G.ghost = { x: rec[0] / 2, y: rec[1] / 2, a: rec[2] / 100, model: carModel(opts.ghost.car || carId, opts.ghost.paint || 0), rival: !!opts.ghost.nick, nick: opts.ghost.nick || '' }; } }
           G.state = opts.attract ? 'attract' : 'race';
           resolve(W);
         };
