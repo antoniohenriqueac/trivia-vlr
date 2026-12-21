@@ -276,6 +276,22 @@ export const MAPAS_MODE = {
   live: 'mapas',
 } as const;
 
+/**
+ * Dustline Rally: jogo de rally à parte (não é diário nem de Valorant). É uma página estática em public/rally/,
+ * fora do app: roda sem a API e guarda o progresso no navegador. O card fica sempre no fim da lista.
+ */
+export const RALLY_MODE = {
+  id: 'rally',
+  href: `${import.meta.env.BASE_URL}rally/`,
+  emoji: '🏁',
+  name: 'Dustline Rally',
+  desc: 'Jogo de rally para relaxar: 7 países, 21 especiais e 6 carros para comprar na garagem.',
+  badge: 'Novo',
+  status: 'Sem limite · progresso salvo no navegador',
+  cta: 'Pilotar',
+  hue: 18,
+} as const;
+
 /** Situação do diário de mapas no card do hub. */
 function mapasStatus(store: Store, today: string): string {
   const rec = store.mapas.dailies[today];
@@ -325,7 +341,7 @@ function cardHtml(m: Card, live: boolean): string {
     }</div>`;
 }
 
-/** Os jogos do hub, todos do mesmo tamanho: com a API ativa, o Mapas primeiro, os 8 diários e o Modo streamer. */
+/** Os jogos do hub, todos do mesmo tamanho: com a API ativa, o Mapas primeiro, os diários, o Modo streamer e, no fim, o Dustline Rally. */
 export function modesMenu(store: Store, today: string): string {
   const live = onlineEnabled();
   // Conexões e Flash vêm logo depois do Mapas, na frente dos outros.
@@ -336,5 +352,6 @@ export function modesMenu(store: Store, today: string): string {
     cards.unshift({ ...MAPAS_MODE, status: mapasStatus(store, today) });
     cards.push({ ...STREAM_MODE });
   }
+  cards.push({ ...RALLY_MODE });
   return `<nav class="modes modes-hub" aria-label="Jogos">${cards.map((c) => cardHtml(c, live)).join('')}</nav>`;
 }

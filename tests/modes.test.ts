@@ -36,7 +36,7 @@ describe('hub: os 14 jogos iguais', () => {
     const html = await menu('https://api.exemplo.dev');
     expect(html).not.toContain('mode-wide');
     const ids = [...html.matchAll(/data-mode="([^"]+)"/g)].map((m) => m[1]);
-    expect(ids).toEqual(['mapas', 'conexoes', 'flash', 'trivia', 'jogador', 'top5', 'maior-menor', 'linha-do-tempo', 'trajetoria', 'agente', 'habilidade', 'arma', 'frase', 'ranking-do-dia', 'stream']);
+    expect(ids).toEqual(['mapas', 'conexoes', 'flash', 'trivia', 'jogador', 'top5', 'maior-menor', 'linha-do-tempo', 'trajetoria', 'agente', 'habilidade', 'arma', 'frase', 'ranking-do-dia', 'stream', 'rally']);
   });
 
   it('Mapas tem 1x1 ao vivo e por link, como Trivia, Jogador e Top 5', async () => {
@@ -47,9 +47,15 @@ describe('hub: os 14 jogos iguais', () => {
     }
   });
 
-  it('sem API: só os 13 jogos diários', async () => {
+  it('sem API: só os 13 jogos diários e o Dustline Rally', async () => {
     const html = await menu('');
-    expect([...html.matchAll(/data-mode="([^"]+)"/g)].map((m) => m[1])).toEqual(['conexoes', 'flash', 'trivia', 'jogador', 'top5', 'maior-menor', 'linha-do-tempo', 'trajetoria', 'agente', 'habilidade', 'arma', 'frase', 'ranking-do-dia']);
+    expect([...html.matchAll(/data-mode="([^"]+)"/g)].map((m) => m[1])).toEqual(['conexoes', 'flash', 'trivia', 'jogador', 'top5', 'maior-menor', 'linha-do-tempo', 'trajetoria', 'agente', 'habilidade', 'arma', 'frase', 'ranking-do-dia', 'rally']);
+  });
+
+  it('Dustline Rally: sempre no fim, abre a página do jogo (public/rally/)', async () => {
+    for (const api of ['https://api.exemplo.dev', '']) {
+      expect(await menu(api)).toContain('<a class="mode" href="/rally/" data-mode="rally">');
+    }
   });
 });
 

@@ -6,7 +6,7 @@ import { esc } from './html';
  * (Ranking, Passe de Batalha e ajuda). Só um fica marcado: a seção em que a pessoa está (dentro de qualquer
  * jogo, "Singleplayer"). Quem abre e fecha as listas é `iniciarMenuTopo`.
  */
-export type GameId = 'trivia' | 'jogador' | 'top5' | 'maior-menor' | 'linha-do-tempo' | 'conexoes' | 'trajetoria' | 'agente' | 'habilidade' | 'arma' | 'frase' | 'ranking-do-dia' | 'flash' | 'mapas';
+export type GameId = 'trivia' | 'jogador' | 'top5' | 'maior-menor' | 'linha-do-tempo' | 'conexoes' | 'trajetoria' | 'agente' | 'habilidade' | 'arma' | 'frase' | 'ranking-do-dia' | 'flash' | 'mapas' | 'rally';
 
 export interface NavItem {
   href: string;
@@ -111,6 +111,7 @@ const SINGLE: NavSecao[] = [
     itens: [
       { href: '#/mapas', icon: '🗺️', titulo: 'Mapas', desc: 'Ache no minimapa onde a foto foi tirada', px: 'mapas' },
       { href: '#/trivia', icon: '♾️', titulo: 'Trivia livre', desc: 'Categorias e modo ilimitado' },
+      { href: `${import.meta.env.BASE_URL}rally/`, icon: '🏁', titulo: 'Dustline Rally', desc: 'Jogo de rally: 7 países e 21 especiais', px: 'rally' },
     ],
   },
   {
@@ -146,6 +147,7 @@ const MULTI: NavSecao[] = [
       { href: '#/1x1/novo/duelo', icon: '💥', titulo: 'Duelo de mapas', desc: 'Igual ao competitivo, só entre vocês' },
       { href: '#/royale', icon: '👑', titulo: 'Battle royale', desc: 'Sala cheia, os piores caem a cada rodada' },
       { href: '#/desafio', icon: '🔗', titulo: 'Desafio por link', desc: 'Mande a sua Trivia e veja quem faz mais' },
+      { href: `${import.meta.env.BASE_URL}rally/#1x1`, icon: '🏁', titulo: 'Rally 1x1', desc: 'Corra contra o fantasma de um amigo no Dustline Rally' },
     ],
   },
   { tipo: 'mini', itens: [{ href: '#/indique', icon: '🎁', titulo: 'Convidar amigo e ganhar bordas' }] },
