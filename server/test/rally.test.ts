@@ -4,7 +4,7 @@ import { amostrasDoFantasma, fantasmaCombina, lerParciais, tempoValido } from '.
 import { RallySalaHost } from '../src/rally/host';
 import { createTestDb } from './d1-sqlite';
 
-/** Dustline Rally · 1x1 por link. */
+/** Valorun Rally · 1x1 por link. */
 
 /** Uma gravação no formato do jogo (packGhost): primeira amostra à parte, depois Int16 em base64. */
 function fantasma(amostras: number): string {
@@ -114,6 +114,33 @@ describe('rally: rotas do 1x1 por link', () => {
     const { code } = (await call('POST', '/api/rally/desafios', { token: ana.token, body: corpo() })).json;
     clock += 31 * 24 * 3600 * 1000;
     expect((await call('GET', `/api/rally/desafios/${code}`)).status).toBe(410);
+  });
+
+  it('painel do dono: números do 1x1 por link e ao vivo', async () => {
+    const ana = await novo('Ana Clara');
+    const bia = await novo('Bia Rally');
+    const { code } = (await call('POST', '/api/rally/desafios', { token: ana.token, body: corpo() })).json;
+    await call('POST', `/api/rally/desafios/${code}/resultado`, { token: bia.token, body: { tempo: 52_000 } });
+    await call('POST', `/api/rally/desafios/${code}/resultado`, { token: bia.token, body: { tempo: 49_000 } });
+    await db.db
+      .prepare(
+        `INSERT INTO rally_ao_vivo (code, rodada, etapa, carro, p1_id, p1_nick, p1_tempo_ms, p2_id, p2_nick, p2_tempo_ms, vencedor_id, terminou_em)
+         VALUES ('SALA22', 1, 'jp3', 'sabre', 'a', 'Ana Clara', 80000, 'b', 'Bia Rally', NULL, 'a', ?)`,
+      )
+      .bind(clock)
+      .run();
+    expect((await call('GET', '/api/admin/rally')).status).toBe(401);
+    expect((await call('GET', '/api/admin/rally', { token: ana.token })).status).toBe(403);
+    const dono = await novo('OpalaTV');
+    const r = await call('GET', '/api/admin/rally', { token: dono.token });
+    expect(r.status).toBe(200);
+    expect(r.json.resumo).toEqual({ desafios: 1, desafiosSemana: 1, aceites: 1, tentativas: 2, corridas: 1, corridasSemana: 1, abandonos: 1, pilotos: 4 });
+    expect(r.json.desafios[0]).toMatchObject({ code, nick: 'Ana Clara', etapa: 'fi1', aceites: 1, tentativas: 2, melhor: { nick: 'Bia Rally', tempo: 49_000 } });
+    expect(r.json.corridas[0]).toMatchObject({ etapa: 'jp3', pilotos: [{ nick: 'Ana Clara', tempo: 80_000, venceu: true }, { nick: 'Bia Rally', tempo: null, venceu: false }] });
+    expect(r.json.porEtapa.map((e: any) => [e.etapa, e.desafios, e.corridas])).toEqual([
+      ['fi1', 1, 0],
+      ['jp3', 0, 1],
+    ]);
   });
 });
 

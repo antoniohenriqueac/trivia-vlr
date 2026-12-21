@@ -110,7 +110,7 @@ export interface Env {
   /** Mapas no chat com sobreposição no OBS (só repasse de estado). */
   MAPASLIVE?: DurableObjectNamespace;
   ROYALE?: DurableObjectNamespace;
-  /** Dustline Rally 1x1 ao vivo (classe RallyRoom, uma sala por código). */
+  /** Valorun Rally 1x1 ao vivo (classe RallyRoom, uma sala por código). */
   RALLYSALAS?: DurableObjectNamespace;
   /** Durable Object único do chat global (classe GlobalChat). */
   PAPO?: DurableObjectNamespace;
@@ -266,7 +266,7 @@ export function createApp(opts: AppOptions = {}) {
   const corpoPadrao = bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ error: 'corpo grande demais' }, 413) });
   const corpoFoto = bodyLimit({ maxSize: FOTO_MAX_BYTES, onError: (c) => c.json({ error: 'foto grande demais (máximo 300 KB)' }, 413) });
   const corpoEnvio = bodyLimit({ maxSize: ENVIO_MAX_BYTES, onError: (c) => c.json({ error: `foto grande demais (máximo ${Math.round(ENVIO_MAX_BYTES / 1024)} KB)` }, 413) });
-  // O desafio do Dustline Rally leva a gravação da volta (até 64 KB).
+  // O desafio do Valorun Rally leva a gravação da volta (até 64 KB).
   const corpoRally = bodyLimit({ maxSize: RALLY_CORPO_MAX, onError: (c) => c.json({ error: 'gravação da volta grande demais' }, 413) });
   app.use('/api/*', (c, next) =>
     c.req.method !== 'POST'
@@ -1250,7 +1250,7 @@ export function createApp(opts: AppOptions = {}) {
     return streamRelay(c, await mlCall(c, code, 'info'));
   });
 
-  // ---------------------------------------------------------------- Dustline Rally 1x1 ao vivo
+  // ---------------------------------------------------------------- Valorun Rally 1x1 ao vivo
   // Uma sala por código (Durable Object): marca a largada e repassa a posição dos dois carros.
 
   const rallyCall = async (c: C, code: string, path: string, body?: unknown) => {
@@ -1397,7 +1397,7 @@ export function createApp(opts: AppOptions = {}) {
   passeRoutes(app as never, { now, isOwner: isStatsOwner });
   adminTriviaRoutes(app as never, { now, isOwner: isStatsOwner });
   desafioLiveRoutes(app as never, { now, isOwner: isStatsOwner });
-  rallyRoutes(app as never, { now, limite: (c, rota, limite, janelaS) => writeLimit(c as never, rota, limite, janelaS) });
+  rallyRoutes(app as never, { now, isOwner: isStatsOwner, limite: (c, rota, limite, janelaS) => writeLimit(c as never, rota, limite, janelaS) });
   torneiosRoutes(app as never, {
     now,
     isOwner: isStatsOwner,

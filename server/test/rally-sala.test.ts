@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RALLY_TETO_MS } from '../src/core/rally';
-import { RS_ANTECEDENCIA_MS, RS_TTL_MS, RallySalaHost, type RsAtt, type RsState } from '../src/rally/host';
+import { RS_ANTECEDENCIA_MS, RS_TTL_MS, RallySalaHost, type RsAtt, type RsCorrida, type RsState } from '../src/rally/host';
 
 class Sock {
   sent: any[] = [];
@@ -25,6 +25,7 @@ function sala() {
   const socks: Sock[] = [];
   const f = {
     alarmAt: null as number | null,
+    gravadas: [] as RsCorrida[],
     get now() {
       return clock;
     },
@@ -59,6 +60,7 @@ function sala() {
     setAlarm: async (at) => void (f.alarmAt = at),
     sockets: (role) => socks.filter((s) => s.open && (!role || s.att.role === role)).map((ws) => ({ ws: ws as any, att: ws.att })),
     now: () => clock,
+    registrar: async (c) => void f.gravadas.push(c),
   });
   return f;
 }
@@ -154,6 +156,20 @@ describe('RallySalaHost', () => {
       [58_000, 1],
       [61_000, 0],
     ]);
+    expect(f.gravadas).toEqual([
+      {
+        code: 'ABC234',
+        rodada: 1,
+        etapa: 'fi1',
+        carro: 'kestrel',
+        jogadores: [
+          { id: 'p1', nick: 'Ana', tempo: 58_000 },
+          { id: 'p2', nick: 'Bia', tempo: 61_000 },
+        ],
+        vencedor: 'p1',
+        terminouEm: f.now,
+      },
+    ]);
     // revanche: os dois de novo prontos, outra rodada
     await f.send(b, { t: 'pronto' });
     expect(f.stored!.fase).toBe('espera');
@@ -190,6 +206,7 @@ describe('RallySalaHost', () => {
     await f.fechar(b2);
     expect(f.stored!.resultados).toEqual({ p2: null });
     await f.send(a, { t: 'fim', tempo: 70_000 });
+    expect(f.gravadas.map((c) => [c.vencedor, c.jogadores.map((j) => j.tempo)])).toEqual([['p1', [70_000, null]]]);
     expect(f.stored!.fase).toBe('fim');
     expect(f.stored!.vitorias).toEqual({ p1: 1 });
   });

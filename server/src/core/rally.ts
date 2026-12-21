@@ -1,5 +1,5 @@
 /**
- * Dustline Rally · 1x1 por link (o jogo fica em public/rally/). O servidor não roda a física do jogo: ele só
+ * Valorun Rally · 1x1 por link (o jogo fica em public/rally/). O servidor não roda a física do jogo: ele só
  * guarda o desafio e confere se o tempo e a gravação fazem sentido (especial e carro que existem, tempo dentro
  * do possível, gravação do tamanho do tempo). É um desafio entre amigos, não vale ranking nem elo.
  */

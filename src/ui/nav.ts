@@ -111,7 +111,7 @@ const SINGLE: NavSecao[] = [
     itens: [
       { href: '#/mapas', icon: '🗺️', titulo: 'Mapas', desc: 'Ache no minimapa onde a foto foi tirada', px: 'mapas' },
       { href: '#/trivia', icon: '♾️', titulo: 'Trivia livre', desc: 'Categorias e modo ilimitado' },
-      { href: `${import.meta.env.BASE_URL}rally/`, icon: '🏁', titulo: 'Dustline Rally', desc: 'Jogo de rally: 7 países e 21 especiais', px: 'rally' },
+      { href: `${import.meta.env.BASE_URL}rally/`, icon: '🏁', titulo: 'Valorun Rally', desc: 'Jogo de rally: 7 países e 21 especiais', px: 'rally' },
     ],
   },
   {
@@ -147,7 +147,7 @@ const MULTI: NavSecao[] = [
       { href: '#/1x1/novo/duelo', icon: '💥', titulo: 'Duelo de mapas', desc: 'Igual ao competitivo, só entre vocês' },
       { href: '#/royale', icon: '👑', titulo: 'Battle royale', desc: 'Sala cheia, os piores caem a cada rodada' },
       { href: '#/desafio', icon: '🔗', titulo: 'Desafio por link', desc: 'Mande a sua Trivia e veja quem faz mais' },
-      { href: `${import.meta.env.BASE_URL}rally/#1x1`, icon: '🏁', titulo: 'Rally 1x1', desc: 'Dustline Rally contra um amigo: ao vivo ou por link' },
+      { href: `${import.meta.env.BASE_URL}rally/#1x1`, icon: '🏁', titulo: 'Rally 1x1', desc: 'Valorun Rally contra um amigo: ao vivo ou por link' },
     ],
   },
   { tipo: 'mini', itens: [{ href: '#/indique', icon: '🎁', titulo: 'Convidar amigo e ganhar bordas' }] },

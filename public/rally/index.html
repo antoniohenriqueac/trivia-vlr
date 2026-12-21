@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Dustline Rally · Trivia VLR</title>
+<title>Valorun Rally · Trivia VLR</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=Saira+Extra+Condensed:ital,wght@0,600;0,800;0,900&family=Silkscreen&display=swap">
 <style>
@@ -1075,7 +1075,7 @@ function vFlag(bands, vertical, dot) {
   }, 3);
   return v;
 }
-const FLAGS = { fi: [[0xf5f5f5, 0x2456a9, 0xf5f5f5], 0], it: [[0x2f9b4f, 0xf5f5f5, 0xd0362e], 1], ke: [[0x1b1b1b, 0xb82a25, 0x2a7a3a], 0], se: [[0x2c6bb3, 0xf5cf2e, 0x2c6bb3], 0], wa: [[0xf5f5f5, 0x2f9b4f], 0, 0xd0362e], ma: [[0xc4302b], 0, 0x2a7a3a], jp: [[0xf5f5f5], 0, 0xc4302b] };
+const FLAGS = { br: [[0x2a9a46, 0x2c4fa6], 0, 0xf5cf2e], fi: [[0xf5f5f5, 0x2456a9, 0xf5f5f5], 0], it: [[0x2f9b4f, 0xf5f5f5, 0xd0362e], 1], ke: [[0x1b1b1b, 0xb82a25, 0x2a7a3a], 0], se: [[0x2c6bb3, 0xf5cf2e, 0x2c6bb3], 0], wa: [[0xf5f5f5, 0x2f9b4f], 0, 0xd0362e], ma: [[0xc4302b], 0, 0x2a7a3a], jp: [[0xf5f5f5], 0, 0xc4302b] };
 for (const k in FLAGS) def('flag_' + k, { N: 32, col: 1 }, () => vFlag(FLAGS[k][0], FLAGS[k][1], FLAGS[k][2]));
 def('fence', { N: 48, col: [8, 1], knock: false }, () => { const v = new Vox(16, 1, 6); for (const x of [0, 5, 10, 15]) v.box(x, 0, 0, x + 1, 1, 6, 0x7a5a3c); v.box(0, 0, 2, 16, 1, 3, 0x93704a); v.box(0, 0, 4, 16, 1, 5, 0x93704a); return v; });
 def('fence_white', { N: 48, col: [8, 1] }, () => { const v = new Vox(16, 1, 6); for (const x of [0, 5, 10, 15]) v.box(x, 0, 0, x + 1, 1, 6, 0xe8e4d8); v.box(0, 0, 2, 16, 1, 3, 0xf5f1e6); v.box(0, 0, 4, 16, 1, 5, 0xf5f1e6); return v; });
@@ -1614,8 +1614,8 @@ const STAGES = [], STAGE_BY_ID = {};
 COUNTRIES.forEach((c, ci) => c.stages.forEach((s, si) => { s.country = c; s.ci = ci; s.si = si; s.no = STAGES.length; s.script = STAGE_SCRIPTS[s.id]; STAGES.push(s); STAGE_BY_ID[s.id] = s; }));
 // rivals: pace factor against par, lower is quicker
 const RIVALS = [
-  { name: 'A. Virtanen', flag: 'fi', pace: 1.06 }, { name: 'L. Moretti', flag: 'it', pace: 1.11 }, { name: 'K. Odhiambo', flag: 'ke', pace: 1.17 },
-  { name: 'E. Lindqvist', flag: 'se', pace: 1.24 }, { name: 'G. Pryce', flag: 'wa', pace: 1.32 }, { name: 'Y. Benali', flag: 'ma', pace: 1.42 }, { name: 'H. Sato', flag: 'jp', pace: 1.55 },
+  { name: 'R. Andrade', flag: 'br', pace: 1.06 }, { name: 'T. Carvalho', flag: 'br', pace: 1.11 }, { name: 'J. Moreira', flag: 'br', pace: 1.17 },
+  { name: 'F. Albuquerque', flag: 'br', pace: 1.24 }, { name: 'B. Nogueira', flag: 'br', pace: 1.32 }, { name: 'M. Teixeira', flag: 'br', pace: 1.42 }, { name: 'C. Pacheco', flag: 'br', pace: 1.55 },
 ];
 const POINTS = [25, 18, 15, 12, 10, 8, 6, 4];
 const TOD = {
@@ -3372,16 +3372,16 @@ const UI = (() => {
     Audio2.music(name !== 'pause');
   }
   const bar = (title, back, extra) => '<div class="bar"><button class="back" data-a="' + back + '" aria-label="Voltar">' + ICON_BACK + '</button><h2>' + title + '</h2>' + (extra || '<div class="credits num">' + fmtCr(Save.d.credits) + '<small>CR</small></div>') + '</div>';
-  const boardRows = (rows, timeFmt) => '<table class="board"><tbody>' + rows.map(r => '<tr class="' + (r.you ? 'you' : '') + '"><td>' + r.pos + '</td><td>' + (r.flag ? '<span class="fl">' + flagBand(r.flag) + '</span>' : '<span class="fl"><i style="background:#15171c"></i></span>') + r.name + '</td>' + timeFmt(r) + '</tr>').join('') + '</tbody></table>';
+  const boardRows = (rows, timeFmt) => '<table class="board"><tbody>' + rows.map(r => '<tr class="' + (r.you ? 'you' : '') + '"><td>' + r.pos + '</td><td>' + '<span class="fl">' + flagBand(r.flag || 'br') + '</span>' + r.name + '</td>' + timeFmt(r) + '</tr>').join('') + '</tbody></table>';
   const timeCells = (r) => '<td class="t">' + fmtTime(r.t) + '</td><td class="g">' + (r.gap > 0 ? '+' + r.gap.toFixed(2) : '') + '</td>';
 
   const SCREENS = {
     title() {
       const ns = nextStage(), mc = medalCount(), drove = Object.keys(Save.d.best).length;
-      return '<section class="screen clear" id="s-title"><div class="logo"><h1>Dustline</h1><div class="dust"><i></i><i></i><i></i><i></i><span class="plate">RALLY</span></div>' +
+      return '<section class="screen clear" id="s-title"><div class="logo"><h1>Valorun</h1><div class="dust"><i></i><i></i><i></i><i></i><span class="plate">RALLY</span></div>' +
         '<p>Sete países, vinte e um especiais, seis carros. Cada árvore, casa e carro é uma pilha de fatias de pixel.</p></div>' +
         '<div class="tmenu"><button class="btn go" data-a="drive" data-v="' + ns.id + '">' + (drove ? 'Continuar' : 'Começar o rally') + '<small>SS' + (ns.si + 1) + ' ' + ns.name + ' · ' + ns.country.name + '</small></button>' +
-        '<div class="row"><button class="btn sm" data-a="rallies">Rallies</button><button class="btn sm" data-a="garage">Garagem</button><button class="btn sm" data-a="settings">Ajustes</button></div>' + '<div class="row">' + (API ? '<button class="btn sm" data-a="info1x1">Desafio 1x1</button>' : '') + '<a class="btn sm" href="../">← Trivia VLR</a></div>' +
+        '<div class="row"><button class="btn sm" data-a="rallies">Rallies</button><button class="btn sm" data-a="garage">Garagem</button><button class="btn sm" data-a="settings">Ajustes</button></div>' + '<div class="row">' + (API ? '<button class="btn sm" data-a="info1x1">Desafio 1x1</button>' : '') + '<button class="btn sm" data-a="tmusica" aria-pressed="' + (set().music ? 'false' : 'true') + '">' + (set().music ? '🔊 Música' : '🔇 Sem música') + '</button>' + '<a class="btn sm" href="../">← Trivia VLR</a></div>' +
         '<div class="tstat"><span><b>' + drove + '</b>/21 especiais</span><span><b>' + mc.n + '</b> medalhas</span><span><b>' + fmtCr(Save.d.credits) + '</b> créditos</span>' + (Save.ok ? '' : '<span style="color:var(--bad)">Este navegador está bloqueando o salvamento</span>') + '</div></div></section>';
     },
     rallies() {
@@ -3459,7 +3459,7 @@ const UI = (() => {
       let news = '';
       if (o.rallyJust) news += '<div class="news">' + c.rally + ' concluído: P' + o.rallyPos + ' de 8.' + (o.unlockedNext ? ' ' + COUNTRIES[st.ci + 1].name + ' foi liberado.' : (o.rallyPos > UNLOCK_POS && st.ci + 1 < COUNTRIES.length ? ' Você precisa do top ' + UNLOCK_POS + ' para liberar ' + COUNTRIES[st.ci + 1].name + '.' : '')) + '</div>';
       else if (o.unlockedNext) news += '<div class="news">Você subiu para P' + o.rallyPos + '. ' + COUNTRIES[st.ci + 1].name + ' foi liberado.</div>';
-      if (o.champion) news += '<div class="news">Você é o campeão do Dustline.</div>';
+      if (o.champion) news += '<div class="news">Você é o campeão do Valorun.</div>';
       const nextM = o.medal < 3 ? 'Próxima: ' + MEDAL_NAMES[o.medal + 1].toLowerCase() + ' em ' + fmtTime(mt[o.medal]) : 'Todas as medalhas deste especial são suas';
       const nxt = nextAfter(st);
       return '<section class="screen">' + bar('Especial concluído', 'rally') + '<div class="scroll"><div class="wrap"><div class="plate rtime"><span class="pix">SS' + (st.si + 1) + ' · ' + st.name + ' · ' + c.name + '</span><div class="big">' + fmtTime(o.t) + '</div><div class="sub">' + medalChip + delta + '<span class="chip">P' + o.stagePos + ' de 8</span></div></div>' + news +
@@ -3745,6 +3745,7 @@ const UI = (() => {
       case 'quit': if (G.aoVivo) { if (G.run && G.run.state !== 'done') { mandar({ t: 'desistir' }); G.run.state = 'done'; G.run.doneT = 0; } G.state = 'race'; show('sala'); } else if (G.duelo && duelo) { G.duelo = null; show('desafio'); } else show('rally', G.W.stage.ci); break;
       case 'champ': Audio2.medal(3); show('champ'); break;
       case 'info1x1': Audio2.click(); show('info1x1'); break;
+      case 'tmusica': set().music = set().music ? 0 : 1; Save.store(); applySettings(); Audio2.click(); show('title'); toast(set().music ? 'Música ligada' : 'Música desligada'); break;
       case 'snova': Audio2.click(); if (!conta()) { voltarPara = ['info1x1']; show('conta'); } else show('salaNova'); break;
       case 'scriar': Audio2.click(); criarSala(); break;
       case 'sentrar': Audio2.click(); if (aoVivo && aoVivo.code === v && !aoVivo.ws) aoVivo.erro = ''; entrarSala(v); break;
@@ -3767,7 +3768,7 @@ const UI = (() => {
         const manual = () => { if (inp) { inp.focus(); inp.select(); } toast('Copie o link acima'); };
         try { navigator.clipboard.writeText(url).then(() => toast('Link copiado'), manual); } catch (e) { manual(); }
       } break;
-      case 'dshare': try { navigator.share({ title: 'Desafio no Dustline Rally', text: 'Me vence no Dustline Rally?', url: linkDe(ultimoCodigo) }).catch(() => {}); } catch (e) { /* sem compartilhar */ } break;
+      case 'dshare': try { navigator.share({ title: 'Desafio no Valorun Rally', text: 'Me vence no Valorun Rally?', url: linkDe(ultimoCodigo) }).catch(() => {}); } catch (e) { /* sem compartilhar */ } break;
     }
   }
   function applySettings() {

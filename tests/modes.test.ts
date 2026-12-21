@@ -47,12 +47,12 @@ describe('hub: os 14 jogos iguais', () => {
     }
   });
 
-  it('sem API: só os 13 jogos diários e o Dustline Rally', async () => {
+  it('sem API: só os 13 jogos diários e o Valorun Rally', async () => {
     const html = await menu('');
     expect([...html.matchAll(/data-mode="([^"]+)"/g)].map((m) => m[1])).toEqual(['conexoes', 'flash', 'trivia', 'jogador', 'top5', 'maior-menor', 'linha-do-tempo', 'trajetoria', 'agente', 'habilidade', 'arma', 'frase', 'ranking-do-dia', 'rally']);
   });
 
-  it('Dustline Rally: sempre no fim, abre a página do jogo (public/rally/)', async () => {
+  it('Valorun Rally: sempre no fim, abre a página do jogo (public/rally/)', async () => {
     for (const api of ['https://api.exemplo.dev', '']) {
       expect(await menu(api)).toContain('<a class="mode" href="/rally/" data-mode="rally">');
     }
