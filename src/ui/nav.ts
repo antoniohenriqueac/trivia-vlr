@@ -147,7 +147,7 @@ const MULTI: NavSecao[] = [
       { href: '#/1x1/novo/duelo', icon: '💥', titulo: 'Duelo de mapas', desc: 'Igual ao competitivo, só entre vocês' },
       { href: '#/royale', icon: '👑', titulo: 'Battle royale', desc: 'Sala cheia, os piores caem a cada rodada' },
       { href: '#/desafio', icon: '🔗', titulo: 'Desafio por link', desc: 'Mande a sua Trivia e veja quem faz mais' },
-      { href: `${import.meta.env.BASE_URL}rally/#1x1`, icon: '🏁', titulo: 'Rally 1x1', desc: 'Corra contra o fantasma de um amigo no Dustline Rally' },
+      { href: `${import.meta.env.BASE_URL}rally/#1x1`, icon: '🏁', titulo: 'Rally 1x1', desc: 'Dustline Rally contra um amigo: ao vivo ou por link' },
     ],
   },
   { tipo: 'mini', itens: [{ href: '#/indique', icon: '🎁', titulo: 'Convidar amigo e ganhar bordas' }] },

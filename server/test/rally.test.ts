@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
 import { amostrasDoFantasma, fantasmaCombina, lerParciais, tempoValido } from '../src/core/rally';
+import { RallySalaHost } from '../src/rally/host';
 import { createTestDb } from './d1-sqlite';
 
 /** Dustline Rally · 1x1 por link. */
@@ -113,5 +114,65 @@ describe('rally: rotas do 1x1 por link', () => {
     const { code } = (await call('POST', '/api/rally/desafios', { token: ana.token, body: corpo() })).json;
     clock += 31 * 24 * 3600 * 1000;
     expect((await call('GET', `/api/rally/desafios/${code}`)).status).toBe(410);
+  });
+});
+
+describe('rally: rotas do 1x1 ao vivo', () => {
+  let env: any;
+  let ipSeq = 0;
+  const app = createApp({ now: () => new Date('2026-12-21T18:00:00Z') });
+
+  /** Namespace de Durable Objects em memória: uma RallySalaHost por código. */
+  function salas() {
+    const hosts = new Map<string, RallySalaHost>();
+    return {
+      idFromName: (n: string) => n,
+      get(id: string) {
+        if (!hosts.has(id)) {
+          let st: any;
+          hosts.set(id, new RallySalaHost({ load: async () => st, save: async (s) => void (st = s), clear: async () => void (st = undefined), setAlarm: async () => {}, sockets: () => [], now: () => Date.now() }));
+        }
+        const h = hosts.get(id)!;
+        return { fetch: (url: string, init: RequestInit) => h.handle(new Request(url, init)) };
+      },
+    };
+  }
+
+  beforeEach(() => {
+    env = { DB: createTestDb().db, EXTRA_ORIGINS: '', SITE_URL: 'https://triviavlr.com.br', RALLYSALAS: salas() };
+  });
+
+  async function call(method: string, path: string, opts: { token?: string; body?: unknown } = {}) {
+    const headers: Record<string, string> = { 'CF-Connecting-IP': `10.8.${Math.floor(++ipSeq / 250)}.${ipSeq % 250}` };
+    if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
+    if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
+    const res = await app.request(`https://api.test${path}`, { method, headers, body: opts.body === undefined ? undefined : JSON.stringify(opts.body) }, env);
+    return { status: res.status, json: (await res.json().catch(() => null)) as any };
+  }
+  const novo = async (nickname: string) => (await call('POST', '/api/players', { body: { nickname } })).json as { token: string };
+
+  it('criar e entrar pedem conta; a sala tem vaga para dois', async () => {
+    expect((await call('POST', '/api/rally/rooms', { body: { etapa: 'fi1', carro: 'kestrel' } })).status).toBe(401);
+    const ana = await novo('Ana Clara');
+    expect((await call('POST', '/api/rally/rooms', { token: ana.token, body: { etapa: 'nada', carro: 'kestrel' } })).status).toBe(400);
+    const r = await call('POST', '/api/rally/rooms', { token: ana.token, body: { etapa: 'fi1', carro: 'kestrel' } });
+    expect(r.status).toBe(201);
+    const code = r.json.code as string;
+    expect((await call('POST', `/api/rally/rooms/${code}/ticket`)).status).toBe(401);
+    const bia = await novo('Bia Rally');
+    const t = await call('POST', `/api/rally/rooms/${code}/ticket`, { token: bia.token });
+    expect(t.status).toBe(200);
+    expect(typeof t.json.ticket).toBe('string');
+    const caio = await novo('Caio Pé');
+    expect((await call('POST', `/api/rally/rooms/${code}/ticket`, { token: caio.token })).status).toBe(409);
+    const info = await call('GET', `/api/rally/rooms/${code.toLowerCase()}`);
+    expect(info.json).toMatchObject({ etapa: 'fi1', carro: 'kestrel', fase: 'espera' });
+    expect(info.json.jogadores.map((j: any) => j.nick)).toEqual(['Ana Clara', 'Bia Rally']);
+  });
+
+  it('sem o Durable Object configurado: 503', async () => {
+    delete env.RALLYSALAS;
+    const ana = await novo('Ana Clara');
+    expect((await call('POST', '/api/rally/rooms', { token: ana.token, body: { etapa: 'fi1', carro: 'kestrel' } })).status).toBe(503);
   });
 });

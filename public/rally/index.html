@@ -151,6 +151,8 @@ input[type=range]{width:150px;accent-color:var(--hot);height:32px}
 
 /* 1x1 por link */
 .dlink{display:flex;flex-direction:column;gap:8px}
+.dpick{display:flex;flex-direction:column;gap:8px;margin:4px 0 8px}.dpick label{display:flex;flex-direction:column;gap:4px;font-family:var(--pix);font-size:10px;text-transform:uppercase;color:var(--mute)}
+.dpick select{font:inherit;font-family:var(--body,inherit);font-weight:600;font-size:15px;text-transform:none;padding:9px 10px;border-radius:4px;border:2px solid var(--line);background:#15171c;color:var(--paper)}
 .dlink input{font:inherit;font-weight:600;font-size:15px;padding:10px 12px;border-radius:4px;border:2px solid var(--line);background:rgba(0,0,0,.35);color:var(--paper);width:100%;box-sizing:border-box;-webkit-user-select:all;user-select:all}
 table.board td small{font-family:var(--pix);font-size:9px;color:var(--mute);margin-left:6px;text-transform:uppercase}
 table.board tr.you td small{color:#16110c}
@@ -3287,6 +3289,8 @@ const UI = (() => {
   const API = ((window.TRIVIA_VLR && window.TRIVIA_VLR.api) || '').replace(/\/+$/, '');
   const SITE = new URL('../', location.href).href;
   let duelo = null, dueloCorrendo = false, ultimoCodigo = '', voltarPara = ['title'], screenArg, criando = false;
+  // 1x1 ao vivo: a sala (Durable Object) marca a largada e repassa a posição do outro carro
+  let aoVivo = null;
   const esc = (t) => String(t).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
   function conta() { try { const c = JSON.parse(localStorage.getItem('triviavlr:conta') || 'null'); return c && c.token ? c : null; } catch (e) { return null; } }
   async function api(method, path, body) {
@@ -3300,7 +3304,8 @@ const UI = (() => {
     } catch (e) { return { ok: false, status: 0, j: { error: 'sem conexão com o servidor' } }; } finally { clearTimeout(tm); }
   }
   const linkDe = (code) => location.origin + location.pathname + '#d=' + code;
-  const linkBox = (code) => '<div class="dlink"><input readonly value="' + esc(linkDe(code)) + '" aria-label="Link do desafio"><div class="acts"><button class="btn sm go" data-a="dcopiar">Copiar link</button>' + (navigator.share ? '<button class="btn sm" data-a="dshare">Compartilhar</button>' : '') + '</div></div>';
+  const linkSala = (code) => location.origin + location.pathname + '#s=' + code;
+  const linkBox = (code, sala) => '<div class="dlink"><input readonly value="' + esc(sala ? linkSala(code) : linkDe(code)) + '" aria-label="' + (sala ? 'Link da sala' : 'Link do desafio') + '"><div class="acts"><button class="btn sm go" data-a="' + (sala ? 'scopiar' : 'dcopiar') + '">Copiar link</button>' + (navigator.share ? '<button class="btn sm" data-a="' + (sala ? 'sshare' : 'dshare') + '">Compartilhar</button>' : '') + '</div></div>';
   // tabela do desafio: quem criou, quem aceitou e (opcional) a volta que acabou de terminar
   function dueloRows(d, minha) {
     const rows = [{ name: esc(d.criador) + '<small>criou</small>', t: d.tempo / 1000, you: d.souCriador }];
@@ -3358,7 +3363,7 @@ const UI = (() => {
     const ui = $('ui');
     $('hud').hidden = !(name === '' || name === 'pause');
     if (name === '') { ui.innerHTML = ''; return; }
-    if (G.W && !G.attract && G.state !== 'loading' && name !== 'pause' && name !== 'results' && name !== 'dueloFim' && name !== 'desafioCriado' && name !== 'conta' && !(name === 'settings' && (arg === 'pause' || (!arg && settingsFrom === 'pause')))) toAttract();
+    if (G.W && !G.attract && G.state !== 'loading' && name !== 'pause' && name !== 'results' && name !== 'dueloFim' && name !== 'desafioCriado' && name !== 'conta' && !(name === 'sala' && G.aoVivo) && !(name === 'settings' && (arg === 'pause' || (!arg && settingsFrom === 'pause')))) toAttract();
     if (toastT > 0.05 && name !== 'pause') toastT = 0.05;
     ui.innerHTML = SCREENS[name](arg);
     if (AFTER[name]) AFTER[name](arg);
@@ -3468,14 +3473,48 @@ const UI = (() => {
   };
   Object.assign(SCREENS, {
     info1x1() {
-      return '<section class="screen"><div class="panel dlg"><span class="pix" style="color:var(--hot)">Contra um amigo, cada um na sua hora</span><h2>Desafio 1x1</h2>' +
-        '<p>Corra qualquer especial. No fim, toque em <b>Desafiar 1x1</b> e mande o link.</p><p>Quem abrir corre o mesmo especial, com o mesmo carro, vendo o seu fantasma na pista. Vence quem fizer o menor tempo.</p>' +
-        (conta() ? '' : '<p>Para criar um desafio, entre na sua conta do Trivia VLR.</p>') +
-        '<button class="btn go" data-a="rallies">Escolher especial</button><button class="btn" data-a="title">Voltar</button></div></section>';
+      return '<section class="screen"><div class="panel dlg"><span class="pix" style="color:var(--hot)">Contra um amigo</span><h2>Rally 1x1</h2>' +
+        '<p><b>Ao vivo:</b> crie uma sala e mande o link. Vocês largam juntos, cada um vê o carro do outro na pista, e vence quem chegar com o menor tempo.</p>' +
+        '<button class="btn go" data-a="snova">Criar sala ao vivo</button>' +
+        '<p style="margin-top:14px"><b>Por link:</b> corra qualquer especial, toque em <b>Desafiar 1x1</b> no fim e mande o link. Quem abrir corre contra o seu fantasma, na hora que puder.</p>' +
+        (conta() ? '' : '<p>Para criar uma sala ou um desafio, entre na sua conta do Trivia VLR.</p>') +
+        '<button class="btn" data-a="rallies">Escolher especial</button><button class="btn" data-a="title">Voltar</button></div></section>';
     },
-    conta() {
-      return '<section class="screen"><div class="panel dlg"><h2>Entre na conta</h2><p>Para desafiar alguém, entre na sua conta do Trivia VLR (ou crie um apelido). Ela abre em outra aba: depois é só voltar aqui e tocar em Desafiar 1x1 de novo.</p>' +
-        '<a class="btn go" href="' + SITE + '#/conta" target="_blank" rel="noopener">Entrar no Trivia VLR</a><button class="btn" data-a="voltar">Voltar</button></div></section>';
+    conta(o) {
+      return '<section class="screen"><div class="panel dlg"><h2>Entre na conta</h2><p>Para correr contra alguém, entre na sua conta do Trivia VLR (ou crie um apelido). Ela abre em outra aba: depois é só voltar aqui e tentar de novo.</p>' +
+        '<a class="btn go" href="' + SITE + '#/conta" target="_blank" rel="noopener">Entrar no Trivia VLR</a>' + (o && o.sala ? '<button class="btn" data-a="sentrar" data-v="' + esc(o.sala) + '">Já entrei: ir para a sala</button>' : '') + '<button class="btn" data-a="voltar">Voltar</button></div></section>';
+    },
+    salaNova() {
+      const atual = (lastStage && lastStage.id) || 'fi1', meu = Save.d.car;
+      return '<section class="screen"><div class="panel dlg"><span class="pix" style="color:var(--hot)">Rally 1x1 ao vivo</span><h2>Nova sala</h2>' +
+        '<p>Escolha o especial e o carro. Os dois correm com o mesmo carro; dá para trocar depois, enquanto ninguém largou.</p>' +
+        '<div class="dpick"><label>Especial<select id="s-etapa">' + etapaOpts(atual) + '</select></label><label>Carro<select id="s-carro">' + carroOpts(meu) + '</select></label></div>' +
+        '<button class="btn go" data-a="scriar">Criar sala</button><button class="btn" data-a="info1x1">Voltar</button></div></section>';
+    },
+    sala() {
+      const v = aoVivo;
+      if (!v) return SCREENS.info1x1();
+      const s = v.sala;
+      if (!s) return '<section class="screen"><div class="panel dlg"><span class="pix" style="color:var(--hot)">Sala ' + esc(v.code) + '</span><h2>' + (v.erro ? 'Sem conexão' : 'Conectando…') + '</h2>' + (v.erro ? '<p>' + esc(v.erro) + '</p><button class="btn go" data-a="sentrar" data-v="' + esc(v.code) + '">Tentar de novo</button>' : '') + '<button class="btn" data-a="ssair">Sair</button></div></section>';
+      const st = STAGE_BY_ID[s.etapa], car = CAR_BY_ID[s.carro], eu = s.jogadores.find((j) => j.id === v.voce) || {}, outro = s.jogadores.find((j) => j.id !== v.voce), criador = s.criador === v.voce;
+      let titulo = 'Rally 1x1 ao vivo';
+      if (s.fase === 'fim') {
+        const a = eu.tempo, b = outro ? outro.tempo : null;
+        titulo = a == null && b == null ? 'Ninguém chegou' : a == null ? 'Não foi dessa vez' : b == null || a < b ? 'Você venceu!' : a === b ? 'Empate!' : 'Não foi dessa vez';
+      }
+      const status = (j) => j.tempo !== undefined ? (j.tempo === null ? 'abandonou' : fmtTime(j.tempo / 1000)) : s.fase === 'corrida' ? 'correndo' : !j.on ? 'fora da sala' : j.pronto ? 'pronto' : 'esperando';
+      const linhas = s.jogadores.map((j) => '<tr class="' + (j.id === v.voce ? 'you' : '') + '"><td>' + (j.vitorias || 0) + '</td><td>' + esc(j.nick) + (j.id === v.voce ? '<small>você</small>' : '') + (j.id === s.criador ? '<small>criou</small>' : '') + '</td><td class="t">' + status(j) + '</td></tr>').join('');
+      let acao = '';
+      if (s.fase === 'corrida') acao = '<p class="note" style="margin:0">' + (eu.tempo !== undefined ? 'Você chegou. Esperando ' + esc(outro ? outro.nick : 'o adversário') + ' terminar…' : 'A corrida está rolando.') + '</p>';
+      else if (s.fase === 'fim') acao = (outro && outro.pronto ? '<p class="note" style="margin:0">' + esc(outro.nick) + ' quer revanche.</p>' : '') + (eu.pronto ? '<button class="btn" data-a="scancelar">Esperando ' + esc(outro ? outro.nick : 'o adversário') + '… (cancelar)</button>' : '<button class="btn go" data-a="spronto"' + (outro ? '' : ' disabled') + '>Revanche</button>');
+      else acao = (outro && outro.pronto && !eu.pronto ? '<p class="note" style="margin:0">' + esc(outro.nick) + (s.rodada ? ' quer revanche.' : ' está esperando você.') + '</p>' : '') + (eu.pronto ? '<button class="btn" data-a="scancelar">Pronto! Esperando ' + esc(outro ? outro.nick : 'alguém entrar') + '… (cancelar)</button>' : '<button class="btn go" data-a="spronto">Estou pronto</button>');
+      const troca = criador && s.fase !== 'corrida' ? '<div class="panel side"><h3>Especial e carro</h3><div class="dpick"><label>Especial<select id="s-etapa">' + etapaOpts(s.etapa) + '</select></label><label>Carro<select id="s-carro">' + carroOpts(s.carro) + '</select></label></div></div>' : '';
+      const convite = !outro ? '<div class="panel side"><h3>Chame alguém</h3><p class="note" style="margin:0 0 10px">Mande o link (ou o código <b>' + esc(s.code) + '</b>). Quem abrir entra na sala; quando os dois estiverem prontos, a largada é ao mesmo tempo.</p>' + linkBox(s.code, true) + '</div>' : '';
+      return '<section class="screen">' + bar(titulo, 'ssair', '<span class="pix" style="color:#8a8f98">SALA ' + esc(s.code) + '</span>') + '<div class="scroll"><div class="wrap">' +
+        '<div class="plate rhead"><div class="band">' + flagBand(st.country.id) + '</div><div class="in"><div><span class="pix" style="color:#55585f">' + (s.rodada ? 'Rodada ' + s.rodada : 'Ao vivo') + '</span><b>SS' + (st.si + 1) + ' ' + st.name + '</b>' +
+        '<p>' + st.country.name + ' · ' + SURFS[SURF[st.country.surf]].name + ' · ' + kmOf(miniOf(st).len).toFixed(1) + ' km · ' + TOD_NAME[st.tod] + ' · ' + WX_NAME[st.weather] + ' · ' + car.name + '</p></div><span class="tag">1x1</span></div></div>' +
+        '<div class="cols"><div style="display:flex;flex-direction:column;gap:10px">' + convite + troca + acao + '<button class="btn sm" data-a="ssair">Sair da sala</button></div>' +
+        '<div class="panel side"><h3>Pilotos</h3><table class="board"><tbody>' + linhas + '</tbody></table><p class="note">O número é de vitórias nesta sala.' + (criador ? '' : ' Quem criou escolhe o especial e o carro.') + '</p></div></div></div></div></section>';
     },
     desafioCriado(o) {
       const st = G.W.stage;
@@ -3507,6 +3546,110 @@ const UI = (() => {
         '<div class="acts"><button class="btn go" data-a="daceitar">Tentar de novo</button><button class="btn" data-a="desafiar">Desafiar de volta</button><button class="btn" data-a="dsair">Ir para o rally</button></div></div></div></div></div></section>';
     },
   });
+  const etapaOpts = (sel) => COUNTRIES.map((c) => '<optgroup label="' + esc(c.name) + '">' + STAGES.filter((st) => st.country === c).map((st) => '<option value="' + st.id + '"' + (st.id === sel ? ' selected' : '') + '>SS' + (st.si + 1) + ' ' + esc(st.name) + '</option>').join('') + '</optgroup>').join('');
+  const carroOpts = (sel) => CARS.map((c) => '<option value="' + c.id + '"' + (c.id === sel ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('');
+  // ----- 1x1 ao vivo -----
+  async function criarSala() {
+    if (!API || criando) return;
+    if (!conta()) { voltarPara = ['info1x1']; show('conta'); return; }
+    const e = $('s-etapa'), c = $('s-carro');
+    criando = true; toast('Criando a sala…');
+    const r = await api('POST', '/api/rally/rooms', { etapa: e ? e.value : 'fi1', carro: c ? c.value : Save.d.car });
+    criando = false;
+    if (!r.ok) { if (r.status === 401) { voltarPara = ['info1x1']; show('conta'); } else toast((r.j && r.j.error) || 'Não deu para criar a sala'); return; }
+    history.replaceState(null, '', '#s=' + r.j.code);
+    entrarSala(r.j.code);
+  }
+  async function entrarSala(code) {
+    if (!API) { toast('A sala precisa do site online'); return; }
+    if (!conta()) { voltarPara = ['title']; show('conta', { sala: code }); return; }
+    if (aoVivo && aoVivo.code !== code) sairSala(true);
+    const v = aoVivo && aoVivo.code === code ? aoVivo : (aoVivo = { code, ws: null, sala: null, voce: null, offset: -Infinity, rodada: 0, enviados: 0, ultimoEnvio: 0, tentativas: 0, erro: '' });
+    if (screen !== '') show('sala');
+    const r = await api('POST', '/api/rally/rooms/' + code + '/ticket');
+    if (aoVivo !== v) return;
+    if (!r.ok) {
+      if (r.status === 401) { aoVivo = null; voltarPara = ['title']; show('conta', { sala: code }); return; }
+      if (r.status === 404 || r.status === 409) { aoVivo = null; toast((r.j && r.j.error) || 'Sala não encontrada'); if (location.hash) history.replaceState(null, '', location.pathname + location.search); show('info1x1'); return; }
+      v.erro = (r.j && r.j.error) || 'sem conexão com o servidor'; if (screen === 'sala') show('sala'); return;
+    }
+    conectar(v, r.j.ticket);
+  }
+  function conectar(v, ticket) {
+    let ws;
+    try { ws = new WebSocket(API.replace(/^http/, 'ws') + '/api/rally/rooms/' + v.code + '/ws?ticket=' + encodeURIComponent(ticket)); } catch (e) { v.erro = 'sem conexão com o servidor'; if (screen === 'sala') show('sala'); return; }
+    v.ws = ws; v.erro = '';
+    const ping = setInterval(() => { if (ws.readyState === 1) ws.send('ping'); }, 20000);
+    ws.onopen = () => { v.tentativas = 0; };
+    ws.onmessage = (ev) => { if (ev.data === 'pong') return; let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (aoVivo === v && v.ws === ws) recebeu(v, m); };
+    ws.onclose = (ev) => {
+      clearInterval(ping);
+      if (aoVivo !== v || v.ws !== ws || v.saindo) return;
+      v.ws = null;
+      if (ev.code === 4410 || ev.code === 4403 || ev.code === 4404) { toast(ev.code === 4410 ? 'A sala expirou' : 'Você não está mais nesta sala'); aoVivo = null; if (screen === 'sala') show('info1x1'); return; }
+      if (G.aoVivo === v && G.run && G.run.state !== 'done') toast('Conexão perdida: a corrida conta como abandono');
+      if (v.tentativas++ < 5) setTimeout(() => { if (aoVivo === v && !v.ws) entrarSala(v.code); }, 1500 * v.tentativas);
+      else { v.erro = 'a conexão com a sala caiu'; if (screen === 'sala') show('sala'); }
+    };
+  }
+  function mandar(m) { const v = aoVivo; if (v && v.ws && v.ws.readyState === 1) v.ws.send(JSON.stringify(m)); }
+  function sairSala(quieto) {
+    const v = aoVivo; if (!v) return;
+    v.saindo = true; aoVivo = null;
+    if (G.aoVivo === v) G.aoVivo = null;
+    try { if (v.ws && v.ws.readyState === 1) v.ws.send(JSON.stringify({ t: 'sair' })); if (v.ws) v.ws.close(1000); } catch (e) { /* já fechado */ }
+    if (!quieto && /^#s=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+  }
+  function recebeu(v, m) {
+    if (m.t === 'pos') {
+      if (G.aoVivo !== v || !G.ghostRec || !Array.isArray(m.a)) return;
+      const r = G.ghostRec, k = m.k | 0;
+      if (r.length === 0 && m.a.length >= 3) r.push(m.a[0], m.a[1], m.a[2]);
+      while (r.length / 3 < k) r.push(r[r.length - 3], r[r.length - 2], r[r.length - 1]);
+      for (let j = 0; j < m.a.length; j++) r[k * 3 + j] = m.a[j];
+      return;
+    }
+    if (m.t !== 'sala') return;
+    if (m.voce) v.voce = m.voce;
+    if (typeof m.agora === 'number') v.offset = Math.max(v.offset, m.agora - Date.now());
+    const antes = v.sala; v.sala = m;
+    // avisos durante a corrida: o outro chegou ou abandonou
+    if (antes && G.aoVivo === v) for (const j of m.jogadores) {
+      if (j.id === v.voce) continue;
+      const a = antes.jogadores.find((x) => x.id === j.id);
+      if (j.tempo !== undefined && (!a || a.tempo === undefined) && m.rodada === antes.rodada) toast(j.tempo === null ? j.nick + ' abandonou' : j.nick + ' chegou: ' + fmtTime(j.tempo / 1000));
+    }
+    if (m.fase === 'corrida' && m.rodada > v.rodada && m.jogadores.some((j) => j.id === v.voce)) { largarAoVivo(v, m); return; }
+    if (screen === 'sala') show('sala');
+  }
+  function largarAoVivo(v, s) {
+    v.rodada = s.rodada; v.enviados = 0; v.ultimoEnvio = 0;
+    const idx = Math.max(0, s.jogadores.findIndex((j) => j.id === v.voce)), n = CAR_BY_ID[s.carro].paints.length;
+    const alvo = s.largada - v.offset; // no relógio daqui
+    G.duelo = null; G.aoVivo = v;
+    if (G.state === 'paused') G.state = 'race';
+    startStage(s.etapa, { car: s.carro, paint: idx % n, ghost: null, aoVivo: true, pronto: () => {
+      if (G.aoVivo !== v) return;
+      const car = G.run.car;
+      G.ghostRec = []; G.ghost = { x: car.x, y: car.y, a: car.a, model: carModel(s.carro, (idx + 1) % n) };
+      // a contagem termina na hora marcada pela sala (quem carregou devagar larga atrasado, mas o tempo de cada um só conta da sua luz verde)
+      G.run.count = Math.max(0.3, (alvo - Date.now()) / 1000);
+    } });
+  }
+  function enviarPos(run) {
+    const v = G.aoVivo;
+    if (!v || aoVivo !== v || !v.ws || v.ws.readyState !== 1 || !run || run.state !== 'run') return;
+    const n = run.rec.length / 3, agora = performance.now();
+    if (n <= v.enviados || (agora - v.ultimoEnvio < 90 && n - v.enviados < 3)) return;
+    const k = Math.max(v.enviados, n - 10);
+    v.ws.send(JSON.stringify({ t: 'pos', k, a: run.rec.slice(k * 3, n * 3) }));
+    v.enviados = n; v.ultimoEnvio = agora;
+  }
+  function fimAoVivo(run) {
+    mandar({ t: 'fim', tempo: Math.round(run.finishT * 1000) });
+    Audio2.call(['done_ok']);
+    results = { aoVivo: true, t: run.finishT };
+  }
   async function criarDesafio() {
     if (!API || criando) return;
     if (!conta()) { voltarPara = [screen, screenArg]; show('conta'); return; }
@@ -3541,6 +3684,8 @@ const UI = (() => {
   async function checarHash() {
     const h = location.hash;
     if (/^#1x1$/.test(h)) { if (API) show('info1x1'); return; }
+    const ms = /^#s=([A-Za-z0-9]{6})$/.exec(h);
+    if (ms) { if (G.state === 'race' || G.state === 'paused') return; entrarSala(ms[1].toUpperCase()); return; }
     const m = /^#d=([A-Za-z0-9]{6})$/.exec(h);
     if (!m) return;
     if (!API) { toast('O desafio precisa do site online'); return; }
@@ -3554,6 +3699,13 @@ const UI = (() => {
   }
   const AFTER = {
     rally(ci) { document.querySelectorAll('[data-mini]').forEach(cv => drawMini(cv, STAGE_BY_ID[cv.dataset.mini], 14, 4)); drawCar($('pickcar'), Save.d.car, Save.d.paint[Save.d.car] || 0, 0.5); },
+    salaNova() {},
+    sala() {
+      const e = $('s-etapa'), c = $('s-carro');
+      const enviar = () => { if (e && c) mandar({ t: 'config', etapa: e.value, carro: c.value }); };
+      if (e) e.addEventListener('change', enviar);
+      if (c) c.addEventListener('change', enviar);
+    },
     settings() { const v = $('vol'); v.addEventListener('input', () => { set().vol = +v.value; Audio2.setVol(+v.value); Save.store(); }); },
   };
   function nextAfter(st) {
@@ -3589,10 +3741,22 @@ const UI = (() => {
       case 'go': Save.d.seen.help = 1; Save.store(); if (dueloCorrendo) { dueloCorrendo = false; startDuelo(); } else startStage(v); break;
       case 'resume': resume(); break;
       case 'pause': if (settingsFrom === 'pause') { show('pause'); } break;
-      case 'restart': if (G.duelo) startDuelo(); else startStage(G.W.stage.id); break;
-      case 'quit': if (G.duelo && duelo) { G.duelo = null; show('desafio'); } else show('rally', G.W.stage.ci); break;
+      case 'restart': if (G.aoVivo) { toast('Na corrida ao vivo não dá para recomeçar'); } else if (G.duelo) startDuelo(); else startStage(G.W.stage.id); break;
+      case 'quit': if (G.aoVivo) { if (G.run && G.run.state !== 'done') { mandar({ t: 'desistir' }); G.run.state = 'done'; G.run.doneT = 0; } G.state = 'race'; show('sala'); } else if (G.duelo && duelo) { G.duelo = null; show('desafio'); } else show('rally', G.W.stage.ci); break;
       case 'champ': Audio2.medal(3); show('champ'); break;
       case 'info1x1': Audio2.click(); show('info1x1'); break;
+      case 'snova': Audio2.click(); if (!conta()) { voltarPara = ['info1x1']; show('conta'); } else show('salaNova'); break;
+      case 'scriar': Audio2.click(); criarSala(); break;
+      case 'sentrar': Audio2.click(); if (aoVivo && aoVivo.code === v && !aoVivo.ws) aoVivo.erro = ''; entrarSala(v); break;
+      case 'spronto': Audio2.click(); mandar({ t: 'pronto' }); break;
+      case 'scancelar': Audio2.back(); mandar({ t: 'cancelar' }); break;
+      case 'ssair': Audio2.back(); sairSala(); show('title'); break;
+      case 'scopiar': {
+        const url = linkSala(aoVivo ? aoVivo.code : ''), inp = document.querySelector('.dlink input');
+        const ok = () => toast('Link copiado');
+        try { navigator.clipboard.writeText(url).then(ok, () => { if (inp) { inp.select(); document.execCommand('copy'); ok(); } }); } catch (e) { if (inp) { inp.select(); try { document.execCommand('copy'); ok(); } catch (e2) { /* sem copiar */ } } }
+      } break;
+      case 'sshare': try { navigator.share({ title: 'Rally 1x1 ao vivo', text: 'Bora um rally 1x1 ao vivo?', url: linkSala(aoVivo ? aoVivo.code : '') }).catch(() => {}); } catch (e) { /* sem compartilhar */ } break;
       case 'desafiar': Audio2.click(); criarDesafio(); break;
       case 'voltar': Audio2.back(); show(voltarPara[0], voltarPara[1]); break;
       case 'daceitar': Audio2.click(); if (!Save.d.seen.help) { dueloCorrendo = true; show('help', duelo.etapa); } else startDuelo(); break;
@@ -3623,6 +3787,7 @@ const UI = (() => {
   function startStage(id, o) {
     const st = STAGE_BY_ID[id];
     if (!o) G.duelo = null;
+    if (!o || !o.aoVivo) G.aoVivo = null;
     lastStage = st; results = null;
     show(''); $('hud').hidden = true;
     $('l-ss').textContent = st.country.rally + ' · SS' + (st.si + 1) + ' · ' + kmOf(miniOf(st).len).toFixed(1) + ' km · ' + TOD_NAME[st.tod] + ' · ' + WX_NAME[st.weather];
@@ -3641,6 +3806,7 @@ const UI = (() => {
       mapBase = makeCanvas(84, 84); mapBase.info = drawMini(mapBase, st, 8, 2);
       applySettings();
       G.W.bakedAll = true;
+      if (o && o.pronto) o.pronto();
     };
     loadStage(id, o ? o.car : Save.d.car, o ? o.paint : Save.d.paint[Save.d.car] || 0, { ghost: g }).then(done);
   }
@@ -3676,6 +3842,7 @@ const UI = (() => {
     if (tc) { if (screen === 'champ') { const m = getModel('trophy'); bakeModel(m, 96); const c = tc.getContext('2d'); c.clearRect(0, 0, 96, 72); drawBaked(c, m, 48, 52, ang); } else drawCar(tc, CARS[garageIdx].id, Save.d.paint[CARS[garageIdx].id] || 0, ang); }
     if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
     pollPad();
+    if (G.aoVivo) enviarPos(G.run);
     if (!G.run || $('hud').hidden) return;
     const run = G.run, car = run.car, tr = G.W.track;
     $('h-time').textContent = fmtTime(run.state === 'done' ? run.finishT : run.t + run.penalty);
@@ -3720,7 +3887,7 @@ const UI = (() => {
       c.fillStyle = '#ff5a1f'; c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.arc(inf.ox + (car.x - inf.m.x0) * inf.sc, inf.oy + (car.y - inf.m.y0) * inf.sc, 3.5, 0, TAU); c.fill(); c.stroke();
     }
     // results after a breath
-    if (run.state === 'done' && results && run.doneT > 1.7 && screen === '') { show(results.duelo ? 'dueloFim' : 'results', results); if (results.medal) Audio2.medal(results.medal); }
+    if (run.state === 'done' && results && run.doneT > 1.7 && screen === '') { show(results.aoVivo ? 'sala' : results.duelo ? 'dueloFim' : 'results', results); if (results.medal) Audio2.medal(results.medal); }
   };
   U.count = (n) => { const e = $('h-count'); e.hidden = false; e.textContent = n === 0 ? 'VAI' : n; e.className = n === 0 ? 'go pop' : 'pop'; void e.offsetWidth; countT = n === 0 ? 0.9 : 1.2; };
   U.split = (run, i) => {
@@ -3729,7 +3896,7 @@ const UI = (() => {
     else { e.textContent = 'Parcial ' + (i + 1); e.className = 'neu'; }
     e.hidden = false; deltaT = 3.2;
   };
-  U.finish = (run) => { if (G.attract) return; if (G.duelo) { $('h-notes').innerHTML = ''; noteKey = ''; toast('Chegada'); fimDuelo(run); return; } results = bankRun(run); $('h-notes').innerHTML = ''; noteKey = ''; toast('Chegada'); Audio2.call([results.medal === 3 ? 'done_gold' : results.newBest && results.prev != null ? 'done_best' : results.medal === 2 ? 'done_silver' : results.medal === 1 ? 'done_bronze' : 'done_ok']); };
+  U.finish = (run) => { if (G.attract) return; if (G.aoVivo) { $('h-notes').innerHTML = ''; noteKey = ''; toast('Chegada'); fimAoVivo(run); return; } if (G.duelo) { $('h-notes').innerHTML = ''; noteKey = ''; toast('Chegada'); fimDuelo(run); return; } results = bankRun(run); $('h-notes').innerHTML = ''; noteKey = ''; toast('Chegada'); Audio2.call([results.medal === 3 ? 'done_gold' : results.newBest && results.prev != null ? 'done_best' : results.medal === 2 ? 'done_silver' : results.medal === 1 ? 'done_bronze' : 'done_ok']); };
   function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); toastT = 1.8; }
   U.toast = toast;
   U.haptic = (ms) => { if (set().vib && touchMode && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) { /* no haptics */ } } };
@@ -3905,8 +4072,10 @@ function stepGame(dt) {
     if (G.attract && run.state === 'done' && run.doneT > 2.5) { G.run = makeRun(G.W, run.car.spec.id, 0); debris.length = 0; return; }
   }
   if (G.ghostRec && run.state !== 'count') {
-    const f = (run.t * 10), i = Math.floor(f) * 3, r = G.ghostRec;
-    if (i + 5 < r.length) { const t = f - Math.floor(f); G.ghost.x = lerp(r[i], r[i + 3], t) / 2; G.ghost.y = lerp(r[i + 1], r[i + 4], t) / 2; G.ghost.a = r[i + 2] / 100 + angDiff(r[i + 5] / 100, r[i + 2] / 100) * t; }
+    const f = (run.t + (G.aoVivo && run.state === 'done' ? run.doneT : 0)) * 10, r = G.ghostRec;
+    let i = Math.floor(f) * 3, t = f - Math.floor(f);
+    if (G.aoVivo && i + 5 >= r.length && r.length >= 6) { i = r.length - 6; t = Math.min(f - i / 3, 6); } // amostra ainda a caminho: segue a última direção por até meio segundo
+    if (i + 5 < r.length) { G.ghost.x = lerp(r[i], r[i + 3], t) / 2; G.ghost.y = lerp(r[i + 1], r[i + 4], t) / 2; G.ghost.a = r[i + 2] / 100 + angDiff(r[i + 5] / 100, r[i + 2] / 100) * t; }
   }
   if (G.run === run && car0._px != null) {
     const al = G.acc / DT, jump = Math.hypot(car0.x - car0._px, car0.y - car0._py) > 20;

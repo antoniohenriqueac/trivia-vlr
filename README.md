@@ -447,6 +447,13 @@ todo mundo, a foto grande, quantos já palpitaram, o mapa com o palpite de cada 
 pelo link (`#/royale/<código>`). A sala é um Durable Object (`ROYALE`, classe `RoyaleRoom`), com as rodadas no relógio do
 servidor (alarme) e nada no D1; a lógica fica em `server/src/royale/host.ts` e a conta de quem cai, pura, em `src/game/royale.ts`.
 
+**Dustline Rally (`/rally/`):** jogo estático em `public/rally/index.html` (o endereço da API chega em `rally/config.js`,
+gerado pelo build). Dois jeitos de 1x1, os dois com conta: **por link** (`#d=<código>`: corre contra o fantasma gravado;
+D1, `rally_desafios` e `rally_resultados`, rotas em `server/src/routes/rally.ts`) e **ao vivo** (`#s=<código>`: sala para
+dois, um Durable Object `RALLYSALAS`, classe `RallyRoom`). A sala ao vivo marca a largada no relógio do servidor quando os
+dois estão prontos, repassa a posição de cada carro ao outro (10 por segundo, nada guardado) e junta os tempos; quem sai
+no meio abandona. Lógica em `server/src/rally/host.ts`.
+
 **Duelo caótico (com loja; sala de Duelo entre amigos, `opts: { tipo: 'compra' }`, e toda partida da fila do competitivo):**
 qualquer conta cria a sala (`CAOS_SO_ADMIN = false`; com `true`, só o dono do site cria e `POST /api/live/rooms` responde 403
 para as outras contas, mas quem recebe o código ou o convite entra e joga). A tela de criar sala oferece só três opções: igual ao competitivo (com loja), competitivo sem poderes e só nomes dos lugares. Na sala com loja, as fotos são as do competitivo (zoom 3,5× e mapa escondido da rodada 10 em diante). Cada um começa com 100
